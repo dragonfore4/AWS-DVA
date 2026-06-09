@@ -1,0 +1,546 @@
+import type { Topic } from "../types";
+
+const topic: Topic = {
+  "slug": "s3-security",
+  "no": "11",
+  "title": "Amazon S3 Security",
+  "subtitle": "เจาะลึก Encryption, CORS, MFA Delete, Pre-Signed URLs, Access Points และ Object Lambda สำหรับ DVA-C02",
+  "category": "storage",
+  "icon": "Lock",
+  "summary": "หัวข้อ Amazon S3 Security เป็นส่วนสำคัญที่ออกสอบบ่อยใน DVA-C02 (Security ครอบคลุมประมาณ 26% ของข้อสอบ) ครอบคลุมตั้งแต่ 4 วิธีการเข้ารหัส (SSE-S3, SSE-KMS, DSSE-KMS, SSE-C และ Client-Side Encryption), การบังคับเข้ารหัสด้วย bucket policy, S3 CORS, MFA Delete, Access Logs, Pre-Signed URLs, Access Points ไปจนถึง S3 Object Lambda จุดที่ออกสอบมักเป็น scenario ที่ถามว่าควรเลือกวิธีเข้ารหัสแบบไหน, header ที่ต้องส่ง, และความแตกต่างระหว่างแต่ละกลไก",
+  "readMin": 22,
+  "sections": [
+    {
+      "id": "encryption-overview",
+      "no": "01",
+      "title": "ภาพรวม S3 Encryption (4 วิธี + Client-Side)",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "text": "Amazon S3 รองรับการเข้ารหัส object ได้หลายวิธี โดยแบ่งเป็น **Server-Side Encryption (SSE)** ที่ S3 เข้ารหัสให้ฝั่ง server และ **Client-Side Encryption** ที่ client เข้ารหัสเองก่อนส่งขึ้น S3 จุดที่ต้องจำคือ ตั้งแต่เดือนมกราคม 2023 เป็นต้นมา S3 จะเข้ารหัส object ใหม่ทุกชิ้นด้วย **SSE-S3 เป็นค่า default** โดยอัตโนมัติ"
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            "**SSE-S3** — S3-Managed Keys: S3 จัดการ key ให้เองด้วย **AES-256** (ค่า default ปัจจุบัน)",
+            "**SSE-KMS** — AWS KMS-Managed Keys: ควบคุม key เองและ audit การใช้งานผ่าน **CloudTrail**",
+            "**DSSE-KMS** — Dual-layer Server-Side Encryption with KMS: เข้ารหัส 2 ชั้น",
+            "**SSE-C** — Customer-Provided Keys: ลูกค้าส่ง encryption key มาเองในแต่ละ request",
+            "**Client-Side Encryption** — เข้ารหัสฝั่ง client เองก่อน upload (ใช้ Amazon S3 Client-Side Encryption Library)"
+          ]
+        },
+        {
+          "type": "callout",
+          "variant": "tip",
+          "body": "ถ้าโจทย์ถามว่า \"วิธีไหนเป็น default encryption ของ S3\" คำตอบคือ **SSE-S3 (AES-256)** ถ้าถามว่า \"วิธีไหน audit ได้ว่าใครเรียกใช้ key เมื่อไหร่\" คำตอบคือ **SSE-KMS** (เพราะมี CloudTrail trail การเรียก KMS)",
+          "title": "Tip ข้อสอบ"
+        }
+      ]
+    },
+    {
+      "id": "sse-types-detail",
+      "no": "02",
+      "title": "เจาะลึก SSE-S3, SSE-KMS, DSSE-KMS",
+      "blocks": [
+        {
+          "type": "subCard",
+          "title": "SSE-S3 (Amazon S3-Managed Keys)",
+          "desc": "เข้ารหัสฝั่ง server ด้วย key ที่ **Amazon S3 จัดการให้ทั้งหมด** (AES-256) เป็นค่า **default** ของทุก bucket ระบุผ่าน header `x-amz-server-side-encryption: AES256` ไม่ต้องดูแล key เอง แต่ก็ควบคุม/audit การใช้ key ไม่ได้"
+        },
+        {
+          "type": "subCard",
+          "title": "SSE-KMS (AWS KMS-Managed Keys)",
+          "desc": "เข้ารหัสด้วย **AWS KMS key** ทำให้ควบคุมสิทธิ์ผ่าน key policy และ **audit ผ่าน CloudTrail** ได้ ระบุ header `aws:kms` ข้อควรระวัง: ทุกครั้งที่ upload/download จะเรียก **KMS API** ซึ่งมี quota และอาจโดน throttling"
+        },
+        {
+          "type": "subCard",
+          "title": "S3 Bucket Key (ลดการเรียก KMS)",
+          "desc": "ฟีเจอร์ที่ให้ S3 สร้าง **bucket-level key** ไว้เข้ารหัส object ภายใน ลดจำนวนการเรียก **KMS API** ได้ถึง ~99% ช่วยลดค่าใช้จ่ายและปัญหา throttling เมื่อใช้ SSE-KMS กับ object จำนวนมาก"
+        },
+        {
+          "type": "subCard",
+          "title": "DSSE-KMS (Dual-layer)",
+          "desc": "**Dual-layer** server-side encryption ด้วย KMS — เข้ารหัสข้อมูลสองชั้นเพื่อให้ตรงตามข้อกำหนด compliance ที่เข้มงวด (เช่นงานภาครัฐ)"
+        },
+        {
+          "type": "callout",
+          "variant": "warn",
+          "body": "ถ้าโจทย์บอกว่า S3 application เจอ **ThrottlingException หรือ 503 Slow Down** เวลาเข้าถึง object ที่เข้ารหัสด้วย KMS จำนวนมาก อย่าเพิ่งตอบว่าให้เปลี่ยนเป็น SSE-S3 ทันที คำตอบที่ถูกต้องตามคอร์สคือ **เปิด S3 Bucket Key** เพื่อลดการเรียก KMS API หรือขอเพิ่ม KMS quota",
+          "title": "กับดักข้อสอบ"
+        }
+      ]
+    },
+    {
+      "id": "sse-c-client-side",
+      "no": "03",
+      "title": "SSE-C และ Client-Side Encryption",
+      "blocks": [
+        {
+          "type": "subCard",
+          "title": "SSE-C (Customer-Provided Keys)",
+          "desc": "ลูกค้า **ส่ง encryption key มาเองในทุก request** (S3 ไม่เก็บ key) S3 ใช้ key เข้ารหัส/ถอดรหัสแล้วทิ้งทันที **บังคับใช้ HTTPS** และต้องแนบ key มากับทุกครั้งที่อ่าน/เขียน"
+        },
+        {
+          "type": "subCard",
+          "title": "Client-Side Encryption",
+          "desc": "เข้ารหัสข้อมูล**ที่ฝั่ง client ก่อน**อัปโหลดขึ้น S3 (S3 เห็นเป็น ciphertext ล้วน) ลูกค้าจัดการ key และการเข้ารหัส/ถอดรหัสเองทั้งหมด"
+        },
+        {
+          "type": "comparison",
+          "headers": [
+            "วิธี",
+            "ใครจัดการ Key",
+            "Header / ตำแหน่งเข้ารหัส",
+            "จุดเด่น"
+          ],
+          "rows": [
+            [
+              "SSE-S3",
+              "AWS (S3)",
+              "x-amz-server-side-encryption: AES256",
+              "default, ง่ายที่สุด"
+            ],
+            [
+              "SSE-KMS",
+              "ลูกค้า + KMS",
+              "aws:kms",
+              "control + audit ผ่าน CloudTrail"
+            ],
+            [
+              "DSSE-KMS",
+              "ลูกค้า + KMS",
+              "aws:kms:dsse",
+              "เข้ารหัส 2 ชั้น (compliance)"
+            ],
+            [
+              "SSE-C",
+              "ลูกค้า (ส่งมาเอง)",
+              "key ใน HTTP header ต้อง HTTPS",
+              "S3 ไม่เก็บ key"
+            ],
+            [
+              "Client-Side",
+              "ลูกค้า (ฝั่ง client)",
+              "เข้ารหัสก่อน upload",
+              "S3 ไม่เห็นข้อมูลจริง"
+            ]
+          ]
+        },
+        {
+          "type": "callout",
+          "variant": "tip",
+          "body": "คีย์เวิร์ดแยกข้อ: \"S3 must not store the key\" + \"HTTPS required\" + \"key in every request\" = **SSE-C** ส่วน \"encrypt before sending / S3 never sees plaintext\" = **Client-Side Encryption**",
+          "title": "Tip ข้อสอบ"
+        }
+      ]
+    },
+    {
+      "id": "default-encryption-enforce",
+      "no": "04",
+      "title": "Default Encryption & การบังคับเข้ารหัสด้วย Bucket Policy",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "text": "เราสามารถตั้ง **Default Encryption** ที่ระดับ bucket ได้ ซึ่งจะเข้ารหัส object ใหม่อัตโนมัติ แต่ถ้าต้องการ **บังคับ (enforce)** ให้ทุก object ต้องเข้ารหัสด้วยวิธีที่กำหนด หรือป้องกันไม่ให้ upload object ที่ไม่เข้ารหัส ต้องใช้ **Bucket Policy**"
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            "**ลำดับการประเมิน:** Bucket Policy ถูกประเมิน **ก่อน** Default Encryption setting",
+            "ใช้ policy แบบ **Deny PutObject** ถ้า header การเข้ารหัสไม่ตรงเงื่อนไข",
+            "เงื่อนไขใช้ key เช่น `s3:x-amz-server-side-encryption` หรือ `s3:x-amz-server-side-encryption-aws-kms-key-id`",
+            "บังคับ SSE-C ได้ด้วยการเช็ค `s3:x-amz-server-side-encryption-customer-algorithm`"
+          ]
+        },
+        {
+          "type": "callout",
+          "variant": "note",
+          "body": "ถ้าต้องการบังคับ SSE-S3 ให้เปลี่ยนค่าเงื่อนไขเป็น `\"AES256\"` หรือถ้าต้องการ deny request ที่ไม่ระบุ header เลย สามารถใช้ `Null` condition กับ key `s3:x-amz-server-side-encryption` ได้",
+          "title": "หมายเหตุ"
+        }
+      ]
+    },
+    {
+      "id": "s3-cors",
+      "no": "05",
+      "title": "S3 CORS (Cross-Origin Resource Sharing)",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "text": "**CORS** เป็นกลไกความปลอดภัยของ web browser ที่อนุญาตให้ request ไปยัง origin อื่นได้ตามที่กำหนด **Origin** ประกอบด้วย scheme (protocol) + host (domain) + port การร้องขอข้าม origin (cross-origin) จะถูก browser บล็อกเว้นแต่ origin ปลายทางจะอนุญาตผ่าน CORS headers"
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            "ถ้า web app ที่ origin หนึ่งเรียก file จาก S3 ที่อีก origin หนึ่ง ต้องตั้งค่า **CORS ที่ S3 bucket ปลายทาง** (cross-origin bucket)",
+            "Browser จะส่ง **preflight OPTIONS request** เพื่อถามก่อนว่า origin นี้ได้รับอนุญาตไหม",
+            "S3 ตอบกลับด้วย header เช่น **Access-Control-Allow-Origin**, **Access-Control-Allow-Methods**",
+            "ตั้งค่า CORS เป็น **JSON** (รูปแบบใหม่) หรือ XML (รูปแบบเดิม)"
+          ]
+        },
+        {
+          "type": "callout",
+          "variant": "warn",
+          "body": "เมื่อโจทย์บอกว่า web app บน bucket A เรียก asset จาก bucket B แล้วเจอ error \"CORS\" ในเบราว์เซอร์ คำตอบที่ถูกคือ **ไปตั้งค่า CORS ที่ bucket B (bucket ปลายทาง)** ไม่ใช่ bucket A และค่า AllowedOrigins ต้องตรงกับ origin ของ bucket A (รวม scheme/protocol ด้วย เช่น https:// ต้องตรง)",
+          "title": "กับดักข้อสอบ"
+        }
+      ]
+    },
+    {
+      "id": "mfa-delete-access-logs",
+      "no": "06",
+      "title": "S3 MFA Delete & S3 Access Logs",
+      "blocks": [
+        {
+          "type": "subCard",
+          "title": "S3 MFA Delete",
+          "desc": "บังคับใส่รหัส **MFA** เมื่อจะ **ลบ object version ถาวร** หรือปิด versioning เพื่อกันการลบโดยไม่ตั้งใจ/ประสงค์ร้าย ต้องเปิด **versioning** ก่อน และเปิด/ปิดได้เฉพาะ **root account** ผ่าน **CLI** เท่านั้น"
+        },
+        {
+          "type": "subCard",
+          "title": "S3 Access Logs",
+          "desc": "บันทึก log ทุก request ที่เข้าถึง bucket ไปเก็บใน **bucket ปลายทางอีกใบ** (ห้ามชี้กลับ bucket เดิมเพราะจะเกิด loop) ใช้สำหรับ audit และวิเคราะห์การเข้าถึง"
+        },
+        {
+          "type": "callout",
+          "variant": "warn",
+          "body": "MFA Delete **ตั้งค่าได้ผ่าน CLI เท่านั้น** และ **เฉพาะ root user** ถ้าโจทย์บอกว่า IAM admin ใช้ Console เปิด MFA Delete ไม่ได้ นั่นคือพฤติกรรมปกติ ไม่ใช่ bug และอย่าลืมว่าต้อง **เปิด Versioning ก่อน**",
+          "title": "กับดักข้อสอบ"
+        }
+      ]
+    },
+    {
+      "id": "presigned-urls",
+      "no": "07",
+      "title": "S3 Pre-Signed URLs",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "text": "**Pre-Signed URL** คือ URL ชั่วคราวที่สร้างขึ้นเพื่อให้ผู้รับ download หรือ upload object ได้โดย **สืบทอดสิทธิ์ (permissions) ของผู้สร้าง URL** มีอายุจำกัด (expiration) ใช้สำหรับให้สิทธิ์ชั่วคราวแก่ผู้ที่ไม่มี AWS credentials"
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            "ผู้ที่ได้ pre-signed URL จะมี **สิทธิ์เท่ากับ IAM principal ที่สร้าง URL** สำหรับ GET หรือ PUT นั้น",
+            "กำหนด **expiration** ได้: ผ่าน **S3 Console** = 1 นาที ถึง 12 ชั่วโมง, ผ่าน **CLI/SDK** = สูงสุด **168 ชั่วโมง (7 วัน)**",
+            "Use case: ให้เฉพาะ user ที่ login แล้วดาวน์โหลดไฟล์จาก bucket ที่ private, ให้ user อัปโหลดไฟล์ไปยัง path ที่กำหนด, ให้ดาวน์โหลด premium content ชั่วคราว",
+            "สร้างได้ด้วย **AWS SDK หรือ CLI**"
+          ]
+        },
+        {
+          "type": "callout",
+          "variant": "tip",
+          "body": "เมื่อโจทย์ต้องการให้ผู้ใช้ที่ไม่มี AWS account ดาวน์โหลด/อัปโหลด object แบบ private ชั่วคราว และให้ใช้สิทธิ์ของ application/user ที่สร้าง URL คำตอบคือ **Pre-Signed URL** จำตัวเลขสำคัญ: CLI/SDK สร้างได้ยาวสุด **7 วัน (168 ชม.)**",
+          "title": "Tip ข้อสอบ"
+        }
+      ]
+    },
+    {
+      "id": "access-points",
+      "no": "08",
+      "title": "S3 Access Points",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "text": "**S3 Access Points** ช่วยให้จัดการ access control ของ bucket ขนาดใหญ่ที่มีหลาย use case ได้ง่ายขึ้น แทนที่จะมี bucket policy เดียวที่ซับซ้อนมาก เราสร้าง access point แยกตาม use case โดยแต่ละ access point มี **DNS name และ policy ของตัวเอง**"
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            "แต่ละ access point มี **own access point policy** (คล้าย bucket policy) จัดการง่ายในระดับขนาดใหญ่",
+            "ตัวอย่าง: access point หนึ่งให้สิทธิ์ R/W ที่ prefix /finance อีกอันให้ R/W ที่ /sales",
+            "มี **DNS name เฉพาะ** (Internet origin หรือ VPC origin)",
+            "**VPC Origin:** จำกัดให้เข้าถึง access point ได้จากภายใน VPC เท่านั้น ต้องสร้าง **VPC Endpoint** เพื่อเข้าถึง และ VPC Endpoint Policy ต้องอนุญาตการเข้าถึง target bucket + access point"
+          ]
+        },
+        {
+          "type": "callout",
+          "variant": "note",
+          "body": "Access Point ช่วยให้ security policy เรียบง่ายขึ้น เราย้าย logic การให้สิทธิ์ที่ซับซ้อนจาก bucket policy เดียวไปยัง access point policy หลายๆ ตัว แต่ละตัวดูแล use case ของตัวเอง",
+          "title": "หมายเหตุ"
+        }
+      ]
+    },
+    {
+      "id": "object-lambda",
+      "no": "09",
+      "title": "S3 Object Lambda",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "text": "**S3 Object Lambda** ใช้ **AWS Lambda function** เพื่อ **แปลงข้อมูลของ object ตอนที่ถูกเรียก (GET/HEAD/LIST)** ก่อนส่งกลับไปยัง application โดยใช้ข้อมูลจริงเพียงชุดเดียวใน S3 แต่ให้แต่ละ application เห็นมุมมองข้อมูลที่ต่างกันได้ ทำงานร่วมกับ **S3 Access Point** เสมอ"
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            "ต้องสร้าง **S3 Access Point** ก่อน แล้วสร้าง **Object Lambda Access Point** ที่ชี้ไปยัง access point นั้น",
+            "Use case: **redact** ข้อมูลส่วนบุคคล (PII) สำหรับ analytics, **convert** รูปแบบไฟล์ (XML→JSON), **resize/watermark** รูปภาพแบบ on-the-fly, เติมข้อมูลจากฐานข้อมูลอื่น",
+            "ข้อดี: ไม่ต้องเก็บข้อมูลหลายชุด (single source of truth) ลดการทำ derivative copies"
+          ]
+        },
+        {
+          "type": "callout",
+          "variant": "tip",
+          "body": "ถ้าโจทย์บอกว่า \"ต้องการให้ analytics app เห็นข้อมูลที่ลบ PII ออก แต่ marketing app เห็นข้อมูลเต็ม โดยใช้ object เดียวกัน ไม่อยากทำสำเนาหลายชุด\" คำตอบคือ **S3 Object Lambda** (ใช้ Lambda redact ตอน GET) อย่าสับสนกับ Access Point ธรรมดา ซึ่งแค่จัดการ access ไม่ได้แปลงข้อมูล",
+          "title": "Tip ข้อสอบ"
+        }
+      ]
+    },
+    {
+      "id": "exam-summary",
+      "no": "10",
+      "title": "สรุปประเด็นออกสอบ (Exam Cram)",
+      "blocks": [
+        {
+          "type": "heading",
+          "text": "Keywords ที่ต้องจำเพื่อแยกคำตอบ"
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            "**Default + ง่ายสุด** = SSE-S3 (AES256)",
+            "**ต้องการ audit ใครใช้ key / control key** = SSE-KMS",
+            "**KMS throttling / 503 SlowDown** = เปิด S3 Bucket Key",
+            "**compliance double encryption** = DSSE-KMS",
+            "**ลูกค้าส่ง key เองทุก request + HTTPS** = SSE-C",
+            "**ให้สิทธิ์ชั่วคราว download/upload ใช้ permission ผู้สร้าง** = Pre-Signed URL (CLI/SDK ได้สูงสุด 7 วัน)",
+            "**Browser cross-origin error เรียกไฟล์จากอีก bucket** = ตั้ง CORS ที่ bucket ปลายทาง",
+            "**ป้องกันลบถาวร + ปิด versioning** = MFA Delete (root + CLI เท่านั้น, ต้องเปิด versioning ก่อน)",
+            "**จัดการ access หลาย use case บน bucket ใหญ่ + VPC only** = S3 Access Points",
+            "**แปลง/redact/resize ข้อมูลตอน GET** = S3 Object Lambda"
+          ]
+        },
+        {
+          "type": "callout",
+          "variant": "warn",
+          "body": "อย่าสับสน: bucket policy ถูกประเมินก่อน default encryption; CORS ตั้งที่ bucket ปลายทาง (ไม่ใช่ต้นทาง); MFA Delete ใช้ root + CLI เท่านั้น; SSE-C บังคับ HTTPS และทำผ่าน Console ไม่ได้; Object Lambda ต้องมี Access Point เสมอ",
+          "title": "กับดักที่เจอบ่อย"
+        }
+      ]
+    }
+  ],
+  "questions": [
+    {
+      "q": "บริษัทต้องการตรวจสอบ (audit) ได้ว่าใครเรียกใช้ encryption key เพื่อถอดรหัส object ใน S3 เมื่อไหร่ และต้องการควบคุม key rotation เอง ควรใช้วิธีเข้ารหัสแบบใด",
+      "options": [
+        "SSE-S3",
+        "SSE-KMS",
+        "SSE-C",
+        "Client-Side Encryption"
+      ],
+      "answerIndex": 1,
+      "explanation": "SSE-KMS ใช้ AWS KMS จัดการ key ทำให้สามารถควบคุม key และ audit การเรียกใช้ key ได้ผ่าน CloudTrail (เห็น GenerateDataKey/Decrypt) ส่วน SSE-S3 ไม่ให้ control/audit ระดับนี้"
+    },
+    {
+      "q": "Application เก็บ object เข้ารหัสด้วย SSE-KMS และมี traffic การ GET/PUT สูงมาก เริ่มเจอ error ThrottlingException จาก KMS ควรแก้ไขอย่างไรให้กระทบน้อยที่สุด",
+      "options": [
+        "เปลี่ยนทุก object เป็น SSE-C",
+        "เปิด S3 Bucket Key เพื่อลดจำนวนการเรียก KMS API",
+        "ปิดการเข้ารหัสทั้งหมด",
+        "ย้าย bucket ไป region อื่น"
+      ],
+      "answerIndex": 1,
+      "explanation": "S3 Bucket Key ลดจำนวนการเรียก KMS API ได้ถึงราว 99% โดย S3 สร้าง bucket-level key ลด API call ที่ทำให้เกิด throttling โดยไม่ต้องเปลี่ยนวิธีเข้ารหัส"
+    },
+    {
+      "q": "ลูกค้าต้องการให้ S3 ไม่จัดเก็บ encryption key เลย และจะส่ง key มาเองในทุก request ข้อใดถูกต้องเกี่ยวกับ SSE-C",
+      "options": [
+        "ตั้งค่าได้ผ่าน S3 Console ได้ง่าย",
+        "ต้องใช้ HTTPS เสมอ เพราะส่ง key ไปกับ request",
+        "S3 จะเก็บ key ไว้ใน KMS",
+        "ไม่จำเป็นต้องส่ง key เมื่อ GET object"
+      ],
+      "answerIndex": 1,
+      "explanation": "SSE-C ลูกค้าส่ง key มาเองในทุก request (ทั้ง PUT และ GET) S3 ใช้แล้วทิ้งไม่จัดเก็บ และต้องใช้ HTTPS เสมอเพราะส่ง key ไปกับ request ทำผ่าน Console ไม่ได้ ต้องใช้ CLI/SDK"
+    },
+    {
+      "q": "Web application ที่ host บน https://app.example.com พยายามโหลดไฟล์ JavaScript จาก S3 bucket อีกตัว แต่ browser แสดง CORS error ควรแก้ไขที่ใด",
+      "options": [
+        "ตั้งค่า CORS ที่ bucket ของ app.example.com",
+        "ตั้งค่า CORS ที่ S3 bucket ปลายทางที่เก็บไฟล์ JavaScript",
+        "ปิด HTTPS ที่ทั้งสอง bucket",
+        "เพิ่ม IAM role ให้ browser"
+      ],
+      "answerIndex": 1,
+      "explanation": "CORS ต้องตั้งที่ bucket ปลายทาง (cross-origin bucket ที่เก็บ resource) โดยระบุ AllowedOrigins ให้ตรงกับ origin ต้นทาง (รวม scheme https) เพื่อให้ S3 ตอบ Access-Control-Allow-Origin กลับมา"
+    },
+    {
+      "q": "ต้องการบังคับให้ทุก object ที่ upload เข้า bucket ต้องเข้ารหัสด้วย SSE-KMS เท่านั้น ถ้าไม่ระบุให้ปฏิเสธ ควรทำอย่างไร",
+      "options": [
+        "เปิด Default Encryption อย่างเดียวก็พอ",
+        "ใช้ Bucket Policy ที่ Deny s3:PutObject เมื่อ header การเข้ารหัสไม่เท่ากับ aws:kms",
+        "เปิด Versioning",
+        "ใช้ MFA Delete"
+      ],
+      "answerIndex": 1,
+      "explanation": "Default Encryption แค่เข้ารหัสให้อัตโนมัติแต่ไม่บังคับ/ปฏิเสธ การ enforce ที่แท้จริงทำด้วย Bucket Policy แบบ Deny PutObject เมื่อ condition s3:x-amz-server-side-encryption ไม่ตรง โดย Bucket Policy ถูกประเมินก่อน Default Encryption"
+    },
+    {
+      "q": "ต้องการให้ผู้ใช้ที่ไม่มี AWS credentials สามารถ download ไฟล์ private จาก S3 ได้ชั่วคราวเป็นเวลา 2 ชั่วโมง โดยใช้สิทธิ์ของ application ควรใช้สิ่งใด",
+      "options": [
+        "เปิด bucket เป็น public",
+        "S3 Pre-Signed URL ที่กำหนด expiration",
+        "ส่ง IAM access key ให้ผู้ใช้",
+        "S3 Access Point แบบ public"
+      ],
+      "answerIndex": 1,
+      "explanation": "Pre-Signed URL ให้สิทธิ์ชั่วคราวตามสิทธิ์ของผู้สร้าง URL และกำหนด expiration ได้ เหมาะกับการให้ผู้ใช้ที่ไม่มี credentials ดาวน์โหลด object แบบ private โดยไม่ต้องเปิด public"
+    },
+    {
+      "q": "ระยะเวลาหมดอายุสูงสุดของ S3 Pre-Signed URL ที่สร้างผ่าน AWS SDK/CLI คือเท่าใด",
+      "options": [
+        "1 ชั่วโมง",
+        "12 ชั่วโมง",
+        "7 วัน (168 ชั่วโมง)",
+        "30 วัน"
+      ],
+      "answerIndex": 2,
+      "explanation": "Pre-Signed URL ที่สร้างผ่าน CLI/SDK ตั้ง expiration ได้สูงสุด 168 ชั่วโมง (7 วัน) ส่วนที่สร้างผ่าน S3 Console จะได้ระหว่าง 1 นาที ถึง 12 ชั่วโมงเท่านั้น"
+    },
+    {
+      "q": "ข้อใดเป็นข้อกำหนดของการเปิดใช้งาน S3 MFA Delete",
+      "options": [
+        "ต้องเปิด Versioning ก่อน และเปิดได้เฉพาะ root account ผ่าน CLI",
+        "เปิดได้โดย IAM user ใดก็ได้ผ่าน Console",
+        "ไม่ต้องเปิด Versioning",
+        "ใช้กับ bucket ที่ไม่มี object เท่านั้น"
+      ],
+      "answerIndex": 0,
+      "explanation": "MFA Delete ต้องเปิด Versioning ก่อน และตั้งค่าได้เฉพาะ root account (bucket owner) ผ่าน CLI เท่านั้น ไม่สามารถทำผ่าน Console หรือโดย IAM user ทั่วไป ใช้ป้องกันการลบ version ถาวรและการปิด versioning"
+    },
+    {
+      "q": "องค์กรต้องการให้ analytics team เห็นข้อมูลที่ถูกลบ PII ออก ขณะที่ team อื่นเห็นข้อมูลเต็ม โดยใช้ object เดียวกันใน S3 และไม่ต้องการเก็บสำเนาหลายชุด ควรใช้บริการใด",
+      "options": [
+        "S3 Access Point ธรรมดา",
+        "S3 Object Lambda",
+        "S3 Replication",
+        "CloudFront"
+      ],
+      "answerIndex": 1,
+      "explanation": "S3 Object Lambda ใช้ Lambda แปลงข้อมูลตอน GET (เช่น redact PII) ทำให้แต่ละ application เห็นมุมมองข้อมูลต่างกันจาก object เดียวกัน โดยไม่ต้องเก็บสำเนาหลายชุด Access Point ธรรมดาแค่จัดการ access ไม่แปลงข้อมูล"
+    },
+    {
+      "q": "Bucket ขนาดใหญ่มีหลาย use case (finance, sales) ต้องการให้แต่ละทีมมี policy การเข้าถึงเฉพาะ prefix ของตน และบางทีมเข้าถึงได้จาก VPC เท่านั้น ควรใช้สิ่งใด",
+      "options": [
+        "Bucket Policy เดียวที่ซับซ้อน",
+        "S3 Access Points ที่มี policy และ origin (VPC) ของแต่ละตัว",
+        "หลาย bucket แยกกัน",
+        "IAM group เท่านั้น"
+      ],
+      "answerIndex": 1,
+      "explanation": "S3 Access Points ออกแบบมาเพื่อจัดการ access ของ bucket ใหญ่หลาย use case โดยแต่ละ access point มี policy และ DNS name ของตัวเอง สามารถตั้งเป็น VPC origin เพื่อจำกัดการเข้าถึงจากภายใน VPC ได้"
+    },
+    {
+      "q": "header ใดที่ต้องระบุเมื่อต้องการ upload object โดยใช้ SSE-S3 อย่างชัดเจน",
+      "options": [
+        "x-amz-server-side-encryption: aws:kms",
+        "x-amz-server-side-encryption: AES256",
+        "x-amz-server-side-encryption: aws:kms:dsse",
+        "x-amz-server-side-encryption-customer-algorithm: AES256"
+      ],
+      "answerIndex": 1,
+      "explanation": "SSE-S3 ใช้ AES-256 โดย header คือ x-amz-server-side-encryption: AES256 ส่วน aws:kms = SSE-KMS, aws:kms:dsse = DSSE-KMS และ customer-algorithm ใช้กับ SSE-C"
+    },
+    {
+      "q": "บริษัทมีข้อกำหนด compliance ที่ต้องการเข้ารหัสข้อมูลแบบสองชั้น (double-layer) โดยใช้ KMS ควรใช้วิธีใด",
+      "options": [
+        "SSE-S3",
+        "SSE-C",
+        "DSSE-KMS",
+        "Client-Side Encryption"
+      ],
+      "answerIndex": 2,
+      "explanation": "DSSE-KMS (Dual-layer Server-Side Encryption with KMS) เข้ารหัสข้อมูลสองชั้นด้วย KMS เหมาะกับงานที่มีข้อกำหนด compliance สูง โดยใช้ header x-amz-server-side-encryption: aws:kms:dsse"
+    },
+    {
+      "q": "เมื่อตั้งค่า S3 Access Logs ควรตั้ง target bucket (bucket ที่เก็บ log) อย่างไร",
+      "options": [
+        "ตั้งเป็น bucket เดียวกับ bucket ที่กำลัง monitor",
+        "ตั้งเป็น bucket อื่น เพื่อหลีกเลี่ยง logging loop",
+        "ห้ามอยู่ใน region เดียวกัน",
+        "ต้องเปิด public access"
+      ],
+      "answerIndex": 1,
+      "explanation": "ต้องตั้ง target bucket เป็น bucket อื่น (คนละ bucket กับที่ monitor) เพราะถ้าตั้งเป็น bucket เดียวกัน การเขียน log จะสร้าง request ที่ถูก log ซ้ำไม่รู้จบ เกิด logging loop"
+    },
+    {
+      "q": "ข้อใดอธิบาย Client-Side Encryption ได้ถูกต้องที่สุด",
+      "options": [
+        "S3 เข้ารหัสข้อมูลให้ฝั่ง server หลังรับ object",
+        "Client เข้ารหัสข้อมูลเองก่อน upload และ S3 ไม่เห็น plaintext",
+        "ต้องใช้ KMS key policy เสมอ",
+        "เปิดผ่าน bucket default encryption"
+      ],
+      "answerIndex": 1,
+      "explanation": "Client-Side Encryption คือ client เข้ารหัสข้อมูลเองก่อนส่งขึ้น S3 และถอดรหัสเองหลังดึงลงมา S3 ไม่เคยเห็นข้อมูล plaintext และไม่รู้ว่า object ถูกเข้ารหัส ลูกค้าจัดการ key เองทั้งหมด"
+    },
+    {
+      "q": "Pre-Signed URL ที่สร้างโดย IAM user ที่มีสิทธิ์ GetObject จะให้ผู้รับ URL ทำอะไรได้",
+      "options": [
+        "ลบ object ใน bucket",
+        "Download object นั้นได้ตามสิทธิ์ของผู้สร้าง URL ภายในเวลาที่กำหนด",
+        "เปลี่ยน bucket policy",
+        "เข้าถึงทุก object ใน account"
+      ],
+      "answerIndex": 1,
+      "explanation": "Pre-Signed URL สืบทอดสิทธิ์ของผู้สร้าง URL สำหรับ operation นั้น (เช่น GetObject) ผู้รับจึง download object ที่ระบุได้ภายใน expiration เท่านั้น ไม่ได้สิทธิ์อื่นเกินกว่าที่ระบุใน URL"
+    },
+    {
+      "q": "เมื่อต้องการเข้าถึง S3 Access Point ที่ตั้งค่าเป็น VPC origin จาก resource ภายใน VPC ต้องมีสิ่งใด",
+      "options": [
+        "Internet Gateway",
+        "VPC Endpoint ที่มี policy อนุญาตการเข้าถึง bucket และ access point",
+        "NAT Gateway เท่านั้น",
+        "Public IP บน access point"
+      ],
+      "answerIndex": 1,
+      "explanation": "Access Point แบบ VPC origin เข้าถึงได้เฉพาะภายใน VPC ผ่าน VPC Endpoint โดย VPC Endpoint Policy ต้องอนุญาตการเข้าถึงทั้ง target bucket และ access point จึงจะใช้งานได้"
+    },
+    {
+      "q": "ลำดับการประเมินระหว่าง Bucket Policy และ Default Encryption setting เป็นอย่างไรเมื่อ object ถูก upload",
+      "options": [
+        "Default Encryption ถูกประเมินก่อน Bucket Policy",
+        "Bucket Policy ถูกประเมินก่อน Default Encryption",
+        "ทั้งคู่ถูกประเมินพร้อมกันเสมอ",
+        "ไม่มีการประเมินทั้งคู่"
+      ],
+      "answerIndex": 1,
+      "explanation": "Bucket Policy ถูกประเมินก่อน Default Encryption setting ดังนั้นถ้า policy Deny request ที่ไม่ระบุ header เข้ารหัส request นั้นจะถูกปฏิเสธก่อนที่ default encryption จะมามีบทบาท"
+    },
+    {
+      "q": "ตั้งแต่เดือนมกราคม 2023 S3 เข้ารหัส object ใหม่ทุกชิ้นด้วยวิธีใดเป็นค่า default",
+      "options": [
+        "SSE-KMS",
+        "SSE-C",
+        "SSE-S3 (AES-256)",
+        "ไม่เข้ารหัสเลยเว้นแต่จะระบุ"
+      ],
+      "answerIndex": 2,
+      "explanation": "ตั้งแต่ ม.ค. 2023 S3 เข้ารหัส object ใหม่ทุกชิ้นด้วย SSE-S3 (AES-256) โดยอัตโนมัติเป็นค่า default โดยไม่มีค่าใช้จ่ายเพิ่มและไม่กระทบ performance"
+    },
+    {
+      "q": "browser ส่ง request แบบใดก่อนทำ cross-origin request จริงเพื่อตรวจว่า origin ได้รับอนุญาตหรือไม่",
+      "options": [
+        "Preflight OPTIONS request",
+        "HEAD request",
+        "DELETE request",
+        "CONNECT request"
+      ],
+      "answerIndex": 0,
+      "explanation": "ใน CORS browser จะส่ง preflight OPTIONS request ก่อนเพื่อถามว่า origin/method/header นั้นได้รับอนุญาตหรือไม่ ถ้า S3 ตอบ Access-Control-Allow-* ที่เหมาะสม browser จึงจะส่ง request จริงต่อไป"
+    },
+    {
+      "q": "use case ใดเหมาะสมที่สุดสำหรับ S3 Object Lambda",
+      "options": [
+        "จำกัดการเข้าถึง bucket จาก VPC เท่านั้น",
+        "Resize หรือ watermark รูปภาพแบบ on-the-fly ตอน GET โดยไม่เก็บสำเนา",
+        "เข้ารหัส object สองชั้นด้วย KMS",
+        "บังคับ MFA ก่อนลบ object"
+      ],
+      "answerIndex": 1,
+      "explanation": "S3 Object Lambda เหมาะกับการแปลงข้อมูลตอน GET เช่น resize/watermark รูปภาพ, redact PII, แปลงรูปแบบไฟล์ โดยใช้ object ต้นฉบับชุดเดียวไม่ต้องเก็บสำเนา derivative ส่วนตัวเลือกอื่นเป็นหน้าที่ของ Access Point VPC, DSSE-KMS, และ MFA Delete"
+    }
+  ]
+};
+
+export default topic;

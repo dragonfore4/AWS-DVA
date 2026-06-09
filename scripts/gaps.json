@@ -1,0 +1,110 @@
+[
+  {
+    "slug": "vpc",
+    "topicTitle": "VPC Fundamentals",
+    "sectionTitle": "Subnets: Public vs Private",
+    "cardTitle": "Public Subnet"
+  },
+  {
+    "slug": "vpc",
+    "topicTitle": "VPC Fundamentals",
+    "sectionTitle": "Subnets: Public vs Private",
+    "cardTitle": "Private Subnet"
+  },
+  {
+    "slug": "s3-security",
+    "topicTitle": "Amazon S3 Security",
+    "sectionTitle": "เจาะลึก SSE-S3, SSE-KMS, DSSE-KMS",
+    "cardTitle": "SSE-S3 (Amazon S3-Managed Keys)"
+  },
+  {
+    "slug": "s3-security",
+    "topicTitle": "Amazon S3 Security",
+    "sectionTitle": "เจาะลึก SSE-S3, SSE-KMS, DSSE-KMS",
+    "cardTitle": "SSE-KMS (AWS KMS-Managed Keys)"
+  },
+  {
+    "slug": "s3-security",
+    "topicTitle": "Amazon S3 Security",
+    "sectionTitle": "เจาะลึก SSE-S3, SSE-KMS, DSSE-KMS",
+    "cardTitle": "S3 Bucket Key (ลดการเรียก KMS)"
+  },
+  {
+    "slug": "s3-security",
+    "topicTitle": "Amazon S3 Security",
+    "sectionTitle": "เจาะลึก SSE-S3, SSE-KMS, DSSE-KMS",
+    "cardTitle": "DSSE-KMS (Dual-layer)"
+  },
+  {
+    "slug": "s3-security",
+    "topicTitle": "Amazon S3 Security",
+    "sectionTitle": "SSE-C และ Client-Side Encryption",
+    "cardTitle": "SSE-C (Customer-Provided Keys)"
+  },
+  {
+    "slug": "s3-security",
+    "topicTitle": "Amazon S3 Security",
+    "sectionTitle": "SSE-C และ Client-Side Encryption",
+    "cardTitle": "Client-Side Encryption"
+  },
+  {
+    "slug": "s3-security",
+    "topicTitle": "Amazon S3 Security",
+    "sectionTitle": "S3 MFA Delete & S3 Access Logs",
+    "cardTitle": "S3 MFA Delete"
+  },
+  {
+    "slug": "s3-security",
+    "topicTitle": "Amazon S3 Security",
+    "sectionTitle": "S3 MFA Delete & S3 Access Logs",
+    "cardTitle": "S3 Access Logs"
+  },
+  {
+    "slug": "cdk",
+    "topicTitle": "AWS CDK",
+    "sectionTitle": "ลำดับชั้น App -> Stack -> Construct",
+    "cardTitle": "App"
+  },
+  {
+    "slug": "cdk",
+    "topicTitle": "AWS CDK",
+    "sectionTitle": "ลำดับชั้น App -> Stack -> Construct",
+    "cardTitle": "Stack"
+  },
+  {
+    "slug": "cdk",
+    "topicTitle": "AWS CDK",
+    "sectionTitle": "ลำดับชั้น App -> Stack -> Construct",
+    "cardTitle": "Construct"
+  },
+  {
+    "slug": "cdk",
+    "topicTitle": "AWS CDK",
+    "sectionTitle": "Constructs ระดับ L1, L2, L3",
+    "cardTitle": "L1 Constructs (CFN Resources)"
+  },
+  {
+    "slug": "cdk",
+    "topicTitle": "AWS CDK",
+    "sectionTitle": "Constructs ระดับ L1, L2, L3",
+    "cardTitle": "L2 Constructs (Curated / AWS-curated)"
+  },
+  {
+    "slug": "cdk",
+    "topicTitle": "AWS CDK",
+    "sectionTitle": "Constructs ระดับ L1, L2, L3",
+    "cardTitle": "L3 Constructs (Patterns)"
+  },
+  {
+    "slug": "cdk",
+    "topicTitle": "AWS CDK",
+    "sectionTitle": "CDK Unit Testing",
+    "cardTitle": "Fine-grained assertions"
+  },
+  {
+    "slug": "cdk",
+    "topicTitle": "AWS CDK",
+    "sectionTitle": "CDK Unit Testing",
+    "cardTitle": "Snapshot tests"
+  }
+]

@@ -1,0 +1,767 @@
+import type { Topic } from "../types";
+
+const topic: Topic = {
+  "slug": "elb-asg",
+  "no": "04",
+  "title": "ELB & Auto Scaling Groups",
+  "subtitle": "Load balancing & elastic scaling for EC2",
+  "category": "compute",
+  "icon": "Scale",
+  "summary": "ELB 4 ชนิด (ALB/NLB/GLB/CLB), target groups, health checks, sticky sessions, SNI, cross-zone, deregistration delay และ ASG (launch template, scaling policies, cooldown, lifecycle hooks)",
+  "readMin": 10,
+  "sections": [
+    {
+      "id": "ha-scalability-concepts",
+      "no": "01",
+      "title": "แนวคิดพื้นฐาน: High Availability & Scalability",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "text": "ก่อนเข้าเรื่อง ELB และ ASG ต้องเข้าใจสองคำนี้ก่อน **Scalability** คือความสามารถในการรองรับ load ที่เพิ่มขึ้น ส่วน **High Availability (HA)** คือการทำให้ระบบยังทำงานต่อได้แม้บางส่วนล่ม (เช่น AZ ล่ม) ทั้งสองมักทำงานคู่กันแต่เป็นคนละแนวคิด"
+        },
+        {
+          "type": "heading",
+          "text": "Scalability มี 2 แบบ"
+        },
+        {
+          "type": "subCard",
+          "title": "Vertical Scalability (Scale Up/Down)",
+          "desc": "เพิ่มขนาดของ instance เดียว (เช่น t2.micro -> m5.large) เหมาะกับ non-distributed system เช่น database (RDS, ElastiCache) มีเพดานจำกัดด้วย hardware"
+        },
+        {
+          "type": "subCard",
+          "title": "Horizontal Scalability (Scale Out/In)",
+          "desc": "เพิ่ม/ลดจำนวน instances ใช้ได้กับ distributed system เช่น web app นี่คือสิ่งที่ Auto Scaling Group + ELB ทำให้เกิดขึ้น"
+        },
+        {
+          "type": "callout",
+          "variant": "tip",
+          "body": "จำให้แม่น: **Vertical = scale up/down (instance ใหญ่ขึ้น)**, **Horizontal = scale out/in (จำนวนเพิ่ม)**, **HA = ทนต่อการล่ม (มักรันข้ามหลาย AZ)**. ข้อสอบชอบสลับคำว่า scale up กับ scale out เพื่อหลอก",
+          "title": "Tips สำหรับการสอบ"
+        },
+        {
+          "type": "paragraph",
+          "text": "**High Availability** มักหมายถึงการรัน application อย่างน้อย 2 AZ เป้าหมายคือรอดจาก data center / AZ failure ส่วน ELB และ ASG เป็นเครื่องมือหลักที่ทำให้ได้ทั้ง scalability และ HA พร้อมกัน"
+        }
+      ]
+    },
+    {
+      "id": "elb-overview",
+      "no": "02",
+      "title": "Elastic Load Balancer (ELB) ภาพรวม",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "text": "**Load Balancer** คือ server ที่กระจาย traffic ไปยัง backend (EC2 instances) หลายตัว ประโยชน์คือกระจาย load, เปิด single point of access (DNS), จัดการ failure ของ instance ได้อย่าง transparent, ทำ regular health checks, และ terminate SSL/TLS"
+        },
+        {
+          "type": "paragraph",
+          "text": "**ELB** เป็น managed load balancer ของ AWS ดูแล availability และ scaling ให้เอง integrate กับ EC2, ASG, ECS, ACM (certificates), CloudWatch, Route 53 และอื่น ๆ มี 4 ชนิด"
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            "**Application Load Balancer (ALB)** — Layer 7 (HTTP/HTTPS/gRPC/WebSocket)",
+            "**Network Load Balancer (NLB)** — Layer 4 (TCP/UDP/TLS), performance สูง",
+            "**Gateway Load Balancer (GLB)** — Layer 3 (IP packets), สำหรับ network appliances",
+            "**Classic Load Balancer (CLB)** — legacy (Layer 4 และ 7), AWS แนะนำให้เลิกใช้"
+          ]
+        },
+        {
+          "type": "callout",
+          "variant": "note",
+          "body": "ELB ทำ health check ที่ port + protocol + path (เช่น HTTP 200 ที่ /health) ถ้า instance ตอบไม่ผ่าน healthy threshold/unhealthy threshold จะถูกถือว่า unhealthy และหยุดส่ง traffic ไปให้ จนกว่าจะกลับมา healthy",
+          "title": "Health Checks"
+        },
+        {
+          "type": "callout",
+          "variant": "warn",
+          "body": "ระวัง! เมื่อใช้ ELB ควรตั้งให้ EC2 security group **อนุญาต traffic จาก security group ของ load balancer** (ไม่ใช่จาก client IP โดยตรง) เพราะ traffic จริงมาจาก ELB และ ELB security group ต้องเปิดรับจาก internet (0.0.0.0/0 สำหรับ ALB HTTP/HTTPS)",
+          "title": "กับดักข้อสอบ: Security Group"
+        }
+      ]
+    },
+    {
+      "id": "alb-deep-dive",
+      "no": "03",
+      "title": "Application Load Balancer (ALB) เจาะลึก",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "text": "**ALB** ทำงานที่ **Layer 7** เหมาะกับ HTTP/HTTPS micro-services และ container-based applications จุดเด่นคือ routing ที่ฉลาดและรองรับ target หลายแบบ"
+        },
+        {
+          "type": "heading",
+          "text": "Listeners & Rules — routing ฉลาดได้แค่ไหน"
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            "**Path-based routing** — route ตาม URL path เช่น /users -> target group A, /posts -> target group B",
+            "**Host-based routing** — route ตาม hostname เช่น api.example.com vs www.example.com",
+            "**Query string / header-based routing** — route ตาม query parameter หรือ HTTP header",
+            "**Routing actions** — forward, redirect (เช่น HTTP -> HTTPS), fixed-response"
+          ]
+        },
+        {
+          "type": "heading",
+          "text": "Target Groups — ปลายทางของ ALB"
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            "**Instance** — EC2 instances (รองรับใช้กับ ASG ได้)",
+            "**IP address** — ต้องเป็น private IP (รองรับ on-premises ผ่าน Direct Connect/VPN, peered VPC)",
+            "**Lambda function** — request ถูกแปลงเป็น JSON event ส่งเข้า Lambda",
+            "**Application Load Balancer** — กรณี ALB เป็น target ของ NLB"
+          ]
+        },
+        {
+          "type": "callout",
+          "variant": "tip",
+          "body": "ALB ให้ **fixed hostname (DNS name)** ไม่ใช่ static IP. ถ้าโจทย์ถามหา **static IP** ให้นึกถึง **NLB** ทันที. นอกจากนี้ ALB เห็น client IP ผ่าน header **X-Forwarded-For**, client port ผ่าน **X-Forwarded-Port**, protocol ผ่าน **X-Forwarded-Proto** (เพราะ ALB terminate connection จึงต้องส่งต่อใน header)",
+          "title": "Tips สำหรับการสอบ"
+        },
+        {
+          "type": "paragraph",
+          "text": "**Routing algorithm** default ของ ALB คือ **round robin** สามารถเปลี่ยนเป็น **least outstanding requests** ได้ (เหมาะเมื่อแต่ละ request ใช้เวลาประมวลผลต่างกันมาก)"
+        }
+      ]
+    },
+    {
+      "id": "nlb-glb",
+      "no": "04",
+      "title": "Network LB (NLB) & Gateway LB (GLB)",
+      "blocks": [
+        {
+          "type": "heading",
+          "text": "Network Load Balancer (NLB)"
+        },
+        {
+          "type": "paragraph",
+          "text": "**NLB** ทำงานที่ **Layer 4** (TCP, UDP, TLS) ออกแบบมาเพื่อ **performance สูงสุด** รองรับได้ระดับล้าน requests/วินาที latency ต่ำมาก (~100 ms vs ~400 ms ของ ALB)"
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            "มี **static IP per AZ** และรองรับการ assign **Elastic IP** (ข้อได้เปรียบเหนือ ALB)",
+            "Target types: instance, IP, และ Application Load Balancer",
+            "Health check รองรับทั้ง TCP, HTTP, HTTPS",
+            "ใช้ **flow hash algorithm** ในการกระจาย traffic"
+          ]
+        },
+        {
+          "type": "callout",
+          "variant": "warn",
+          "body": "NLB และ GLB **ปิด cross-zone load balancing เป็น default** และเมื่อเปิดจะ **มีค่า inter-AZ data transfer**. ตรงข้ามกับ ALB ที่ **เปิด default และฟรี**. ถ้าโจทย์บอก traffic ไม่สมดุลข้าม AZ บน NLB คำตอบคือเปิด cross-zone",
+          "title": "กับดักข้อสอบ: NLB cross-zone ปิด default"
+        },
+        {
+          "type": "heading",
+          "text": "Gateway Load Balancer (GLB)"
+        },
+        {
+          "type": "paragraph",
+          "text": "**GLB** ใช้สำหรับ deploy, scale, manage **third-party network virtual appliances** เช่น firewalls, IDS/IPS, deep packet inspection ทำงานที่ **Layer 3 (Network layer, IP packets)** ใช้ **GENEVE protocol บน port 6081**. มันทำหน้าที่ทั้ง transparent network gateway และ load balancer ส่ง traffic ผ่าน appliance ก่อนถึงปลายทาง"
+        }
+      ]
+    },
+    {
+      "id": "lb-comparison",
+      "no": "05",
+      "title": "เปรียบเทียบ Load Balancer ทั้ง 4 ชนิด",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "text": "ตารางสรุปที่ออกสอบบ่อยที่สุด อ่านให้ขึ้นใจ เพราะข้อสอบเกือบทุกชุดมีคำถามแนว \"เลือก LB ให้เหมาะกับ scenario\""
+        },
+        {
+          "type": "comparison",
+          "headers": [
+            "คุณสมบัติ",
+            "ALB",
+            "NLB",
+            "GLB",
+            "CLB"
+          ],
+          "rows": [
+            [
+              "OSI Layer",
+              "7 (HTTP/S)",
+              "4 (TCP/UDP/TLS)",
+              "3 (IP/GENEVE)",
+              "4 & 7 (legacy)"
+            ],
+            [
+              "Static IP",
+              "ไม่ (DNS name)",
+              "ใช่ (per AZ + EIP)",
+              "ไม่",
+              "ไม่ (DNS name)"
+            ],
+            [
+              "Path/Host routing",
+              "ได้",
+              "ไม่ได้",
+              "ไม่ได้",
+              "ไม่ได้"
+            ],
+            [
+              "Target: Lambda",
+              "ได้",
+              "ไม่ได้",
+              "ไม่ได้",
+              "ไม่ได้"
+            ],
+            [
+              "Cross-zone default",
+              "เปิด (ฟรี)",
+              "ปิด (มีค่า)",
+              "ปิด (มีค่า)",
+              "เปิด (ฟรี)"
+            ],
+            [
+              "Use case",
+              "web/microservice",
+              "high perf, TCP/UDP",
+              "firewall/IDS appliance",
+              "อย่าใช้ของใหม่"
+            ]
+          ]
+        },
+        {
+          "type": "callout",
+          "variant": "tip",
+          "body": "Keyword mapping เร็ว ๆ: เห็น **HTTP/path/host/microservice/Lambda** -> **ALB**; เห็น **static IP / TCP / UDP / extreme performance / millions of requests** -> **NLB**; เห็น **third-party firewall/IDS/IPS appliance / GENEVE** -> **GLB**; เห็น **Classic Load Balancer** ในตัวเลือก มักเป็น distractor",
+          "title": "Tips สำหรับการสอบ"
+        }
+      ]
+    },
+    {
+      "id": "stickiness-sni-tls",
+      "no": "06",
+      "title": "Sticky Sessions, Cross-Zone, SSL/TLS & SNI",
+      "blocks": [
+        {
+          "type": "heading",
+          "text": "Sticky Sessions (Session Affinity)"
+        },
+        {
+          "type": "paragraph",
+          "text": "**Sticky sessions** ทำให้ client เดิมถูกส่งไป instance เดิมเสมอ ใช้ได้กับ CLB และ ALB ผ่าน **cookie**. มีกับดักว่าอาจทำให้ load ไม่สมดุล"
+        },
+        {
+          "type": "subCard",
+          "title": "Application-based cookie",
+          "desc": "Custom cookie สร้างโดย target (กำหนดชื่อเองได้ ห้ามชื่อ AWSALB, AWSALBAPP, AWSALBTG) หรือ application cookie ของ ALB เอง"
+        },
+        {
+          "type": "subCard",
+          "title": "Duration-based cookie",
+          "desc": "Cookie สร้างโดย ELB อัตโนมัติ ชื่อ AWSALB (ALB) หรือ AWSELB (CLB) หมดอายุตาม duration ที่ตั้ง"
+        },
+        {
+          "type": "callout",
+          "variant": "note",
+          "body": "NLB ทำ stickiness ด้วย **source IP** ที่ Layer 4 (ไม่ใช้ cookie) เพราะมันไม่เห็น HTTP cookie",
+          "title": "NLB stickiness ต่างออกไป"
+        },
+        {
+          "type": "heading",
+          "text": "SSL/TLS & SNI"
+        },
+        {
+          "type": "paragraph",
+          "text": "ELB terminate SSL ได้โดยใช้ X.509 certificate (จัดการผ่าน **ACM**). **SNI (Server Name Indication)** แก้ปัญหาการ load หลาย SSL certificate บน server เดียว โดย client ระบุ hostname ใน TLS handshake. **SNI รองรับเฉพาะ ALB และ NLB (และ CloudFront) ไม่รองรับ CLB**"
+        },
+        {
+          "type": "callout",
+          "variant": "warn",
+          "body": "CLB รองรับได้แค่ **1 SSL certificate ต่อ load balancer** ถ้าต้องการหลายโดเมน/หลาย cert ต้องสร้างหลาย CLB หรือ (ดีกว่า) ใช้ ALB/NLB + SNI. โจทย์มักให้ scenario multi-domain แล้วถามว่าจะแก้อย่างไร",
+          "title": "กับดักข้อสอบ: CLB กับหลาย certificate"
+        }
+      ]
+    },
+    {
+      "id": "connection-draining",
+      "no": "07",
+      "title": "Connection Draining (Deregistration Delay)",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "text": "**Connection Draining** (ชื่อใน CLB) หรือ **Deregistration Delay** (ชื่อใน ALB/NLB target group) คือเวลาที่ ELB ให้ in-flight requests ทำงานจนเสร็จ ก่อนจะถอด instance ที่กำลัง **draining/deregistering** หรือ **unhealthy** ออกจริง"
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            "ระหว่าง draining ELB จะ **หยุดส่ง request ใหม่** ไปยัง instance นั้น แต่ปล่อยให้ request เดิมเสร็จ",
+            "ค่า default = **300 วินาที**, ตั้งได้ระหว่าง **0 ถึง 3600 วินาที**",
+            "ตั้งเป็น **0** = ปิด feature นี้ (ตัด connection ทันที)"
+          ]
+        },
+        {
+          "type": "callout",
+          "variant": "tip",
+          "body": "ถ้า request แต่ละครั้งสั้น ตั้งค่าต่ำ (เช่น 30 วินาที) เพื่อ deregister เร็ว; ถ้า request ยาว (long-running) ตั้งสูงเพื่อไม่ตัดงานกลางคัน. ค่า default 300s เป็นตัวเลขที่ออกสอบ",
+          "title": "Tips สำหรับการสอบ"
+        }
+      ]
+    },
+    {
+      "id": "asg-basics",
+      "no": "08",
+      "title": "Auto Scaling Group (ASG) พื้นฐาน",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "text": "**Auto Scaling Group (ASG)** จัดการการ scale out/in EC2 instances อัตโนมัติ เป้าหมายคือรักษาจำนวน instance ตาม load, ลงทะเบียน instance ใหม่กับ load balancer ให้อัตโนมัติ, และ **replace instance ที่ unhealthy**. ตัว ASG เองฟรี จ่ายแค่ค่า resource ที่ launch"
+        },
+        {
+          "type": "heading",
+          "text": "ค่าหลัก 3 ตัว"
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            "**Minimum capacity** — จำนวน instance ขั้นต่ำที่ต้องมีเสมอ",
+            "**Desired capacity** — จำนวนที่ ASG พยายามรักษาในภาวะปกติ",
+            "**Maximum capacity** — เพดานบนที่ scaling จะปรับ desired ขึ้นไปได้"
+          ]
+        },
+        {
+          "type": "heading",
+          "text": "Launch Template (แทน Launch Configuration)"
+        },
+        {
+          "type": "paragraph",
+          "text": "ASG ต้องมี template บอกว่าจะ launch instance แบบไหน (AMI, instance type, EC2 user data, EBS, security groups, key pair, IAM role). AWS แนะนำให้ใช้ **Launch Template** แทน **Launch Configuration** (legacy)"
+        },
+        {
+          "type": "comparison",
+          "headers": [
+            "คุณสมบัติ",
+            "Launch Template",
+            "Launch Configuration"
+          ],
+          "rows": [
+            [
+              "สถานะ",
+              "แนะนำ (ปัจจุบัน)",
+              "legacy (ไม่แนะนำ)"
+            ],
+            [
+              "Versioning",
+              "มี (สร้างหลาย version)",
+              "ไม่มี (immutable)"
+            ],
+            [
+              "Multiple instance types",
+              "ได้",
+              "ไม่ได้"
+            ],
+            [
+              "Mix On-Demand + Spot",
+              "ได้ (mixed instances policy)",
+              "ไม่ได้"
+            ],
+            [
+              "T2/T3 unlimited",
+              "รองรับ",
+              "ไม่รองรับ"
+            ]
+          ]
+        },
+        {
+          "type": "callout",
+          "variant": "tip",
+          "body": "ถ้าโจทย์พูดถึง **mixed instances (On-Demand + Spot)**, **multiple instance types**, หรือ **versioning** ต้องเป็น **Launch Template** เท่านั้น. Launch Configuration ทำไม่ได้และกำลังถูก deprecate",
+          "title": "Tips สำหรับการสอบ"
+        }
+      ]
+    },
+    {
+      "id": "asg-scaling-policies",
+      "no": "09",
+      "title": "Scaling Policies",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "text": "ASG ปรับ desired capacity ได้หลายวิธี เลือกให้ตรงกับ scenario"
+        },
+        {
+          "type": "subCard",
+          "title": "Target Tracking Scaling",
+          "desc": "ตั้งง่ายสุด — ระบุ target ของ metric เช่น Average CPU = 50% แล้ว AWS สร้าง CloudWatch alarm และจัดการ scale in/out ให้เอง"
+        },
+        {
+          "type": "subCard",
+          "title": "Simple Scaling",
+          "desc": "ผูกกับ CloudWatch alarm 1 ตัว -> ปรับ capacity 1 ครั้ง (เช่น CPU > 70% เพิ่ม 2 instances) ต้องรอ cooldown ก่อนทำซ้ำ ตอบสนองช้ากว่า step"
+        },
+        {
+          "type": "subCard",
+          "title": "Step Scaling",
+          "desc": "ปรับ capacity เป็นขั้น ๆ ตามขนาดของ alarm breach (เช่น CPU 60-70% +1, CPU >70% +3) ละเอียดและตอบสนองดีกว่า simple"
+        },
+        {
+          "type": "subCard",
+          "title": "Scheduled Scaling",
+          "desc": "ตั้ง min/max/desired ตามเวลาที่รู้ล่วงหน้า เช่น เพิ่ม capacity ทุกวันศุกร์ 17:00 (recurring schedule)"
+        },
+        {
+          "type": "subCard",
+          "title": "Predictive Scaling",
+          "desc": "ใช้ Machine Learning วิเคราะห์ historical load เพื่อ forecast และ schedule scaling ล่วงหน้า เหมาะกับ load ที่มี pattern เป็นรอบ ๆ"
+        },
+        {
+          "type": "paragraph",
+          "text": "**Metrics ที่ใช้ scale บ่อย**: CPUUtilization, RequestCountPerTarget (ต่อ instance ของ ALB target), Average Network In/Out, หรือ custom CloudWatch metric"
+        },
+        {
+          "type": "callout",
+          "variant": "warn",
+          "body": "แยกให้ออก: **รู้เวลาแน่นอน** -> Scheduled; **มี pattern ตามประวัติแต่ไม่เป๊ะเวลา** -> Predictive; **อยากรักษา metric ที่ค่าหนึ่ง** -> Target Tracking; **ต้องการ step ละเอียดตาม breach size** -> Step. โจทย์ชอบให้ scenario แล้วถามว่า policy ไหนเหมาะ/ตั้งง่ายสุด",
+          "title": "กับดักข้อสอบ: เลือก policy ให้ถูก"
+        }
+      ]
+    },
+    {
+      "id": "asg-cooldown-lifecycle-health",
+      "no": "10",
+      "title": "Cooldown, Lifecycle Hooks & Health Checks",
+      "blocks": [
+        {
+          "type": "heading",
+          "text": "Cooldown Period"
+        },
+        {
+          "type": "paragraph",
+          "text": "**Cooldown** (default **300 วินาที**) เป็นช่วงหลังเกิด scaling activity ที่ ASG จะไม่ launch/terminate เพิ่ม เพื่อให้ metric ปรับตัวนิ่ง ป้องกัน scale ซ้ำซ้อน. **Tip**: ใช้ AMI ที่ติดตั้งของพร้อมแล้ว (golden AMI) เพื่อให้ instance boot เร็ว ลดเวลาที่ต้องรอใน cooldown"
+        },
+        {
+          "type": "heading",
+          "text": "Lifecycle Hooks"
+        },
+        {
+          "type": "paragraph",
+          "text": "**Lifecycle hooks** ให้ instance หยุดที่สถานะ wait ก่อนเปลี่ยนสถานะ เพื่อทำงานเตรียม/ทำความสะอาด"
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            "**Pending:Wait** — ก่อน instance เข้า InService (ติดตั้ง config, ดึงข้อมูล, warm-up)",
+            "**Terminating:Wait** — ก่อน instance ถูก terminate (drain logs, ดึงข้อมูลออก, debug)"
+          ]
+        },
+        {
+          "type": "heading",
+          "text": "Health Checks ใน ASG"
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            "**EC2 status checks** (default) — ตรวจระดับ instance/hypervisor เท่านั้น",
+            "**ELB health checks** — ถือ unhealthy เมื่อ target group health check fail (ตรวจถึง application layer)",
+            "**Custom health check** — ส่งสถานะเข้ามาเองผ่าน API/CLI (SetInstanceHealth)"
+          ]
+        },
+        {
+          "type": "callout",
+          "variant": "note",
+          "body": "**Health check grace period** (default **300 วินาที**) คือเวลาที่ ASG รอให้ instance ใหม่ boot และ start application ก่อนเริ่มนับ health เพื่อไม่ให้ ASG terminate instance ที่ยัง bootstrap ไม่เสร็จทิ้งโดยเข้าใจผิด",
+          "title": "Health check grace period"
+        },
+        {
+          "type": "callout",
+          "variant": "warn",
+          "body": "ถ้า application ค้าง (ไม่ตอบ HTTP) แต่ instance ยังรันอยู่ — **EC2 status check ยังถือว่า healthy** จะไม่ replace ให้! ต้องเปิด **ELB health checks** ใน ASG เพื่อให้ตรวจถึง app และ replace instance ที่ app ตายได้",
+          "title": "กับดักข้อสอบ: EC2 vs ELB health check"
+        }
+      ]
+    },
+    {
+      "id": "asg-cli-config-examples",
+      "no": "11",
+      "title": "ตัวอย่าง CLI & Config",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "text": "ตัวอย่าง command ที่เกี่ยวข้อง (ระดับที่ออกสอบมักเป็นแนวคิดมากกว่า syntax เป๊ะ แต่ควรคุ้นรูปแบบ)"
+        },
+        {
+          "type": "heading",
+          "text": "สร้าง ASG ด้วย launch template"
+        },
+        {
+          "type": "code",
+          "text": "aws autoscaling create-auto-scaling-group \\\n  --auto-scaling-group-name my-asg \\\n  --launch-template LaunchTemplateName=my-template,Version='$Latest' \\\n  --min-size 2 \\\n  --max-size 10 \\\n  --desired-capacity 2 \\\n  --vpc-zone-identifier \"subnet-aaa,subnet-bbb\" \\\n  --target-group-arns arn:aws:elasticloadbalancing:...:targetgroup/my-tg/abc \\\n  --health-check-type ELB \\\n  --health-check-grace-period 300",
+          "lang": "bash"
+        },
+        {
+          "type": "heading",
+          "text": "Target tracking policy (รักษา CPU 50%)"
+        },
+        {
+          "type": "code",
+          "text": "{\n  \"TargetValue\": 50.0,\n  \"PredefinedMetricSpecification\": {\n    \"PredefinedMetricType\": \"ASGAverageCPUUtilization\"\n  }\n}",
+          "lang": "json"
+        },
+        {
+          "type": "code",
+          "text": "aws autoscaling put-scaling-policy \\\n  --auto-scaling-group-name my-asg \\\n  --policy-name cpu50-target-tracking \\\n  --policy-type TargetTrackingScaling \\\n  --target-tracking-configuration file://config.json",
+          "lang": "bash"
+        },
+        {
+          "type": "heading",
+          "text": "เพิ่ม lifecycle hook (Terminating:Wait)"
+        },
+        {
+          "type": "code",
+          "text": "aws autoscaling put-lifecycle-hook \\\n  --lifecycle-hook-name drain-logs-hook \\\n  --auto-scaling-group-name my-asg \\\n  --lifecycle-transition autoscaling:EC2_INSTANCE_TERMINATING \\\n  --heartbeat-timeout 300",
+          "lang": "bash"
+        },
+        {
+          "type": "callout",
+          "variant": "tip",
+          "body": "จำตัวเลข default ที่ออกบ่อย: **cooldown = 300s**, **health check grace period = 300s**, **deregistration delay = 300s (range 0-3600)**, **CLB = 1 cert**, **SNI = ALB/NLB only**. และจำว่า ASG จะ register/deregister instance กับ target group ให้อัตโนมัติเมื่อผูก ASG เข้ากับ load balancer",
+          "title": "Tips สำหรับการสอบ"
+        }
+      ]
+    }
+  ],
+  "questions": [
+    {
+      "q": "บริษัทรัน HTTP/HTTPS web application และต้องการ route traffic ไปยัง microservices ต่างกันตาม URL path (เช่น /users vs /orders) ควรใช้ Load Balancer ชนิดใด?",
+      "options": [
+        "Network Load Balancer (NLB)",
+        "Application Load Balancer (ALB)",
+        "Gateway Load Balancer (GLB)",
+        "Classic Load Balancer (CLB)"
+      ],
+      "answerIndex": 1,
+      "explanation": "ALB ทำงานที่ Layer 7 และรองรับ path-based / host-based routing rules จึง route ตาม URL path ได้ NLB เป็น Layer 4 (TCP/UDP) ไม่เห็น HTTP path; GLB ใช้สำหรับ third-party virtual appliances (firewall/IDS); CLB เป็น legacy ที่ AWS แนะนำให้เลิกใช้และไม่มี advanced routing"
+    },
+    {
+      "q": "แอปต้องการ static IP per Availability Zone และรองรับ throughput สูงระดับล้าน requests/sec ที่ latency ต่ำมาก (TCP) ควรใช้อะไร?",
+      "options": [
+        "Application Load Balancer",
+        "Classic Load Balancer",
+        "Network Load Balancer",
+        "Gateway Load Balancer"
+      ],
+      "answerIndex": 2,
+      "explanation": "NLB ทำงานที่ Layer 4 ให้ performance สูงและ latency ต่ำมาก และมี static IP ต่อ AZ (รองรับ Elastic IP) ALB ไม่ให้ static IP (ได้แค่ static DNS name); CLB เป็น legacy; GLB ใช้กับ network appliances"
+    },
+    {
+      "q": "ใน ALB การส่ง client IP จริงไปยัง backend instance ทำได้อย่างไร?",
+      "options": [
+        "ดูจาก source IP ของ TCP packet โดยตรง",
+        "ใช้ header X-Forwarded-For",
+        "เปิด Proxy Protocol v2",
+        "อ่านจาก cookie AWSALB"
+      ],
+      "answerIndex": 1,
+      "explanation": "เพราะ ALB เป็น Layer 7 และทำ connection termination เอง backend จะเห็น private IP ของ ALB ไม่ใช่ client จึงต้องอ่าน client IP จาก header X-Forwarded-For (และมี X-Forwarded-Proto, X-Forwarded-Port) ส่วน Proxy Protocol ใช้กับ NLB/CLB ที่ Layer 4"
+    },
+    {
+      "q": "Sticky sessions (session affinity) ของ ALB ใช้กลไกอะไรในการผูก client กับ instance เดิม?",
+      "options": [
+        "Source IP hashing",
+        "Cookie",
+        "Connection ID",
+        "Elastic IP mapping"
+      ],
+      "answerIndex": 1,
+      "explanation": "ALB และ CLB ใช้ cookie-based stickiness โดย ALB มี application-based cookie (custom) และ duration-based cookie (AWSALB ที่สร้างโดย ELB) NLB ทำ stickiness ด้วย source IP ที่ Layer 4 ไม่ใช้ cookie ข้อนี้ถามเฉพาะ ALB"
+    },
+    {
+      "q": "Cross-zone load balancing ของ ALB มีลักษณะอย่างไรเรื่องการกระจาย traffic และค่าใช้จ่าย?",
+      "options": [
+        "เปิดโดย default และมีค่า inter-AZ data charge",
+        "เปิดโดย default และไม่มีค่า inter-AZ data charge",
+        "ปิดโดย default ต้องเปิดเองและฟรี",
+        "ไม่รองรับ cross-zone load balancing"
+      ],
+      "answerIndex": 1,
+      "explanation": "ALB เปิด cross-zone load balancing เป็น default และไม่คิดค่า inter-AZ data transfer สำหรับ ALB ส่วน NLB และ GLB ปิด default และเปิดได้แต่จะมีค่า inter-AZ data transfer cross-zone ทำให้ traffic กระจายเท่ากันทุก instance ข้าม AZ"
+    },
+    {
+      "q": "ต้องการ terminate SSL/TLS หลายโดเมน (multiple certificates) บน ALB ตัวเดียว โดย client เลือก cert ตาม hostname ต้องใช้อะไร?",
+      "options": [
+        "Multiple listeners แยกตาม port",
+        "SNI (Server Name Indication)",
+        "Sticky sessions",
+        "Connection draining"
+      ],
+      "answerIndex": 1,
+      "explanation": "SNI ให้ ALB/NLB host หลาย TLS certificate บน listener เดียว และเลือก cert ที่ถูกต้องตาม hostname ที่ client ส่งมาใน TLS handshake ใช้กับ ALB และ NLB (ไม่ใช่ CLB) จึงรองรับ multiple domains/certs บน load balancer เดียว"
+    },
+    {
+      "q": "Deregistration delay (connection draining) มีหน้าที่อะไร?",
+      "options": [
+        "รอให้ in-flight requests เสร็จก่อนถอด instance ออก",
+        "เพิ่ม timeout ของ health check",
+        "หน่วงการเพิ่ม instance ใหม่เข้า ASG",
+        "เปลี่ยน routing algorithm เป็น least outstanding requests"
+      ],
+      "answerIndex": 0,
+      "explanation": "Deregistration delay (เดิมเรียก connection draining ใน CLB) ให้เวลา in-flight / active requests เสร็จสิ้นก่อนที่ instance ที่กำลัง deregister หรือ unhealthy จะถูกถอดออกจริง ค่า default 300 วินาที ตั้งได้ 0-3600 วินาที ตั้ง 0 = ปิด draining ทันที"
+    },
+    {
+      "q": "ใน Auto Scaling Group ค่าใดเป็นจำนวน instance ที่ ASG พยายามรักษาไว้ในภาวะปกติ?",
+      "options": [
+        "Minimum capacity",
+        "Maximum capacity",
+        "Desired capacity",
+        "Cooldown count"
+      ],
+      "answerIndex": 2,
+      "explanation": "Desired capacity คือจำนวน instance ที่ ASG ตั้งเป้าจะรักษา ส่วน Minimum/Maximum เป็นขอบเขตล่าง-บนที่ scaling policy จะปรับ desired ได้ภายในนั้น ASG จะ launch/terminate ให้ actual = desired เสมอ"
+    },
+    {
+      "q": "ต้องการให้ ASG รักษา average CPU utilization ของ group ไว้ที่ 50% โดยไม่ต้องกำหนด threshold ขึ้น/ลงเอง ควรใช้ scaling policy ใด?",
+      "options": [
+        "Simple scaling policy",
+        "Step scaling policy",
+        "Target tracking scaling policy",
+        "Scheduled scaling"
+      ],
+      "answerIndex": 2,
+      "explanation": "Target tracking ให้เราระบุ target value ของ metric (เช่น Average CPU = 50%) แล้ว AWS จัดการ scale in/out ให้อัตโนมัติ ตั้งง่ายที่สุด Simple/Step ต้องผูกกับ CloudWatch Alarm และกำหนด adjustment เอง; Scheduled ใช้กับเวลาที่รู้ล่วงหน้า"
+    },
+    {
+      "q": "ทีมรู้ว่าทุกวันศุกร์ 18:00 มี traffic peak จึงอยากเพิ่ม capacity ล่วงหน้าตามเวลา ควรใช้อะไร?",
+      "options": [
+        "Predictive scaling",
+        "Scheduled scaling action",
+        "Target tracking on CPU",
+        "Lifecycle hook"
+      ],
+      "answerIndex": 1,
+      "explanation": "Scheduled scaling เหมาะกับ load ที่คาดการณ์ตามเวลาได้แน่นอน (recurring schedule) สามารถตั้ง min/max/desired ตามเวลาที่กำหนด ส่วน Predictive scaling ใช้ ML วิเคราะห์ historical metrics เพื่อ forecast แต่ข้อนี้รู้เวลาแน่นอนอยู่แล้วจึงใช้ scheduled ตรงไปตรงมา"
+    },
+    {
+      "q": "ก่อนที่ instance ใหม่จะเข้าสถานะ InService ต้องการรันสคริปต์ติดตั้ง config และดึงข้อมูลก่อน หรือก่อน terminate ต้องการ drain logs ควรใช้อะไรใน ASG?",
+      "options": [
+        "Cooldown period",
+        "Lifecycle hooks",
+        "Health check grace period",
+        "Deregistration delay"
+      ],
+      "answerIndex": 1,
+      "explanation": "Lifecycle hooks ให้ instance หยุดที่สถานะ Pending:Wait (ก่อน InService) หรือ Terminating:Wait (ก่อน Terminated) เพื่อทำงานเตรียม/ทำความสะอาดให้เสร็จก่อนเปลี่ยนสถานะ Cooldown เป็นช่วงพักหลัง scaling; grace period คือเวลารอก่อนเริ่มเช็ค health"
+    },
+    {
+      "q": "Health check grace period ใน ASG มีไว้เพื่ออะไร?",
+      "options": [
+        "รอ cooldown ระหว่าง scaling activity",
+        "ให้เวลา instance ใหม่ boot และ start app ก่อนเริ่มนับ health check",
+        "หน่วง deregistration ของ unhealthy instance",
+        "กำหนด interval ระหว่าง health check"
+      ],
+      "answerIndex": 1,
+      "explanation": "Health check grace period (default 300 วินาที) คือเวลาที่ ASG รอให้ instance ที่เพิ่ง launch ทำการ bootstrap / start application ก่อนจะเริ่มตรวจ health เพื่อไม่ให้ ASG เข้าใจผิดว่า unhealthy แล้ว terminate ทิ้งระหว่างที่ยัง boot ไม่เสร็จ"
+    },
+    {
+      "q": "ASG ควรใช้ health check แบบใดเพื่อตรวจว่า application ตอบสนองได้จริง ไม่ใช่แค่ instance ยังรันอยู่?",
+      "options": [
+        "EC2 status checks เท่านั้น",
+        "ELB health checks",
+        "CloudWatch alarm health check",
+        "Route 53 health check"
+      ],
+      "answerIndex": 1,
+      "explanation": "การเปิด ELB health checks ใน ASG ทำให้ ASG ถือว่า instance unhealthy เมื่อ load balancer target group health check ล้มเหลว (ตรวจถึง application layer เช่น HTTP 200 ที่ /health) ส่วน EC2 status check ตรวจแค่ระดับ instance/hypervisor ไม่รู้ว่า app ตายหรือไม่"
+    },
+    {
+      "q": "AWS แนะนำให้สร้าง EC2 instance config สำหรับ ASG ด้วยอะไร แทนของเดิมที่ deprecated?",
+      "options": [
+        "Launch configurations",
+        "Launch templates",
+        "AMI snapshots",
+        "CloudFormation stacks เท่านั้น"
+      ],
+      "answerIndex": 1,
+      "explanation": "Launch templates เป็นรุ่นใหม่ที่ AWS แนะนำ รองรับ versioning, multiple instance types, mix of On-Demand/Spot, T2/T3 unlimited และฟีเจอร์ใหม่ ๆ ส่วน Launch configurations เป็นของเก่าที่ immutable และ AWS ไม่พัฒนาต่อ (no longer recommended)"
+    },
+    {
+      "q": "คุณต้องการ scale อย่างละเอียดตามขนาดของการเบี่ยงเบน metric เช่น CPU 60-70% เพิ่ม 1 instance แต่ CPU >70% เพิ่ม 3 instances ควรใช้ policy ใด?",
+      "options": [
+        "Simple scaling policy",
+        "Step scaling policy",
+        "Target tracking policy",
+        "Predictive scaling"
+      ],
+      "answerIndex": 1,
+      "explanation": "Step scaling ให้กำหนดหลาย step adjustment ตามขนาดของ alarm breach (เช่นช่วง metric ต่าง ๆ เพิ่ม instance ต่างกัน) Simple scaling ทำได้แค่ปรับเดียวต่อ alarm และต้องรอ cooldown ก่อนทำซ้ำ จึงตอบสนองช้ากว่าและไม่ละเอียดเท่า step"
+    },
+    {
+      "q": "GLB (Gateway Load Balancer) ทำงานที่ Layer ใด และใช้ protocol อะไรในการส่ง traffic ไป appliance?",
+      "options": [
+        "Layer 7, HTTP",
+        "Layer 4, TCP",
+        "Layer 3, GENEVE protocol บน port 6081",
+        "Layer 2, ARP"
+      ],
+      "answerIndex": 2,
+      "explanation": "GLB ทำงานที่ Layer 3 (Network layer, IP packets) ใช้ GENEVE protocol บน port 6081 เพื่อส่ง traffic ไปยัง third-party virtual appliances เช่น firewall, IDS/IPS, deep packet inspection แล้วส่งกลับ มัน transparent ต่อ traffic flow"
+    },
+    {
+      "q": "NLB ต้องการให้ target ทุกตัวรับ traffic เท่ากันข้าม AZ แต่ทีมพบว่า traffic ไม่สมดุล สาเหตุที่เป็นไปได้และวิธีแก้คือ?",
+      "options": [
+        "NLB ไม่รองรับ cross-zone จึงแก้ไม่ได้",
+        "cross-zone load balancing ของ NLB ปิด default ต้องเปิดเอง",
+        "ต้องเปลี่ยนเป็น CLB",
+        "ต้องเพิ่ม sticky sessions"
+      ],
+      "answerIndex": 1,
+      "explanation": "NLB (และ GLB) ปิด cross-zone load balancing เป็น default ดังนั้น traffic ที่เข้า node ของ AZ หนึ่งจะกระจายเฉพาะ target ใน AZ นั้น ถ้า target แต่ละ AZ ไม่เท่ากันจะไม่สมดุล แก้โดยเปิด cross-zone (จะมีค่า inter-AZ data transfer สำหรับ NLB) ต่างจาก ALB ที่เปิด default และฟรี"
+    },
+    {
+      "q": "Default cooldown period ของ ASG (simple scaling) คือเท่าไร และมีหน้าที่อะไร?",
+      "options": [
+        "60 วินาที, รอ health check",
+        "300 วินาที, ป้องกัน scaling เพิ่มเติมจน metric นิ่งหลัง scaling activity",
+        "30 วินาที, รอ instance boot",
+        "900 วินาที, รอ lifecycle hook"
+      ],
+      "answerIndex": 1,
+      "explanation": "Default cooldown ของ ASG คือ 300 วินาที (5 นาที) เป็นช่วงเวลาหลังจากเกิด scaling activity ที่ ASG จะไม่เริ่ม scaling เพิ่ม เพื่อให้ metric ปรับตัวนิ่งก่อน (โดยเฉพาะกับ simple scaling) ป้องกันการ scale ซ้ำซ้อนเกินจำเป็น"
+    },
+    {
+      "q": "ALB target group รองรับ target type แบบใดบ้าง?",
+      "options": [
+        "EC2 instances เท่านั้น",
+        "Instance, IP address, Lambda function, และ Application Load Balancer",
+        "เฉพาะ IP address",
+        "เฉพาะ container ใน ECS"
+      ],
+      "answerIndex": 1,
+      "explanation": "ALB target group รองรับ target types: instance (EC2), ip (private IP รวมถึง on-prem ผ่าน Direct Connect/VPN, peered VPC), lambda (invoke Lambda function), และ application load balancer (ALB เป็น target ของ NLB ก็มีกรณีพิเศษ) จึงยืดหยุ่นกว่าแค่ EC2"
+    },
+    {
+      "q": "ใน scenario ASG ใช้ launch template และต้องการให้รองรับทั้ง On-Demand และ Spot Instances แบบผสมเพื่อลดต้นทุน ต้องทำอย่างไร?",
+      "options": [
+        "ใช้ launch configuration ที่กำหนด Spot",
+        "ใช้ mixed instances policy ใน ASG ร่วมกับ launch template",
+        "สร้าง ASG แยกกันสอง group",
+        "ใช้ scheduled scaling"
+      ],
+      "answerIndex": 1,
+      "explanation": "Mixed instances policy ใน ASG (ทำได้กับ launch template เท่านั้น ไม่ใช่ launch configuration) ให้ผสม On-Demand และ Spot และหลาย instance type ในกลุ่มเดียว กำหนดสัดส่วน base/percentage ได้ ช่วยประหยัดและเพิ่มความทนทาน นี่คือเหตุผลหนึ่งที่ AWS แนะนำ launch template"
+    },
+    {
+      "q": "ALB routing algorithm แบบ default คืออะไร และมีทางเลือกอะไรอีก?",
+      "options": [
+        "Least outstanding requests เป็น default",
+        "Round robin เป็น default, เลือก least outstanding requests ได้",
+        "Source IP hash เป็น default",
+        "Random เป็น default"
+      ],
+      "answerIndex": 1,
+      "explanation": "ALB ใช้ round robin เป็น default routing algorithm และสามารถเปลี่ยนเป็น least outstanding requests ได้ (เหมาะเมื่อ request มี processing time ไม่เท่ากัน) ส่วน NLB ใช้ flow hash algorithm ที่ Layer 4"
+    }
+  ]
+};
+
+export default topic;

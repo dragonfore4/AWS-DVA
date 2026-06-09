@@ -1,0 +1,55 @@
+# CLAUDE.md
+
+This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
+
+## What this is
+
+A Thai-language study site for the **AWS Certified Developer – Associate (DVA-C02)** exam, ordered to follow Stephane Maarek's *Ultimate AWS Certified Developer Associate* course. 28 topics, ~600 interactive review questions. Built as a fully **static** Next.js site (no server, no API routes). Content (`src/content/`) and quizzes are bilingual; most prose is Thai.
+
+## Commands
+
+```bash
+npm run dev      # dev server on port 8080
+npm run build    # static export to ./out (this IS the deploy artifact)
+npm run start    # serve a prior build on port 8080
+npm run lint     # next lint
+```
+
+There is no test suite. `npm run build` is the primary correctness check — because the site uses `output: "export"`, a type error or a `slug` that doesn't resolve will fail the build.
+
+## Architecture
+
+**Content is data, not pages.** Each exam topic is a typed `Topic` object exported from `src/content/topics/<slug>.ts`. There is exactly one dynamic route — [src/app/topics/[slug]/page.tsx](src/app/topics/[slug]/page.tsx) — that reads a topic by slug and renders it. `generateStaticParams()` enumerates every topic at build time. Adding a topic means adding a data file, not a page.
+
+The data model is in [src/content/types.ts](src/content/types.ts). A `Topic` has `sections[]` (each a list of `ContentBlock`s) and `questions[]` (quiz). `ContentBlock` is a discriminated union (`paragraph | heading | bulletList | subCard | callout | code | comparison`); [src/components/ContentRenderer.tsx](src/components/ContentRenderer.tsx) switches on `block.type`. **To add a new content block kind you must touch three places in lockstep:** the union in `types.ts`, the switch in `ContentRenderer.tsx`, and `blockText()` in [src/lib/search.ts](src/lib/search.ts) (so the block is searchable).
+
+**The content registry** is [src/content/index.ts](src/content/index.ts): it imports every topic, defines the canonical `topics[]` order (course order), defines `CATEGORIES` (the alternate "by category" view), and exposes all lookup helpers (`getTopic`, `topicIndex`, `topicsByCategory`, `totalQuestions`, etc.). Topic order and prev/next navigation derive from the array order here.
+
+**Rich text:** content strings support `**bold**` and `` `inline code` `` markers, parsed at render time by `rich()` in [src/lib/richtext.tsx](src/lib/richtext.tsx). Search strips these markers via `plain()` so matches hit the words.
+
+**Color accents** are per-category, defined in [src/lib/accent.ts](src/lib/accent.ts). Each `Category` carries an `AccentName`; the topic page resolves it via `topicAccent()`. **Class strings in `accent.ts` must be written out in full literal form** (e.g. `bg-rose-100`, not built by interpolation) — Tailwind v4's scanner only picks up complete class names that appear in source.
+
+**Search** ([src/lib/search.ts](src/lib/search.ts)) is fully client-side, building its index from the same `topics[]` data; it powers the `CommandPalette` (⌘K).
+
+**Theme & font size** are applied before first paint by an inline boot script in [src/app/layout.tsx](src/app/layout.tsx) (sets `data-theme` / `data-fontboot` from `localStorage`) to avoid a flash; `ThemeToggle` / `FontSizeToggle` update them at runtime. `html` uses `suppressHydrationWarning` for this reason.
+
+## Editing content
+
+Edit `src/content/topics/<slug>.ts` directly — they are plain typed objects. After editing, `npm run build` to validate. To add a topic: create the data file, then register it in **both** [src/content/index.ts](src/content/index.ts) (import + `topics[]` entry) and `scripts/topic-meta.mjs` (keep ordering in sync).
+
+## The `scripts/` generation pipeline
+
+The topic data files were originally **generated**, not hand-written. The pipeline is not part of the dev/build loop and only matters if regenerating content:
+
+- `scripts/topic-meta.mjs` — `TOPIC_META`: the shared slug/no/title/category/icon table, in course order. Source of truth that must stay in sync with `index.ts`.
+- `scripts/write-topics.mjs` — reads `scripts/content.json` (+ `content-v2.json`, which overrides v1 per slug) and writes the typed `src/content/topics/*.ts` files. It **normalizes blocks**, keeping only fields valid per block type because the generating agents sometimes emit stray fields.
+- `scripts/fill-gaps.mjs`, `scripts/gaps.json` — patching incomplete generated content.
+
+If you edit a topic file by hand, be aware re-running `write-topics.mjs` would overwrite it from JSON.
+
+## Conventions
+
+- Path alias `@/*` → `src/*`.
+- `next.config.ts`: `output: "export"`, `trailingSlash: true`, `images.unoptimized`. No server-only features (no route handlers, no `headers()`, no ISR) — they break static export.
+- Tailwind **v4** (config-less, via `@tailwindcss/postcss`); global styles and CSS variables live in `src/app/globals.css`.
+- Topic icons are `lucide-react` names constrained by the `IconName` union in `types.ts`; render through [src/components/Icon.tsx](src/components/Icon.tsx).

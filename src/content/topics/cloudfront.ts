@@ -1,0 +1,701 @@
+import type { Topic } from "../types";
+
+const topic: Topic = {
+  "slug": "cloudfront",
+  "no": "12",
+  "title": "CloudFront",
+  "subtitle": "CDN, edge compute & smart routing",
+  "category": "networking",
+  "icon": "Globe",
+  "summary": "CloudFront CDN, OAC/OAI, signed URL/cookies, TTL, Lambda@Edge และ Global Accelerator anycast IP",
+  "readMin": 10,
+  "sections": [
+    {
+      "id": "cloudfront-overview",
+      "no": "01",
+      "title": "CloudFront คืออะไร & Edge Locations",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "text": "**Amazon CloudFront** คือ **Content Delivery Network (CDN)** ของ AWS ที่ช่วย **cache เนื้อหา** ไว้ที่จุดใกล้ผู้ใช้ทั่วโลก ทำให้ **read latency** ต่ำลงและเพิ่มประสบการณ์ผู้ใช้ ปัจจุบัน CloudFront มี **edge locations** มากกว่า **200+ จุด** ทั่วโลก"
+        },
+        {
+          "type": "paragraph",
+          "text": "หลักการทำงาน: ผู้ใช้ขอเนื้อหา -> request ไปยัง **edge location** ที่ใกล้ที่สุด -> ถ้ามีใน cache (cache hit) ส่งกลับทันที -> ถ้าไม่มี (cache miss) edge จะดึงจาก **origin** มา cache ไว้แล้วส่งกลับ"
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            "**DDoS protection** ในตัว (ผสานกับ AWS Shield และ AWS WAF)",
+            "ช่วย **ลด load** ที่ origin เพราะ cache ที่ edge",
+            "รองรับ **HTTPS** และ custom SSL certificate",
+            "ต่างจาก **S3 Cross-Region Replication**: CloudFront cache แบบ global มี TTL ส่วน CRR replicate ถาวรในไม่กี่ region"
+          ]
+        },
+        {
+          "type": "callout",
+          "variant": "note",
+          "body": "CloudFront มีสองชั้น: **Edge Locations** (200+ จุด, ใกล้ผู้ใช้ที่สุด, รัน CloudFront Functions) และ **Regional Edge Caches** (ใหญ่กว่า, cache นานกว่า, รัน Lambda@Edge) ช่วยเพิ่ม cache hit ก่อนถึง origin",
+          "title": "Edge Location vs Regional Edge Cache"
+        }
+      ]
+    },
+    {
+      "id": "origins",
+      "no": "02",
+      "title": "Origins: S3 + OAC/OAI และ Custom Origin",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "text": "**Origin** คือแหล่งเนื้อหาต้นทางที่ CloudFront ดึงมา cache โดย CloudFront รองรับ origin ได้หลายประเภท ทั้ง static content จาก S3 และ dynamic content จาก HTTP backend"
+        },
+        {
+          "type": "subCard",
+          "title": "S3 bucket (เป็น origin)",
+          "desc": "ใช้สำหรับ **distribute static files** และ cache ที่ edge ใช้คู่กับ **Origin Access Control (OAC)** หรือ **OAI** เพื่อให้เข้าถึง S3 ผ่าน CloudFront เท่านั้น CloudFront ยังใช้ upload ไป S3 ได้ด้วย"
+        },
+        {
+          "type": "subCard",
+          "title": "Custom Origin (HTTP)",
+          "desc": "เช่น **Application Load Balancer**, **EC2 instance**, **S3 static website endpoint**, **API Gateway**, หรือ HTTP backend อื่นๆ ใช้สำหรับ dynamic content"
+        },
+        {
+          "type": "heading",
+          "text": "OAC vs OAI (สำคัญมาก)"
+        },
+        {
+          "type": "paragraph",
+          "text": "**Origin Access Control (OAC)** คือวิธี **ใหม่ที่ AWS แนะนำ** ในปัจจุบัน ทดแทน **Origin Access Identity (OAI)** ซึ่งเป็น legacy ทั้งคู่มีเป้าหมายเดียวกันคือล็อก S3 ให้เข้าถึงได้ผ่าน CloudFront เท่านั้น โดยใช้ **S3 bucket policy** อนุญาตเฉพาะ CloudFront"
+        },
+        {
+          "type": "comparison",
+          "headers": [
+            "ประเด็น",
+            "OAC (แนะนำ)",
+            "OAI (legacy)"
+          ],
+          "rows": [
+            [
+              "สถานะ",
+              "ใหม่ AWS แนะนำ",
+              "เก่า ยังใช้ได้"
+            ],
+            [
+              "SSE-KMS encryption",
+              "รองรับเต็มที่",
+              "ไม่รองรับ"
+            ],
+            [
+              "HTTP methods",
+              "รองรับ PUT/POST/DELETE",
+              "จำกัด GET/HEAD เป็นหลัก"
+            ],
+            [
+              "AWS Regions",
+              "ทุก region รวม opt-in",
+              "บาง region ใหม่ไม่รองรับ"
+            ]
+          ]
+        },
+        {
+          "type": "code",
+          "text": "{\n  \"Version\": \"2012-10-17\",\n  \"Statement\": [{\n    \"Sid\": \"AllowCloudFrontServicePrincipal\",\n    \"Effect\": \"Allow\",\n    \"Principal\": { \"Service\": \"cloudfront.amazonaws.com\" },\n    \"Action\": \"s3:GetObject\",\n    \"Resource\": \"arn:aws:s3:::my-bucket/*\",\n    \"Condition\": {\n      \"StringEquals\": {\n        \"AWS:SourceArn\": \"arn:aws:cloudfront::111122223333:distribution/EDFDVBD6EXAMPLE\"\n      }\n    }\n  }]\n}",
+          "lang": "json"
+        },
+        {
+          "type": "callout",
+          "variant": "tip",
+          "body": "ถ้าโจทย์ถาม \"AWS recommended way\" ให้ S3 เข้าถึงผ่าน CloudFront เท่านั้น -> ตอบ **OAC** ถ้าโจทย์มี **SSE-KMS** -> ต้องเป็น OAC เพราะ OAI ไม่รองรับ KMS",
+          "title": "Tips สำหรับการสอบ"
+        }
+      ]
+    },
+    {
+      "id": "cache-behavior-key",
+      "no": "03",
+      "title": "Cache Behaviors & Cache Key",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "text": "**Cache Behaviors** ให้คุณกำหนดการตั้งค่าที่ต่างกันตาม **URL path pattern** เช่น path `/images/*` ใช้ origin หนึ่ง และ `/api/*` ใช้อีก origin หนึ่ง โดยมี **Default(*) Cache Behavior** ที่ทำงานเมื่อไม่ตรง pattern อื่น (precedence ต่ำสุด)"
+        },
+        {
+          "type": "paragraph",
+          "text": "**Cache Key** คือ unique identifier ที่ CloudFront ใช้ระบุแต่ละ object ใน cache โดย **default** จะประกอบด้วย **hostname + resource path (และ query string)** สามารถเพิ่ม **HTTP headers, cookies, query strings** เข้าไปใน cache key ได้ผ่าน **Cache Policy**"
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            "**Cache Policy**: ควบคุมว่าอะไรอยู่ใน cache key และ TTL",
+            "**Origin Request Policy**: ควบคุมว่าจะส่งอะไรไป origin (ไม่กระทบ cache key)",
+            "ใช้ separate policy เพื่อส่งข้อมูลไป origin โดยไม่ทำให้ cache แตกเป็นหลายเวอร์ชัน"
+          ]
+        },
+        {
+          "type": "callout",
+          "variant": "warn",
+          "body": "ยิ่งเพิ่ม headers/cookies/query strings เข้าไปใน **Cache Key** มาก ยิ่งทำให้ object ถูกแยก cache เป็นหลายเวอร์ชัน ส่งผลให้ **cache hit ratio ลดลง** และ load ที่ origin เพิ่มขึ้น ถ้าโจทย์อยากเพิ่ม hit ratio ให้ลดองค์ประกอบใน cache key",
+          "title": "กับดักข้อสอบ: Cache Hit Ratio"
+        }
+      ]
+    },
+    {
+      "id": "ttl-invalidation",
+      "no": "04",
+      "title": "TTL & Cache Invalidation",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "text": "**TTL (Time To Live)** กำหนดว่า object จะอยู่ใน cache นานเท่าใดก่อนต้องไป validate กับ origin origin ควบคุม TTL ได้ผ่าน header **Cache-Control: max-age** หรือ **Expires**"
+        },
+        {
+          "type": "subCard",
+          "title": "Minimum / Maximum / Default TTL",
+          "desc": "**Minimum TTL** (default 0): ค่าต่ำสุดที่บังคับ **Maximum TTL** (default 31536000 วิ = 1 ปี): ค่าสูงสุดที่อนุญาต **Default TTL** (default 86400 วิ = 1 วัน): ใช้เมื่อ origin ไม่ส่ง Cache-Control header"
+        },
+        {
+          "type": "heading",
+          "text": "Cache Invalidation"
+        },
+        {
+          "type": "paragraph",
+          "text": "เมื่อ deploy เนื้อหาใหม่แต่ผู้ใช้ยังเห็นของเก่าใน cache สามารถสร้าง **Invalidation** เพื่อบังคับลบ object ออกจาก edge ได้ทันที โดยไม่ต้องรอ TTL หมด สามารถ invalidate ทั้งหมดด้วย `/*` หรือเฉพาะ path เช่น `/images/*`"
+        },
+        {
+          "type": "code",
+          "text": "# Invalidate ทั้ง distribution\naws cloudfront create-invalidation \\\n  --distribution-id EDFDVBD6EXAMPLE \\\n  --paths \"/*\"\n\n# Invalidate เฉพาะบาง path\naws cloudfront create-invalidation \\\n  --distribution-id EDFDVBD6EXAMPLE \\\n  --paths \"/images/*\" \"/index.html\"",
+          "lang": "bash"
+        },
+        {
+          "type": "callout",
+          "variant": "tip",
+          "body": "ถ้าโจทย์ว่า \"deploy แล้วผู้ใช้ยังเห็นไฟล์เก่า ต้องการเห็นใหม่ทันที\" -> ตอบ **CloudFront Invalidation** อีกเทคนิคที่นิยมคือ **versioned file name** (เช่น app.v2.js) ซึ่งไม่ต้อง invalidate เลย",
+          "title": "Tips สำหรับการสอบ"
+        }
+      ]
+    },
+    {
+      "id": "signed-url-cookies",
+      "no": "05",
+      "title": "Signed URLs vs Signed Cookies",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "text": "ทั้ง **Signed URL** และ **Signed Cookies** ใช้ให้สิทธิ์เข้าถึงเนื้อหาแบบ **restricted/premium content** โดยกำหนด policy เช่น **expiration**, **IP range**, **trusted signers** ได้ ทั้งคู่ sign ด้วย private key ของ **trusted key group** (วิธีแนะนำ)"
+        },
+        {
+          "type": "comparison",
+          "headers": [
+            "ประเด็น",
+            "Signed URL",
+            "Signed Cookies"
+          ],
+          "rows": [
+            [
+              "ขอบเขต",
+              "1 URL = 1 ไฟล์",
+              "หลายไฟล์พร้อมกัน"
+            ],
+            [
+              "เปลี่ยน URL?",
+              "ต้องสร้าง URL ใหม่ต่อไฟล์",
+              "ไม่ต้องเปลี่ยน URL"
+            ],
+            [
+              "เหมาะกับ",
+              "ดาวน์โหลดไฟล์เดี่ยว",
+              "streaming หลาย segment"
+            ],
+            [
+              "ฝั่ง client",
+              "ใช้ใน RTMP/legacy ได้",
+              "ต้องรองรับ cookies"
+            ]
+          ]
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            "**Signed URL** = ให้สิทธิ์ **individual file** (one file = one URL)",
+            "**Signed Cookies** = ให้สิทธิ์ **multiple files** โดยไม่ต้องเปลี่ยน URL แต่ละไฟล์",
+            "**Trusted Key Group** (แนะนำ) สร้างและหมุน key ได้โดยไม่ต้องใช้ root account ต่างจาก legacy **CloudFront Key Pair** ที่ต้องใช้ root"
+          ]
+        },
+        {
+          "type": "callout",
+          "variant": "warn",
+          "body": "อย่าสับสน! **CloudFront Signed URL** ให้สิทธิ์ผ่าน edge ครอบคลุมทุก origin และ leverage caching ส่วน **S3 Pre-signed URL** ใช้ IAM identity ของผู้สร้างและเข้าถึง S3 โดยตรงเท่านั้น ถ้าโจทย์มี CloudFront อยู่ในภาพ ให้เลือก CloudFront Signed URL",
+          "title": "กับดัก: Signed URL ของ CloudFront vs S3 Pre-signed URL"
+        }
+      ]
+    },
+    {
+      "id": "geo-https",
+      "no": "06",
+      "title": "Geo Restriction & HTTPS/SSL",
+      "blocks": [
+        {
+          "type": "heading",
+          "text": "Geo Restriction"
+        },
+        {
+          "type": "paragraph",
+          "text": "**Geo Restriction** จำกัดการเข้าถึงตาม **ประเทศ** ได้ที่ระดับ distribution มีสองแบบ: **Allowlist** (อนุญาตเฉพาะประเทศที่ระบุ) และ **Blocklist** (บล็อกประเทศที่ระบุ) ใช้ **third-party GeoIP database** ในการระบุประเทศ เหมาะกับเรื่อง copyright/compliance"
+        },
+        {
+          "type": "heading",
+          "text": "HTTPS / SSL"
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            "**Viewer Protocol Policy**: บังคับ HTTPS เช่น Redirect HTTP to HTTPS หรือ HTTPS Only",
+            "**Origin Protocol Policy**: กำหนดวิธีคุยกับ origin (HTTP only / HTTPS only / Match Viewer)",
+            "ใช้ **custom SSL certificate** ผ่าน **ACM** สำหรับ custom domain"
+          ]
+        },
+        {
+          "type": "callout",
+          "variant": "warn",
+          "body": "CloudFront เป็น **global service** ดังนั้น **ACM certificate** สำหรับ custom domain **ต้อง provision ที่ region us-east-1 (N. Virginia) เท่านั้น** ไม่ว่า origin จะอยู่ region ไหน certificate ที่ region อื่นจะไม่ขึ้นให้เลือก นี่ออกสอบบ่อยมาก",
+          "title": "กับดักข้อสอบ: ACM ต้องอยู่ us-east-1"
+        }
+      ]
+    },
+    {
+      "id": "origin-groups-failover",
+      "no": "07",
+      "title": "Origin Groups & High Availability",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "text": "**Origin Group** ใช้เพิ่ม **high availability** ด้วยการทำ **origin failover** ประกอบด้วย **primary origin** และ **secondary origin** เมื่อ primary ตอบ status code ที่กำหนดไว้ CloudFront จะ failover ไป secondary อัตโนมัติ"
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            "**Failover status codes** ที่กำหนดได้ เช่น **500, 502, 503, 504** (server errors) และ **403, 404, 416** (บางกรณี)",
+            "ใช้คู่กับ **S3 + S3 (cross-region)** หรือ **EC2/ALB** เพื่อ resilience",
+            "ทำงานร่วมกับ CloudFront caching ได้ปกติ"
+          ]
+        },
+        {
+          "type": "callout",
+          "variant": "note",
+          "body": "รูปแบบที่นิยม: primary = S3 bucket ใน region A, secondary = S3 bucket ใน region B (replicate ด้วย **S3 Cross-Region Replication**) ทำให้ static content มี HA แบบ multi-region ผ่าน CloudFront",
+          "title": "Origin Group + S3 CRR"
+        }
+      ]
+    },
+    {
+      "id": "edge-compute",
+      "no": "08",
+      "title": "Lambda@Edge vs CloudFront Functions",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "text": "ทั้งสองคือ **edge compute** ที่รันโค้ดใกล้ผู้ใช้เพื่อปรับแต่ง request/response แต่ต่างกันมากในเรื่อง scale, ความสามารถ และจุดที่ทำงาน"
+        },
+        {
+          "type": "subCard",
+          "title": "CloudFront Functions",
+          "desc": "เขียนด้วย **JavaScript (ECMAScript)** รันที่ **Edge Locations** (200+ จุด) มี **sub-millisecond startup**, scale ถึง **ล้าน req/sec**, memory จำกัดมาก (~2MB), **ไม่มี network/file access** ทำงานได้แค่ **viewer request/response** เหมาะงานเบา"
+        },
+        {
+          "type": "subCard",
+          "title": "Lambda@Edge",
+          "desc": "เขียนด้วย **Node.js หรือ Python** รันที่ **Regional Edge Caches** scale ถึงพันๆ req/sec มี memory/เวลามากกว่า **มี network access** ใช้ third-party libraries ได้ ทำงานได้ทั้ง **4 จุด** เหมาะงานซับซ้อน"
+        },
+        {
+          "type": "comparison",
+          "headers": [
+            "ประเด็น",
+            "CloudFront Functions",
+            "Lambda@Edge"
+          ],
+          "rows": [
+            [
+              "ภาษา",
+              "JavaScript เท่านั้น",
+              "Node.js, Python"
+            ],
+            [
+              "รันที่",
+              "Edge Locations",
+              "Regional Edge Caches"
+            ],
+            [
+              "Trigger points",
+              "viewer req/res (2)",
+              "ทั้ง 4 จุด"
+            ],
+            [
+              "Network access",
+              "ไม่มี",
+              "มี"
+            ],
+            [
+              "Scale",
+              "ล้าน req/sec",
+              "พันๆ req/sec"
+            ],
+            [
+              "Use case",
+              "header/URL rewrite, JWT, redirect",
+              "render dynamic, call API, A/B test"
+            ]
+          ]
+        },
+        {
+          "type": "code",
+          "text": "// CloudFront Function: redirect และ add security header (viewer response)\nfunction handler(event) {\n  var response = event.response;\n  var headers = response.headers;\n  headers['strict-transport-security'] = {\n    value: 'max-age=63072000; includeSubdomains; preload'\n  };\n  headers['x-content-type-options'] = { value: 'nosniff' };\n  return response;\n}",
+          "lang": "javascript"
+        },
+        {
+          "type": "callout",
+          "variant": "tip",
+          "body": "คำสำคัญ: **header manipulation, URL rewrite/redirect, JWT validation, cache key normalization, high scale ถูก latency ต่ำสุด** -> **CloudFront Functions** ส่วน **ต้อง network access, call DynamoDB/API, นาน, Python, ทำที่ origin request/response** -> **Lambda@Edge**",
+          "title": "Tips สำหรับการสอบ"
+        }
+      ]
+    },
+    {
+      "id": "global-accelerator",
+      "no": "09",
+      "title": "AWS Global Accelerator",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "text": "**AWS Global Accelerator** ช่วยเพิ่ม performance และ availability ของ application โดย route traffic ผ่าน **AWS global network** ไปยัง endpoint ที่ใกล้ที่สุด จุดเด่นคือให้ **2 static anycast IP addresses** เป็น entry point คงที่"
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            "ใช้ **anycast IP**: ผู้ใช้ถูก route ไป **edge location ที่ใกล้ที่สุด** แล้ววิ่งผ่าน AWS backbone",
+            "**ไม่ cache** เนื้อหา (ต่างจาก CloudFront) เป็นเพียง network proxy",
+            "รองรับ **TCP และ UDP** เหมาะกับ non-HTTP เช่น **gaming, IoT, VoIP**",
+            "มี **health check + automatic failover** ไป healthy endpoint ภายในไม่กี่วินาที",
+            "endpoint ได้แก่ **ALB, NLB, EC2, Elastic IP**"
+          ]
+        },
+        {
+          "type": "callout",
+          "variant": "note",
+          "body": "องค์กรที่ต้อง **whitelist IP บน firewall** ของลูกค้าจะชอบ Global Accelerator เพราะให้ 2 static IP คงที่ ไม่ต้องอัปเดต whitelist เมื่อ scale ส่วน CloudFront ใช้ DNS name ไม่มี static IP ตายตัว",
+          "title": "ทำไม static IP ถึงสำคัญ"
+        }
+      ]
+    },
+    {
+      "id": "cf-vs-ga",
+      "no": "10",
+      "title": "CloudFront vs Global Accelerator (สรุปเปรียบเทียบ)",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "text": "นี่คือคู่เปรียบเทียบที่ **ออกสอบบ่อยที่สุด** ของหัวข้อนี้ ทั้งคู่ใช้ **AWS edge network** เหมือนกันแต่จุดประสงค์ต่างกันสิ้นเชิง"
+        },
+        {
+          "type": "comparison",
+          "headers": [
+            "ประเด็น",
+            "CloudFront",
+            "Global Accelerator"
+          ],
+          "rows": [
+            [
+              "ประเภท",
+              "CDN (caching)",
+              "Network proxy (no cache)"
+            ],
+            [
+              "Caching",
+              "cache ที่ edge",
+              "ไม่ cache เลย"
+            ],
+            [
+              "Protocol",
+              "HTTP/HTTPS",
+              "TCP/UDP (รวม HTTP)"
+            ],
+            [
+              "IP",
+              "DNS name",
+              "2 static anycast IP"
+            ],
+            [
+              "Use case",
+              "static/dynamic web content",
+              "gaming, IoT, VoIP, static IP, non-HTTP"
+            ],
+            [
+              "Content served",
+              "ที่ edge",
+              "route ไป origin/endpoint"
+            ]
+          ]
+        },
+        {
+          "type": "callout",
+          "variant": "tip",
+          "body": "คำสำคัญ: **cache content, web/HTTP, static website, media (HLS/DASH)** -> **CloudFront** คำสำคัญ: **UDP/TCP non-HTTP, gaming, static IP whitelist, ไม่ cache, regional failover เร็ว** -> **Global Accelerator** ถ้าโจทย์ \"serve cacheable web content fast\" เลือก CloudFront เสมอ",
+          "title": "Tips สำหรับการสอบ"
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            "ทั้งคู่ได้ประโยชน์จาก **AWS global private network** (latency ต่ำ, เสถียร)",
+            "ทั้งคู่มี **DDoS protection** ผ่าน AWS Shield",
+            "CloudFront เน้น **content caching**; Global Accelerator เน้น **smart routing + static IP**"
+          ]
+        }
+      ]
+    }
+  ],
+  "questions": [
+    {
+      "q": "บริษัทใช้ S3 bucket เป็น origin ของ CloudFront และต้องการให้ผู้ใช้เข้าถึงไฟล์ผ่าน CloudFront เท่านั้น ไม่สามารถเข้า S3 โดยตรงได้ วิธีใดที่ AWS แนะนำในปัจจุบัน?",
+      "options": [
+        "ใช้ Origin Access Identity (OAI)",
+        "ใช้ Origin Access Control (OAC)",
+        "เปิด Public Access บน S3 bucket",
+        "ใช้ Signed URL ทุก request"
+      ],
+      "answerIndex": 1,
+      "explanation": "AWS แนะนำ Origin Access Control (OAC) เป็นวิธีใหม่ที่ทดแทน OAI เพราะรองรับ SSE-KMS, ทุก region, และ HTTP methods เช่น POST/PUT ได้ครบ ส่วน OAI เป็น legacy ที่ยังใช้งานได้แต่ไม่แนะนำสำหรับงานใหม่ การเปิด Public Access จะทำให้เข้าถึง S3 โดยตรงได้ ผิดวัตถุประสงค์"
+    },
+    {
+      "q": "ต้องการให้ผู้ใช้แต่ละคนเข้าถึงไฟล์เดียวใน CloudFront โดยจำกัดเวลาและ IP ควรใช้อะไร?",
+      "options": [
+        "Signed Cookies",
+        "Signed URL",
+        "Geo Restriction",
+        "OAC"
+      ],
+      "answerIndex": 1,
+      "explanation": "Signed URL ใช้สำหรับให้สิทธิ์เข้าถึง individual file (one file = one URL) และสามารถกำหนด policy เช่น expiration, IP range, trusted signers ได้ ส่วน Signed Cookies เหมาะกับการให้สิทธิ์ multiple files พร้อมกันโดยไม่ต้องเปลี่ยน URL"
+    },
+    {
+      "q": "แอปต้องการแก้ไข HTTP response header ทุก request ด้วย latency ต่ำที่สุดและไม่ต้องเข้าถึง network หรือไฟล์ระบบ ควรใช้อะไร?",
+      "options": [
+        "Lambda@Edge",
+        "CloudFront Functions",
+        "API Gateway",
+        "Step Functions"
+      ],
+      "answerIndex": 1,
+      "explanation": "CloudFront Functions เหมาะกับงานเบาๆ เช่น header manipulation, URL rewrite/redirect, JWT validation ทำงานที่ Edge Locations (218+ จุด) มี sub-millisecond startup และราคาถูกกว่า ส่วน Lambda@Edge ทำงานที่ Regional Edge Caches เหมาะกับงานที่ต้องการ network access หรือ longer execution"
+    },
+    {
+      "q": "ข้อใดคือความแตกต่างหลักระหว่าง CloudFront Functions และ Lambda@Edge?",
+      "options": [
+        "CloudFront Functions รองรับ Python ส่วน Lambda@Edge รองรับเฉพาะ Node.js",
+        "CloudFront Functions ทำงานเฉพาะ viewer request/response ส่วน Lambda@Edge ทำงานได้ทั้ง 4 จุด",
+        "ทั้งคู่ทำงานเหมือนกันทุกประการ",
+        "Lambda@Edge ทำงานเร็วกว่า CloudFront Functions"
+      ],
+      "answerIndex": 1,
+      "explanation": "CloudFront Functions ทำงานได้เฉพาะ viewer request และ viewer response เท่านั้น ส่วน Lambda@Edge ทำงานได้ทั้ง 4 จุด: viewer request, origin request, origin response, viewer response นอกจากนี้ CloudFront Functions เขียนด้วย JavaScript (ECMAScript) ส่วน Lambda@Edge รองรับ Node.js และ Python"
+    },
+    {
+      "q": "ต้องการให้บริการเฉพาะผู้ใช้ในประเทศไทยและบล็อกประเทศอื่นบน CloudFront ควรใช้ฟีเจอร์ใด?",
+      "options": [
+        "WAF IP set เท่านั้น",
+        "CloudFront Geo Restriction (allowlist)",
+        "S3 Bucket Policy",
+        "Route 53 Geolocation routing"
+      ],
+      "answerIndex": 1,
+      "explanation": "CloudFront Geo Restriction ใช้ allowlist/blocklist ตามประเทศได้โดยตรงที่ระดับ distribution ใช้ third-party GeoIP database แม้ Route 53 Geolocation จะ route ตามตำแหน่งได้แต่ไม่ได้บล็อก และเป็นคนละ layer"
+    },
+    {
+      "q": "Origin Group ใน CloudFront ใช้สำหรับอะไร?",
+      "options": [
+        "เพิ่มความเร็ว cache",
+        "ทำ origin failover เมื่อ primary origin ล้มเหลว",
+        "แบ่ง load balance แบบ round robin",
+        "บีบอัดไฟล์อัตโนมัติ"
+      ],
+      "answerIndex": 1,
+      "explanation": "Origin Group ประกอบด้วย primary origin และ secondary origin เมื่อ primary ตอบ status code ที่กำหนด (เช่น 500, 502, 503, 504, 403, 404) CloudFront จะ failover ไป secondary origin อัตโนมัติ ช่วยเพิ่ม high availability"
+    },
+    {
+      "q": "หลังจาก deploy เนื้อหาใหม่ขึ้น origin แต่ผู้ใช้ยังเห็นไฟล์เก่าเพราะ cache ยังไม่หมดอายุ ต้องการให้เห็นเวอร์ชันใหม่ทันที ควรทำอย่างไร?",
+      "options": [
+        "รอจน TTL หมดอายุ",
+        "สร้าง CloudFront Invalidation เช่น /*",
+        "ลบ distribution แล้วสร้างใหม่",
+        "เปลี่ยน SSL certificate"
+      ],
+      "answerIndex": 1,
+      "explanation": "CloudFront Invalidation บังคับให้ลบ cached object ออกจาก edge locations ทันที เช่น invalidate path /* หรือ /images/* ทำให้ครั้งต่อไป CloudFront ต้องดึงจาก origin ใหม่ การรอ TTL หมดอายุก็ได้แต่ช้า ส่วนการลบ distribution เป็นวิธีที่เกินจำเป็น"
+    },
+    {
+      "q": "AWS Global Accelerator ต่างจาก CloudFront อย่างไร?",
+      "options": [
+        "Global Accelerator cache เนื้อหา ส่วน CloudFront ไม่ cache",
+        "Global Accelerator ไม่ cache เหมาะกับ TCP/UDP non-HTTP ส่วน CloudFront cache เนื้อหา HTTP/HTTPS",
+        "ทั้งคู่ cache เนื้อหาเหมือนกัน",
+        "Global Accelerator ใช้ได้กับ HTTP เท่านั้น"
+      ],
+      "answerIndex": 1,
+      "explanation": "Global Accelerator ไม่ cache อะไรเลย แต่ proxy traffic ผ่าน AWS global network ไปยัง application เหมาะกับ non-HTTP เช่น TCP/UDP, gaming, IoT, VoIP หรือ HTTP ที่ต้องการ static IP ส่วน CloudFront เป็น CDN ที่ cache เนื้อหาที่ edge เหมาะกับ HTTP/HTTPS content delivery"
+    },
+    {
+      "q": "จุดเด่นของ AWS Global Accelerator ในเรื่อง IP address คืออะไร?",
+      "options": [
+        "ให้ dynamic IP เปลี่ยนทุกชั่วโมง",
+        "ให้ 2 static anycast IP addresses",
+        "ไม่มี IP สาธารณะ",
+        "ใช้ IP ของ origin โดยตรง"
+      ],
+      "answerIndex": 1,
+      "explanation": "Global Accelerator จัดเตรียม 2 static anycast IP addresses ให้ ซึ่งผู้ใช้จะถูก route ไปยัง edge location ที่ใกล้ที่สุดผ่าน AWS global network ทำให้ได้ stable entry point และ performance ที่ดีขึ้น ต่างจาก CloudFront ที่ใช้ DNS name"
+    },
+    {
+      "q": "Cache Key ใน CloudFront คืออะไร?",
+      "options": [
+        "SSL certificate ที่ใช้เข้ารหัส",
+        "ค่าที่ระบุ uniquely แต่ละ object ใน cache โดย default เป็น hostname + resource path + query string",
+        "Origin Access Control token",
+        "TTL value"
+      ],
+      "answerIndex": 1,
+      "explanation": "Cache Key คือ unique identifier ของ object ใน cache โดย default ประกอบด้วย hostname และ resource portion ของ URL สามารถเพิ่ม HTTP headers, cookies, query strings เข้าไปใน cache key ได้ผ่าน Cache Policy การเพิ่มมากเกินไปจะลด cache hit ratio"
+    },
+    {
+      "q": "ค่า TTL ใน CloudFront ถูกควบคุมอย่างไรเมื่อ origin ไม่ส่ง Cache-Control header?",
+      "options": [
+        "ใช้ Maximum TTL เสมอ",
+        "ใช้ Default TTL (ค่า default คือ 86400 วินาที = 1 วัน)",
+        "ไม่ cache เลย",
+        "cache ตลอดไป"
+      ],
+      "answerIndex": 1,
+      "explanation": "ถ้า origin ไม่ส่ง Cache-Control หรือ Expires header CloudFront จะใช้ Default TTL ซึ่งค่า default คือ 86400 วินาที (1 วัน) ส่วน Minimum/Maximum TTL ใช้ override ค่าที่ origin ส่งมา (Minimum TTL default = 0, Maximum TTL default = 31536000 วินาที)"
+    },
+    {
+      "q": "แอปวิดีโอสตรีมมิ่งต้องการให้ผู้ใช้ที่ subscribe เข้าถึงไฟล์วิดีโอหลายไฟล์ในโฟลเดอร์เดียวกันได้โดยไม่ต้อง sign แต่ละ URL ควรใช้อะไร?",
+      "options": [
+        "Signed URL ต่อไฟล์",
+        "Signed Cookies",
+        "Public bucket",
+        "OAI"
+      ],
+      "answerIndex": 1,
+      "explanation": "Signed Cookies เหมาะกับการให้สิทธิ์เข้าถึง multiple files พร้อมกัน โดยไม่ต้องเปลี่ยน URL ของแต่ละไฟล์ เหมาะกับ streaming ที่มีหลาย segment ส่วน Signed URL ต้อง sign ทีละไฟล์ซึ่งไม่สะดวกเมื่อมีไฟล์จำนวนมาก"
+    },
+    {
+      "q": "เปรียบเทียบ CloudFront กับ S3 Cross-Region Replication ข้อใดถูกต้อง?",
+      "options": [
+        "CloudFront ใช้สำหรับ replicate ข้อมูลถาวรไปหลาย region",
+        "CloudFront cache เนื้อหา global มี TTL หมดอายุ ส่วน S3 CRR replicate ไฟล์แบบถาวรใน region ที่กำหนด เหมาะกับ low-latency ในไม่กี่ region",
+        "ทั้งคู่ทำหน้าที่เหมือนกัน",
+        "S3 CRR เป็น CDN"
+      ],
+      "answerIndex": 1,
+      "explanation": "CloudFront เป็น CDN ใช้ edge locations ทั่วโลก (200+ จุด) cache เนื้อหาและหมดอายุตาม TTL เหมาะกับ static content ที่เข้าถึงทั่วโลก ส่วน S3 CRR เป็นการ replicate ไฟล์แบบถาวร (no TTL) ไปยัง region ที่เลือกไม่กี่ region เหมาะกับ dynamic content และ low-latency เฉพาะ region นั้นๆ"
+    },
+    {
+      "q": "ต้องการใช้ HTTPS กับ CloudFront โดยใช้ custom domain เช่น www.example.com ต้อง provision ACM certificate ที่ region ใด?",
+      "options": [
+        "region เดียวกับ origin",
+        "us-east-1 (N. Virginia)",
+        "ap-southeast-1",
+        "region ใดก็ได้"
+      ],
+      "answerIndex": 1,
+      "explanation": "CloudFront ต้องการ ACM certificate ที่ provision ใน region us-east-1 (N. Virginia) เท่านั้น เพราะ CloudFront เป็น global service นี่เป็นกับดักข้อสอบที่พบบ่อย certificate ที่อยู่ region อื่นจะไม่ปรากฏให้เลือกใน CloudFront"
+    },
+    {
+      "q": "Lambda@Edge สามารถทำงานที่จุดใดบ้างใน CloudFront request lifecycle?",
+      "options": [
+        "viewer request เท่านั้น",
+        "viewer request, origin request, origin response, viewer response",
+        "origin request เท่านั้น",
+        "viewer response เท่านั้น"
+      ],
+      "answerIndex": 1,
+      "explanation": "Lambda@Edge ทำงานได้ทั้ง 4 จุด: viewer request (หลัง CloudFront รับ request), origin request (ก่อนส่งไป origin), origin response (หลังได้จาก origin), viewer response (ก่อนส่งกลับ viewer) ทำให้ยืดหยุ่นกว่า CloudFront Functions ที่ทำได้แค่ viewer request/response"
+    },
+    {
+      "q": "Global Accelerator มี health check ที่ระดับใดและทำอะไรเมื่อ endpoint ไม่ healthy?",
+      "options": [
+        "ไม่มี health check",
+        "มี health check ที่ส่ง traffic ไป healthy endpoint ที่ใกล้ที่สุดอัตโนมัติ",
+        "แค่แจ้งเตือน admin",
+        "ปิด accelerator ทั้งหมด"
+      ],
+      "answerIndex": 1,
+      "explanation": "Global Accelerator มี health checks ต่อ endpoint และทำ automatic failover โดย route traffic ไปยัง healthy endpoint ที่ใกล้ที่สุดภายในเวลาไม่กี่วินาที (น้อยกว่า 1 นาที) ช่วยเพิ่ม availability ของ application โดยไม่ต้องพึ่ง DNS TTL"
+    },
+    {
+      "q": "การเพิ่ม query strings และ headers จำนวนมากเข้าไปใน Cache Key มีผลอย่างไร?",
+      "options": [
+        "เพิ่ม cache hit ratio",
+        "ลด cache hit ratio เพราะแยก cache มากขึ้น",
+        "ไม่มีผล",
+        "ทำให้ TTL เพิ่มขึ้น"
+      ],
+      "answerIndex": 1,
+      "explanation": "ยิ่งเพิ่มองค์ประกอบใน Cache Key มาก ยิ่งทำให้ object ถูกแยก cache เป็นหลายเวอร์ชัน ส่งผลให้ cache hit ratio ลดลง และต้องดึงจาก origin บ่อยขึ้น จึงควรใส่เฉพาะที่จำเป็นต่อการตอบสนองที่แตกต่างกันจริง"
+    },
+    {
+      "q": "CloudFront รองรับ origin ประเภทใดได้บ้าง?",
+      "options": [
+        "เฉพาะ S3",
+        "S3, Application Load Balancer, EC2, custom HTTP backend, API Gateway",
+        "เฉพาะ EC2",
+        "เฉพาะ Lambda"
+      ],
+      "answerIndex": 1,
+      "explanation": "CloudFront รองรับ origin หลายประเภท: S3 bucket (static content + OAC), custom origin ผ่าน HTTP เช่น Application Load Balancer, EC2 instance, S3 website endpoint, หรือ HTTP backend อื่นๆ ทำให้ยืดหยุ่นทั้ง static และ dynamic content"
+    },
+    {
+      "q": "เกมออนไลน์ต้องการ low latency global พร้อม UDP traffic และ static IP เพื่อ whitelist บน firewall ของลูกค้า ควรใช้บริการใด?",
+      "options": [
+        "CloudFront",
+        "AWS Global Accelerator",
+        "S3 Transfer Acceleration",
+        "Route 53"
+      ],
+      "answerIndex": 1,
+      "explanation": "Global Accelerator เหมาะกับ gaming ที่ใช้ UDP, ต้องการ static anycast IP สำหรับ whitelist บน firewall และให้ low latency ผ่าน AWS global network ส่วน CloudFront เป็น CDN สำหรับ HTTP/HTTPS caching ไม่รองรับ UDP gaming traffic"
+    },
+    {
+      "q": "CloudFront Functions มีขีดจำกัด memory และ execution อย่างไรเมื่อเทียบกับ Lambda@Edge?",
+      "options": [
+        "มากกว่า Lambda@Edge",
+        "จำกัดมาก (~2MB memory, sub-ms, ไม่มี network access) เหมาะ high-scale งานเบา",
+        "ไม่มีขีดจำกัด",
+        "เท่ากับ Lambda ปกติ"
+      ],
+      "answerIndex": 1,
+      "explanation": "CloudFront Functions ออกแบบสำหรับงานเบา high-scale มาก (millions req/sec) มี memory จำกัดมาก (~2MB), execution sub-millisecond, ไม่มี network/file system access ส่วน Lambda@Edge มี memory และเวลามากกว่า รองรับ network access และ third-party libraries จึงเหมาะกับงานที่ซับซ้อนกว่า"
+    },
+    {
+      "q": "ต้องการป้องกัน hotlinking และให้สิทธิ์เข้าถึงเนื้อหาเฉพาะช่วงเวลาที่กำหนด CloudFront Signed URL ใช้ key อะไรในการ sign?",
+      "options": [
+        "IAM access key",
+        "CloudFront key pair / trusted key group private key",
+        "S3 bucket key",
+        "ACM certificate"
+      ],
+      "answerIndex": 1,
+      "explanation": "CloudFront Signed URL ถูก sign ด้วย private key ของ trusted key group (วิธีแนะนำ) หรือ CloudFront key pair (legacy ที่ต้องใช้ root account) CloudFront ตรวจสอบด้วย public key ที่ตั้งไว้ ไม่เกี่ยวกับ IAM access key หรือ S3 bucket key"
+    },
+    {
+      "q": "distribution แบบใดของ CloudFront เหมาะกับการ stream วิดีโอและ static website ในปัจจุบัน?",
+      "options": [
+        "RTMP distribution",
+        "Web distribution (เพราะ RTMP ถูก deprecated)",
+        "ทั้งสองยังใช้ได้เท่ากัน",
+        "ไม่มี distribution type"
+      ],
+      "answerIndex": 1,
+      "explanation": "ปัจจุบัน CloudFront ใช้ Web distribution สำหรับทุกกรณีรวมถึง media streaming ผ่าน HTTP-based protocols เช่น HLS, DASH ส่วน RTMP distribution (Adobe Flash) ถูก deprecated ไปแล้ว นี่เป็นจุดที่คอร์สเก่าอาจกล่าวถึงแต่ปัจจุบันไม่ใช้แล้ว"
+    }
+  ]
+};
+
+export default topic;
