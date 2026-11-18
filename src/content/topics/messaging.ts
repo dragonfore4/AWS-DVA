@@ -2,7 +2,7 @@ import type { Topic } from "../types";
 
 const topic: Topic = {
   "slug": "messaging",
-  "no": "16",
+  "no": "17",
   "title": "Integration & Messaging — SQS, SNS, Kinesis",
   "subtitle": "SQS, SNS, Kinesis decoupling & messaging",
   "category": "integration",
@@ -155,7 +155,7 @@ const topic: Topic = {
       "blocks": [
         {
           "type": "paragraph",
-          "text": "SQS message มีขนาดสูงสุด **256 KB** ถ้าต้องส่ง payload ใหญ่กว่านั้น ใช้ **SQS Extended Client Library** (Java) ที่เก็บ payload จริงไว้ใน **S3** แล้วส่งเฉพาะ reference/metadata ผ่าน queue (รองรับได้ถึงระดับ GB)"
+          "text": "SQS message มีขนาดสูงสุด **1 MiB** (AWS ขยายจาก **256 KB** เป็น 1 MiB เมื่อ ส.ค. 2025 ทั้ง Standard และ FIFO และ Lambda event source mapping รองรับ 1 MiB แล้ว — **ข้อสอบ/เนื้อหาเก่าอาจยังบอก 256 KB**) ถ้าต้องส่ง payload ใหญ่กว่านั้น คำตอบยังคงเป็น **SQS Extended Client Library** (Java) ที่เก็บ payload จริงไว้ใน **S3** แล้วส่งเฉพาะ reference/metadata ผ่าน queue (รองรับได้ถึง **2 GB**)"
         },
         {
           "type": "heading",
@@ -177,7 +177,7 @@ const topic: Topic = {
         {
           "type": "callout",
           "variant": "warn",
-          "body": "ทั้ง SQS และ SNS มี message size limit **256 KB** เท่ากัน อย่าตอบว่า SNS ไม่มี limit สำหรับ payload ใหญ่ให้คิดถึง **Extended Client + S3** (สำหรับ SQS)",
+          "body": "**SNS ยังจำกัด message ไว้ที่ 256 KB** ส่วน SQS ปัจจุบันคือ **1 MiB** (ข้อสอบเก่าอาจถือว่าทั้งคู่เป็น 256 KB เท่ากัน) อย่าตอบว่า SNS ไม่มี limit สำหรับ payload ใหญ่เกิน limit ให้คิดถึง **Extended Client + S3** (มีทั้งของ SQS และ SNS, สูงสุด 2 GB)",
           "title": "กับดักข้อสอบ"
         }
       ]
@@ -261,6 +261,59 @@ const topic: Topic = {
           ]
         },
         {
+          "type": "heading",
+          "text": "Shared (Classic) Fan-out vs Enhanced Fan-out"
+        },
+        {
+          "type": "comparison",
+          "headers": [
+            "หัวข้อ",
+            "Shared / Classic fan-out",
+            "Enhanced fan-out"
+          ],
+          "rows": [
+            [
+              "Read throughput",
+              "**2 MB/s ต่อ shard รวมกันทุก consumer** (3 consumers ≈ 666 KB/s ต่อตัว)",
+              "**2 MB/s ต่อ shard ต่อ consumer** (dedicated ไม่แย่งกัน)"
+            ],
+            [
+              "รูปแบบการอ่าน",
+              "Pull — consumer poll ด้วย `GetRecords` (HTTP)",
+              "Push — Kinesis ส่งให้ผ่าน `SubscribeToShard` (HTTP/2)"
+            ],
+            [
+              "API limit",
+              "`GetRecords` ได้ **5 calls/s ต่อ shard** (รวมทุก consumer)",
+              "ไม่ต้อง poll; ต้อง register consumer ก่อน (`RegisterStreamConsumer`) — default สูงสุด 20 consumers ต่อ stream"
+            ],
+            [
+              "Latency",
+              "~**200 ms** (consumer เดียว) เพิ่มเป็น ~1,000 ms เมื่อมี 5 consumers",
+              "~**70 ms** แม้มีหลาย consumer"
+            ],
+            [
+              "ค่าใช้จ่าย",
+              "ถูกกว่า (ไม่มีค่าเพิ่ม)",
+              "มีค่า data retrieval + consumer-shard hour เพิ่ม"
+            ]
+          ]
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            "ใช้ **Shared/Classic** เมื่อ consumer น้อย (เช่น 1–3 ตัว), รับ latency ~200 ms ได้ และต้องการประหยัด",
+            "ใช้ **Enhanced fan-out** เมื่อมี **consumer หลาย application อ่าน stream เดียวกัน**, ต้องการ **latency ต่ำ** หรือ consumer แย่ง throughput กันจนอ่านไม่ทัน",
+            "**KCL 2.x ขึ้นไป** ใช้ enhanced fan-out ได้โดยอัตโนมัติ และ **Lambda event source mapping** ตั้งให้ใช้ EFO consumer ได้"
+          ]
+        },
+        {
+          "type": "callout",
+          "variant": "warn",
+          "title": "กับดักข้อสอบ: เพิ่ม consumer แล้วอ่านช้าลง",
+          "body": "ถ้าโจทย์บอกว่า **เพิ่ม consumer application ตัวใหม่แล้ว consumer เดิมอ่านช้าลง / เจอ ReadProvisionedThroughputExceeded** แปลว่ากำลังแย่ง 2 MB/s และ 5 GetRecords/s ต่อ shard กันอยู่ → คำตอบคือ **Enhanced fan-out** ไม่ใช่เพิ่ม retention หรือเปลี่ยนไป Firehose"
+        },
+        {
           "type": "subCard",
           "title": "Provisioned vs On-demand mode",
           "desc": "**Provisioned** — กำหนด/ปรับจำนวน shard เอง จ่ายต่อ shard เหมาะกับโหลดที่คาดเดาได้ ส่วน **On-demand** — Kinesis scale capacity อัตโนมัติตาม throughput ไม่ต้องบริหาร shard จ่ายตามการใช้งาน เหมาะกับโหลดที่คาดเดายาก"
@@ -281,11 +334,11 @@ const topic: Topic = {
     {
       "id": "kinesis-firehose",
       "no": "09",
-      "title": "Kinesis Data Firehose",
+      "title": "Amazon Data Firehose",
       "blocks": [
         {
           "type": "paragraph",
-          "text": "**Kinesis Data Firehose** เป็น fully managed service สำหรับโหลด streaming data ไปยังปลายทางแบบ **near-real-time** (ไม่ใช่ real-time แท้) เพราะมี buffering ตาม **buffer size** หรือ **buffer interval** ไม่ต้องบริหาร shard และ **ไม่เก็บข้อมูลถาวร** (no storage/replay ต่างจาก Data Streams)"
+          "text": "**Amazon Data Firehose** (ชื่อเดิม Kinesis Data Firehose — ข้อสอบเก่าอาจใช้ชื่อนี้) เป็น fully managed service สำหรับโหลด streaming data ไปยังปลายทางแบบ **near-real-time** (ไม่ใช่ real-time แท้) เพราะมี buffering ตาม **buffer size** หรือ **buffer interval** ไม่ต้องบริหาร shard และ **ไม่เก็บข้อมูลถาวร** (no storage/replay ต่างจาก Data Streams)"
         },
         {
           "type": "bulletList",
@@ -334,8 +387,40 @@ const topic: Topic = {
       ]
     },
     {
-      "id": "ordering-comparison",
+      "id": "managed-flink",
       "no": "10",
+      "title": "Amazon Managed Service for Apache Flink",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "text": "**Amazon Managed Service for Apache Flink** (ชื่อเดิม **Kinesis Data Analytics** — เปลี่ยนชื่อเมื่อ ส.ค. 2023 ข้อสอบเก่าอาจใช้ชื่อเดิม) คือบริการ fully managed สำหรับ **real-time stream processing** ด้วย framework **Apache Flink** ใช้วิเคราะห์/แปลงข้อมูลที่ไหลเข้ามาแบบต่อเนื่อง เช่น aggregation ตาม time window, anomaly detection, join stream แบบ real-time"
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            "เขียน application ด้วย **Java, Scala, Python** หรือ **SQL** (Flink SQL / Table API); มี **Studio notebooks** (Apache Zeppelin) สำหรับ query แบบ interactive",
+            "**Sources** หลัก: **Kinesis Data Streams** และ **Amazon MSK** (Kafka) — **อ่านจาก Firehose โดยตรงไม่ได้**",
+            "**Sinks**: Kinesis Data Streams, Amazon Data Firehose, S3, OpenSearch, DynamoDB ฯลฯ ผ่าน Flink connectors",
+            "AWS จัดการ compute ให้ (provision + **auto scaling** ตาม KPU), มี **checkpoints/snapshots** เพื่อ fault tolerance แบบ exactly-once state, จ่ายตามที่ใช้",
+            "แอป **Kinesis Data Analytics for SQL** แบบเก่าถูก deprecate แล้ว — งานใหม่ให้ใช้ Managed Service for Apache Flink"
+          ]
+        },
+        {
+          "type": "code",
+          "text": "-- Flink SQL: นับ order ต่อ 1 นาทีแบบ real-time จาก Kinesis stream\nSELECT\n  TUMBLE_START(order_time, INTERVAL '1' MINUTE) AS window_start,\n  COUNT(*) AS order_count\nFROM orders_stream\nGROUP BY TUMBLE(order_time, INTERVAL '1' MINUTE);",
+          "lang": "sql"
+        },
+        {
+          "type": "callout",
+          "variant": "tip",
+          "title": "Tips สำหรับการสอบ",
+          "body": "แยกบทบาท 3 ตัวให้ออก: **Data Streams = ingest + เก็บ + replay**, **Managed Service for Apache Flink = ประมวลผล/วิเคราะห์ stream แบบ real-time (window, aggregation)**, **Data Firehose = โหลดข้อมูลไปปลายทาง (S3/Redshift/OpenSearch) แบบ near-real-time** ถ้าโจทย์บอก \"real-time analytics ด้วย SQL/Flink บน Kinesis หรือ MSK\" → ตอบ **Managed Service for Apache Flink**"
+        }
+      ]
+    },
+    {
+      "id": "ordering-comparison",
+      "no": "11",
       "title": "Ordering และตารางเปรียบเทียบ SQS vs SNS vs Kinesis",
       "blocks": [
         {
@@ -390,6 +475,37 @@ const topic: Topic = {
           "title": "Tips สำหรับการสอบ"
         }
       ]
+    },
+    {
+      "id": "api-details",
+      "title": "Batch APIs & Kinesis Producer/Consumer Details",
+      "blocks": [
+        {
+          "type": "heading",
+          "text": "SQS"
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            "**SendMessageBatch / DeleteMessageBatch / ChangeMessageVisibilityBatch**: ส่งหลายข้อความใน call เดียว (สูงสุด **10 ข้อความ**) ลดจำนวน API call และค่าใช้จ่าย",
+            "**PurgeQueue**: ลบข้อความทั้งหมดใน queue (ใช้ตอน test)",
+            "**ReceiveMessage**: `MaxNumberOfMessages` default 1 สูงสุด 10"
+          ]
+        },
+        {
+          "type": "heading",
+          "text": "Kinesis Data Streams"
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            "**PutRecords** ส่งหลาย record ต่อ call เพื่อเพิ่ม throughput และ **KPL (Kinesis Producer Library)** ช่วย batch/retry/aggregate ฝั่ง producer",
+            "**Lambda เป็น consumer**: ประมวลผลได้ถึง **10 batch พร้อมกันต่อ shard** ด้วย **ParallelizationFactor** (ลำดับของ record ยังคงต่อ partition key)",
+            "**Shard split / merge**: split shard ที่ร้อน (hot) เพิ่ม capacity, merge shard ที่เย็น (cold) ลดค่าใช้จ่าย"
+          ]
+        }
+      ],
+      "no": "12"
     }
   ],
   "questions": [
@@ -432,7 +548,7 @@ const topic: Topic = {
         "SQS Standard queue",
         "SQS FIFO queue",
         "SNS Standard topic",
-        "Kinesis Data Firehose"
+        "Amazon Data Firehose"
       ],
       "answerIndex": 1,
       "explanation": "SQS FIFO queue รับประกัน ordering (First-In-First-Out) ภายใน message group และ exactly-once processing ผ่าน deduplication ข้อ A ไม่รับประกันลำดับ ข้อ C SNS Standard ก็ไม่รับประกันลำดับ ข้อ D Firehose ไม่ใช่ queue สำหรับ consumer แบบนี้"
@@ -449,15 +565,15 @@ const topic: Topic = {
       "explanation": "MessageGroupId ใช้จัดกลุ่ม message ที่ต้องเรียงลำดับร่วมกันใน FIFO queue message ที่มี group id เดียวกันจะถูกส่งตามลำดับ ส่วนต่าง group สามารถประมวลผลพร้อมกันได้ MessageDeduplicationId ใช้สำหรับ dedup ไม่ใช่ ordering"
     },
     {
-      "q": "ต้องส่ง message ขนาด 1 MB ผ่าน SQS ควรทำอย่างไรเนื่องจาก SQS มีข้อจำกัดขนาด message?",
+      "q": "ต้องส่ง message ขนาด 5 MB ผ่าน SQS ควรทำอย่างไรเนื่องจาก SQS มีข้อจำกัดขนาด message?",
       "options": [
-        "บีบอัด message ให้เหลือต่ำกว่า 256 KB เสมอ",
+        "บีบอัด message ให้เหลือต่ำกว่า limit เสมอ",
         "แบ่งเป็นหลาย queue",
         "ใช้ SQS Extended Client Library เก็บ payload ใน S3 และส่ง reference ผ่าน SQS",
         "เปลี่ยนไปใช้ SNS ซึ่งไม่มี limit"
       ],
       "answerIndex": 2,
-      "explanation": "SQS message มีขนาดสูงสุด 256 KB หากต้องส่ง payload ใหญ่กว่านั้นให้ใช้ SQS Extended Client Library (Java) ที่เก็บ payload จริงใน S3 และส่งเฉพาะ metadata/reference ผ่าน queue ข้อ A ไม่เสมอไปทำได้ ข้อ D SNS ก็มี limit 256 KB เช่นกัน"
+      "explanation": "SQS message มีขนาดสูงสุด 1 MiB (เดิม 256 KB — ข้อสอบเก่าอาจใช้ตัวเลขนี้) หากต้องส่ง payload ใหญ่กว่านั้นให้ใช้ SQS Extended Client Library (Java) ที่เก็บ payload จริงใน S3 (สูงสุด 2 GB) และส่งเฉพาะ metadata/reference ผ่าน queue ข้อ A บีบอัดไม่ได้รับประกันว่าจะเล็กพอเสมอ ข้อ D SNS มี limit 256 KB"
     },
     {
       "q": "DLQ (Dead Letter Queue) ใน SQS ทำงานอย่างไร?",
@@ -486,7 +602,7 @@ const topic: Topic = {
       "options": [
         "ส่งตรงจาก producer ไปยังทุก SQS queue เอง",
         "ใช้ SNS topic เป็น fan-out แล้ว subscribe หลาย SQS queue เข้ากับ topic",
-        "ใช้ Kinesis Data Firehose ส่งไปหลาย destination",
+        "ใช้ Amazon Data Firehose ส่งไปหลาย destination",
         "ใช้ SQS หนึ่ง queue แล้วให้ consumer ทุกตัวอ่านพร้อมกัน"
       ],
       "answerIndex": 1,
@@ -531,7 +647,7 @@ const topic: Topic = {
         "Classic/shared fan-out ปกติ",
         "Enhanced fan-out (dedicated 2 MB/s per consumer per shard ผ่าน HTTP/2 push)",
         "เพิ่ม retention period",
-        "ใช้ Kinesis Data Firehose แทน"
+        "ใช้ Amazon Data Firehose แทน"
       ],
       "answerIndex": 1,
       "explanation": "Enhanced fan-out ให้ throughput อ่านแบบ dedicated 2 MB/s ต่อ consumer ต่อ shard ผ่าน HTTP/2 push (SubscribeToShard) จึงไม่ต้องแชร์ 2 MB/s กับ consumer อื่น เหมาะกับ consumer จำนวนมากที่ต้อง latency ต่ำ ส่วน classic fan-out จะแชร์ 2 MB/s ต่อ shard ร่วมกันทุก consumer"
@@ -559,7 +675,7 @@ const topic: Topic = {
       "explanation": "On-demand mode ทำให้ Kinesis Data Streams ปรับ capacity อัตโนมัติตามปริมาณ traffic โดยไม่ต้องบริหาร shard เอง เหมาะกับ workload ที่คาดเดายาก จ่ายตามการใช้งาน ส่วน provisioned ต้องกำหนด/ปรับ shard เอง"
     },
     {
-      "q": "Kinesis Data Firehose มีลักษณะการส่งข้อมูลแบบใด และส่งไปที่ใดได้บ้าง?",
+      "q": "Amazon Data Firehose มีลักษณะการส่งข้อมูลแบบใด และส่งไปที่ใดได้บ้าง?",
       "options": [
         "Real-time (millisecond) ส่งได้เฉพาะ Lambda",
         "Near-real-time (buffered) ส่งไป S3, Redshift, OpenSearch, และ destinations อื่นๆ",
@@ -567,7 +683,7 @@ const topic: Topic = {
         "Near-real-time ส่งได้เฉพาะ S3 เท่านั้น"
       ],
       "answerIndex": 1,
-      "explanation": "Kinesis Data Firehose เป็น near-real-time (buffered ตาม buffer size หรือ buffer interval) แบบ fully managed ส่งข้อมูลไป destinations เช่น S3, Amazon Redshift, Amazon OpenSearch, Splunk และ HTTP endpoint อื่นๆ ไม่ต้องบริหาร shard และไม่เก็บข้อมูลถาวร (ต่างจาก Data Streams)"
+      "explanation": "Amazon Data Firehose เป็น near-real-time (buffered ตาม buffer size หรือ buffer interval) แบบ fully managed ส่งข้อมูลไป destinations เช่น S3, Amazon Redshift, Amazon OpenSearch, Splunk และ HTTP endpoint อื่นๆ ไม่ต้องบริหาร shard และไม่เก็บข้อมูลถาวร (ต่างจาก Data Streams)"
     },
     {
       "q": "ความแตกต่างหลักด้านการเก็บข้อมูลระหว่าง Kinesis Data Streams กับ SQS คืออะไร?",
@@ -645,6 +761,61 @@ const topic: Topic = {
       ],
       "answerIndex": 1,
       "explanation": "ProvisionedThroughputExceededException เกิดจาก hot shard (partition key กระจุก) หรือเกิน limit 1 MB/s ต่อ shard แก้โดยใช้ partition key ที่กระจายดีขึ้นเพื่อไม่ให้กระจุกใน shard เดียว และ/หรือเพิ่มจำนวน shard (resharding) หรือเปลี่ยนเป็น on-demand mode ส่วน retention/polling/visibility ไม่เกี่ยวกับ write throughput"
+    },
+    {
+      "q": "Kinesis Data Stream มี consumer application 2 ตัวอ่านอยู่แบบปกติ เมื่อทีมเพิ่ม consumer ตัวที่ 3 และ 4 พบว่า consumer ทุกตัวอ่านช้าลงและ latency สูงขึ้นมาก ทั้งที่ write throughput ไม่ได้เพิ่ม ควรแก้อย่างไร?",
+      "options": [
+        "เพิ่ม retention period เป็น 7 วัน",
+        "เปลี่ยน consumer ให้ใช้ Enhanced fan-out เพื่อได้ dedicated 2 MB/s ต่อ shard ต่อ consumer ผ่าน SubscribeToShard",
+        "เปลี่ยน producer ไปเขียนลง Amazon Data Firehose แทน",
+        "ให้ consumer เรียก GetRecords ถี่ขึ้น"
+      ],
+      "answerIndex": 1,
+      "explanation": "แบบ shared/classic ทุก consumer แชร์ 2 MB/s และ GetRecords 5 calls/s ต่อ shard ร่วมกัน ยิ่งเพิ่ม consumer ยิ่งแย่งกัน (latency ~200 ms ขึ้นไปถึง ~1,000 ms) **Enhanced fan-out** ให้แต่ละ consumer มี 2 MB/s ของตัวเองแบบ push (~70 ms). Retention ไม่เกี่ยวกับ read throughput. Firehose ไม่รองรับ consumer แบบ custom หลายตัว. การเรียก GetRecords ถี่ขึ้นจะยิ่งชน limit 5 calls/s และเจอ throttling."
+    },
+    {
+      "q": "ข้อใดเปรียบเทียบ Kinesis Data Streams แบบ shared (classic) consumer กับ enhanced fan-out consumer ได้ถูกต้อง?",
+      "options": [
+        "Shared ใช้ SubscribeToShard แบบ push ส่วน enhanced fan-out ใช้ GetRecords แบบ pull",
+        "ทั้งสองแบบได้ 2 MB/s ต่อ consumer ต่อ shard เท่ากัน ต่างกันแค่ราคา",
+        "Enhanced fan-out ไม่มีค่าใช้จ่ายเพิ่มและ latency สูงกว่า shared",
+        "Shared แชร์ 2 MB/s ต่อ shard ทุก consumer ผ่าน GetRecords (latency ~200 ms) ส่วน enhanced fan-out ได้ 2 MB/s ต่อ shard ต่อ consumer ผ่าน HTTP/2 push (~70 ms) แต่มีค่าใช้จ่ายเพิ่ม"
+      ],
+      "answerIndex": 3,
+      "explanation": "Shared/classic เป็น pull ผ่าน GetRecords แชร์ 2 MB/s ต่อ shard (และ 5 calls/s) latency เฉลี่ย ~200 ms ส่วน **enhanced fan-out** เป็น push ผ่าน SubscribeToShard (HTTP/2) ได้ 2 MB/s ต่อ shard ต่อ consumer latency ~70 ms แต่คิดค่า data retrieval และ consumer-shard hour เพิ่ม ข้อ A สลับกัน ข้อ B ผิดเพราะ shared ต้องแบ่ง 2 MB/s กัน ข้อ C ผิดทั้งเรื่องราคาและ latency"
+    },
+    {
+      "q": "บริษัทต้องการคำนวณยอดขายรวมทุก 1 นาที (tumbling window) และตรวจจับความผิดปกติแบบ real-time จากข้อมูลที่ไหลเข้า Kinesis Data Streams โดยเขียนด้วย SQL หรือ Java และไม่อยากดูแล cluster เอง ควรใช้บริการใด?",
+      "options": [
+        "Amazon Managed Service for Apache Flink",
+        "Amazon Data Firehose",
+        "Amazon SQS FIFO",
+        "Amazon SNS พร้อม message filtering"
+      ],
+      "answerIndex": 0,
+      "explanation": "**Managed Service for Apache Flink** (ชื่อเดิม Kinesis Data Analytics) เป็น fully managed real-time stream processing ด้วย Apache Flink รองรับ Java/Scala/Python/SQL ทำ windowed aggregation และ anomaly detection บน Kinesis Data Streams/MSK ได้ Firehose แค่ buffer แล้วโหลดไป destination (แปลงด้วย Lambda ได้แต่ไม่ใช่ stateful windowed analytics) ส่วน SQS/SNS เป็น messaging ไม่ใช่ stream analytics"
+    },
+    {
+      "q": "ทีมอ่านเอกสารเก่าที่แนะนำให้ใช้ \"Kinesis Data Analytics\" อ่านข้อมูลจาก Amazon MSK เพื่อทำ real-time analytics ปัจจุบันบริการนี้คืออะไร และข้อใดถูกต้อง?",
+      "options": [
+        "ถูกรวมเข้ากับ Amazon Data Firehose และอ่านได้เฉพาะจาก Firehose",
+        "เปลี่ยนชื่อเป็น Amazon Managed Service for Apache Flink อ่านจาก Kinesis Data Streams และ Amazon MSK ได้ และเขียนผลไป sink เช่น S3 หรือ Data Firehose",
+        "ถูกยกเลิกไปแล้วโดยไม่มีบริการทดแทน ต้องรัน Flink บน EC2 เอง",
+        "เปลี่ยนชื่อเป็น Amazon Kinesis Video Streams"
+      ],
+      "answerIndex": 1,
+      "explanation": "Kinesis Data Analytics ถูกเปลี่ยนชื่อเป็น **Amazon Managed Service for Apache Flink** (ส.ค. 2023) source หลักคือ Kinesis Data Streams และ Amazon MSK และส่งผลไป sink เช่น Kinesis Data Streams, Data Firehose, S3, OpenSearch ได้ ข้อ A ผิดเพราะ Firehose ไม่ใช่ source ของ Flink และเป็นคนละบริการ ข้อ C ผิดเพราะยังมีบริการแบบ managed (ที่ deprecate คือแอปแบบ SQL เก่า) ข้อ D Video Streams เป็นบริการ stream วิดีโอ"
+    },
+    {
+      "q": "Lambda อ่านจาก Kinesis Data Streams และ consumer ช้ากว่า producer ต้องการเพิ่มความเร็วโดยยังรักษาลำดับต่อ partition key ควรทำอย่างไร?",
+      "options": [
+        "เพิ่ม ParallelizationFactor ของ event source mapping",
+        "เปลี่ยนเป็น SQS Standard",
+        "ปิด enhanced fan-out",
+        "ลด retention"
+      ],
+      "answerIndex": 0,
+      "explanation": "**ParallelizationFactor** (1–10) ให้ Lambda ประมวลผลหลาย batch ต่อ shard พร้อมกัน โดย record ที่ partition key เดียวกันยังคงลำดับ"
     }
   ]
 };

@@ -399,6 +399,22 @@ const topic: Topic = {
           "body": "เปิด **Enhanced Health Reporting** เพื่อดูเมตริกละเอียด (เช่น HTTP status, latency, CPU) มากกว่า Basic health"
         }
       ]
+    },
+    {
+      "id": "eb-extras",
+      "title": "Elastic Beanstalk: ข้อควรรู้เพิ่มเติม",
+      "blocks": [
+        {
+          "type": "bulletList",
+          "items": [
+            "**Worker environment** ใช้ **cron.yaml** กำหนด periodic task",
+            "**ชนิด Load Balancer เปลี่ยนไม่ได้** หลังสร้าง environment ต้องสร้าง environment ใหม่ แล้วสลับ **CNAME**",
+            "เปิด X-Ray ด้วย option setting `aws:elasticbeanstalk:xray` -> `XRayEnabled: true`",
+            "ถ้าผูก **RDS** กับ environment แล้วลบ environment ฐานข้อมูลจะหายด้วย ต้อง **decouple RDS** (snapshot + deletion protection) ก่อน"
+          ]
+        }
+      ],
+      "no": "09"
     }
   ],
   "questions": [
@@ -632,6 +648,17 @@ const topic: Topic = {
       ],
       "answerIndex": 2,
       "explanation": "EB ใช้ระบบสีบอก health: Green = ทำงานปกติผ่าน health check, Yellow = บาง request fail, Red = หลาย request fail/instance unhealthy, Grey = environment กำลัง update หรือ unknown state. (enhanced health reporting ให้รายละเอียดเพิ่มเติม)"
+    },
+    {
+      "q": "Elastic Beanstalk environment ใช้ Classic Load Balancer อยู่ ต้องการเปลี่ยนเป็น Application Load Balancer ต้องทำอย่างไร?",
+      "options": [
+        "สร้าง environment ใหม่ (ไม่ใช่ clone) ด้วย ALB แล้วสลับ CNAME",
+        "เปลี่ยนใน configuration ได้ทันที",
+        "รัน eb upgrade",
+        "ใช้ .ebextensions แก้"
+      ],
+      "answerIndex": 0,
+      "explanation": "**ชนิด load balancer เปลี่ยนไม่ได้หลังสร้าง environment** ต้องสร้างใหม่แล้วใช้ CNAME swap เพื่อย้าย traffic"
     }
   ]
 };

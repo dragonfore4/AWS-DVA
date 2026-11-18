@@ -226,7 +226,7 @@ const topic: Topic = {
           "items": [
             "สร้างได้ที่ระดับ **VPC, Subnet หรือ ENI**",
             "เก็บข้อมูล: source/destination IP, source/destination port, protocol, จำนวน packets/bytes และ **action (ACCEPT / REJECT)**",
-            "ส่ง log ไปยัง **Amazon S3, CloudWatch Logs หรือ Kinesis Data Firehose**",
+            "ส่ง log ไปยัง **Amazon S3, CloudWatch Logs หรือ Amazon Data Firehose**",
             "จับ traffic ของ AWS managed services ได้ด้วย เช่น ELB, RDS, ElastiCache, NAT Gateway"
           ]
         },
@@ -422,7 +422,7 @@ const topic: Topic = {
             "**NAT Gateway** = managed, ใน public subnet, ให้ private subnet ออก internet ทางเดียว, 1 ต่อ AZ",
             "**NACL** = subnet level, stateless, allow+deny, มี rule number",
             "**Security Group** = instance/ENI level, stateful, allow-only",
-            "**Flow Logs** = metadata (ACCEPT/REJECT) -> S3 / CloudWatch Logs / Kinesis Firehose",
+            "**Flow Logs** = metadata (ACCEPT/REJECT) -> S3 / CloudWatch Logs / Amazon Data Firehose",
             "**VPC Peering** = non-transitive, CIDR ห้ามทับ, update route tables",
             "**Gateway Endpoint** = S3 & DynamoDB, ฟรี, route table",
             "**Interface Endpoint (PrivateLink)** = service อื่น, ใช้ ENI, มีค่าใช้จ่าย",
@@ -491,7 +491,7 @@ const topic: Topic = {
         "X-Ray"
       ],
       "answerIndex": 1,
-      "explanation": "VPC Flow Logs จับ metadata ของ network traffic (source/destination IP, port, protocol, action ACCEPT/REJECT, bytes) ได้ที่ระดับ VPC, subnet หรือ ENI และส่งไปยัง S3, CloudWatch Logs หรือ Kinesis Data Firehose ได้ ใช้ troubleshoot connectivity เช่นดูว่า traffic ถูก SG/NACL block หรือไม่"
+      "explanation": "VPC Flow Logs จับ metadata ของ network traffic (source/destination IP, port, protocol, action ACCEPT/REJECT, bytes) ได้ที่ระดับ VPC, subnet หรือ ENI และส่งไปยัง S3, CloudWatch Logs หรือ Amazon Data Firehose ได้ ใช้ troubleshoot connectivity เช่นดูว่า traffic ถูก SG/NACL block หรือไม่"
     },
     {
       "q": "ใน VPC Flow Logs หากเห็น record ที่ action เป็น REJECT สำหรับ inbound traffic ควรตรวจสอบอะไรก่อน?",

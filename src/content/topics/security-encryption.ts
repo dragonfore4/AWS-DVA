@@ -2,7 +2,7 @@ import type { Topic } from "../types";
 
 const topic: Topic = {
   "slug": "security-encryption",
-  "no": "26",
+  "no": "27",
   "title": "Security & Encryption",
   "subtitle": "Security & Encryption",
   "category": "security",
@@ -540,6 +540,22 @@ const topic: Topic = {
           "title": "Tips สำหรับการสอบ"
         }
       ]
+    },
+    {
+      "id": "kms-s3-extras",
+      "title": "KMS & S3: ข้อควรรู้เพิ่มเติม",
+      "blocks": [
+        {
+          "type": "bulletList",
+          "items": [
+            "**ECC key** ใช้ได้เฉพาะ **sign / verify** (ไม่ใช้ encrypt/decrypt) ส่วน **RSA** ใช้ encrypt/decrypt หรือ sign/verify อย่างใดอย่างหนึ่งต่อ key",
+            "บังคับ **HTTPS** กับ S3 ด้วย bucket policy condition **`aws:SecureTransport: false` -> Deny**",
+            "EC2/Lambda ที่อ่าน object แบบ **SSE-KMS** ต้องมีสิทธิ์ **s3:GetObject** และ **kms:Decrypt** บน key ด้วย",
+            "เข้ารหัส **CloudWatch Logs log group** ด้วย KMS ผ่าน `associate-kms-key`"
+          ]
+        }
+      ],
+      "no": "12"
     }
   ],
   "questions": [
@@ -795,6 +811,17 @@ const topic: Topic = {
       ],
       "answerIndex": 1,
       "explanation": "AWS เผยแพร่ public parameters เช่น /aws/service/ami-amazon-linux-latest/... ใน SSM Parameter Store ใช้ผ่าน dynamic reference ใน CloudFormation เพื่อดึง AMI ล่าสุดโดยไม่ hardcode. ตัวเลือกอื่นไม่เกี่ยวกับ AMI lookup."
+    },
+    {
+      "q": "ต้องการให้ S3 bucket ปฏิเสธทุก request ที่ไม่ใช้ HTTPS ควรตั้งอะไรใน bucket policy?",
+      "options": [
+        "Deny เมื่อ aws:SecureTransport เป็น false",
+        "Allow เมื่อ aws:MultiFactorAuthPresent",
+        "เปิด Versioning",
+        "เปิด Transfer Acceleration"
+      ],
+      "answerIndex": 0,
+      "explanation": "Condition **aws:SecureTransport** = false ใช้ตรวจว่า request ไม่ได้ผ่าน TLS ใช้คู่กับ Deny เพื่อบังคับ HTTPS"
     }
   ]
 };

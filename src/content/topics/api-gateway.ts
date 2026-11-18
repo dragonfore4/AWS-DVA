@@ -21,7 +21,7 @@ const topic: Topic = {
         },
         {
           "type": "paragraph",
-          "text": "**ขนาด payload สูงสุด** ที่ API Gateway รับได้คือ **10 MB** และ **integration timeout** สูงสุดคือ **29 วินาที** (เป็นเลขที่ออกสอบบ่อยมาก)"
+          "text": "**ขนาด payload สูงสุด** ที่ API Gateway รับได้คือ **10 MB** และ **integration timeout** สูงสุดโดย default คือ **29 วินาที** (เป็นเลขที่ออกสอบบ่อยมาก) ตั้งแต่ **มิถุนายน 2024** Regional/Private REST API ขอ quota increase ให้เกิน 29 วินาทีได้ (ดูรายละเอียดใน section Key Numbers)"
         },
         {
           "type": "heading",
@@ -456,7 +456,7 @@ const topic: Topic = {
             "**CloudWatch Logs**: เปิด **execution logging** และ **access logging** ต่อ stage ได้ (ปรับ log level ERROR/INFO)",
             "**CloudWatch Metrics**: ดู **CacheHitCount/CacheMissCount**, **Count**, **Latency**, **IntegrationLatency**, **4XXError**, **5XXError**",
             "**X-Ray**: เปิด tracing เพื่อดู end-to-end request และ debug latency ได้",
-            "**429 Too Many Requests** = ถูก throttle; **504** มักมาจาก integration timeout เกิน 29s"
+            "**429 Too Many Requests** = ถูก throttle; **504** มักมาจาก integration timeout (default 29s)"
           ]
         },
         {
@@ -467,8 +467,12 @@ const topic: Topic = {
           ],
           "rows": [
             [
-              "Integration timeout (สูงสุด)",
-              "29 วินาที"
+              "Integration timeout (REST API)",
+              "50 ms – **29 วินาที** (default สูงสุด); Regional/Private ขอเพิ่มเกิน 29s ได้, Edge-optimized ขอเพิ่มไม่ได้"
+            ],
+            [
+              "Integration timeout (HTTP API)",
+              "สูงสุด **30 วินาที** (ขอเพิ่มไม่ได้)"
             ],
             [
               "Payload สูงสุด",
@@ -495,10 +499,63 @@ const topic: Topic = {
         {
           "type": "callout",
           "variant": "warn",
-          "body": "**Integration timeout 29 วินาที เป็น hard limit** ของ REST API. ถ้า Lambda/backend ใช้เวลานานกว่านั้น client จะได้ **504 (Gateway Timeout)**. งานที่ยาวกว่านี้ต้องเปลี่ยนเป็น **asynchronous pattern** (เช่น คืน 202 ทันทีแล้วประมวลผลเบื้องหลังด้วย SQS/Step Functions แล้ว poll/notify ผล)",
+          "body": "**Integration timeout default สูงสุด 29 วินาที** ของ REST API. ถ้า Lambda/backend ใช้เวลานานกว่านั้น client จะได้ **504 (Gateway Timeout)**. งานที่ยาวกว่านี้ทางแก้มาตรฐานคือเปลี่ยนเป็น **asynchronous pattern** (เช่น คืน 202 ทันทีแล้วประมวลผลเบื้องหลังด้วย SQS/Step Functions แล้ว poll/notify ผล)",
           "title": "กับดักข้อสอบ"
+        },
+        {
+          "type": "callout",
+          "variant": "note",
+          "title": "อัปเดต มิ.ย. 2024: 29 วินาทีไม่ใช่ hard limit อีกต่อไป (บางประเภท)",
+          "body": "ตั้งแต่ **มิถุนายน 2024** **Regional REST API** และ **Private REST API** สามารถขอ **quota increase** ผ่าน Service Quotas ให้ integration timeout **เกิน 29 วินาที** ได้ (เหมาะกับงานอย่าง generative AI/LLM) แต่ **อาจต้องแลกกับการลด account-level (Region-level) throttle quota** ส่วน **Edge-optimized REST API** ยังจำกัดที่ 29 วินาที และ **HTTP API** จำกัดที่ **30 วินาที** ขอเพิ่มไม่ได้. ในข้อสอบ: ถ้าโจทย์เห็นงานนานกว่า 29s แล้วได้ **504** คำตอบหลักยังคือ **async pattern** — การขอเพิ่ม timeout เป็นทางเลือกเฉพาะ Regional/Private REST API เท่านั้น"
         }
       ]
+    },
+    {
+      "id": "websocket-api",
+      "title": "WebSocket API",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "text": "**WebSocket API** ใช้สำหรับ **two-way, stateful, real-time** เช่น chat, dashboard, เกม ต่างจาก REST API ที่เป็น request/response ลูกค้าเชื่อมต่อด้วย URL แบบ **wss://**"
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            "**Route selection expression** เช่น `$request.body.action` ใช้เลือก route จากข้อความที่ client ส่งมา",
+            "**Route keys พิเศษ**: `$connect` (ตอนเริ่มเชื่อมต่อ), `$disconnect` (ตอนตัด), `$default` (ไม่ตรง route ใด)",
+            "API Gateway เก็บ **connection ID** ของแต่ละ client ฝั่ง backend ใช้ **callback URL** `https://{api-id}.execute-api.{region}.amazonaws.com/{stage}/@connections/{connectionId}` ส่งข้อมูลกลับ: **POST** = ส่งข้อความ, **GET** = ดูสถานะ connection, **DELETE** = ตัด connection"
+          ]
+        },
+        {
+          "type": "callout",
+          "variant": "tip",
+          "title": "Tips สำหรับการสอบ",
+          "body": "\"real-time two-way / push จาก server ไปหา client หลายคน\" -> **API Gateway WebSocket API** (backend ส่งข้อความด้วย `@connections` callback URL)"
+        }
+      ],
+      "no": "11"
+    },
+    {
+      "id": "error-codes",
+      "title": "HTTP Error Codes ที่ต้องแยกให้ออก",
+      "blocks": [
+        {
+          "type": "bulletList",
+          "items": [
+            "**400** Bad Request: request ผิดรูปแบบ  |  **403** Access Denied: ถูกปฏิเสธโดย authorizer / resource policy / WAF  |  **429** Too Many Requests: โดน throttle",
+            "**502 Bad Gateway**: backend ตอบ **รูปแบบไม่ถูกต้อง** เช่น Lambda proxy integration ส่ง response ผิด format (ขาด `statusCode`/`body`)",
+            "**503 Service Unavailable**: service ใช้งานไม่ได้ชั่วคราว",
+            "**504 Gateway Timeout**: integration **ตอบช้าเกิน timeout** (default สูงสุด 29 วินาทีของ REST API)"
+          ]
+        },
+        {
+          "type": "callout",
+          "variant": "tip",
+          "title": "Tips สำหรับการสอบ",
+          "body": "\"Lambda proxy integration แล้วได้ 502\" -> ตรวจ **รูปแบบ response ของ Lambda** (ต้องมี statusCode, headers, body) ส่ง \"504\" -> **integration timeout**"
+        }
+      ],
+      "no": "12"
     }
   ],
   "questions": [
@@ -569,7 +626,7 @@ const topic: Topic = {
       "explanation": "Usage Plan กำหนด throttle (rate/burst) และ quota (request ต่อวัน/สัปดาห์/เดือน) ผูกกับ API keys ของลูกค้าแต่ละราย เหมาะกับการ monetize API. Stage variables ใช้เปลี่ยน config ตาม stage, Gateway responses ปรับ error response, Canary ใช้ deploy ทยอย traffic"
     },
     {
-      "q": "Lambda function ที่ทำงานเบื้องหลัง API Gateway (REST API) ใช้เวลานานราว 45 วินาที ทำให้ client ได้ error อะไร และควรแก้อย่างไร?",
+      "q": "Lambda function ที่ทำงานเบื้องหลัง API Gateway (REST API ที่ใช้ค่า timeout default) ใช้เวลานานราว 45 วินาที ทำให้ client ได้ error อะไร และควรแก้อย่างไร?",
       "options": [
         "ได้ 429, เพิ่ม throttle limit",
         "ได้ 504 (Gateway Timeout) เพราะเกิน integration timeout 29s ควรเปลี่ยนเป็น async pattern",
@@ -577,7 +634,7 @@ const topic: Topic = {
         "ได้ 502, เพิ่มขนาด payload limit"
       ],
       "answerIndex": 1,
-      "explanation": "Integration timeout ของ API Gateway REST API เป็น hard limit ที่ 29 วินาที งานที่นานกว่านั้นจะได้ 504 Gateway Timeout. ทางแก้คือเปลี่ยนเป็น asynchronous pattern เช่นคืน 202 ทันทีแล้วประมวลผลด้วย SQS/Step Functions แล้วแจ้งผลภายหลัง. 429 คือ throttling ไม่ใช่ timeout"
+      "explanation": "Integration timeout ของ API Gateway REST API มีค่า default สูงสุดที่ 29 วินาที งานที่นานกว่านั้นจะได้ 504 Gateway Timeout. ทางแก้มาตรฐานคือเปลี่ยนเป็น asynchronous pattern เช่นคืน 202 ทันทีแล้วประมวลผลด้วย SQS/Step Functions แล้วแจ้งผลภายหลัง (ตั้งแต่ มิ.ย. 2024 Regional/Private REST API ขอ quota increase ให้เกิน 29s ได้ แต่แลกกับ throttle quota ที่อาจลดลง และใช้กับ edge-optimized ไม่ได้). 429 คือ throttling ไม่ใช่ timeout, 403 คือสิทธิ์, 502 มักเป็น response format ผิดจาก Lambda proxy"
     },
     {
       "q": "ต้องการเปิด caching ที่ API Gateway เพื่อลด load ที่ backend ค่า default TTL ของ cache คือเท่าใด และตั้งได้ในช่วงใด?",
@@ -698,7 +755,7 @@ const topic: Topic = {
         "256 KB"
       ],
       "answerIndex": 2,
-      "explanation": "API Gateway รองรับ payload สูงสุด 10 MB. (อย่าสับสนกับ Lambda ที่ synchronous payload limit 6 MB และ SQS message 256 KB)"
+      "explanation": "API Gateway รองรับ payload สูงสุด 10 MB. (อย่าสับสนกับ Lambda ที่ synchronous payload limit 6 MB และ SQS message 1 MiB — เดิม 256 KB ก่อน ส.ค. 2025)"
     },
     {
       "q": "ทีมต้องการ generate client SDK สำหรับ iOS/Android/JavaScript และ define API จาก spec ไฟล์เดียว ควรใช้ฟีเจอร์ใดของ API Gateway?",
@@ -743,6 +800,39 @@ const topic: Topic = {
       ],
       "answerIndex": 1,
       "explanation": "API key (ส่งผ่าน header x-api-key) ใช้เพื่อ identify client และผูกกับ usage plan สำหรับ throttling/quota/metering เท่านั้น ไม่ใช่ authentication เชิง security จริง. การพิสูจน์ตัวตนต้องใช้ IAM/Cognito/Lambda authorizer ควบคู่"
+    },
+    {
+      "q": "ทีมมี generative AI API ที่เรียก LLM ผ่าน Lambda บางครั้งใช้เวลา ~60 วินาที และต้องการคง synchronous request/response ไว้ ข้อใดถูกต้องเกี่ยวกับการเลือกประเภท API Gateway?",
+      "options": [
+        "ใช้ HTTP API แล้วขอ quota increase ให้ integration timeout เป็น 60 วินาที",
+        "ใช้ Edge-optimized REST API แล้วขอ quota increase ให้ timeout เกิน 29 วินาที",
+        "integration timeout ของ API Gateway ทุกประเภทเป็น hard limit 29 วินาที จึงทำไม่ได้แน่นอน",
+        "ใช้ Regional (หรือ Private) REST API แล้วขอ quota increase ให้ integration timeout เกิน 29 วินาที โดยยอมรับว่า account-level throttle quota อาจถูกลดลง"
+      ],
+      "answerIndex": 3,
+      "explanation": "ตั้งแต่ มิ.ย. 2024 AWS ให้ Regional และ Private REST API ขอเพิ่ม integration timeout เกิน 29 วินาทีได้ผ่าน Service Quotas แต่อาจต้องลด Region-level throttle quota ของ account ลง. HTTP API จำกัดสูงสุด 30 วินาทีและขอเพิ่มไม่ได้, Edge-optimized REST API ขอเพิ่มเกิน 29 วินาทีไม่ได้, และข้อที่บอกว่าเป็น hard limit ทุกประเภทเป็นข้อมูลเก่า. ถ้าไม่จำเป็นต้อง synchronous แนวทาง async (202 + SQS/Step Functions) ก็ยังเป็นคำตอบที่ดี"
+    },
+    {
+      "q": "แอปแชทต้องให้ backend Lambda ส่งข้อความไปหา client ที่เชื่อมต่ออยู่ผ่าน API Gateway WebSocket API ต้องทำอย่างไร?",
+      "options": [
+        "เรียก POST ไปที่ @connections/{connectionId} ของ callback URL",
+        "เรียก GET ที่ stage URL",
+        "ใช้ Usage Plan",
+        "เปิด API cache"
+      ],
+      "answerIndex": 0,
+      "explanation": "WebSocket API เก็บ **connection ID** ไว้ backend ส่งข้อความหา client ด้วย **POST** ไปที่ `@connections/{connectionId}` (GET = ดูสถานะ, DELETE = ตัด connection)"
+    },
+    {
+      "q": "API Gateway กับ Lambda proxy integration คืน 502 Bad Gateway ทั้งที่ Lambda ทำงานสำเร็จ สาเหตุที่เป็นไปได้มากที่สุดคืออะไร?",
+      "options": [
+        "Lambda คืน response ที่ไม่อยู่ในรูปแบบที่ API Gateway ต้องการ",
+        "Lambda timeout",
+        "ถูก throttle",
+        "API key ไม่ถูกต้อง"
+      ],
+      "answerIndex": 0,
+      "explanation": "**502** มักเกิดจาก backend คืน response ผิดรูปแบบ (เช่น ไม่มี statusCode/body ใน Lambda proxy) ส่ง **504** คือ timeout และ **429** คือ throttle"
     }
   ]
 };

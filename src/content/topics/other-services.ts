@@ -2,13 +2,13 @@ import type { Topic } from "../types";
 
 const topic: Topic = {
   "slug": "other-services",
-  "no": "27",
+  "no": "28",
   "title": "Other Services for the Exam",
-  "subtitle": "บริการเสริมที่ออกสอบ DVA-C02: SES, OpenSearch, Athena, MSK, ACM, Macie, AppConfig",
+  "subtitle": "บริการเสริมที่ออกสอบ DVA-C02: SES, OpenSearch, Athena, MSK, ACM, WAF, Macie, AppConfig, Q Developer, CloudShell",
   "category": "other",
   "icon": "Puzzle",
-  "summary": "สรุปบริการเสริม (Other Services) ที่ออกสอบ AWS Certified Developer Associate (DVA-C02) ตามคอร์ส Stephane Maarek ครอบคลุม Amazon SES, OpenSearch Service, Athena, MSK, AWS Certificate Manager (ACM) และ Private CA, Amazon Macie และ AWS AppConfig พร้อมจุดที่ออกสอบบ่อย กับดักข้อสอบ และตารางเปรียบเทียบ เน้นจดจำว่า \"เมื่อไรเลือกใช้บริการใด\"",
-  "readMin": 22,
+  "summary": "สรุปบริการเสริม (Other Services) ที่ออกสอบ AWS Certified Developer Associate (DVA-C02) ตามคอร์ส Stephane Maarek ครอบคลุม Amazon SES, OpenSearch Service, Athena, MSK, AWS Certificate Manager (ACM) และ Private CA, AWS WAF, Amazon Macie, AWS AppConfig, Amazon Q Developer และ AWS CloudShell พร้อมจุดที่ออกสอบบ่อย กับดักข้อสอบ และตารางเปรียบเทียบ เน้นจดจำว่า \"เมื่อไรเลือกใช้บริการใด\"",
+  "readMin": 28,
   "sections": [
     {
       "id": "overview",
@@ -28,13 +28,16 @@ const topic: Topic = {
             "**Amazon MSK** = managed Apache Kafka, ทางเลือกแทน Kinesis",
             "**ACM** = provision/renew TLS certs ฟรี ใช้กับ ALB/CloudFront/API GW",
             "**Amazon Macie** = ML หา/ปกป้อง PII ใน S3",
-            "**AWS AppConfig** = feature flags & config แยกจากโค้ด + gradual rollout"
+            "**AWS AppConfig** = feature flags & config แยกจากโค้ด + gradual rollout",
+            "**AWS WAF** = Layer-7 firewall กัน SQLi/XSS/rate-based บน CloudFront/ALB/API GW",
+            "**Amazon Q Developer** (เดิม CodeWhisperer) = AI coding assistant ใน IDE/CLI/console",
+            "**AWS CloudShell** = shell บน browser พร้อม AWS CLI ที่ authenticate แล้ว"
           ]
         },
         {
           "type": "callout",
           "variant": "tip",
-          "body": "เมื่อเจอคำถาม จับ keyword ใน scenario: เห็น **\"email\"** นึกถึง SES, เห็น **\"full-text search / log analytics\"** นึกถึง OpenSearch, เห็น **\"query S3 with SQL / serverless\"** นึกถึง Athena, เห็น **\"Kafka\"** นึกถึง MSK, เห็น **\"TLS certificate\"** นึกถึง ACM, เห็น **\"PII / sensitive data in S3\"** นึกถึง Macie, เห็น **\"feature flag\"** นึกถึง AppConfig",
+          "body": "เมื่อเจอคำถาม จับ keyword ใน scenario: เห็น **\"email\"** นึกถึง SES, เห็น **\"full-text search / log analytics\"** นึกถึง OpenSearch, เห็น **\"query S3 with SQL / serverless\"** นึกถึง Athena, เห็น **\"Kafka\"** นึกถึง MSK, เห็น **\"TLS certificate\"** นึกถึง ACM, เห็น **\"PII / sensitive data in S3\"** นึกถึง Macie, เห็น **\"feature flag\"** นึกถึง AppConfig, เห็น **\"SQL injection / XSS / rate limit ต่อ IP\"** นึกถึง WAF, เห็น **\"AI code suggestions\"** นึกถึง Q Developer, เห็น **\"CLI บน browser\"** นึกถึง CloudShell",
           "title": "กลยุทธ์ทำข้อสอบ"
         }
       ]
@@ -103,7 +106,7 @@ const topic: Topic = {
           "items": [
             "ค้นหาได้ **ทุก field** รวมถึง **partial match** ต่างจาก DynamoDB ที่ query ด้วย key เท่านั้น",
             "นิยมใช้คู่กับ **DynamoDB Streams + Lambda** เพื่อ index ข้อมูลให้ search ได้",
-            "รับ log จาก **Kinesis Data Firehose**, CloudWatch Logs ได้",
+            "รับ log จาก **Amazon Data Firehose**, CloudWatch Logs ได้",
             "มีทั้งแบบ provisioned cluster และ **OpenSearch Serverless**"
           ]
         },
@@ -132,6 +135,17 @@ const topic: Topic = {
             "ใช้ **AWS Glue Data Catalog** เก็บ schema/metadata",
             "นิยมต่อกับ **Amazon QuickSight** เพื่อทำ dashboards/visualizations",
             "ใช้วิเคราะห์ **VPC Flow Logs, CloudTrail logs, ALB logs** ใน S3"
+          ]
+        },
+        {
+          "type": "heading",
+          "text": "Federated Query"
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            "ใช้ **Athena Federated Query** เพื่อ query ข้อมูลที่ **ไม่ได้อยู่ใน S3** (เช่น RDS, DynamoDB, CloudWatch Logs, on-premises) ด้วย **SQL เดียว** ผ่าน **data source connector** ที่รันบน **Lambda** หรือเชื่อมผ่าน **AWS Glue connection**",
+            "ผลลัพธ์เก็บลง **S3** ได้ และ connector ต้องมีสิทธิ์อ่าน data source นั้น"
           ]
         },
         {
@@ -245,8 +259,101 @@ const topic: Topic = {
       ]
     },
     {
-      "id": "amazon-macie",
+      "id": "aws-waf",
       "no": "07",
+      "title": "AWS WAF (Web Application Firewall)",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "text": "**AWS WAF** เป็น **web application firewall ระดับ Layer 7 (HTTP/HTTPS)** ใช้ป้องกันเว็บแอป/API จากการโจมตีทั่วไป เช่น **SQL injection**, **cross-site scripting (XSS)**, bot และการยิง request ถี่ผิดปกติ ทำงานโดยตรวจ **เนื้อหาของ HTTP request** (IP, header, query string, body, URI) แล้วตัดสิน **Allow / Block / Count / CAPTCHA**"
+        },
+        {
+          "type": "heading",
+          "text": "WAF ติดตั้งกับอะไรได้บ้าง"
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            "**Amazon CloudFront** (global — สร้าง Web ACL ใน `us-east-1`)",
+            "**Application Load Balancer (ALB)**",
+            "**Amazon API Gateway REST API** (ไม่ใช่ HTTP API)",
+            "**AWS AppSync** GraphQL API",
+            "**Amazon Cognito User Pool**",
+            "**AWS App Runner** service (และ AWS Verified Access, Amplify)"
+          ]
+        },
+        {
+          "type": "callout",
+          "variant": "warn",
+          "title": "กับดัก: WAF ใช้กับ NLB ไม่ได้",
+          "body": "**AWS WAF ติดตั้งกับ Network Load Balancer (NLB) ไม่ได้** เพราะ NLB ทำงานที่ Layer 4 (TCP/UDP) ไม่เห็น HTTP request ถ้าโจทย์ต้องการ WAF + fixed IP ให้ใช้ **Global Accelerator หน้า ALB** (ติด WAF ที่ ALB) หรือวาง CloudFront ไว้ข้างหน้า และถ้าโจทย์บอก EC2 ตรงๆ ต้องมี ALB/CloudFront คั่นก่อน"
+        },
+        {
+          "type": "heading",
+          "text": "Web ACL และ Rules"
+        },
+        {
+          "type": "paragraph",
+          "text": "กำหนดกฎผ่าน **Web ACL** (ในคอนโซลใหม่เรียก protection pack) ที่มีหลาย **rule** เรียงลำดับความสำคัญ 1 resource ผูกได้ 1 Web ACL แต่ 1 Web ACL ผูกได้หลาย resource ใน Region เดียวกัน"
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            "**IP set match** — allow/block ตามช่วง IP (เช่น block IP ที่น่าสงสัย)",
+            "**Geo match** — allow/block ตามประเทศ (geo-blocking)",
+            "**Rate-based rule** — นับ request ต่อ IP (หรือ key อื่น) ในช่วงเวลา ถ้าเกิน threshold จะ block ชั่วคราว ช่วยกัน HTTP flood / brute force",
+            "**SQL injection match / XSS match** — ตรวจ pattern การโจมตีใน body, query string, header",
+            "**Size constraint** — จำกัดขนาดส่วนของ request (เช่น body ใหญ่ผิดปกติ)",
+            "**String / regex match** — ตรวจ header, URI, User-Agent ตาม pattern",
+            "**AWS Managed Rules** — rule group สำเร็จรูปที่ AWS ดูแล/อัปเดตให้ (เช่น Core rule set, Known bad inputs, SQL database, IP reputation, Bot Control) และมี managed rules จาก AWS Marketplace"
+          ]
+        },
+        {
+          "type": "comparison",
+          "headers": [
+            "มิติ",
+            "Security Group / NACL",
+            "AWS WAF",
+            "AWS Shield"
+          ],
+          "rows": [
+            [
+              "Layer",
+              "L3/L4 (IP, port, protocol)",
+              "**L7** (HTTP request content)",
+              "L3/L4 (+L7 ใน Advanced)"
+            ],
+            [
+              "ป้องกันอะไร",
+              "จำกัดการเข้าถึงตาม IP/port; SG = stateful (ระดับ ENI), NACL = stateless (ระดับ subnet)",
+              "SQLi, XSS, bad bots, rate limiting, geo/IP blocking",
+              "**DDoS** (SYN/UDP flood, reflection)"
+            ],
+            [
+              "ติดกับ",
+              "EC2/ENI (SG), Subnet (NACL)",
+              "CloudFront, ALB, API GW REST, AppSync, Cognito, App Runner",
+              "Standard: ทุก account ฟรีอัตโนมัติ; Advanced: CloudFront, Route 53, ELB, Global Accelerator, EIP"
+            ],
+            [
+              "ค่าใช้จ่าย",
+              "ฟรี",
+              "ตามจำนวน Web ACL + rule + request",
+              "Standard ฟรี; Advanced มีค่ารายเดือน + DDoS Response Team (DRT)"
+            ]
+          ]
+        },
+        {
+          "type": "callout",
+          "variant": "tip",
+          "title": "Exam pattern",
+          "body": "เห็น **\"SQL injection / XSS / block ตามประเทศ / rate limit ต่อ IP\"** = **AWS WAF**. เห็น **\"DDoS\"** = **AWS Shield** (Advanced ถ้าต้องการ DRT/cost protection). เห็น **\"เปิด/ปิด port หรือ IP ระดับ instance/subnet\"** = Security Group / NACL. ถ้าต้องการ **rate limit ต่อ client ของ API** ใน API Gateway อาจใช้ **usage plan throttling** ได้ แต่ถ้าต้องการ block ตาม IP อัตโนมัติ = WAF rate-based rule"
+        }
+      ]
+    },
+    {
+      "id": "amazon-macie",
+      "no": "08",
       "title": "Amazon Macie",
       "blocks": [
         {
@@ -289,7 +396,7 @@ const topic: Topic = {
     },
     {
       "id": "aws-appconfig",
-      "no": "08",
+      "no": "09",
       "title": "AWS AppConfig",
       "blocks": [
         {
@@ -316,6 +423,120 @@ const topic: Topic = {
           "variant": "note",
           "body": "**Amazon Cognito** ใช้จัดการ user sign-up/sign-in และ identity (User Pools / Identity Pools) ส่วน **Amazon EventBridge** เป็น event bus กลางที่หลายบริการข้างต้น (Macie, SES, AppConfig) ส่ง event เข้ามาเพื่อ automate workflow ได้",
           "title": "บริการที่เชื่อมโยง"
+        }
+      ]
+    },
+    {
+      "id": "amazon-q-developer",
+      "no": "10",
+      "title": "Amazon Q Developer (เดิม Amazon CodeWhisperer)",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "text": "**Amazon Q Developer** คือ **generative AI coding assistant** ของ AWS (สร้างบน Amazon Bedrock) ช่วยเขียน ทำความเข้าใจ และดูแลโค้ด/แอปบน AWS เมื่อ **เมษายน 2024** AWS ได้รวม **Amazon CodeWhisperer** เข้ามาเป็นส่วนหนึ่งของ Amazon Q Developer — ข้อสอบหรือแบบฝึกหัดเก่าอาจยังใช้ชื่อ **CodeWhisperer** ให้ถือว่าเป็นตัวเดียวกัน"
+        },
+        {
+          "type": "heading",
+          "text": "ใช้ได้ที่ไหน"
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            "**IDE**: VS Code, JetBrains IDEs (IntelliJ, PyCharm ฯลฯ), Visual Studio (ผ่าน AWS Toolkit), Eclipse (preview)",
+            "**Command line (CLI)**: autocompletion และ chat ใน terminal",
+            "**AWS Management Console**: chat ถามเรื่อง AWS/resource ของเรา และช่วย **วิเคราะห์ error ที่เจอในคอนโซล** (เช่น ปัญหา permission, Lambda/EC2 error)",
+            "แอปแชท เช่น Slack / Microsoft Teams (Amazon Q Developer in chat applications)"
+          ]
+        },
+        {
+          "type": "heading",
+          "text": "ความสามารถหลัก"
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            "**Inline code suggestions** — เสนอโค้ดแบบ real-time จาก comment หรือโค้ดที่กำลังพิมพ์ (ความสามารถเดิมของ CodeWhisperer)",
+            "**Chat** — ถาม-ตอบเรื่องโค้ด, อธิบายโค้ด, best practices ของ AWS, debug",
+            "**Agentic coding / generate code** — สร้างฟีเจอร์ใหม่หลายไฟล์จากคำอธิบาย",
+            "**Code transformation** — อัปเกรดภาษา/framework อัตโนมัติ เช่น **Java 8/11 → Java 17/21** (และ port .NET Framework → .NET แบบ cross-platform)",
+            "**Security scanning** — สแกนหาช่องโหว่ (เช่น hardcoded credentials, injection, ปัญหาตาม OWASP) พร้อมแนะนำวิธีแก้",
+            "**Generate unit tests และ documentation** (เช่น README, comment อธิบายโค้ด)",
+            "**Reference tracking** — ถ้าคำแนะนำคล้ายกับ open-source code ที่ใช้ฝึกโมเดล จะแสดง **repository URL และ license** ให้ตรวจสอบ หรือตั้งค่าให้ **ไม่เสนอโค้ดที่มี reference** ได้"
+          ]
+        },
+        {
+          "type": "comparison",
+          "headers": [
+            "มิติ",
+            "Free Tier",
+            "Pro Tier"
+          ],
+          "rows": [
+            [
+              "Sign-in",
+              "**AWS Builder ID** (ไม่ต้องมี AWS account)",
+              "**IAM Identity Center** (บริหารจัดการระดับองค์กร)"
+            ],
+            [
+              "ค่าใช้จ่าย",
+              "ฟรี (มีโควตารายเดือน)",
+              "ต่อ user ต่อเดือน (~$19)"
+            ],
+            [
+              "Limits",
+              "จำกัดจำนวน agentic/chat request และ LOC สำหรับ code transformation ต่อเดือน",
+              "limit สูงกว่า, transformation LOC มากกว่า (pooled ระดับ account)"
+            ],
+            [
+              "Admin / Policy",
+              "ไม่มี admin dashboard",
+              "มี admin dashboard, user/policy management"
+            ],
+            [
+              "Data & IP",
+              "data collection เปิดเป็น default (opt-out ได้)",
+              "opt-out อัตโนมัติ + **IP indemnity**"
+            ]
+          ]
+        },
+        {
+          "type": "callout",
+          "variant": "tip",
+          "title": "Exam pattern",
+          "body": "เห็น **\"AI coding companion / code suggestions ใน IDE\"** = **Amazon Q Developer** (หรือ CodeWhisperer ในข้อเก่า). เห็น **\"แสดง license ของโค้ดที่คล้าย open source\"** = **reference tracking**. เห็น **\"อัปเกรด Java version อัตโนมัติ\"** = **code transformation**. อย่าสับสนกับ **CodeGuru Reviewer** (ML code review ของ repo/pull request) และ **Amazon Q Business** (AI assistant ตอบคำถามจากข้อมูลองค์กร ไม่ใช่ coding assistant)"
+        },
+        {
+          "type": "callout",
+          "variant": "note",
+          "body": "AWS ประกาศว่าจะยุติการ support **Amazon Q Developer IDE plugins** ในวันที่ **30 เมษายน 2027** และแนะนำให้ย้ายไปใช้ **Kiro** (AI IDE/agent ของ AWS) แต่ในขอบเขต DVA-C02 ปัจจุบันยังระบุ Amazon Q Developer อยู่"
+        }
+      ]
+    },
+    {
+      "id": "aws-cloudshell",
+      "no": "11",
+      "title": "AWS CloudShell",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "text": "**AWS CloudShell** คือ **browser-based shell** ที่เปิดได้จาก AWS Management Console โดยตรง (ไอคอน terminal บนแถบด้านบน) **pre-authenticated** ด้วย credentials ของ user/role ที่ login console อยู่ — จึงรัน AWS CLI ได้ทันทีโดย **ไม่ต้อง configure access key** และสิทธิ์ที่ได้ = สิทธิ์ IAM ของ principal นั้น"
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            "**Preinstalled tools**: AWS CLI v2, AWS SAM CLI, Python, Node.js, git, npm/pip, PowerShell, bash/zsh และ SDK ยอดนิยม",
+            "**Persistent storage 1 GB ต่อ Region** ใน home directory (`$HOME`) เก็บข้ามเซสชันได้ (ข้อมูลถูกลบถ้าไม่ได้ใช้ CloudShell ใน Region นั้นนาน **120 วัน**) ส่วนไฟล์นอก `$HOME` หายเมื่อจบเซสชัน",
+            "**ไม่มีค่าใช้จ่าย** สำหรับ CloudShell เอง (จ่ายเฉพาะ AWS resources ที่สั่งสร้าง/ใช้)",
+            "**Upload / Download files** ผ่านเมนู Actions ได้ (หรือ copy ผ่าน S3 สำหรับไฟล์ใหญ่)",
+            "**VPC environments**: สร้าง CloudShell ภายใน VPC (เลือก subnet + security group) เพื่อเข้าถึง resource ใน private subnet ได้ — แต่ **ไม่มี persistent storage**",
+            "Session จบเมื่อ **ไม่มีการใช้งานราว 20–30 นาที** และเซสชันยาวสุดราว 12 ชั่วโมง; รันได้สูงสุด 10 shells พร้อมกันต่อ Region; ออก internet ขาออกได้ แต่ **ไม่มี inbound port / public IP**"
+          ]
+        },
+        {
+          "type": "callout",
+          "variant": "tip",
+          "title": "Exam pattern",
+          "body": "เห็น **\"รัน AWS CLI จาก browser ได้ทันทีโดยไม่ต้องติดตั้ง/ตั้งค่า credentials บนเครื่อง\"** = **AWS CloudShell**. ถ้าคำสั่ง CLI ใน CloudShell ได้ **AccessDenied** ให้แก้ที่ **IAM permission ของ user/role ที่ login console** (ไม่ใช่รัน `aws configure` ใส่ access key). ถ้าต้องการ shell เข้า EC2 แบบไม่เปิด port 22 = **Systems Manager Session Manager** ไม่ใช่ CloudShell"
         }
       ]
     }
@@ -540,6 +761,116 @@ const topic: Topic = {
       ],
       "answerIndex": 1,
       "explanation": "สำหรับ ad-hoc query ที่เป็นครั้งคราวบน logs ใน S3 (CloudTrail, VPC Flow Logs, ALB logs) Athena เป็นทางเลือกที่คุ้มค่าที่สุดเพราะ serverless จ่ายตาม data ที่ scan ไม่ต้อง provision/ดูแล cluster ตลอดเวลาแบบ Redshift ซึ่งเหมาะกับ workload ที่ query บ่อยและต่อเนื่องมากกว่า"
+    },
+    {
+      "q": "ทีมนักพัฒนาต้องการ AI coding assistant ที่เสนอโค้ดแบบ inline ใน VS Code และ JetBrains และต้องการให้แสดง repository URL พร้อม license เมื่อโค้ดที่แนะนำคล้ายกับ open-source code เพื่อให้ทีม legal ตรวจสอบได้ ควรใช้บริการและฟีเจอร์ใด?",
+      "options": [
+        "Amazon CodeGuru Reviewer พร้อม security detector",
+        "Amazon Q Developer พร้อม reference tracking",
+        "Amazon Q Business พร้อม data source connector",
+        "AWS CodeArtifact พร้อม upstream repository"
+      ],
+      "answerIndex": 1,
+      "explanation": "Amazon Q Developer (เดิม CodeWhisperer) ให้ inline code suggestions ใน IDE และมี reference tracking ที่แสดง repository URL และ license เมื่อคำแนะนำคล้ายโค้ด open source (หรือตั้งให้ไม่เสนอโค้ดที่มี reference ได้). CodeGuru Reviewer ทำ code review ของ repo/pull request ไม่ได้เสนอโค้ดขณะพิมพ์, Amazon Q Business เป็น assistant สำหรับข้อมูลองค์กรไม่ใช่ coding assistant, CodeArtifact เก็บ package dependencies"
+    },
+    {
+      "q": "บริษัทมีแอป Java 8 จำนวนมากและต้องการอัปเกรดเป็น Java 17 ให้เร็วที่สุดโดยให้ AI วิเคราะห์โค้ด แก้ dependency และเสนอ diff ให้ review ข้อสอบเก่าบางข้อยังเรียกบริการนี้ว่า CodeWhisperer ควรเลือกข้อใด?",
+      "options": [
+        "ใช้ CodeGuru Profiler หา bottleneck แล้วแก้เอง",
+        "ใช้ AWS CodeBuild เปลี่ยน runtime image เป็น Java 17",
+        "ใช้ Elastic Beanstalk platform update",
+        "ใช้ code transformation ของ Amazon Q Developer"
+      ],
+      "answerIndex": 3,
+      "explanation": "Amazon Q Developer มีความสามารถ code transformation ที่อัปเกรดแอป Java (เช่น 8/11 → 17/21) อัตโนมัติ วิเคราะห์โค้ดและ dependency แล้วเสนอการเปลี่ยนแปลงให้ review. CodeWhisperer ถูกรวมเข้าเป็น Q Developer ตั้งแต่ปี 2024. CodeGuru Profiler ดู performance ตอน runtime, การเปลี่ยน image ของ CodeBuild หรือ platform ของ Beanstalk ไม่ได้แก้ source code ให้ compatible"
+    },
+    {
+      "q": "นักพัฒนาใช้ Amazon Q Developer ด้วย AWS Builder ID ฟรี แต่องค์กรต้องการจัดการ user และ policy จากศูนย์กลาง, opt-out data collection อัตโนมัติ และต้องการ IP indemnity ควรทำอย่างไร?",
+      "options": [
+        "subscribe Amazon Q Developer Pro ผ่าน IAM Identity Center",
+        "สร้าง IAM user ให้ทุกคนแล้วใช้ Free tier ต่อ",
+        "ซื้อ AWS Business Support plan",
+        "ย้ายไปใช้ CodeGuru Reviewer"
+      ],
+      "answerIndex": 0,
+      "explanation": "Amazon Q Developer Pro (คิดต่อ user ต่อเดือน) ต้อง sign-in ผ่าน IAM Identity Center มี admin dashboard สำหรับจัดการ user/policy, opt-out data collection อัตโนมัติ, limit สูงกว่า และ IP indemnity. Free tier ใช้ Builder ID และไม่มี admin dashboard. Support plan และ CodeGuru ไม่ได้ให้ฟีเจอร์เหล่านี้"
+    },
+    {
+      "q": "นักพัฒนาใช้เครื่องที่บริษัทล็อกไว้ ติดตั้งโปรแกรมไม่ได้ แต่ต้องรัน AWS CLI และ SAM CLI เพื่อทดสอบ resource ใน account โดยไม่ต้องสร้าง access key วิธีใดเหมาะสมที่สุด?",
+      "options": [
+        "สร้าง EC2 instance แล้ว SSH เข้าไปติดตั้ง CLI",
+        "สร้าง IAM access key แล้วฝากไว้ใน Parameter Store",
+        "เปิด AWS CloudShell จาก console ซึ่ง authenticate ด้วย credentials ของ console user และมี CLI ติดตั้งไว้แล้ว",
+        "ใช้ AWS Cloud9 environment ใหม่"
+      ],
+      "answerIndex": 2,
+      "explanation": "AWS CloudShell เป็น shell บน browser ที่ pre-authenticated ด้วย credentials ของ user/role ที่ login console มี AWS CLI, SAM CLI, Python, Node.js ติดตั้งไว้แล้ว ใช้ได้ฟรี ไม่ต้องสร้าง access key. EC2 ต้องดูแล instance และจัดการ credentials เอง, การสร้าง access key ขัดกับโจทย์และไม่ปลอดภัย, Cloud9 เป็น IDE ที่ต้องมี EC2 environment อยู่เบื้องหลังและต้องสร้าง/ดูแล environment ก่อน จึงไม่ใช่ทางที่ง่ายและเร็วที่สุด"
+    },
+    {
+      "q": "นักพัฒนาเก็บ script ไว้ใน home directory ของ AWS CloudShell ใน Region us-east-1 แล้วเปิด CloudShell ใน eu-west-1 แต่ไม่เห็นไฟล์ และต่อมาลองสร้าง CloudShell VPC environment ก็พบว่าไฟล์หายหลังจบเซสชัน ข้อใดอธิบายได้ถูกต้อง?",
+      "options": [
+        "CloudShell ไม่มี persistent storage เลยในทุกกรณี",
+        "Persistent storage 1 GB แยกต่อ Region (ไม่แชร์ข้าม Region) และ VPC environment ไม่มี persistent storage",
+        "ไฟล์ถูกเก็บใน S3 bucket ของ account และต้อง sync เอง",
+        "ต้องจ่ายเงินเพิ่มเพื่อเปิด persistent storage"
+      ],
+      "answerIndex": 1,
+      "explanation": "CloudShell ให้ persistent storage ฟรี 1 GB ต่อ Region ใน $HOME ซึ่งแยกกันในแต่ละ Region จึงไม่เห็นไฟล์ข้าม Region. ส่วน CloudShell VPC environment ไม่มี persistent storage ($HOME ถูกลบเมื่อ timeout/ลบ environment). ไม่ต้องจ่ายเพิ่ม และไม่ได้เก็บใน S3 bucket ของเรา (ถ้าต้องการแชร์ข้าม Region ให้ copy ผ่าน S3 เอง)"
+    },
+    {
+      "q": "ผู้ใช้รัน `aws s3 ls` ใน AWS CloudShell แล้วได้ AccessDenied ควรแก้ไขอย่างไร?",
+      "options": [
+        "เพิ่ม IAM permission ที่จำเป็นให้กับ IAM user/role ที่ใช้ login console",
+        "รัน aws configure ใส่ access key ของ root account",
+        "เปิด inbound port 443 ให้ CloudShell ใน security group",
+        "เปลี่ยน Region ของ CloudShell เป็น us-east-1"
+      ],
+      "answerIndex": 0,
+      "explanation": "CloudShell ใช้ credentials ของ principal ที่ login console อยู่ สิทธิ์จึงเท่ากับ IAM permission ของ user/role นั้น ต้องแก้ที่ IAM policy. การใช้ access key ของ root ผิด best practice อย่างร้ายแรง, CloudShell ไม่มี inbound port และไม่เกี่ยวกับ AccessDenied, การเปลี่ยน Region ไม่ได้เพิ่มสิทธิ์"
+    },
+    {
+      "q": "API บน API Gateway REST API และเว็บที่อยู่หลัง ALB ถูกโจมตีด้วย SQL injection และมีบาง IP ยิง request หลายพันครั้งต่อนาที ทีมต้องการ block ทั้งสองแบบที่ Layer 7 โดยใช้ managed rules ให้ได้มากที่สุด ควรใช้วิธีใด?",
+      "options": [
+        "ปรับ Security Group ของ ALB ให้ block port 80",
+        "สร้าง AWS WAF Web ACL ที่มี AWS Managed Rules (SQL database rule set) และ rate-based rule แล้ว associate กับ REST API stage และ ALB",
+        "subscribe AWS Shield Advanced อย่างเดียว",
+        "ใช้ Network ACL ปฏิเสธ IP ทีละรายการ"
+      ],
+      "answerIndex": 1,
+      "explanation": "AWS WAF ตรวจ HTTP request ที่ Layer 7 ใช้ AWS Managed Rules ป้องกัน SQL injection และ rate-based rule block IP ที่ยิง request เกิน threshold อัตโนมัติ และ associate ได้ทั้ง API Gateway REST API และ ALB. Security Group/NACL ทำงานที่ L3/L4 ไม่เห็น payload และ NACL ไล่ block ทีละ IP ไม่ scale, Shield Advanced เน้น DDoS ไม่ได้ทดแทน SQLi rule ของ WAF"
+    },
+    {
+      "q": "แอปทำงานบน EC2 หลัง Network Load Balancer (NLB) เพื่อต้องการ static IP ทีม security ต้องการเพิ่ม AWS WAF ข้อใดถูกต้อง?",
+      "options": [
+        "Associate Web ACL กับ NLB ได้โดยตรง",
+        "ติด WAF ที่ Security Group ของ EC2",
+        "เปิด AWS Shield Standard แล้ว WAF จะทำงานกับ NLB เอง",
+        "WAF ไม่รองรับ NLB ต้องเปลี่ยนเป็น ALB (ติด WAF ที่ ALB) และถ้าต้องการ static IP ให้ใช้ Global Accelerator หน้า ALB"
+      ],
+      "answerIndex": 3,
+      "explanation": "AWS WAF รองรับ CloudFront, ALB, API Gateway REST API, AppSync, Cognito User Pool, App Runner ฯลฯ แต่ไม่รองรับ NLB เพราะ NLB ทำงานที่ Layer 4. วิธีที่ถูกคือใช้ ALB + WAF และใช้ Global Accelerator เพื่อให้ได้ static IP. WAF ไม่ได้ติดกับ Security Group และ Shield Standard ไม่ได้ทำให้ WAF ใช้กับ NLB ได้"
+    },
+    {
+      "q": "บริษัทต้องการจำกัดให้เฉพาะผู้ใช้จากบางประเทศเข้าถึงเว็บบน CloudFront ได้ และต้องการปกป้องจาก DDoS ขนาดใหญ่พร้อมความช่วยเหลือจากทีม DDoS Response ของ AWS ข้อใดจับคู่บริการได้ถูกต้อง?",
+      "options": [
+        "Geo restriction ด้วย Security Group และ DDoS ด้วย WAF",
+        "Geo match ด้วย NACL และ DDoS ด้วย Macie",
+        "Geo match rule ด้วย AWS WAF (หรือ CloudFront geo restriction) และ DDoS ด้วย AWS Shield Advanced",
+        "Geo match ด้วย Shield Standard และ DDoS ด้วย GuardDuty"
+      ],
+      "answerIndex": 2,
+      "explanation": "AWS WAF มี geo match rule เพื่อ allow/block ตามประเทศ (CloudFront ก็มี geo restriction ในตัว) ส่วนการป้องกัน DDoS ขนาดใหญ่พร้อม DDoS Response Team (DRT) และ cost protection คือ AWS Shield Advanced. Security Group/NACL ไม่รู้จักประเทศและใช้กับ CloudFront ไม่ได้, Macie/GuardDuty เป็นบริการตรวจจับข้อมูล/ภัยคุกคาม ไม่ได้ block DDoS"
+    },
+    {
+      "q": "ต้องการ query ตาราง DynamoDB และไฟล์ใน S3 ด้วย SQL คำสั่งเดียว โดยไม่ต้อง export ข้อมูลก่อน ควรใช้อะไร?",
+      "options": [
+        "Athena Federated Query ผ่าน DynamoDB connector",
+        "Athena query S3 อย่างเดียว",
+        "Glue ETL export ทุกคืน",
+        "RDS Proxy"
+      ],
+      "answerIndex": 0,
+      "explanation": "**Athena Federated Query** ใช้ data source connector query ข้อมูลนอก S3 ได้ในที่เดิมด้วย SQL ส่วนการ query S3 อย่างเดียวไม่รวม DynamoDB และการ export ทุกคืนไม่ใช่ 'ไม่ต้อง export ก่อน'"
     }
   ]
 };

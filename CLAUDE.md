@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## What this is
 
-A Thai-language study site for the **AWS Certified Developer – Associate (DVA-C02)** exam, ordered to follow Stephane Maarek's *Ultimate AWS Certified Developer Associate* course. 28 topics, ~600 interactive review questions. Built as a fully **static** Next.js site (no server, no API routes). Content (`src/content/`) and quizzes are bilingual; most prose is Thai.
+A Thai-language study site for the **AWS Certified Developer – Associate (DVA-C02)** exam, ordered to follow Stephane Maarek's *Ultimate AWS Certified Developer Associate* course. 29 topics, ~690 interactive review questions. Coverage was audited against the course syllabus and the official DVA-C02 in-scope list in Oct 2026 — see [CONTENT-AUDIT.md](CONTENT-AUDIT.md) (what was missing and what was added) and [DVA-SERVICE-SCOPE.md](DVA-SERVICE-SCOPE.md) (official in/out-of-scope services). Built as a fully **static** Next.js site (no server, no API routes). Content (`src/content/`) and quizzes are bilingual; most prose is Thai.
 
 ## Commands
 
@@ -45,7 +45,14 @@ The topic data files were originally **generated**, not hand-written. The pipeli
 - `scripts/write-topics.mjs` — reads `scripts/content.json` (+ `content-v2.json`, which overrides v1 per slug) and writes the typed `src/content/topics/*.ts` files. It **normalizes blocks**, keeping only fields valid per block type because the generating agents sometimes emit stray fields.
 - `scripts/fill-gaps.mjs`, `scripts/gaps.json` — patching incomplete generated content.
 
-If you edit a topic file by hand, be aware re-running `write-topics.mjs` would overwrite it from JSON.
+**The topic `.ts` files are now the source of truth, not the JSON.** The Oct 2026 audit hand-edited 15 topic files and added `advanced-identity.ts`, none of which is reflected in `content.json` / `content-v2.json`. Do **not** re-run `write-topics.mjs` — it would silently delete that work. Edit the `.ts` files directly.
+
+## Content accuracy conventions
+
+- Exam content follows the **official DVA-C02 in-scope list** first and Stephane's course second. When the two differ (e.g. Amazon Q Developer, CloudShell, WAF aren't really taught in the course), the in-scope list wins.
+- When AWS changes a limit or renames a service, state the **current** value and keep a note of the old one, because exam question pools lag behind (e.g. "SQS max 1 MiB — เดิม 256 KB", "Amazon Data Firehose (ชื่อเดิม Kinesis Data Firehose)"). Also check every quiz question whose correct answer depended on the old value.
+- Verify changed facts against docs.aws.amazon.com or the AWS What's New page before writing them; don't rely on memory.
+- Section `no` fields must stay sequential (`01`, `02`, …) within a file, section `id`s must be unique within a file, and topic `no` must match position in `topics[]`. Renumber when inserting.
 
 ## Conventions
 

@@ -527,6 +527,24 @@ const topic: Topic = {
           "title": "Tips สำหรับการสอบ"
         }
       ]
+    },
+    {
+      "id": "asg-instance-refresh",
+      "title": "ASG Instance Refresh",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "text": "**Instance Refresh** ใช้ **อัปเดต instance ทั้งหมดใน ASG** ให้ตรงกับ **Launch Template ใหม่** (เช่น AMI ใหม่) แบบทยอยแทนที่ โดยกำหนด **minimum healthy percentage** ได้ และตั้ง **warm-up time** ให้ instance ใหม่พร้อมก่อนแทนตัวถัดไป"
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            "ใช้เมื่อ **แก้ Launch Template แล้ว** instance เดิมยังเป็นของเก่า (การแก้ template ไม่เปลี่ยน instance ที่รันอยู่)",
+            "ต่างจาก scaling policy: ไม่ได้เปลี่ยนจำนวน แต่ **แทนที่ instance เดิม**"
+          ]
+        }
+      ],
+      "no": "12"
     }
   ],
   "questions": [
@@ -760,6 +778,17 @@ const topic: Topic = {
       ],
       "answerIndex": 1,
       "explanation": "ALB ใช้ round robin เป็น default routing algorithm และสามารถเปลี่ยนเป็น least outstanding requests ได้ (เหมาะเมื่อ request มี processing time ไม่เท่ากัน) ส่วน NLB ใช้ flow hash algorithm ที่ Layer 4"
+    },
+    {
+      "q": "ทีมสร้าง AMI ใหม่และอัปเดต Launch Template ของ ASG แล้ว แต่ instance เดิมยังรัน AMI เก่า ควรทำอะไรเพื่อทยอยแทนที่ instance ทั้งหมดโดยไม่ downtime?",
+      "options": [
+        "เริ่ม Instance Refresh พร้อมกำหนด minimum healthy percentage",
+        "เพิ่ม Desired capacity เป็นสองเท่าเท่านั้น",
+        "เปลี่ยน Security Group",
+        "ปิด ASG"
+      ],
+      "answerIndex": 0,
+      "explanation": "การแก้ Launch Template ไม่กระทบ instance ที่รันอยู่ **Instance Refresh** จะทยอยแทนที่ด้วย template ใหม่ โดยคง healthy percentage ที่ตั้งไว้"
     }
   ]
 };

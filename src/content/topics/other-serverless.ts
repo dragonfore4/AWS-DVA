@@ -311,6 +311,21 @@ const topic: Topic = {
           "body": "Amplify เหมาะกับนักพัฒนาที่ต้องการเริ่มต้นเร็วโดยไม่ต้องตั้งค่า infrastructure เองทั้งหมด แต่เบื้องหลังยังใช้บริการ AWS มาตรฐาน (CloudFront, S3, Cognito, AppSync, Lambda) ทำให้ขยาย/ปรับแต่งได้"
         }
       ]
+    },
+    {
+      "id": "step-functions-error-handling",
+      "title": "Step Functions: Retry & Catch Details",
+      "blocks": [
+        {
+          "type": "bulletList",
+          "items": [
+            "**Retry**: ประเมินจากบนลงล่าง **MaxAttempts default = 3** และ **0 = ไม่ retry เลย** ตั้ง IntervalSeconds, BackoffRate ได้",
+            "**Catch**: จัดการ error หลัง retry หมด ใช้ **ResultPath** (เช่น `$.error`) กำหนดว่า error จะถูกใส่ไว้ที่ไหนใน input ที่ส่งต่อให้ state ถัดไป (ไม่ระบุ = error จะ **แทนที่ input เดิมทั้งหมด**)",
+            "**Activity Task**: ใช้ **HeartbeatSeconds** + `SendTaskHeartbeat` ให้ worker แจ้งว่ายังทำงานอยู่ ถ้าไม่ส่ง heartbeat ตามเวลา state จะ fail"
+          ]
+        }
+      ],
+      "no": "09"
     }
   ],
   "questions": [
@@ -533,6 +548,17 @@ const topic: Topic = {
       ],
       "answerIndex": 1,
       "explanation": "Parallel state รัน branch ที่กำหนดไว้คงที่หลายอันพร้อมกัน (static parallelism) แล้วรวมผลเป็น array ของ output. เหมาะกับการเรียกหลาย task ที่รู้จำนวนล่วงหน้า. Map ใช้เมื่อจำนวน iteration ขึ้นกับขนาด array input (dynamic)."
+    },
+    {
+      "q": "State ใน Step Functions fail และต้องการเก็บ error ไว้ พร้อมส่ง input เดิมต่อให้ state ถัดไปด้วย ควรตั้งอะไรใน Catch?",
+      "options": [
+        "ResultPath เช่น $.error",
+        "MaxAttempts = 0",
+        "HeartbeatSeconds",
+        "TimeoutSeconds = 0"
+      ],
+      "answerIndex": 0,
+      "explanation": "**ResultPath** กำหนดตำแหน่งที่เก็บผลลัพธ์/error โดยรวมกับ input เดิม ถ้าไม่ตั้ง error จะแทนที่ input ทั้งก้อน"
     }
   ]
 };

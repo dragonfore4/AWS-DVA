@@ -4,8 +4,8 @@
 เรียงลำดับตามคอร์ส *Ultimate AWS Certified Developer Associate* ของ Stephane Maarek
 ออกแบบให้คล้ายเว็บ [aws-cpp.sirasith.net](https://aws-cpp.sirasith.net/)
 
-- **28 หัวข้อ** เรียงตามลำดับคอร์สจริงของ Stephane Maarek + จัดกลุ่มตามหมวด
-- **~600 คำถามทบทวน** แบบ interactive (เลือกแล้วเฉลย + คำอธิบาย)
+- **29 หัวข้อ** เรียงตามลำดับคอร์สจริงของ Stephane Maarek + จัดกลุ่มตามหมวด
+- **~690 คำถามทบทวน** แบบ interactive (เลือกแล้วเฉลย + คำอธิบาย)
 - เนื้อหาสองภาษา (ไทย/อังกฤษ) พร้อม callouts (หมายเหตุ/เคล็ดลับ/ระวัง), ตารางเปรียบเทียบ, code/config
 - ดีไซน์โทน warm stone + IBM Plex Serif headings (ฟีลสบายตาแบบ Notion), sidebar แสดงสองมุมมองพร้อมกัน (ตามคอร์ส + ตามหมวด)
 
@@ -35,7 +35,7 @@ src/
   content/
     types.ts               Data model (Topic, Section, ContentBlock, QuizQuestion)
     index.ts               ลำดับคอร์ส + นิยามหมวด + helpers
-    topics/<slug>.ts        เนื้อหาแต่ละหัวข้อ (24 ไฟล์)
+    topics/<slug>.ts        เนื้อหาแต่ละหัวข้อ (29 ไฟล์)
 scripts/                   เครื่องมือ generate เนื้อหา (topic-meta, write-topics, content.json)
 ```
 

@@ -265,6 +265,11 @@ const topic: Topic = {
         },
         {
           "type": "subCard",
+          "title": "Capacity Reservations",
+          "desc": "**จองความจุ (capacity) ของ On-Demand** ใน **AZ ที่ระบุ** เพื่อรับประกันว่ามี instance ให้รันเมื่อต้องการ **ไม่มีข้อผูกมัดระยะเวลา และไม่ลดราคา** (คิดราคา On-Demand ทั้งที่ใช้หรือไม่ก็ตาม). **ลดราคาได้** ถ้าใช้ร่วมกับ Savings Plans หรือ Regional RI. ต่างจาก Zonal RI ที่ผูก 1–3 ปีและได้ส่วนลด"
+        },
+        {
+          "type": "subCard",
           "title": "Spot Instances",
           "desc": "ราคาถูกที่สุด (ลดได้ถึง ~90%) แต่ AWS **reclaim ได้** เมื่อ Spot price เกินที่กำหนด มี **interruption notice ล่วงหน้า 2 นาที**. เหมาะกับงานทน interruption: batch, data analysis, CI/CD. ใช้ร่วมกับ **Spot Fleet** เพื่อรวม Spot + On-Demand ตาม strategy"
         },
@@ -725,6 +730,17 @@ const topic: Topic = {
       ],
       "answerIndex": 1,
       "explanation": "การ attach ENI ตัวที่สองให้ instance ทำให้มีหลาย network interface แต่ละตัวมี IP/Security Group ของตัวเอง ใช้แยก traffic (เช่น management vs production) หรือทำ low-budget HA/failover ได้. Elastic IP เป็นแค่ static public IP ไม่ได้เพิ่ม interface. Placement Group คุมการวาง instance ทางกายภาพ"
+    },
+    {
+      "q": "ต้องการรับประกันว่ามี EC2 capacity ใน us-east-1a ให้รัน instance ได้ทันทีเมื่อมี traffic พุ่ง โดยไม่ต้องผูกพันระยะเวลา ควรใช้อะไร?",
+      "options": [
+        "On-Demand Capacity Reservation",
+        "Reserved Instance 3 ปี",
+        "Spot Instance",
+        "Savings Plans"
+      ],
+      "answerIndex": 0,
+      "explanation": "**Capacity Reservation** จองความจุใน AZ ที่กำหนดได้โดยไม่มี commitment แต่ **ไม่ได้ส่วนลด** ส่วน RI และ Savings Plans ให้ส่วนลดแต่ **ไม่ได้รับประกันความจุ** (Zonal RI เป็นข้อยกเว้นที่รับประกันความจุด้วย แต่ต้องผูก 1–3 ปี)"
     }
   ]
 };

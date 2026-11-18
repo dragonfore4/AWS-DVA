@@ -7,8 +7,8 @@ const topic: Topic = {
   "subtitle": "CDN, edge compute & smart routing",
   "category": "networking",
   "icon": "Globe",
-  "summary": "CloudFront CDN, OAC/OAI, signed URL/cookies, TTL, Lambda@Edge และ Global Accelerator anycast IP",
-  "readMin": 10,
+  "summary": "CloudFront CDN, caching (cache key/policy), OAC/OAI, VPC origin, signed URL/cookies, price class, Lambda@Edge และ Global Accelerator",
+  "readMin": 13,
   "sections": [
     {
       "id": "cloudfront-overview",
@@ -64,6 +64,24 @@ const topic: Topic = {
           "text": "OAC vs OAI (สำคัญมาก)"
         },
         {
+          "type": "heading",
+          "text": "ALB / EC2 เป็น Origin: ต้อง public หรือใช้ VPC Origin"
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            "**EC2 เป็น origin (แบบดั้งเดิม)**: instance ต้องเป็น **public** และ Security Group ต้อง **อนุญาต IP ของ CloudFront edge locations** (AWS เผยแพร่ list ของ IP range ไว้)",
+            "**ALB เป็น origin (แบบดั้งเดิม)**: **ALB ต้องเป็น public** และ SG ของ ALB ต้องอนุญาต IP ของ edge locations ส่วน **EC2 หลัง ALB เป็น private ได้** (SG ของ EC2 อนุญาตเฉพาะ SG ของ ALB)",
+            "**VPC Origin** (ใหม่): ให้ CloudFront ส่ง traffic ไปยัง **ALB / NLB / EC2 ที่อยู่ใน private subnet** ผ่านการเชื่อมต่อ private โดยตรง ทำให้ CloudFront เป็น **จุดเข้าเดียว** ไม่ต้องเปิด origin เป็น public ข้อจำกัด: ใช้ **Gateway Load Balancer** ไม่ได้ และ NLB ที่มี TLS listener ใช้ไม่ได้"
+          ]
+        },
+        {
+          "type": "callout",
+          "variant": "tip",
+          "title": "Tips สำหรับการสอบ",
+          "body": "โจทย์: \"ต้องการให้ ALB/EC2 **ไม่เปิด public** แต่ผู้ใช้เข้าผ่าน CloudFront ได้\" -> **CloudFront VPC Origin** ส่วนแบบเก่าคือ ALB public + จำกัด SG ให้รับเฉพาะ IP range ของ CloudFront"
+        },
+        {
           "type": "paragraph",
           "text": "**Origin Access Control (OAC)** คือวิธี **ใหม่ที่ AWS แนะนำ** ในปัจจุบัน ทดแทน **Origin Access Identity (OAI)** ซึ่งเป็น legacy ทั้งคู่มีเป้าหมายเดียวกันคือล็อก S3 ให้เข้าถึงได้ผ่าน CloudFront เท่านั้น โดยใช้ **S3 bucket policy** อนุญาตเฉพาะ CloudFront"
         },
@@ -111,31 +129,85 @@ const topic: Topic = {
       ]
     },
     {
-      "id": "cache-behavior-key",
+      "id": "caching-policies",
       "no": "03",
-      "title": "Cache Behaviors & Cache Key",
+      "title": "Caching: Cache Key, Cache Policy & Origin Request Policy",
       "blocks": [
         {
           "type": "paragraph",
-          "text": "**Cache Behaviors** ให้คุณกำหนดการตั้งค่าที่ต่างกันตาม **URL path pattern** เช่น path `/images/*` ใช้ origin หนึ่ง และ `/api/*` ใช้อีก origin หนึ่ง โดยมี **Default(*) Cache Behavior** ที่ทำงานเมื่อไม่ตรง pattern อื่น (precedence ต่ำสุด)"
+          "text": "แต่ละ **Edge Location** มี cache ของตัวเอง และ CloudFront ใช้ **Cache Key** ระบุ object ใน cache ทุกชิ้น เป้าหมายคือ **เพิ่ม Cache Hit Ratio** (สัดส่วน request ที่ตอบจาก cache) เพื่อลด load ที่ origin และลด latency"
+        },
+        {
+          "type": "heading",
+          "text": "Cache Key"
         },
         {
           "type": "paragraph",
-          "text": "**Cache Key** คือ unique identifier ที่ CloudFront ใช้ระบุแต่ละ object ใน cache โดย **default** จะประกอบด้วย **hostname + resource path (และ query string)** สามารถเพิ่ม **HTTP headers, cookies, query strings** เข้าไปใน cache key ได้ผ่าน **Cache Policy**"
+          "text": "**Cache Key** คือ unique identifier ของ object ใน cache โดย **default** = **hostname + resource portion ของ URL** (path) จะใส่ **HTTP headers, cookies, query strings** เพิ่มเข้า cache key หรือไม่ ก็กำหนดผ่าน **Cache Policy**"
+        },
+        {
+          "type": "paragraph",
+          "text": "ตัวอย่าง: ถ้าเว็บให้เนื้อหาต่างกันตามภาษา (`Accept-Language`) ต้องเพิ่ม header นั้นเข้า cache key ไม่อย่างนั้นผู้ใช้ทุกภาษาจะได้ object เดียวกันที่ถูก cache ไว้"
+        },
+        {
+          "type": "heading",
+          "text": "Cache Policy"
+        },
+        {
+          "type": "paragraph",
+          "text": "**Cache Policy** ผูกกับ **cache behavior** และกำหนด 3 เรื่อง: (1) อะไรอยู่ใน **cache key** (2) **TTL** (3) การ cache แบบ **compression** (gzip / Brotli)"
+        },
+        {
+          "type": "comparison",
+          "headers": [
+            "องค์ประกอบ",
+            "ตัวเลือกที่กำหนดได้"
+          ],
+          "rows": [
+            [
+              "HTTP Headers",
+              "None / Allowlist (ระบุชื่อ header)"
+            ],
+            [
+              "Cookies",
+              "None / Allowlist / Include All-Except / All"
+            ],
+            [
+              "Query Strings",
+              "None / Allowlist / Include All-Except / All"
+            ],
+            [
+              "TTL",
+              "Minimum / Default / Maximum (0 วินาที ถึง 1 ปี) และ origin ปรับรายไฟล์ได้ด้วย `Cache-Control` หรือ `Expires`"
+            ]
+          ]
+        },
+        {
+          "type": "subCard",
+          "title": "Managed Cache Policies ที่ควรรู้",
+          "desc": "**CachingOptimized** (แนะนำสำหรับ S3): ไม่ใส่ header/cookie/query string ใน cache key, เปิด compression, default TTL 1 วัน, max 1 ปี  |  **CachingDisabled**: TTL ทั้งหมด = 0 ไม่ cache เลย เหมาะกับ dynamic content / API"
+        },
+        {
+          "type": "heading",
+          "text": "Origin Request Policy"
+        },
+        {
+          "type": "paragraph",
+          "text": "**Origin Request Policy** ระบุค่าที่จะ **ส่งไปยัง origin โดยไม่เอาไปใส่ใน cache key** (headers, cookies, query strings) ใช้เมื่อ origin ต้องการข้อมูลเพิ่ม เช่น `User-Agent` หรือ `Authorization` เพื่อ analytics/logic แต่เราไม่อยากให้ cache แตกเป็นหลายเวอร์ชัน นอกจากนี้ยัง **เพิ่ม CloudFront headers** (เช่น `CloudFront-Viewer-Country`) ส่งไป origin ได้ Managed policy ที่พบบ่อย: **AllViewer** (ส่งทุก header/cookie/query string ของ viewer ไป origin)"
         },
         {
           "type": "bulletList",
           "items": [
-            "**Cache Policy**: ควบคุมว่าอะไรอยู่ใน cache key และ TTL",
-            "**Origin Request Policy**: ควบคุมว่าจะส่งอะไรไป origin (ไม่กระทบ cache key)",
-            "ใช้ separate policy เพื่อส่งข้อมูลไป origin โดยไม่ทำให้ cache แตกเป็นหลายเวอร์ชัน"
+            "**ทุก header, cookie, query string ที่อยู่ใน Cache Key ถูกส่งไป origin อัตโนมัติ** (ไม่ต้องใส่ซ้ำใน Origin Request Policy)",
+            "**Cache Policy** = อะไรทำให้ object \"ต่างกัน\" (cache key) + TTL",
+            "**Origin Request Policy** = อะไรที่ origin \"ต้องการรู้\" แต่ไม่ควรทำให้ cache แตก"
           ]
         },
         {
           "type": "callout",
           "variant": "warn",
-          "body": "ยิ่งเพิ่ม headers/cookies/query strings เข้าไปใน **Cache Key** มาก ยิ่งทำให้ object ถูกแยก cache เป็นหลายเวอร์ชัน ส่งผลให้ **cache hit ratio ลดลง** และ load ที่ origin เพิ่มขึ้น ถ้าโจทย์อยากเพิ่ม hit ratio ให้ลดองค์ประกอบใน cache key",
-          "title": "กับดักข้อสอบ: Cache Hit Ratio"
+          "title": "กับดักข้อสอบ: Cache Hit Ratio",
+          "body": "ยิ่งใส่ headers/cookies/query strings เข้า **Cache Key** มาก ยิ่งแยก cache เป็นหลายเวอร์ชัน -> **hit ratio ลดลง** ตัวเลือก **All** (ทุก cookie/query string) คือแบบที่ hit ratio แย่ที่สุด ควรใส่ **เฉพาะที่ทำให้ response ต่างกันจริง** ๆ ถ้า origin ต้องการค่าอื่นเพิ่ม ให้ส่งผ่าน **Origin Request Policy** แทน"
         }
       ]
     },
@@ -155,6 +227,19 @@ const topic: Topic = {
         },
         {
           "type": "heading",
+          "text": "Origin headers vs Min/Max TTL"
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            "origin ส่ง `Cache-Control: max-age=N` (หรือ `Expires`) -> CloudFront ใช้ **N** แต่ถูก **บีบให้อยู่ระหว่าง Min TTL และ Max TTL** (ถ้า N < Min -> ใช้ Min, ถ้า N > Max -> ใช้ Max)",
+            "`Cache-Control: s-maxage` ใช้กำหนดเวลา cache **ที่ CloudFront** ส่วน `max-age` ใช้กับ **browser** (ถ้าส่งทั้งคู่ CloudFront ใช้ s-maxage)",
+            "origin ไม่ส่ง header เลย -> ใช้ **Default TTL**",
+            "ถ้า **Min TTL > 0** CloudFront จะ cache อย่างน้อยเท่า Min TTL **แม้ origin ส่ง `no-cache` / `no-store` / `private`** (managed policy CachingOptimized มี Min TTL = 1 วินาที)"
+          ]
+        },
+        {
+          "type": "heading",
           "text": "Cache Invalidation"
         },
         {
@@ -167,6 +252,14 @@ const topic: Topic = {
           "lang": "bash"
         },
         {
+          "type": "bulletList",
+          "items": [
+            "Invalidate ได้ทั้ง path เฉพาะ (`/images/*`) และทั้งหมด (`/*`)",
+            "หลัง invalidate CloudFront ต้องดึงจาก origin ใหม่ในครั้งถัดไป",
+            "**ค่าใช้จ่าย**: AWS ให้ invalidation path ฟรีจำนวนหนึ่งต่อเดือน เกินนั้นคิดต่อ path จึงนิยมใช้ **versioned file name** แทน"
+          ]
+        },
+        {
           "type": "callout",
           "variant": "tip",
           "body": "ถ้าโจทย์ว่า \"deploy แล้วผู้ใช้ยังเห็นไฟล์เก่า ต้องการเห็นใหม่ทันที\" -> ตอบ **CloudFront Invalidation** อีกเทคนิคที่นิยมคือ **versioned file name** (เช่น app.v2.js) ซึ่งไม่ต้อง invalidate เลย",
@@ -175,8 +268,71 @@ const topic: Topic = {
       ]
     },
     {
-      "id": "signed-url-cookies",
+      "id": "cache-behaviors",
       "no": "05",
+      "title": "Cache Behaviors",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "text": "**Cache Behavior** ใช้ตั้งค่า (origin, cache policy, signed URL, Lambda@Edge ฯลฯ) ต่างกันตาม **URL path pattern** เช่น `/images/*` ไป S3, `/api/*` ไป ALB, และ `/*` เป็น **Default Cache Behavior**"
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            "CloudFront เลือก behavior ที่ **path pattern ตรงและเฉพาะเจาะจงที่สุด** ตามลำดับที่ตั้ง",
+            "**Default (`*`) behavior ถูกประมวลผลเป็นอันสุดท้ายเสมอ** และมีได้อันเดียว",
+            "**แยก static ออกจาก dynamic**: static (S3) ใช้ cache policy ที่ cache นาน, dynamic (ALB/EC2) ใช้ CachingDisabled หรือ cache key ที่เหมาะสม เพื่อ **maximize cache hit**"
+          ]
+        },
+        {
+          "type": "subCard",
+          "title": "Use case: หน้า Sign-in + Signed Cookies",
+          "desc": "behavior `/login` -> ส่งไป app ที่ **สร้าง Signed Cookie** ให้ผู้ใช้  |  behavior default `/*` -> ตั้งให้ **รับเฉพาะ request ที่มี Signed Cookie** (เนื้อหา premium)"
+        },
+        {
+          "type": "callout",
+          "variant": "tip",
+          "title": "Tips สำหรับการสอบ",
+          "body": "\"ส่ง path ต่างกันไป origin ต่างกัน\" หรือ \"ตั้ง cache/TTL ต่างกันตาม path\" -> **Cache Behaviors**"
+        }
+      ]
+    },
+    {
+      "id": "geo-https",
+      "no": "06",
+      "title": "Geo Restriction & HTTPS/SSL",
+      "blocks": [
+        {
+          "type": "heading",
+          "text": "Geo Restriction"
+        },
+        {
+          "type": "paragraph",
+          "text": "**Geo Restriction** จำกัดการเข้าถึงตาม **ประเทศ** ได้ที่ระดับ distribution มีสองแบบ: **Allowlist** (อนุญาตเฉพาะประเทศที่ระบุ) และ **Blocklist** (บล็อกประเทศที่ระบุ) ใช้ **third-party GeoIP database** ในการระบุประเทศ เหมาะกับเรื่อง copyright/compliance"
+        },
+        {
+          "type": "heading",
+          "text": "HTTPS / SSL"
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            "**Viewer Protocol Policy**: บังคับ HTTPS เช่น Redirect HTTP to HTTPS หรือ HTTPS Only",
+            "**Origin Protocol Policy**: กำหนดวิธีคุยกับ origin (HTTP only / HTTPS only / Match Viewer)",
+            "ใช้ **custom SSL certificate** ผ่าน **ACM** สำหรับ custom domain"
+          ]
+        },
+        {
+          "type": "callout",
+          "variant": "warn",
+          "body": "CloudFront เป็น **global service** ดังนั้น **ACM certificate** สำหรับ custom domain **ต้อง provision ที่ region us-east-1 (N. Virginia) เท่านั้น** ไม่ว่า origin จะอยู่ region ไหน certificate ที่ region อื่นจะไม่ขึ้นให้เลือก นี่ออกสอบบ่อยมาก",
+          "title": "กับดักข้อสอบ: ACM ต้องอยู่ us-east-1"
+        }
+      ]
+    },
+    {
+      "id": "signed-url-cookies",
+      "no": "07",
       "title": "Signed URLs vs Signed Cookies",
       "blocks": [
         {
@@ -230,41 +386,50 @@ const topic: Topic = {
       ]
     },
     {
-      "id": "geo-https",
-      "no": "06",
-      "title": "Geo Restriction & HTTPS/SSL",
+      "id": "pricing-price-class",
+      "no": "08",
+      "title": "Pricing & Price Classes",
       "blocks": [
         {
-          "type": "heading",
-          "text": "Geo Restriction"
-        },
-        {
           "type": "paragraph",
-          "text": "**Geo Restriction** จำกัดการเข้าถึงตาม **ประเทศ** ได้ที่ระดับ distribution มีสองแบบ: **Allowlist** (อนุญาตเฉพาะประเทศที่ระบุ) และ **Blocklist** (บล็อกประเทศที่ระบุ) ใช้ **third-party GeoIP database** ในการระบุประเทศ เหมาะกับเรื่อง copyright/compliance"
+          "text": "ค่าใช้จ่ายของ CloudFront **ต่างกันตามพื้นที่ (edge location region)** คุณลดต้นทุนได้โดยเลือก **Price Class** เพื่อจำกัดว่าจะใช้ edge ในกลุ่มภูมิภาคใด แลกกับ performance"
         },
         {
-          "type": "heading",
-          "text": "HTTPS / SSL"
-        },
-        {
-          "type": "bulletList",
-          "items": [
-            "**Viewer Protocol Policy**: บังคับ HTTPS เช่น Redirect HTTP to HTTPS หรือ HTTPS Only",
-            "**Origin Protocol Policy**: กำหนดวิธีคุยกับ origin (HTTP only / HTTPS only / Match Viewer)",
-            "ใช้ **custom SSL certificate** ผ่าน **ACM** สำหรับ custom domain"
+          "type": "comparison",
+          "headers": [
+            "Price Class",
+            "ครอบคลุม",
+            "ผลลัพธ์"
+          ],
+          "rows": [
+            [
+              "**Price Class All**",
+              "ทุก region",
+              "performance ดีที่สุด / แพงที่สุด"
+            ],
+            [
+              "**Price Class 200**",
+              "ส่วนใหญ่ (ตัด region ที่แพงที่สุดออก)",
+              "สมดุล"
+            ],
+            [
+              "**Price Class 100**",
+              "เฉพาะ region ที่ถูกที่สุด",
+              "ถูกที่สุด / latency ผู้ใช้บางพื้นที่สูงขึ้น"
+            ]
           ]
         },
         {
           "type": "callout",
-          "variant": "warn",
-          "body": "CloudFront เป็น **global service** ดังนั้น **ACM certificate** สำหรับ custom domain **ต้อง provision ที่ region us-east-1 (N. Virginia) เท่านั้น** ไม่ว่า origin จะอยู่ region ไหน certificate ที่ region อื่นจะไม่ขึ้นให้เลือก นี่ออกสอบบ่อยมาก",
-          "title": "กับดักข้อสอบ: ACM ต้องอยู่ us-east-1"
+          "variant": "tip",
+          "title": "Tips สำหรับการสอบ",
+          "body": "\"ลดค่า CloudFront โดยยอมรับ latency สูงขึ้นสำหรับผู้ใช้บางภูมิภาค\" -> เลือก **Price Class 100 หรือ 200**"
         }
       ]
     },
     {
       "id": "origin-groups-failover",
-      "no": "07",
+      "no": "09",
       "title": "Origin Groups & High Availability",
       "blocks": [
         {
@@ -288,8 +453,61 @@ const topic: Topic = {
       ]
     },
     {
+      "id": "field-level-encryption",
+      "no": "10",
+      "title": "Field-Level Encryption & AWS WAF ที่ Edge",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "text": "**Field-Level Encryption** ช่วยปกป้องข้อมูลอ่อนไหว (เช่น เลขบัตรเครดิต, เลขบัตรประชาชน) ที่ผู้ใช้ส่งมาใน **HTTP POST form** โดย CloudFront จะ **เข้ารหัสเฉพาะ field ที่กำหนดตั้งแต่ที่ edge location** ใกล้ผู้ใช้ ก่อนส่งต่อไปยัง origin ทำให้ข้อมูลถูกเข้ารหัสตลอดทาง stack ของ application ไม่ใช่แค่ระหว่างทาง (HTTPS) อย่างเดียว"
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            "ใช้ **asymmetric encryption**: อัปโหลด **public key** ไว้ที่ CloudFront เพื่อเข้ารหัส และเก็บ **private key** ไว้ที่ application ฝั่ง origin เท่านั้นเพื่อถอดรหัส",
+            "เข้ารหัสได้ **สูงสุด 10 fields** ต่อ POST request",
+            "ข้อมูลยังเป็น ciphertext เมื่อผ่าน service ระหว่างทาง เช่น **ALB, web server, log, cache** — มีเพียง component ที่ถือ private key (เช่น payment service) ที่อ่าน plaintext ได้",
+            "ทำงานเพิ่มเติมบน HTTPS (HTTPS ป้องกันระหว่างทาง ส่วน field-level encryption ป้องกันข้อมูลภายใน backend ด้วย)",
+            "ตั้งค่า: เพิ่ม **public key** -> สร้าง **field-level encryption profile** (ระบุชื่อ field ที่จะเข้ารหัส + public key) -> สร้าง **field-level encryption configuration** (map content type ของ request กับ profile) -> ผูก configuration กับ **cache behavior** ของ distribution"
+          ]
+        },
+        {
+          "type": "callout",
+          "variant": "tip",
+          "title": "Tips สำหรับการสอบ",
+          "body": "Keyword: \"ข้อมูลบัตรเครดิตต้อง **ไม่ถูกเห็นเป็น plaintext** โดย web server/ALB/log ระหว่างทาง มีเพียง payment microservice ที่อ่านได้\" -> **CloudFront Field-Level Encryption** (public key ที่ edge, private key ที่ origin) อย่าสับสนกับ HTTPS (ป้องกันแค่ in-transit แล้วถูกถอดรหัสที่ ALB/web server) หรือ KMS (เข้ารหัสข้อมูลที่จัดเก็บ ไม่ใช่ form field ที่ edge)"
+        },
+        {
+          "type": "callout",
+          "variant": "note",
+          "title": "CloudFront + AWS WAF",
+          "body": "CloudFront ผูกกับ **AWS WAF web ACL** ได้ เพื่อกรอง request ระดับ layer 7 **ตั้งแต่ที่ edge** ก่อนถึง origin เช่น บล็อก SQL injection / XSS, จำกัด IP, หรือทำ **rate-based rule** กัน HTTP flood (ร่วมกับ **AWS Shield** สำหรับ DDoS) — web ACL สำหรับ CloudFront เป็นแบบ global (สร้างใน us-east-1)"
+        }
+      ]
+    },
+    {
+      "id": "real-time-logs",
+      "no": "11",
+      "title": "Real-Time Logs",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "text": "**Real-Time Logs** ส่ง log ของ request ไปยัง **Amazon Kinesis Data Streams** แบบเกือบ real-time เพื่อ **monitor, analyze และ take action** ตามประสิทธิภาพของ CDN (ต่างจาก standard logs ที่ส่งไป S3 แบบหน่วงเวลา)"
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            "**Sampling Rate**: เลือก **เปอร์เซ็นต์ (1–100)** ของ request ที่จะส่ง log เพื่อคุมต้นทุน",
+            "เลือก **fields** ที่ต้องการ และเลือกใช้เฉพาะ **cache behavior (path pattern)** ที่สนใจได้",
+            "ต้องมี **IAM role** ให้ CloudFront เขียนลง Kinesis data stream ได้",
+            "ปลายทางต่อได้ เช่น Kinesis Data Firehose / Lambda เพื่อส่งต่อไป S3, OpenSearch ฯลฯ"
+          ]
+        }
+      ]
+    },
+    {
       "id": "edge-compute",
-      "no": "08",
+      "no": "12",
       "title": "Lambda@Edge vs CloudFront Functions",
       "blocks": [
         {
@@ -361,7 +579,7 @@ const topic: Topic = {
     },
     {
       "id": "global-accelerator",
-      "no": "09",
+      "no": "13",
       "title": "AWS Global Accelerator",
       "blocks": [
         {
@@ -388,7 +606,7 @@ const topic: Topic = {
     },
     {
       "id": "cf-vs-ga",
-      "no": "10",
+      "no": "14",
       "title": "CloudFront vs Global Accelerator (สรุปเปรียบเทียบ)",
       "blocks": [
         {
@@ -694,6 +912,105 @@ const topic: Topic = {
       ],
       "answerIndex": 1,
       "explanation": "ปัจจุบัน CloudFront ใช้ Web distribution สำหรับทุกกรณีรวมถึง media streaming ผ่าน HTTP-based protocols เช่น HLS, DASH ส่วน RTMP distribution (Adobe Flash) ถูก deprecated ไปแล้ว นี่เป็นจุดที่คอร์สเก่าอาจกล่าวถึงแต่ปัจจุบันไม่ใช้แล้ว"
+    },
+    {
+      "q": "เว็บ e-commerce ใช้ CloudFront -> ALB -> web tier -> payment microservice ทีม security ต้องการให้เลขบัตรเครดิตในฟอร์ม checkout (POST) ถูกเข้ารหัสตั้งแต่ใกล้ผู้ใช้ และมีเพียง payment microservice เท่านั้นที่ถอดรหัสได้ ALB, web tier และ log ต้องไม่เห็น plaintext ควรใช้อะไร",
+      "options": [
+        "บังคับ Viewer Protocol Policy เป็น HTTPS Only",
+        "CloudFront Field-Level Encryption โดยใช้ public key ที่ CloudFront และเก็บ private key ไว้ที่ payment microservice",
+        "เข้ารหัสข้อมูลด้วย SSE-KMS ที่ origin",
+        "ใช้ Lambda@Edge เรียก KMS Encrypt ทุก request"
+      ],
+      "answerIndex": 1,
+      "explanation": "**Field-Level Encryption** เข้ารหัส field ที่กำหนด (สูงสุด 10 fields) ที่ edge ด้วย public key แบบ asymmetric มีเพียงผู้ถือ private key ที่ถอดรหัสได้ ข้อมูลจึงเป็น ciphertext ผ่าน ALB/web tier/log HTTPS ป้องกันแค่ in-transit และ TLS ถูก terminate ที่ CloudFront/ALB ทำให้ web tier เห็น plaintext; SSE-KMS เข้ารหัสข้อมูล at rest ไม่ใช่ form field ระหว่างทาง; Lambda@Edge + KMS ซับซ้อน มี latency/cost สูง และไม่ใช่ฟีเจอร์ที่ออกแบบมาเพื่อสิ่งนี้"
+    },
+    {
+      "q": "นักพัฒนาต้องการตั้งค่า CloudFront Field-Level Encryption สำหรับ field 'ssn' ใน POST request ไปยัง path /apply/* ข้อใดคือลำดับการตั้งค่าที่ถูกต้อง",
+      "options": [
+        "สร้าง KMS key -> เปิด SSE-KMS บน origin bucket -> ผูกกับ origin access control",
+        "อัปโหลด private key ไปที่ CloudFront -> ผูกกับ origin -> origin ใช้ public key ถอดรหัส",
+        "อัปโหลด public key -> สร้าง field-level encryption profile (ระบุ field) -> สร้าง field-level encryption configuration -> ผูกกับ cache behavior ของ /apply/*",
+        "สร้าง signed URL ด้วย trusted key group -> ส่ง ssn ใน query string"
+      ],
+      "answerIndex": 2,
+      "explanation": "ขั้นตอนคือเพิ่ม **public key** ใน CloudFront, สร้าง **profile** ระบุ field ที่จะเข้ารหัสและ key ที่ใช้, สร้าง **configuration** map content type กับ profile แล้วผูกกับ **cache behavior** ของ path นั้น ข้อที่สลับ key ผิดเพราะ CloudFront ใช้ public key เข้ารหัส ส่วน private key ต้องอยู่ที่ origin เท่านั้น; KMS/SSE-KMS และ Signed URL ไม่เกี่ยวกับการเข้ารหัส form field"
+    },
+    {
+      "q": "เว็บไซต์เสิร์ฟเนื้อหาต่างกันตามภาษา (header Accept-Language) แต่ผู้ใช้ทุกภาษาได้หน้าเดียวกันจาก CloudFront ควรแก้อย่างไร?",
+      "options": [
+        "เพิ่ม header Accept-Language เข้า Cache Key ผ่าน Cache Policy",
+        "ใส่ Accept-Language ใน Origin Request Policy อย่างเดียว",
+        "เพิ่ม Maximum TTL",
+        "สร้าง Invalidation ทุกชั่วโมง"
+      ],
+      "answerIndex": 0,
+      "explanation": "ถ้า object ต้องต่างกันตามค่า header ค่านั้นต้องอยู่ใน **Cache Key** (Cache Policy) Origin Request Policy ส่งค่าไป origin ได้ แต่ **ไม่ได้แยก cache** จึงยังได้หน้าเดิม ส่วน TTL/Invalidation ไม่เกี่ยวกับการแยก cache"
+    },
+    {
+      "q": "ทีมต้องการส่ง header User-Agent ไปให้ origin ทำ analytics โดยไม่ให้ cache hit ratio ลดลง ควรใช้อะไร?",
+      "options": [
+        "เพิ่ม User-Agent เข้า Cache Policy",
+        "ใช้ Origin Request Policy ที่ส่ง User-Agent",
+        "ใช้ Cache Policy แบบ All",
+        "ปิด caching ด้วย CachingDisabled"
+      ],
+      "answerIndex": 1,
+      "explanation": "**Origin Request Policy** ส่งค่าไป origin **โดยไม่ใส่ใน cache key** จึงไม่ทำให้ cache แตกเป็นหลายเวอร์ชัน ส่วนการใส่ใน Cache Policy จะเพิ่มความหลากหลายของ cache key และลด hit ratio"
+    },
+    {
+      "q": "ข้อใดถูกต้องเกี่ยวกับ headers/cookies/query strings ที่อยู่ใน Cache Key?",
+      "options": [
+        "ต้องใส่ซ้ำใน Origin Request Policy ถึงจะส่งไป origin",
+        "ถูกส่งไป origin อัตโนมัติ",
+        "ไม่ถูกส่งไป origin เลย",
+        "ส่งไป origin เฉพาะตอน cache hit"
+      ],
+      "answerIndex": 1,
+      "explanation": "ค่าทุกอย่างที่อยู่ใน **Cache Key** จะถูกรวมใน request ที่ส่งไป origin **โดยอัตโนมัติ** Origin Request Policy ใช้เพิ่มค่า *นอกเหนือ* จาก cache key เท่านั้น"
+    },
+    {
+      "q": "บริษัทต้องการลดค่า CloudFront และยอมรับ latency ที่สูงขึ้นสำหรับผู้ใช้ในบางภูมิภาค ควรทำอย่างไร?",
+      "options": [
+        "ใช้ Price Class All",
+        "เลือก Price Class 100 หรือ 200",
+        "เปิด Real-Time Logs",
+        "ใช้ Geo Restriction แบบ Allowlist"
+      ],
+      "answerIndex": 1,
+      "explanation": "**Price Class** จำกัดกลุ่ม edge location ที่ใช้ Price Class 100 ถูกที่สุด (เฉพาะ region ราคาต่ำ) และ 200 ตัด region แพงที่สุด ส่วน All = performance ดีที่สุดแต่แพงที่สุด"
+    },
+    {
+      "q": "ต้องการวิเคราะห์ request ของ CloudFront แบบเกือบ real-time และเลือกเก็บเพียง 20% ของ request เพื่อลดต้นทุน ควรใช้อะไร?",
+      "options": [
+        "Standard logging ไป S3",
+        "Real-Time Logs ไป Kinesis Data Streams พร้อม sampling rate 20",
+        "CloudTrail data events",
+        "VPC Flow Logs"
+      ],
+      "answerIndex": 1,
+      "explanation": "**CloudFront Real-Time Logs** ส่ง log ไป **Kinesis Data Streams** และกำหนด **sampling rate (1–100%)** ได้ Standard logs ไป S3 แบบหน่วงเวลา ส่วน CloudTrail/VPC Flow Logs ไม่ใช่ log ของ request ที่ edge"
+    },
+    {
+      "q": "ต้องการให้ ALB อยู่ใน private subnet (ไม่ public) แต่ผู้ใช้เข้าถึงผ่าน CloudFront ได้ ควรใช้อะไร?",
+      "options": [
+        "Origin Access Control (OAC)",
+        "CloudFront VPC Origin",
+        "Signed URL",
+        "Origin Group"
+      ],
+      "answerIndex": 1,
+      "explanation": "**VPC Origin** ให้ CloudFront เข้าถึง ALB/NLB/EC2 ใน **private subnet** ผ่านการเชื่อมต่อ private ส่วน OAC ใช้กับ S3 origin ไม่ใช่ ALB"
+    },
+    {
+      "q": "Cache Policy ตั้ง Minimum TTL = 60 วินาที แต่ origin ส่ง Cache-Control: no-store CloudFront จะทำอย่างไร?",
+      "options": [
+        "ไม่ cache เลย",
+        "cache อย่างน้อย 60 วินาที",
+        "ใช้ Maximum TTL",
+        "ส่ง error 502"
+      ],
+      "answerIndex": 1,
+      "explanation": "ถ้า **Minimum TTL > 0** CloudFront จะ cache อย่างน้อยเท่า Minimum TTL **แม้ origin ส่ง no-cache / no-store / private** ถ้าต้องการให้เคารพ no-store ต้องตั้ง Minimum TTL = 0"
     }
   ]
 };

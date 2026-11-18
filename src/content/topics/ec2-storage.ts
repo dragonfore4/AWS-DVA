@@ -55,7 +55,7 @@ const topic: Topic = {
         {
           "type": "subCard",
           "title": "gp3 (General Purpose SSD - รุ่นใหม่)",
-          "desc": "Baseline 3,000 IOPS และ 125 MB/s เป็นค่าเริ่มต้น ปรับ IOPS (สูงสุด 16,000) และ throughput (สูงสุด 1,000 MB/s) ได้อิสระจาก size ของ volume คุ้มค่ากว่า gp2 ประมาณ 20%"
+          "desc": "Baseline 3,000 IOPS และ 125 MiB/s เป็นค่าเริ่มต้น ปรับ IOPS (สูงสุด **80,000** ที่อัตรา 500 IOPS/GiB) และ throughput (สูงสุด **2,000 MiB/s**) ได้อิสระจาก size ของ volume, size 1 GiB - **64 TiB** คุ้มค่ากว่า gp2 ประมาณ 20% (AWS เพิ่ม limit เมื่อ ก.ย. 2025 จากเดิม 16,000 IOPS / 1,000 MiB/s / 16 TiB)"
         },
         {
           "type": "subCard",
@@ -90,8 +90,8 @@ const topic: Topic = {
             [
               "gp3",
               "SSD",
-              "16,000",
-              "1,000 MB/s",
+              "80,000 (เดิม 16,000)",
+              "2,000 MiB/s (เดิม 1,000)",
               "ได้"
             ],
             [
@@ -134,7 +134,7 @@ const topic: Topic = {
         {
           "type": "callout",
           "variant": "tip",
-          "body": "จำตัวเลขสำคัญ: gp2/gp3/io1 max 16,000 IOPS (io1 ถึง 64,000), io2 Block Express ถึง 256,000 IOPS. ถ้าข้อสอบต้องการ IOPS เกิน 16,000 บน instance เดียว ให้ตอบ io1/io2. ถ้าต้องการ throughput-heavy ราคาประหยัด (big data/log) ให้ตอบ st1. gp3 แยก IOPS/throughput ออกจาก size ได้ ขณะที่ gp2 ผูกกับ size",
+          "body": "จำตัวเลขสำคัญ: gp2 max 16,000 IOPS, gp3 max **80,000 IOPS / 2,000 MiB/s** (ตั้งแต่ ก.ย. 2025), io1 ถึง 64,000, io2 Block Express ถึง 256,000 IOPS. **ข้อสอบ/แบบฝึกหัดรุ่นเก่าอาจยังอ้าง gp3 = 16,000 IOPS / 1,000 MB/s** ถ้าโจทย์ยึดตัวเลขเก่าและต้องการ IOPS เกิน 16,000 ให้ตอบ io1/io2. ถ้าต้องการ IOPS สูงมาก + sub-millisecond latency (mission-critical database) io2 Block Express ยังเป็นคำตอบที่ดีที่สุด. ถ้าต้องการ throughput-heavy ราคาประหยัด (big data/log) ให้ตอบ st1. gp3 แยก IOPS/throughput ออกจาก size ได้ ขณะที่ gp2 ผูกกับ size",
           "title": "Tips สำหรับการสอบ"
         }
       ]
@@ -317,6 +317,18 @@ const topic: Topic = {
           ]
         },
         {
+          "type": "heading",
+          "text": "Encryption, Access Control & Availability"
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            "**Encryption at rest** ด้วย **AWS KMS (AES-256)**: default ใช้ key `aws/elasticfilesystem` หรือเลือก customer managed key ได้. **ต้องเปิดตอนสร้างเท่านั้น** ไม่สามารถเปลี่ยนภายหลังได้ (ต้อง replicate ไป file system ใหม่ที่เข้ารหัส)",
+            "**เข้าถึงผ่าน NFS (พอร์ต 2049)** ควบคุมด้วย **Security Group** ของ mount target และ IAM policy",
+            "**Regional** (แนะนำ): ข้อมูลกระจายหลาย AZ ทนต่อการล่มของ AZ  |  **One Zone**: เก็บใน AZ เดียว ราคาถูกกว่า เหมาะกับ dev/backup"
+          ]
+        },
+        {
           "type": "callout",
           "variant": "warn",
           "body": "EFS ใช้กับ Windows ไม่ได้ (เป็น NFS). ถ้า scenario เป็น Windows file sharing ต้องตอบ **Amazon FSx for Windows File Server** ไม่ใช่ EFS",
@@ -444,15 +456,15 @@ const topic: Topic = {
   ],
   "questions": [
     {
-      "q": "ทีมต้องการ database volume บน EC2 ที่ให้ IOPS 50,000 และต้องการ low latency สูงสุด ควรเลือก EBS volume type ใด?",
+      "q": "ทีมต้องการ database volume เดียวบน EC2 ที่ให้ IOPS 100,000 และต้องการ sub-millisecond latency ควรเลือก EBS volume type ใด?",
       "options": [
         "gp3",
-        "io1 หรือ io2 Block Express",
+        "io2 Block Express",
         "st1",
         "sc1"
       ],
       "answerIndex": 1,
-      "explanation": "gp2/gp3 รองรับสูงสุด 16,000 IOPS เท่านั้น เมื่อต้องการ 50,000 IOPS ต้องใช้ io1 (สูงสุด 64,000) หรือ io2 Block Express (สูงสุด 256,000). st1/sc1 เป็น HDD เน้น throughput ไม่ใช่ IOPS"
+      "explanation": "gp3 รองรับสูงสุด 80,000 IOPS (ตั้งแต่ ก.ย. 2025; ข้อสอบเก่าอาจอ้าง 16,000) และ latency ระดับ single-digit ms จึงไม่พอสำหรับ 100,000 IOPS, io1 สูงสุดแค่ 64,000 ส่วน io2 Block Express รองรับถึง 256,000 IOPS พร้อม sub-millisecond latency. st1/sc1 เป็น HDD เน้น throughput ไม่ใช่ IOPS"
     },
     {
       "q": "ต้องการย้าย EBS volume จาก AZ us-east-1a ไปใช้กับ instance ใน us-east-1b วิธีที่ถูกต้องคือ?",
@@ -562,7 +574,7 @@ const topic: Topic = {
         "gp3 ใช้เป็น boot volume ไม่ได้"
       ],
       "answerIndex": 1,
-      "explanation": "gp3 baseline 3,000 IOPS/125 MB/s และปรับ IOPS (ถึง 16,000) กับ throughput (ถึง 1,000 MB/s) แยกจาก size ได้. gp2 ผูก IOPS กับ size ที่ 3 IOPS/GB. ทั้งคู่เป็น SSD ใช้ boot ได้ และไม่รองรับ Multi-Attach (เฉพาะ io1/io2)"
+      "explanation": "gp3 baseline 3,000 IOPS/125 MiB/s และปรับ IOPS (ถึง 80,000; เดิม 16,000) กับ throughput (ถึง 2,000 MiB/s; เดิม 1,000) แยกจาก size ได้. gp2 ผูก IOPS กับ size ที่ 3 IOPS/GB. ทั้งคู่เป็น SSD ใช้ boot ได้ และไม่รองรับ Multi-Attach (เฉพาะ io1/io2)"
     },
     {
       "q": "Workload เป็น big data และ log processing ที่เน้น sequential throughput สูงในราคาประหยัด ไม่ต้องการ IOPS สูง ควรเลือก EBS type ใด?",
@@ -695,6 +707,17 @@ const topic: Topic = {
       ],
       "answerIndex": 1,
       "explanation": "gp2 ให้ 3 IOPS ต่อ 1 GB ดังนั้น 100 GB = 300 baseline IOPS. volume ที่เล็กกว่า 1 TB สามารถ burst ได้ถึง 3,000 IOPS ชั่วคราว"
+    },
+    {
+      "q": "ทีมต้องการให้ไฟล์ใน EFS เข้ารหัสและเปลี่ยนการเข้ารหัสได้ภายหลัง ต้องทำอย่างไร?",
+      "options": [
+        "เปิด encryption ตอนสร้าง file system เพราะเปลี่ยนภายหลังไม่ได้",
+        "เปิดได้ทุกเวลาใน console",
+        "ใช้ EBS encryption แทน",
+        "ใช้ Security Group เข้ารหัสแทน"
+      ],
+      "answerIndex": 0,
+      "explanation": "EFS **ต้องเปิด encryption at rest ตอนสร้าง** file system และ **เปลี่ยนภายหลังไม่ได้** (ต้อง replicate ไปยัง file system ที่เข้ารหัส) ส่วน Security Group ควบคุมการเข้าถึง NFS ไม่ได้เข้ารหัสข้อมูล"
     }
   ]
 };

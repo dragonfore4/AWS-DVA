@@ -369,6 +369,21 @@ const topic: Topic = {
           "title": "สรุปจุดออกสอบสำคัญ"
         }
       ]
+    },
+    {
+      "id": "weighted-geoproximity-details",
+      "title": "Weighted & Geoproximity: รายละเอียด",
+      "blocks": [
+        {
+          "type": "bulletList",
+          "items": [
+            "**Weighted**: record ต้อง **ชื่อและ type เดียวกัน** น้ำหนัก **0 = ไม่ได้ traffic** และถ้า **ทุก record = 0** traffic จะกระจายเท่า ๆ กัน",
+            "**Geoproximity bias**: ขยายพื้นที่ **+1 ถึง +99**, ลดพื้นที่ **-1 ถึง -99** (ต้องใช้ **Traffic Flow**)",
+            "**Alias record** มี health check ในตัวผ่าน **Evaluate Target Health**"
+          ]
+        }
+      ],
+      "no": "10"
     }
   ],
   "questions": [
@@ -591,6 +606,17 @@ const topic: Topic = {
       ],
       "answerIndex": 1,
       "explanation": "ถ้า TTL ของ record เดิมสูง resolver จะยัง cache ค่าเก่าจน TTL หมดอายุ ทำให้ดูเหมือน update ยังไม่มีผล แนวปฏิบัติคือลด TTL ล่วงหน้าก่อนทำการเปลี่ยน record"
+    },
+    {
+      "q": "Weighted routing ที่ตั้งน้ำหนักทุก record เป็น 0 จะเกิดอะไรขึ้น?",
+      "options": [
+        "traffic กระจายเท่า ๆ กันทุก record",
+        "ไม่มี traffic ไปที่ใดเลย",
+        "ใช้ record แรกเท่านั้น",
+        "DNS ล้มเหลว"
+      ],
+      "answerIndex": 0,
+      "explanation": "น้ำหนัก 0 ปกติคือไม่ส่ง traffic แต่ถ้า **ทุก record เป็น 0** Route 53 จะ route แบบเท่า ๆ กัน"
     }
   ]
 };

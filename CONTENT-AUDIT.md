@@ -1,0 +1,225 @@
+# Content Audit — Oct 2026
+
+An audit of this site's coverage against **Stephane Maarek's DVA-C02 course** and the **official AWS DVA-C02 in-scope service list**, with a record of what was missing and how each gap was closed.
+
+- **Date:** 2026-10-04
+- **Result:** 28 → **29 topics**, 603 → **665 quiz questions**, 16 files changed. `npm run build` passes; a structural check (topic/section numbering, unique section ids, every `answerIndex` within its options) found 0 problems.
+- **Related:** [DVA-SERVICE-SCOPE.md](DVA-SERVICE-SCOPE.md) has the official in-scope / out-of-scope service list.
+
+---
+
+## 1. How the audit was done
+
+1. **Official scope:** fetched the live [DVA-C02 in-scope services page](https://docs.aws.amazon.com/aws-certification/latest/developer-associate-02/dva-02-in-scope-services.html) and compared it with `DVA-SERVICE-SCOPE.md`. They matched.
+2. **Course order:** compared `src/content/index.ts` / `scripts/topic-meta.mjs` against the course's section order.
+3. **Content coverage:** searched every `src/content/topics/*.ts` file for ~200 exam concepts (API names, feature names, limits), with alternate spellings and Thai wording, and read the surrounding text for anything that came back thin.
+4. **Stale facts:** spot-checked limits and service names that AWS changed after the content was generated, and verified each one against AWS docs before editing.
+
+**Limit of this audit:** the "Stephane's course" side comes from the course syllabus as known, not from the videos or slides. The course is updated often, so a lecture added recently could still be missing.
+
+---
+
+## 2. What was missing at first
+
+### 2a. A whole course section: "Advanced Identity"
+
+In the course this section sits between *Other Serverless* and *Security & Encryption*. The site had no equivalent:
+
+| Concept | Before |
+|---|---|
+| STS `DecodeAuthorizationMessage` | not present |
+| `iam:PassRole` | not present |
+| AWS Directory Service (Managed AD / AD Connector / Simple AD) | not present |
+| Dynamic policies with `${aws:username}` | only one mention, in Cognito |
+| STS APIs (`AssumeRole*`, `GetSessionToken`, `GetFederationToken`) as a group | scattered across `iam.ts`, `cli-sdk.ts`, `cognito.ts` |
+| Permission boundaries | short mention in `iam.ts` only |
+
+### 2b. Lectures missing inside existing topics
+
+| Topic | Missing |
+|---|---|
+| DynamoDB | Global Tables |
+| Lambda | Partial batch response (`ReportBatchItemFailures`), Code Signing |
+| CloudWatch | Embedded Metric Format (EMF), Synthetics canaries, Contributor Insights |
+| EventBridge | EventBridge Pipes |
+| X-Ray | AWS Distro for OpenTelemetry (ADOT) |
+| Kinesis | Managed Service for Apache Flink (formerly Kinesis Data Analytics); Enhanced Fan-Out existed only as one bullet |
+| S3 Security | Object Lock / Glacier Vault Lock (WORM) |
+| CloudFront | Field-level encryption |
+| CloudFormation | `cfn-hup` helper script |
+
+### 2c. On the official exam list but not taught
+
+Amazon Q Developer, AWS CloudShell (both had zero mentions) and AWS WAF (only passing mentions).
+
+### 2d. Outdated facts
+
+| Where | Said | Actually |
+|---|---|---|
+| `cicd.ts` | CodeStar is a current unified CI/CD tool | Discontinued July 31, 2024 |
+| `api-gateway.ts` | 29 s integration timeout is a "hard limit" | Default max; Regional/Private REST APIs can request more since June 2024 |
+| `messaging.ts` + 4 other files | "Kinesis Data Firehose" | Renamed **Amazon Data Firehose** (2024) |
+| `messaging.ts`, `api-gateway.ts` | SQS max message 256 KB | **1 MiB** since Aug 2025 |
+| `ec2-storage.ts` | gp3 max 16,000 IOPS / 1,000 MB/s / 16 TiB | **80,000 IOPS / 2,000 MiB/s / 64 TiB** since Sep 2025 |
+
+### 2e. Corrections to the first-pass findings
+
+Two items first reported as missing turned out to be covered, because of a search bug (`?` is literal in `grep`'s basic regex). They were **not** re-added:
+- **IAM policy evaluation logic** is fully covered in `iam.ts` ("Policy Evaluation Logic & Explicit Deny"). The new Advanced Identity topic links back to it instead of repeating it.
+- **Kinesis Enhanced Fan-Out** existed as a bullet in `messaging.ts`, so it was expanded in place, not duplicated.
+
+The first pass also said CodeCommit was closed to new customers. That is out of date: **CodeCommit returned to General Availability on Nov 24, 2025**.
+
+---
+
+## 3. How each gap was solved
+
+### New topic
+
+| File | Content | Questions |
+|---|---|---|
+| [advanced-identity.ts](src/content/topics/advanced-identity.ts) — **topic 26** | 11 sections: STS overview & APIs, cross-account AssumeRole, STS + MFA, DecodeAuthorizationMessage, advanced policy evaluation (IAM + S3 bucket policy unions, cross-account), policy variables, inline vs managed policies, `iam:PassRole`, permission boundaries in depth, Directory Service, exam tips | 22 |
+
+It was registered in `src/content/index.ts` and `scripts/topic-meta.mjs`. The topics after it were renumbered: Security & Encryption 26→27, Other Services 27→28, Exam Tips 28→29.
+
+### Additions to existing topics
+
+| File | Added | Questions |
+|---|---|---|
+| [dynamodb.ts](src/content/topics/dynamodb.ts) | Section "Global Tables (Multi-Region)": multi-active, last-writer-wins, version 2019 vs 2017, MRSC | 23 → 26 |
+| [lambda.ts](src/content/topics/lambda.ts) | Section "Partial Batch Response & Error Handling"; section "Code Signing (AWS Signer)" | 25 → 31 |
+| [monitoring.ts](src/content/topics/monitoring.ts) | Sections for EMF, Contributor Insights, Synthetics, EventBridge Pipes; ADOT note in the X-Ray section | 24 → 33 |
+| [messaging.ts](src/content/topics/messaging.ts) | Shared vs Enhanced Fan-Out table; section "Managed Service for Apache Flink"; Firehose rename; SQS 1 MiB | 23 → 27 |
+| [s3-security.ts](src/content/topics/s3-security.ts) | Section "Object Lock & Glacier Vault Lock" (Compliance vs Governance vs Legal Hold) | 20 → 23 |
+| [cloudfront.ts](src/content/topics/cloudfront.ts) | Section "Field-Level Encryption & AWS WAF at the edge" | 22 → 24 |
+| [cloudformation.ts](src/content/topics/cloudformation.ts) | `cfn-hup` and a table of all 4 helper scripts | 22 → 24 |
+| [other-services.ts](src/content/topics/other-services.ts) | Sections for AWS WAF, Amazon Q Developer, AWS CloudShell | 20 → 29 |
+| [cicd.ts](src/content/topics/cicd.ts) | CodeStar marked discontinued; CodeCommit history (closed 2024, GA again Nov 2025); CodeConnections | 24 → 25 |
+| [api-gateway.ts](src/content/topics/api-gateway.ts) | 29 s reworded as a default max, with the June 2024 quota-increase change | 22 → 23 |
+| [ec2-storage.ts](src/content/topics/ec2-storage.ts) | New gp3 limits; one question rewritten because gp3 can now reach 50,000 IOPS | 23 (1 rewritten) |
+| `exam-tips.ts`, `vpc.ts` | Firehose rename only | unchanged |
+
+**Questions changed because a new fact made the old answer wrong:**
+- `ec2-storage.ts`: the "50,000 IOPS" question is now "100,000 IOPS", and the answer is io2 Block Express.
+- `messaging.ts`: the "1 MB message is too large for SQS" question now uses 5 MB.
+- `cicd.ts`: the question whose answer was CodeStar now asks what to use instead.
+
+Where a limit changed, the content gives the **new** value and keeps a note of the old one, because exam question pools can lag behind AWS.
+
+### Docs updated
+
+- [CLAUDE.md](CLAUDE.md): topic and question counts, a warning not to re-run `write-topics.mjs`, and a new "Content accuracy conventions" section.
+- [DVA-SERVICE-SCOPE.md](DVA-SERVICE-SCOPE.md): CodeCommit status corrected, and the "under-covered" list replaced with where each service is now covered.
+- [README.md](README.md): topic and question counts.
+
+---
+
+## 4. Sources for changed facts
+
+| Fact | Source |
+|---|---|
+| In-scope service list | https://docs.aws.amazon.com/aws-certification/latest/developer-associate-02/dva-02-in-scope-services.html |
+| SQS 1 MiB (Aug 4, 2025) | https://aws.amazon.com/about-aws/whats-new/2025/08/amazon-sqs-max-payload-size-1mib/ |
+| SNS still 256 KiB | https://docs.aws.amazon.com/general/latest/gr/sns.html |
+| gp3 80,000 IOPS / 2,000 MiB/s / 64 TiB (Sep 26, 2025) | https://aws.amazon.com/about-aws/whats-new/2025/09/amazon-ebs-size-provisioned-performance-gp3-volumes/ |
+| API Gateway timeout > 29 s (June 2024) | "Amazon API Gateway integration timeout limit increase beyond 29 seconds" announcement; API Gateway REST and HTTP API quota pages |
+| CodeCommit back to GA (Nov 24, 2025) | AWS DevOps Blog, "AWS CodeCommit returns to General Availability" |
+| Stream on-failure destinations: SNS, SQS, S3, Kafka | https://docs.aws.amazon.com/lambda/latest/dg/kinesis-on-failure-destination.html |
+| Code signing Warn vs Enforce (integrity failures always block) | https://docs.aws.amazon.com/lambda/latest/dg/configuration-codesigning.html |
+
+**Not verified against an official page:** the CodeStar shutdown date (July 31, 2024). The CodeStar docs now return 404, which is consistent with a shutdown, but the exact date comes from memory.
+
+---
+
+## 5. Known caveats and follow-ups
+
+- **The JSON generation pipeline is now out of date.** None of these edits are in `scripts/content.json` / `content-v2.json`. Re-running `scripts/write-topics.mjs` would delete them. The `.ts` files are the source of truth now (also noted in CLAUDE.md).
+- **Not yet re-checked:** Lambda's async payload limit (256 KB), Kinesis record size, and the AWS X-Ray SDK/daemon support status. These may also have changed since the content was generated.
+- **Suggested next audit:** re-fetch the in-scope list and re-run the keyword checks whenever AWS publishes a new exam guide version.
+
+---
+
+## 6. Round 2 — Nov 2026: cross-check against a learner's notes
+
+- **Date:** 2026-11-18
+- **Result:** 29 topics, 665 → **692** quiz questions. `npm run build` passes; the structural check (sequential section `no`, unique ids, `answerIndex` in range) found 0 problems.
+- **Method:** compared every topic with [owehbeh's notes on this course](https://github.com/owehbeh/Ultimate-AWS-Certified-Developer-Associate-DVA-C02-Notes) (31 chapters, same order as the course). These are **one learner's notes, not the official syllabus** (Udemy returned 403), so treat them as a hint about what the lectures cover.
+
+### CloudFront (the trigger for this round)
+
+`cloudfront.ts` was reordered to follow the course chapter and grew from 11 to 14 sections (+7 questions):
+
+| Added / expanded | Detail |
+|---|---|
+| Caching: Cache Key, Cache Policy, Origin Request Policy | allow-list / all-except options, managed `CachingOptimized` / `CachingDisabled`, "cache-key values are forwarded to the origin automatically" |
+| TTL | how `max-age`, `s-maxage`, Min/Max TTL interact; Min TTL > 0 overrides `no-store` |
+| Cache Behaviors (own section) | most specific pattern wins, Default `/*` last, `/login` signed-cookie use case |
+| Pricing & Price Classes, Real-Time Logs, VPC Origin | new |
+
+### Gaps filled in other topics
+
+| File | Added |
+|---|---|
+| `dynamodb.ts` | BatchGetItem / BatchWriteItem limits; **corrected** "FilterExpression filters client-side" → it runs server-side after the read (same RCU) |
+| `api-gateway.ts` | WebSocket API (route keys, `@connections`) |
+| `cicd.ts` | ECS / Lambda CodeDeploy configs, manual approval permission, clock-skew error |
+| `containers.ts` | ECS placement strategies / constraints, rolling-update percentages |
+| `elb-asg.ts` | ASG Instance Refresh |
+| `messaging.ts` | SQS batch APIs, `PurgeQueue`, Kinesis `PutRecords` / KPL / `ParallelizationFactor` / split-merge |
+| `other-serverless.ts` | Step Functions Retry / Catch `ResultPath`, heartbeat |
+| `security-encryption.ts` | ECC sign/verify only, `aws:SecureTransport`, KMS + S3 permissions, log-group encryption |
+| `elastic-beanstalk.ts` | `cron.yaml`, LB type cannot change, X-Ray option, RDS decoupling |
+| `route53.ts` | Weighted rules, geoproximity bias range |
+| `lambda.ts` | ALB trigger, execution context, VPC role, `TooManyRequestsException` |
+
+### Where our content was right and the notes were wrong or stale
+
+Our values were kept: Lambda throttle error name, SQS 1 MiB, gp3 80,000 IOPS, `npm install -g aws-cdk`, AssumeRole up to 12 h, RDS Proxy "up to 66%", deregistration delay 0–3600 s, Spot (no bidding), CodeStar discontinued.
+
+### Course order: Monitoring before Messaging
+
+`monitoring` is now topic 16 and `messaging` topic 17 (they were the other way round). Every learner repo that names Stephane's course puts Monitoring first: owehbeh (chapters 19 → 20), artshishkin (uses the course's own section numbers: Section 17 Monitoring, Section 19 Lambda), peorth80 and Asienwald. `saranshbansal/learn-aws` was ignored because it does not follow Stephane's order. Updated in `src/content/index.ts`, `scripts/topic-meta.mjs` and the `no` field of both topic files.
+
+### Exam-weighted gaps filled afterwards
+
+| File | Added |
+|---|---|
+| `rds-aurora.ts` | automated backups (1–35 days, PITR) vs manual snapshots, `rds.force_ssl`, TDE |
+| `dynamodb.ts` | write sharding (random vs calculated suffix), `DeleteTable` vs Scan + Delete, Streams → Kinesis, TTL must be Number |
+| `api-gateway.ts` | 400 / 403 / 429 / 502 / 503 / 504 meanings |
+| `advanced-identity.ts` | consolidated IAM best-practice list |
+
+Checked against AWS docs: RDS automated backups, `rds.force_ssl` (default 1 from PostgreSQL 15), DynamoDB write sharding, IAM best practices. **Not** checked against docs: the API Gateway error-code meanings and the DynamoDB `DeleteTable` and Streams → Kinesis points.
+
+### Minor items filled (final pass)
+
+| File | Added |
+|---|---|
+| `iam.ts` | account password policy (defaults, custom options, does not cover root or access keys) |
+| `ec2.ts` | On-Demand Capacity Reservations (no commitment, no discount) |
+| `ec2-storage.ts` | EFS encryption (KMS, create-time only), NFS port 2049 + security groups, Regional vs One Zone |
+| `other-services.ts` | Athena Federated Query |
+
+All four were checked against docs.aws.amazon.com first.
+
+**Correction:** the earlier gap list said `iam` was missing **CloudShell**. That was wrong — `other-services.ts` already has a full CloudShell section (plus 3 questions). It was only absent from `iam.ts`, where it does not belong.
+
+**Decided not to add:** SES receiving email and Fault Injection Simulator (outside DVA focus).
+
+### Still open (found, not yet added)
+
+- `iam`: Policy Simulator. `ec2`: RI payment options, common ports.
+- `rds-aurora`: RDS Proxy pool reservation. `s3` / `s3-security`: pre-signed URL default (3600 s), Intelligent-Tiering tiers.
+- `cloudformation`: stack notifications. `cognito`: ALB `OnUnauthenticatedRequest`, JWT structure.
+- `other-services`: Athena Federated Query, SES receiving, FIS, MSK vs Kinesis.
+- The second comparison pass for `cli-sdk` → `messaging` used **keyword searches only**, so some "missing" items may already be covered.
+
+### Needs verification before relying on it
+
+- CLB cross-zone load balancing default, and the maximum CloudWatch dimensions per metric (30 vs 10).
+- `CachingOptimized` exact TTLs (default 1 day, min 1 s) were not confirmed.
+- The exact free-invalidation path count was left out on purpose.
+
+### Docs
+
+`AGENTS.md` was a copy of `CLAUDE.md` that differed only in the title, so it was **removed**; `CLAUDE.md` is the single agent-guidance file. `README.md` and `CLAUDE.md` counts were updated.

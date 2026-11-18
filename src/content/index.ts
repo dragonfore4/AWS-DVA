@@ -26,6 +26,7 @@ import sam from "./topics/sam";
 import cdk from "./topics/cdk";
 import cognito from "./topics/cognito";
 import otherServerless from "./topics/other-serverless";
+import advancedIdentity from "./topics/advanced-identity";
 import securityEncryption from "./topics/security-encryption";
 import otherServices from "./topics/other-services";
 import examTips from "./topics/exam-tips";
@@ -47,8 +48,8 @@ export const topics: Topic[] = [
   containers,
   elasticBeanstalk,
   cloudformation,
-  messaging,
   monitoring,
+  messaging,
   lambda,
   dynamodb,
   apiGateway,
@@ -57,6 +58,7 @@ export const topics: Topic[] = [
   cdk,
   cognito,
   otherServerless,
+  advancedIdentity,
   securityEncryption,
   otherServices,
   examTips,

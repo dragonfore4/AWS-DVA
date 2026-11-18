@@ -292,7 +292,7 @@ const topic: Topic = {
           "type": "bulletList",
           "items": [
             "**Query** ดึง items ตาม **partition key value** (ต้องระบุ =) และ optional sort key condition (=, <, <=, >, >=, between, begins_with)",
-            "**FilterExpression**: filter ฝั่ง client side เฉพาะ **non-key attributes** (ไม่ลด RCU ที่ใช้ เพราะ filter หลังอ่านแล้ว)",
+            "**FilterExpression**: กรองผลลัพธ์ **ฝั่ง server หลังจาก Query อ่านข้อมูลเสร็จ แต่ก่อนส่งกลับมาหาเรา** ใช้ได้เฉพาะ **non-key attributes** (ห้ามใส่ partition key / sort key ใน filter) และ **ไม่ลด RCU ที่ใช้** เพราะ filter หลังอ่านแล้ว ส่วนข้อจำกัด 1 MB นับก่อน filter",
             "Query มีประสิทธิภาพดีกว่า Scan มาก เพราะอ่านเฉพาะ partition ที่เกี่ยวข้อง",
             "Query ได้สูงสุด 1 MB ของข้อมูลต่อครั้ง ใช้ **pagination** เพื่ออ่านต่อ"
           ]
@@ -307,7 +307,19 @@ const topic: Topic = {
             "**Scan** อ่าน **ทั้ง table** แล้วค่อย filter ออก -> ใช้ RCU เยอะ ช้า ไม่มีประสิทธิภาพ",
             "อ่านได้สูงสุด 1 MB ต่อครั้ง ต้องใช้ pagination ต่อ",
             "เพิ่มความเร็วด้วย **Parallel Scan** (หลาย worker scan พร้อมกัน) แต่จะใช้ RCU มากขึ้น",
-            "ใช้ **ProjectionExpression** เพื่อเลือกเฉพาะ attribute ที่ต้องการ (ลดข้อมูลที่ส่งกลับ) และ **FilterExpression** เพื่อ filter ฝั่ง client"
+            "ใช้ **ProjectionExpression** เพื่อเลือกเฉพาะ attribute ที่ต้องการ (ลดข้อมูลที่ส่งกลับ) และ **FilterExpression** เพื่อกรองผลลัพธ์ก่อนส่งกลับ (กรองที่ server หลังอ่านแล้ว จึงไม่ประหยัด RCU)"
+          ]
+        },
+        {
+          "type": "heading",
+          "text": "Batch Operations (BatchGetItem / BatchWriteItem)"
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            "**BatchGetItem**: อ่านได้สูงสุด **100 items** และ **16 MB** ต่อ call (ข้ามหลาย table ได้) ถ้าเกินหรือโดน throttle จะคืนผลบางส่วนพร้อม **UnprocessedKeys** ให้ retry ส่วนที่เหลือ (ขอเกิน 100 items -> `ValidationException`)",
+            "**BatchWriteItem**: **PutRequest / DeleteRequest** สูงสุด **25 requests** และ **16 MB** ต่อ call, แต่ละ item ไม่เกิน **400 KB** ทำ **UpdateItem ไม่ได้**, ทำหลาย operation กับ item เดียวกันใน batch เดียวไม่ได้ ส่วนที่ทำไม่สำเร็จจะอยู่ใน **UnprocessedItems** ต้อง retry ด้วย **exponential backoff**",
+            "Batch **ไม่ใช่ transaction**: บาง item อาจสำเร็จ บาง item ล้มเหลว (ถ้าต้อง all-or-nothing ใช้ **TransactWriteItems**)"
           ]
         },
         {
@@ -491,8 +503,76 @@ const topic: Topic = {
       ]
     },
     {
-      "id": "transactions",
+      "id": "global-tables",
       "no": "10",
+      "title": "DynamoDB Global Tables (Multi-Region)",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "text": "**DynamoDB Global Tables** คือ table ที่ถูก **replicate อัตโนมัติข้ามหลาย AWS Regions** โดยแต่ละ Region มี **replica table** ของตัวเอง และเป็นแบบ **multi-active (active-active)** — application สามารถ **อ่านและเขียน (read/write) ได้ใน Region ใดก็ได้** ไม่ต้องส่ง write ไปที่ primary Region เดียวเหมือน read replica ทั่วไป"
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            "**Multi-Region, multi-active**: ทุก replica รับ write ได้ แล้ว DynamoDB replicate การเปลี่ยนแปลงไปยัง replica อื่นให้อัตโนมัติ",
+            "**Replication latency** โดยทั่วไป **ประมาณ 1 วินาที (sub-second ถึง ~1 s)** ระหว่าง Regions",
+            "ค่า default เป็นโหมด **MREC (Multi-Region Eventual Consistency)** — อ่านจาก Region อื่นทันทีหลังเขียนอาจยังไม่เห็นข้อมูลล่าสุด (strongly consistent read ใช้ได้เฉพาะข้อมูลใน Region เดียวกับที่เขียน)",
+            "**Conflict resolution: last writer wins** — ถ้ามีการเขียน item เดียวกันพร้อมกันในหลาย Region ค่าที่เขียน **ล่าสุด** จะชนะ (ไม่มี merge อัตโนมัติ)",
+            "**DynamoDB Transactions** เป็น ACID เฉพาะภายใน **Region ที่เรียก transaction** เท่านั้น ไม่ใช่ ACID ข้าม Regions",
+            "Use cases: **low-latency global applications** (ผู้ใช้ทั่วโลกอ่าน/เขียนที่ Region ใกล้ตัว) และ **Disaster Recovery (DR)** — ถ้า Region หนึ่งล่ม ให้ route traffic ไป Region อื่นได้ทันที"
+          ]
+        },
+        {
+          "type": "heading",
+          "text": "Replication ทำงานผ่าน DynamoDB Streams"
+        },
+        {
+          "type": "comparison",
+          "headers": [
+            "ประเด็น",
+            "Version 2019.11.21 (Current — แนะนำ)",
+            "Version 2017.11.29 (Legacy)"
+          ],
+          "rows": [
+            [
+              "การตั้งค่า Streams",
+              "DynamoDB จัดการ replication ให้เอง (ไม่ต้องตั้ง Streams/สร้าง table เองทุก Region)",
+              "ต้อง **เปิด DynamoDB Streams แบบ NEW_AND_OLD_IMAGES** เองก่อน"
+            ],
+            [
+              "การเพิ่ม replica",
+              "เพิ่ม Region เข้า table ที่มีอยู่และมีข้อมูลแล้วได้",
+              "ต้องสร้าง table ชื่อเดียวกันในทุก Region และ table ต้องว่าง"
+            ],
+            [
+              "คำแนะนำ",
+              "ใช้ version นี้สำหรับงานใหม่",
+              "AWS แนะนำให้ upgrade มา version ปัจจุบัน"
+            ]
+          ]
+        },
+        {
+          "type": "callout",
+          "variant": "warn",
+          "title": "กับดักข้อสอบ: Streams เป็น prerequisite",
+          "body": "เนื้อหาในคอร์ส/ข้อสอบมักสรุปว่า **Global Tables ต้องเปิด DynamoDB Streams ก่อน (NEW_AND_OLD_IMAGES)** เพราะ replication อาศัย Streams — ถ้าเจอตัวเลือกที่บอกว่า global tables ใช้ S3 Cross-Region Replication, DMS หรือต้องเขียน Lambda copy ข้อมูลเอง = **ผิด** และอย่าลืมว่า conflict ใช้ **last writer wins** ไม่ใช่ optimistic locking ข้าม Region"
+        },
+        {
+          "type": "subCard",
+          "title": "MRSC (Multi-Region Strong Consistency)",
+          "desc": "โหมดใหม่ (GA ปี 2025) ที่ให้ **strongly consistent read จาก replica ใดก็ได้** เห็นข้อมูลล่าสุดเสมอ (RPO = 0) ต้องใช้ **3 Regions** (3 replicas หรือ 2 replicas + 1 witness) แลกกับ write latency ที่สูงขึ้น — ข้อสอบ DVA-C02 ส่วนใหญ่ยังถามแบบ default (eventual + last writer wins)"
+        },
+        {
+          "type": "callout",
+          "variant": "tip",
+          "title": "Tips: เมื่อไหร่ตอบ Global Tables",
+          "body": "โจทย์ที่มีคำว่า **ผู้ใช้หลายทวีป ต้องการ low latency ทั้ง read และ write**, **active-active หลาย Region** หรือ **DR ข้าม Region สำหรับ DynamoDB ที่ RTO ต่ำ** -> ตอบ **DynamoDB Global Tables**. ถ้าต้องการแค่ cache อ่านเร็วใน Region เดียว -> **DAX** ไม่ใช่ Global Tables"
+        }
+      ]
+    },
+    {
+      "id": "transactions",
+      "no": "11",
       "title": "DynamoDB Transactions",
       "blocks": [
         {
@@ -525,7 +605,7 @@ const topic: Topic = {
     },
     {
       "id": "throttling-large-items",
-      "no": "11",
+      "no": "12",
       "title": "Throttling, Backoff & Large Items Pattern",
       "blocks": [
         {
@@ -578,6 +658,37 @@ const topic: Topic = {
           "title": "Tips: API errors"
         }
       ]
+    },
+    {
+      "id": "write-sharding-patterns",
+      "title": "Write Sharding & Patterns ที่ออกสอบ",
+      "blocks": [
+        {
+          "type": "heading",
+          "text": "Write Sharding"
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            "ปัญหา: partition key ที่มีค่าซ้ำมาก (เช่น วันที่วันนี้) ทำให้ **hot partition / throttling**",
+            "แก้ด้วย **เพิ่ม suffix ให้ partition key** เช่น `2014-07-09.1` ถึง `2014-07-09.200` เพื่อกระจายการเขียนไปหลาย partition",
+            "**Random suffix**: กระจายดีที่สุด แต่ **อ่าน item เฉพาะตัวยาก** เพราะไม่รู้ suffix  |  **Calculated suffix**: คำนวณ suffix จากข้อมูลที่ใช้ query ทำให้ **อ่านกลับได้ง่าย**"
+          ]
+        },
+        {
+          "type": "heading",
+          "text": "Patterns ที่พบบ่อย"
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            "**ล้างทั้ง table**: ใช้ **DeleteTable แล้วสร้างใหม่** (เร็วและถูกกว่า Scan + DeleteItem ทีละ item มาก)",
+            "**DynamoDB Streams** ส่งต่อเข้า **Kinesis Data Streams** ได้",
+            "attribute ของ **TTL** ต้องเป็นชนิด **Number** (Unix epoch time)"
+          ]
+        }
+      ],
+      "no": "13"
     }
   ],
   "questions": [
@@ -833,6 +944,61 @@ const topic: Topic = {
       ],
       "answerIndex": 1,
       "explanation": "DynamoDB อนุญาตให้สลับระหว่าง provisioned และ on-demand mode ได้ แต่จำกัดความถี่ที่ทุก ๆ 24 ชั่วโมง โดยไม่ต้องสร้าง table ใหม่หรือลบ GSI"
+    },
+    {
+      "q": "บริษัทเกมมีผู้เล่นใน US, Europe และ Asia ต้องการให้ผู้เล่นทุกภูมิภาคทั้ง **อ่านและเขียน** ข้อมูล profile ใน DynamoDB ได้ด้วย latency ต่ำ และถ้า Region ใดล่มต้องให้บริการต่อได้ทันที ควรใช้วิธีใด?",
+      "options": [
+        "ใช้ DAX cluster ในแต่ละ Region ชี้ไปที่ table เดียวใน us-east-1",
+        "เปิด DynamoDB Global Tables โดยเพิ่ม replica ในแต่ละ Region และให้ application อ่าน/เขียนที่ Region ใกล้ตัว",
+        "ตั้ง scheduled export ไป S3 แล้วใช้ S3 Cross-Region Replication",
+        "สร้าง GSI แยกสำหรับแต่ละ Region"
+      ],
+      "answerIndex": 1,
+      "explanation": "Global Tables เป็น multi-Region, multi-active จึงอ่าน/เขียนได้ทุก Region ด้วย latency ต่ำ และใช้ทำ DR ได้ DAX เป็น cache ใน Region เดียวและไม่ช่วยเรื่อง write latency ข้ามทวีป (ข้อ A ผิด) export + S3 CRR ไม่ใช่การ replicate แบบ near real-time และ replica ใช้เขียนไม่ได้ (ข้อ C ผิด) GSI อยู่ใน Region เดียวกับ table ไม่ได้กระจายข้าม Region (ข้อ D ผิด)"
+    },
+    {
+      "q": "ทีมใช้ DynamoDB Global Tables (default mode) ใน 2 Regions ผู้ใช้สองคนอัปเดต attribute เดียวกันของ item เดียวกันพร้อมกันคนละ Region DynamoDB จะจัดการ conflict อย่างไร?",
+      "options": [
+        "Write ที่สองจะ fail ด้วย ConditionalCheckFailedException อัตโนมัติ",
+        "DynamoDB merge ค่าทั้งสองเข้าด้วยกัน",
+        "ใช้ two-phase commit ข้าม Regions ทำให้ write ทั้งสองต้องรอกัน",
+        "ใช้ last writer wins — write ที่เกิดล่าสุดจะเป็นค่าสุดท้ายในทุก replica"
+      ],
+      "answerIndex": 3,
+      "explanation": "Global Tables (MREC) แก้ conflict ด้วย last writer wins ทุก replica จะ converge ไปที่ค่าที่เขียนล่าสุด ConditionalCheckFailedException เกิดเฉพาะเมื่อเราใส่ condition expression เองและตรวจภายใน Region นั้น ไม่ใช่กลไก conflict ข้าม Region (ข้อ A ผิด) DynamoDB ไม่ merge ค่า (ข้อ B ผิด) และ replication เป็นแบบ asynchronous ไม่มี two-phase commit ข้าม Region — transactions เป็น ACID เฉพาะใน Region ที่เรียก (ข้อ C ผิด)"
+    },
+    {
+      "q": "Developer ต้องตั้งค่า DynamoDB Global Tables แบบ legacy (version 2017.11.29) ขั้นตอนใดเป็น prerequisite ที่ต้องทำก่อนเพิ่ม replica Region?",
+      "options": [
+        "เปิด DynamoDB Streams โดยใช้ StreamViewType = NEW_AND_OLD_IMAGES",
+        "เปิด TTL บน table",
+        "เปลี่ยน table เป็น DAX-enabled",
+        "สร้าง LSI ให้ครบทุก attribute"
+      ],
+      "answerIndex": 0,
+      "explanation": "Global Tables replicate การเปลี่ยนแปลงผ่าน DynamoDB Streams และใน legacy version ต้องเปิด Streams แบบ NEW_AND_OLD_IMAGES ก่อน (version ปัจจุบัน 2019.11.21 DynamoDB จัดการให้) TTL ไม่เกี่ยวกับ replication (ข้อ B ผิด) DAX เป็น cache ไม่ใช่ prerequisite (ข้อ C ผิด) LSI ไม่เกี่ยวและต้องสร้างตอนสร้าง table เท่านั้น (ข้อ D ผิด)"
+    },
+    {
+      "q": "ตาราง DynamoDB ใช้วันที่ปัจจุบันเป็น partition key และเกิด throttling จาก hot partition ควรแก้อย่างไร?",
+      "options": [
+        "เพิ่ม suffix สุ่มให้ partition key (write sharding)",
+        "เพิ่ม RCU อย่างเดียว",
+        "เปลี่ยนเป็น Scan",
+        "เปิด DAX"
+      ],
+      "answerIndex": 0,
+      "explanation": "**Write sharding** เพิ่ม suffix (เช่น 1–200) เพื่อกระจายการเขียนไปหลาย partition ส่วนการเพิ่ม capacity รวมไม่ช่วยถ้าเขียนกระจุกที่ partition เดียว และ DAX ช่วยเฉพาะการอ่าน"
+    },
+    {
+      "q": "ต้องการลบ item ทั้งหมดใน DynamoDB table ให้เร็วและประหยัดที่สุด ควรทำอย่างไร?",
+      "options": [
+        "DeleteTable แล้วสร้างใหม่",
+        "Scan แล้ว DeleteItem ทีละ item",
+        "BatchWriteItem ทุก item",
+        "ตั้ง TTL ทุก item เป็นเวลาปัจจุบัน"
+      ],
+      "answerIndex": 0,
+      "explanation": "การ **Scan + DeleteItem** ใช้ RCU/WCU มากและช้า ส่วน **DeleteTable แล้วสร้างใหม่** เร็วและถูกที่สุด (ถ้าไม่ต้องการเก็บ schema/config ให้ทำสำเนาไว้)"
     }
   ]
 };

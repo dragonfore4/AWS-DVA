@@ -469,7 +469,7 @@ const topic: Topic = {
     {
       "id": "cfn-init-signal-custom",
       "no": "11",
-      "title": "cfn-init, cfn-signal, CreationPolicy, WaitCondition และ Custom Resources",
+      "title": "cfn-init, cfn-signal, cfn-hup, CreationPolicy, WaitCondition และ Custom Resources",
       "blocks": [
         {
           "type": "paragraph",
@@ -487,6 +487,11 @@ const topic: Topic = {
         },
         {
           "type": "subCard",
+          "title": "cfn-hup",
+          "desc": "**cfn-hup** เป็น **daemon** ที่รันอยู่บน EC2 คอย **poll metadata ของ resource ใน stack** (default **ทุก 15 นาที** ปรับได้ด้วยค่า `interval` หน่วยนาที) เมื่อพบว่า **`AWS::CloudFormation::Init` metadata เปลี่ยน** (เช่น หลัง update stack) จะรัน **hooks** ที่กำหนด — ปกติคือเรียก **cfn-init** ซ้ำเพื่อ apply config ใหม่ **โดยไม่ต้อง replace instance** ตั้งค่าด้วยไฟล์ **`/etc/cfn/cfn-hup.conf`** (stack, region, interval) และ hook ใน **`/etc/cfn/hooks.d/*.conf`** (หรือ `/etc/cfn/hooks.conf`)"
+        },
+        {
+          "type": "subCard",
           "title": "WaitCondition",
           "desc": "อีกวิธีรอ signal โดยใช้ resource AWS::CloudFormation::WaitCondition + WaitConditionHandle — แต่ปัจจุบัน **CreationPolicy เป็นวิธีที่แนะนำ** สำหรับรอ EC2/ASG"
         },
@@ -499,6 +504,45 @@ const topic: Topic = {
           "type": "code",
           "text": "Resources:\n  WebServer:\n    Type: AWS::EC2::Instance\n    CreationPolicy:\n      ResourceSignal:\n        Count: 1\n        Timeout: PT10M   # รอสูงสุด 10 นาที\n    Metadata:\n      AWS::CloudFormation::Init:\n        config:\n          packages:\n            yum:\n              httpd: []\n    Properties:\n      ImageId: ami-0abcdef1234567890\n      InstanceType: t2.micro\n      UserData:\n        Fn::Base64: !Sub |\n          #!/bin/bash\n          /opt/aws/bin/cfn-init -v --stack ${AWS::StackName} --resource WebServer --region ${AWS::Region}\n          /opt/aws/bin/cfn-signal -e $? --stack ${AWS::StackName} --resource WebServer --region ${AWS::Region}",
           "lang": "yaml"
+        },
+        {
+          "type": "code",
+          "lang": "ini",
+          "text": "# /etc/cfn/cfn-hup.conf\n[main]\nstack=arn:aws:cloudformation:us-east-1:123456789012:stack/my-stack/abc123\nregion=us-east-1\ninterval=5          # poll ทุก 5 นาที (default 15)\n\n# /etc/cfn/hooks.d/cfn-auto-reloader.conf\n[cfn-auto-reloader-hook]\ntriggers=post.update\npath=Resources.WebServer.Metadata.AWS::CloudFormation::Init\naction=/opt/aws/bin/cfn-init -v --stack my-stack --resource WebServer --region us-east-1\nrunas=root"
+        },
+        {
+          "type": "heading",
+          "text": "สรุป 4 cfn helper scripts"
+        },
+        {
+          "type": "comparison",
+          "headers": [
+            "Script",
+            "หน้าที่",
+            "ใช้เมื่อ"
+          ],
+          "rows": [
+            [
+              "cfn-init",
+              "อ่าน `AWS::CloudFormation::Init` แล้วติดตั้ง packages, files, services, commands",
+              "ตั้งค่า instance ตอนบูต (เรียกจาก UserData)"
+            ],
+            [
+              "cfn-signal",
+              "ส่งสัญญาณ success/fail กลับ CloudFormation",
+              "ใช้คู่ CreationPolicy / WaitCondition ให้ stack รอจน app พร้อม"
+            ],
+            [
+              "cfn-get-metadata",
+              "ดึง metadata ของ resource (ทั้งหมดหรือเฉพาะ key) แสดงออก stdout",
+              "ต้องการอ่าน metadata ไปใช้ใน script เอง"
+            ],
+            [
+              "cfn-hup",
+              "daemon ตรวจการเปลี่ยนแปลง metadata ทุก `interval` (default 15 นาที) แล้วรัน hooks",
+              "อยากให้ update stack แล้ว config บน instance ที่รันอยู่ถูก apply อัตโนมัติ"
+            ]
+          ]
         },
         {
           "type": "callout",
@@ -751,6 +795,28 @@ const topic: Topic = {
       ],
       "answerIndex": 2,
       "explanation": "cfn-init อ่าน config จาก Metadata ของ resource ภายใต้ key AWS::CloudFormation::Init ซึ่งกำหนด packages, files, services ที่จะติดตั้ง/ตั้งค่าบน EC2 หลังบูต"
+    },
+    {
+      "q": "ทีมแก้ไข AWS::CloudFormation::Init ใน template เพื่อเปลี่ยนไฟล์ config ของ Apache แล้วทำ stack update แต่ EC2 instance ที่รันอยู่ไม่ได้รับ config ใหม่ ทีมต้องการให้ config ใหม่ถูก apply อัตโนมัติโดยไม่ต้อง replace instance ควรทำอย่างไร",
+      "options": [
+        "เพิ่มคำสั่งใน UserData เพราะ UserData รันใหม่ทุกครั้งที่ update stack",
+        "ติดตั้งและรัน cfn-hup daemon พร้อม hook ที่เรียก cfn-init เมื่อ metadata ของ resource เปลี่ยน",
+        "เพิ่ม CreationPolicy ให้ resource เพื่อให้ CloudFormation รอ signal",
+        "ใช้ cfn-get-metadata ใน UserData เพื่อดึง metadata ครั้งเดียวตอนบูต"
+      ],
+      "answerIndex": 1,
+      "explanation": "**cfn-hup** เป็น daemon ที่ poll metadata (default ทุก 15 นาที ปรับด้วย `interval`) เมื่อ `AWS::CloudFormation::Init` เปลี่ยนจะรัน hook ใน `/etc/cfn/hooks.d/` ซึ่งปกติเรียก cfn-init ซ้ำ จึง apply config ใหม่บน instance เดิมได้ UserData รันแค่ตอน first boot ไม่รันใหม่ตอน update; CreationPolicy ใช้รอ signal ตอนสร้าง ไม่ได้ apply config; cfn-get-metadata แค่อ่าน metadata ครั้งเดียวไม่ได้เฝ้าดูการเปลี่ยนแปลง"
+    },
+    {
+      "q": "หลังตั้งค่า cfn-hup แล้ว นักพัฒนาพบว่าการเปลี่ยน metadata ใช้เวลานานถึงราว 15 นาทีกว่าจะถูก apply บน instance ต้องการลดเวลาให้เหลือประมาณ 2 นาที ควรแก้ที่ใด",
+      "options": [
+        "ตั้งค่า interval=2 ในไฟล์ /etc/cfn/cfn-hup.conf",
+        "ตั้ง Timeout: PT2M ใน CreationPolicy",
+        "เพิ่ม DependsOn ให้ EC2 instance",
+        "เรียก cfn-signal ทุก 2 นาทีผ่าน cron"
+      ],
+      "answerIndex": 0,
+      "explanation": "cfn-hup ตรวจ metadata ตามค่า **`interval`** (หน่วยนาที, default **15**) ใน section `[main]` ของ **`/etc/cfn/cfn-hup.conf`** การตั้ง `interval=2` จึงลดเวลาตรวจจับ Timeout ของ CreationPolicy คือเวลารอ signal ตอนสร้าง resource; DependsOn กำหนดลำดับการสร้าง resource; cfn-signal ใช้รายงานสถานะ ไม่ได้ทำให้ config ถูก apply"
     }
   ]
 };

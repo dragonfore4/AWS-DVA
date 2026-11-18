@@ -126,8 +126,14 @@ const topic: Topic = {
         {
           "type": "callout",
           "variant": "warn",
-          "body": "ถ้าโจทย์ถามว่าจะให้ user เข้าถึง CodeCommit อย่างปลอดภัย อย่าเลือกคำตอบที่ใช้ IAM access key/secret key กับ git clone หรือใช้ root user — คำตอบที่ถูกคือ Git credentials over HTTPS หรือ SSH keys associated กับ IAM user. หมายเหตุ: ปัจจุบัน AWS ไม่เปิดให้สร้าง CodeCommit repo ใหม่สำหรับลูกค้าใหม่แล้ว แต่เนื้อหายังออกสอบ DVA-C02",
+          "body": "ถ้าโจทย์ถามว่าจะให้ user เข้าถึง CodeCommit อย่างปลอดภัย อย่าเลือกคำตอบที่ใช้ IAM access key/secret key กับ git clone หรือใช้ root user — คำตอบที่ถูกคือ Git credentials over HTTPS หรือ SSH keys associated กับ IAM user",
           "title": "กับดักข้อสอบ"
+        },
+        {
+          "type": "callout",
+          "variant": "note",
+          "title": "สถานะ CodeCommit และ CodeConnections",
+          "body": "**กรกฎาคม 2024** AWS ปิด CodeCommit สำหรับ **ลูกค้าใหม่** (สร้าง repo ใหม่ไม่ได้ถ้าไม่เคยใช้มาก่อน) ส่วน **ลูกค้าเดิมยังใช้งานได้ตามปกติ** ต่อมาเมื่อ **24 พฤศจิกายน 2025** AWS ประกาศให้ CodeCommit **กลับมาเป็น General Availability** และเปิดรับลูกค้าใหม่อีกครั้ง. ในทางปฏิบัติ source ที่พบบ่อยของ CodePipeline คือ **GitHub / GitLab / Bitbucket** ที่เชื่อมผ่าน **AWS CodeConnections** (เดิมชื่อ **CodeStar Connections** — resource เก่าที่ใช้ namespace `codestar-connections` ยังใช้ได้) ซึ่งเป็น resource ที่มี ARN ใช้ร่วมกับ CodePipeline/CodeBuild/CodeDeploy ได้โดยไม่ต้องเก็บ token เอง. เนื้อหา CodeCommit (authentication, IAM, notifications) ยังอยู่ในขอบเขต DVA-C02"
         }
       ]
     },
@@ -370,7 +376,7 @@ const topic: Topic = {
     {
       "id": "codeguru-codestar",
       "no": "07",
-      "title": "CodeGuru & CodeStar",
+      "title": "CodeGuru & CodeStar (ยุติบริการแล้ว)",
       "blocks": [
         {
           "type": "paragraph",
@@ -398,19 +404,42 @@ const topic: Topic = {
         },
         {
           "type": "heading",
-          "text": "CodeStar"
+          "text": "CodeStar (ยุติบริการ 31 ก.ค. 2024)"
         },
         {
           "type": "paragraph",
-          "text": "**CodeStar** เป็น unified UI ที่รวมเครื่องมือ CI/CD ทั้งหมด (CodeCommit, CodeBuild, CodeDeploy, CodePipeline) ในที่เดียว ช่วยตั้ง project + CI/CD pipeline ได้รวดเร็วผ่าน template. หมายเหตุ AWS CodeStar (เดิม) อยู่ในช่วง phase-out แต่ยังพบในขอบเขตข้อสอบ DVA-C02"
+          "text": "**AWS CodeStar** เคยเป็น unified UI ที่รวมเครื่องมือ CI/CD (CodeCommit, CodeBuild, CodeDeploy, CodePipeline) ไว้ในที่เดียว ช่วยตั้ง project + CI/CD pipeline ได้เร็วผ่าน template แต่ **AWS ยุติบริการ (discontinued) CodeStar แล้วเมื่อวันที่ 31 กรกฎาคม 2024** — ไม่สามารถสร้างหรือใช้ CodeStar project ได้อีก ปัจจุบันให้ประกอบ pipeline เองจาก **CodePipeline + CodeBuild + CodeDeploy** (นิยาม pipeline เป็น IaC ด้วย CloudFormation/CDK) และเชื่อม source จาก GitHub/GitLab/Bitbucket ผ่าน **AWS CodeConnections**"
+        },
+        {
+          "type": "callout",
+          "variant": "warn",
+          "title": "ระวังชื่อ \"CodeStar\" ในข้อสอบ",
+          "body": "**AWS CodeStar** (บริการ project/dashboard) ยุติแล้ว อย่าเลือกเป็นคำตอบที่แนะนำสำหรับสร้างระบบใหม่ แต่ **CodeStar Connections** เป็นคนละเรื่อง — เปลี่ยนชื่อเป็น **AWS CodeConnections** และยังใช้งานอยู่ ข้อสอบ/แบบฝึกหัดเก่าอาจยังมีชื่อ CodeStar อยู่"
         },
         {
           "type": "callout",
           "variant": "tip",
-          "body": "คำใบ้: 'หา bug/ช่องโหว่ในโค้ด อัตโนมัติด้วย ML' = CodeGuru Reviewer. 'หา bottleneck/ลด CPU cost ตอน runtime' = CodeGuru Profiler. 'รวมทุก dev tool ใน dashboard เดียวเริ่มโปรเจกต์เร็ว' = CodeStar",
+          "body": "คำใบ้: 'หา bug/ช่องโหว่ในโค้ด อัตโนมัติด้วย ML' = CodeGuru Reviewer. 'หา bottleneck/ลด CPU cost ตอน runtime' = CodeGuru Profiler. 'เชื่อม GitHub/Bitbucket เป็น source ของ CodePipeline' = CodeConnections (เดิม CodeStar Connections)",
           "title": "Tips สำหรับการสอบ"
         }
       ]
+    },
+    {
+      "id": "deploy-configs-ecs-lambda",
+      "title": "CodeDeploy: ECS/Lambda Deployment Configs & Manual Approval",
+      "blocks": [
+        {
+          "type": "bulletList",
+          "items": [
+            "**CodeDeploy กับ ECS** ทำ **blue/green เท่านั้น** (ไม่มี in-place) config สำเร็จรูป เช่น `ECSLinear10PercentEvery3Minutes`, `ECSCanary10Percent5Minutes`, `ECSAllAtOnce`",
+            "**CodeDeploy กับ Lambda** (เปลี่ยน traffic ระหว่าง version ผ่าน alias) เช่น `LambdaLinear10PercentEvery3Minutes`, `LambdaCanary10Percent5Minutes`, `LambdaAllAtOnce`",
+            "**CodePipeline Manual Approval**: หยุด pipeline รอคนอนุมัติ ผู้อนุมัติต้องมีสิทธิ์ **codepipeline:PutApprovalResult**",
+            "**CodeDeploy agent** บน EC2 ต้องมี instance profile ที่อ่าน **S3** (ดึง bundle) ได้",
+            "error **InvalidSignatureException – Signature expired** มักเกิดจาก **นาฬิกา instance คลาดเคลื่อน (clock skew)**"
+          ]
+        }
+      ],
+      "no": "08"
     }
   ],
   "questions": [
@@ -668,15 +697,37 @@ const topic: Topic = {
       "explanation": "เมื่อ pipeline ไม่มีสิทธิ์เรียกบริการปลายทาง (เช่น CodeDeploy) สาเหตุหลักคือ service role ของ CodePipeline ขาด IAM permission. ต้องเพิ่ม policy ที่อนุญาต action ของ CodeDeploy ใน role นั้น."
     },
     {
-      "q": "องค์กรต้องการ unified dashboard ที่รวม CodeCommit, CodeBuild, CodeDeploy, CodePipeline เพื่อเริ่มต้นโปรเจกต์ CI/CD ได้รวดเร็วผ่าน template ควรใช้บริการใด?",
+      "q": "บทความเก่าแนะนำให้ใช้ AWS CodeStar สร้างโปรเจกต์พร้อม CI/CD pipeline อัตโนมัติ แต่ทีมเริ่มโปรเจกต์ใหม่ในปัจจุบัน ควรทำอย่างไร?",
       "options": [
-        "AWS CodeStar",
-        "AWS CloudFormation StackSets",
-        "AWS Systems Manager",
-        "AWS Service Catalog"
+        "สร้าง CodeStar project ตามบทความได้เลย เพราะเป็นบริการที่ AWS แนะนำ",
+        "ใช้ AWS Service Catalog แทน CodeStar โดยตรงเพราะเป็นบริการเดียวกัน",
+        "ประกอบ pipeline เองด้วย CodePipeline + CodeBuild + CodeDeploy (นิยามเป็น IaC ด้วย CloudFormation/CDK) เพราะ CodeStar ยุติบริการแล้วเมื่อ 31 ก.ค. 2024",
+        "ใช้ AWS Systems Manager Automation แทน CodePipeline"
+      ],
+      "answerIndex": 2,
+      "explanation": "AWS CodeStar ถูกยุติบริการ (discontinued) เมื่อ 31 กรกฎาคม 2024 จึงไม่ใช่คำตอบสำหรับงานใหม่อีกต่อไป แนวทางปัจจุบันคือประกอบ CI/CD ด้วย CodePipeline + CodeBuild + CodeDeploy และนิยามเป็น IaC. Service Catalog ใช้แจกจ่าย product/template ที่อนุมัติแล้ว ไม่ใช่ตัวแทนของ CodeStar โดยตรง และ Systems Manager Automation ใช้ทำ operational runbook ไม่ใช่ CI/CD orchestration."
+    },
+    {
+      "q": "ทีมเก็บโค้ดบน GitHub และต้องการให้ CodePipeline เริ่มทำงานอัตโนมัติเมื่อมีการ push เข้า branch main โดยไม่ต้องเก็บ GitHub personal access token ไว้เอง ควรใช้สิ่งใดเป็น source action?",
+      "options": [
+        "AWS CodeConnections (เดิมชื่อ CodeStar Connections) connection ไปยัง GitHub",
+        "AWS CodeStar project ที่ผูกกับ GitHub",
+        "Mirror repo ไปยัง S3 แล้วให้ pipeline poll ทุก 1 นาที",
+        "เก็บ IAM access key ของ pipeline ไว้ใน GitHub Secrets"
       ],
       "answerIndex": 0,
-      "explanation": "CodeStar เป็น unified UI ที่รวมเครื่องมือ developer ทั้งหมดและช่วยตั้งโปรเจกต์ + CI/CD pipeline ผ่าน template ได้เร็ว แม้จะอยู่ในช่วง phase-out แต่ยังอยู่ในขอบเขต DVA-C02."
+      "explanation": "AWS CodeConnections (เปลี่ยนชื่อจาก CodeStar Connections) สร้าง connection resource ที่มี ARN ใช้เป็น source ของ CodePipeline สำหรับ GitHub/GitLab/Bitbucket และ trigger เมื่อมี code change ได้โดยไม่ต้องจัดการ token เอง. CodeStar project ยุติบริการแล้ว (คนละอย่างกับ CodeStar Connections), การ mirror ไป S3 แล้ว poll ซับซ้อนและช้ากว่า, และการเอา IAM access key ไปเก็บใน GitHub ไม่ได้ทำให้ CodePipeline trigger และเสี่ยงด้านความปลอดภัย."
+    },
+    {
+      "q": "ต้องการ deploy Lambda ที่ย้าย traffic 10% ทุก 3 นาทีจนครบ 100% ควรเลือก deployment config อะไร?",
+      "options": [
+        "LambdaLinear10PercentEvery3Minutes",
+        "LambdaCanary10Percent5Minutes",
+        "LambdaAllAtOnce",
+        "ECSLinear10PercentEvery3Minutes"
+      ],
+      "answerIndex": 0,
+      "explanation": "**Linear** เพิ่ม traffic ทีละเท่า ๆ กันตามช่วงเวลา (10% ทุก 3 นาที) ส่วน **Canary** ส่งเปอร์เซ็นต์เล็กน้อยก่อน แล้วย้ายที่เหลือทีเดียว และชื่อที่ขึ้นต้น ECS ใช้กับ ECS"
     }
   ]
 };

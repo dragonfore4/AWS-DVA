@@ -475,6 +475,37 @@ const topic: Topic = {
           "title": "Tip ข้อสอบ: ElastiCache vs MemoryDB"
         }
       ]
+    },
+    {
+      "id": "backups-ssl",
+      "title": "Backups, Restore & บังคับ SSL",
+      "blocks": [
+        {
+          "type": "heading",
+          "text": "Automated Backups vs Manual Snapshots"
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            "**Automated backups**: RDS ทำ snapshot รายวัน + เก็บ **transaction log** ไว้ ทำให้ **Point-in-Time Restore** ไปยังเวลาใดก็ได้ภายใน **retention period** (ตั้งได้ **1–35 วัน**, ตั้งเป็น 0 = ปิด)",
+            "**Manual snapshot**: สั่งเอง **เก็บได้นานเท่าที่ต้องการ** และไม่ถูกลบเมื่อลบ DB instance",
+            "การ restore จะ **สร้าง DB instance ใหม่** ไม่ได้ทับตัวเดิม"
+          ]
+        },
+        {
+          "type": "heading",
+          "text": "บังคับให้เชื่อมต่อด้วย SSL/TLS"
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            "**RDS for PostgreSQL**: ตั้ง parameter **`rds.force_ssl = 1`** ใน **custom parameter group** (default เป็น 1 ตั้งแต่ PostgreSQL 15 ขึ้นไป, เวอร์ชัน 14 ลงไป default = 0) ต้อง **reboot** instance หลังเปลี่ยน parameter group",
+            "**RDS for MySQL**: ใช้ `GRANT ... REQUIRE SSL` กับ user",
+            "**TDE (Transparent Data Encryption)** ใช้ได้กับ **Oracle และ SQL Server**"
+          ]
+        }
+      ],
+      "no": "10"
     }
   ],
   "questions": [
@@ -719,6 +750,28 @@ const topic: Topic = {
       ],
       "answerIndex": 1,
       "explanation": "IAM Database Authentication รองรับ MySQL, PostgreSQL และ MariaDB โดยใช้ auth token อายุ 15 นาทีแทน password Memcached ไม่ใช่ relational DB และไม่เกี่ยวกับ RDS IAM auth"
+    },
+    {
+      "q": "ต้องการให้ RDS for PostgreSQL (เวอร์ชัน 14) ปฏิเสธการเชื่อมต่อที่ไม่ใช้ SSL ควรทำอย่างไร?",
+      "options": [
+        "ตั้ง rds.force_ssl = 1 ใน custom parameter group แล้ว reboot",
+        "เปิด Multi-AZ",
+        "แก้ Security Group ให้เปิดพอร์ต 443",
+        "เปิด automated backups"
+      ],
+      "answerIndex": 0,
+      "explanation": "parameter **rds.force_ssl** ต้องตั้งเป็น 1 ใน **custom parameter group** (ค่าเริ่มต้น 0 ในเวอร์ชัน 14 ลงไป) แล้ว reboot ให้ instance ใช้ parameter group นั้น"
+    },
+    {
+      "q": "ทีมต้องการกู้ข้อมูล RDS ไปยังเวลา 14:32 เมื่อวานโดยไม่มี manual snapshot ที่ตรงเวลา ควรใช้อะไร?",
+      "options": [
+        "Point-in-Time Restore จาก automated backups",
+        "Read Replica",
+        "Multi-AZ failover",
+        "Export ไป S3"
+      ],
+      "answerIndex": 0,
+      "explanation": "**Automated backups** เก็บ snapshot รายวันพร้อม transaction log จึง restore ไปเวลาใดก็ได้ภายใน retention period (1–35 วัน) ผลลัพธ์เป็น DB instance ตัวใหม่"
     }
   ]
 };

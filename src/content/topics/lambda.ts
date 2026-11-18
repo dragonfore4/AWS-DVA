@@ -171,8 +171,90 @@ const topic: Topic = {
       ]
     },
     {
-      "id": "configuration",
+      "id": "partial-batch-response",
       "no": "05",
+      "title": "Partial Batch Response & Error Handling ของ Event Source Mapping",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "text": "โดยปกติเมื่อ Lambda ประมวลผล batch จาก **SQS, Kinesis หรือ DynamoDB Streams** แล้ว **มี record เดียว fail (throw error) ทั้ง batch จะถือว่า fail** และถูก retry ทั้งหมด — record ที่สำเร็จไปแล้วก็จะถูกประมวลผลซ้ำ (duplicate) และใน stream อาจ block shard ไปเรื่อย ๆ"
+        },
+        {
+          "type": "heading",
+          "text": "Partial Batch Response (ReportBatchItemFailures)"
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            "เปิดโดยใส่ `ReportBatchItemFailures` ใน **FunctionResponseTypes** ของ event source mapping",
+            "ฟังก์ชันต้อง **return** object `batchItemFailures` ที่มีรายการ `itemIdentifier` ของ record ที่ fail (ไม่ใช่ throw exception)",
+            "**SQS**: `itemIdentifier` = `messageId` — Lambda ลบเฉพาะ message ที่สำเร็จ ส่วนที่ fail กลับเข้า queue หลัง visibility timeout",
+            "**Kinesis / DynamoDB Streams**: `itemIdentifier` = **sequence number** — Lambda checkpoint ถึง record ก่อนหน้า แล้ว retry ตั้งแต่ record ที่ fail (sequence number ต่ำสุด) เป็นต้นไป",
+            "ถ้า return `batchItemFailures` เป็น list ว่าง = ทั้ง batch สำเร็จ; ถ้าฟังก์ชัน **throw exception** หรือ itemIdentifier ไม่ถูกต้อง = **ทั้ง batch fail**",
+            "ถ้า **ไม่เปิด** ReportBatchItemFailures ต่อให้ return batchItemFailures มา Lambda ก็จะไม่สนใจ"
+          ]
+        },
+        {
+          "type": "code",
+          "lang": "python",
+          "text": "# ESM ต้องตั้ง FunctionResponseTypes = [\"ReportBatchItemFailures\"]\ndef handler(event, context):\n    failures = []\n    for record in event[\"Records\"]:\n        try:\n            process(record)\n        except Exception:\n            # SQS ใช้ messageId, Kinesis ใช้ kinesis.sequenceNumber\n            # DynamoDB Streams ใช้ dynamodb.SequenceNumber\n            failures.append({\"itemIdentifier\": record[\"messageId\"]})\n    return {\"batchItemFailures\": failures}"
+        },
+        {
+          "type": "code",
+          "lang": "bash",
+          "text": "aws lambda update-event-source-mapping \\\n  --uuid <esm-uuid> \\\n  --function-response-types ReportBatchItemFailures"
+        },
+        {
+          "type": "heading",
+          "text": "ตัวเลือก error handling สำหรับ Streams (Kinesis / DynamoDB Streams)"
+        },
+        {
+          "type": "comparison",
+          "headers": [
+            "Setting",
+            "ทำอะไร",
+            "หมายเหตุ"
+          ],
+          "rows": [
+            [
+              "**BisectBatchOnFunctionError**",
+              "เมื่อ error แบ่ง batch เป็น 2 ส่วนแล้ว retry แยกกัน เพื่อแยก poison record ออก",
+              "stream เท่านั้น (ไม่มีใน SQS)"
+            ],
+            [
+              "**MaximumRetryAttempts**",
+              "จำนวนครั้ง retry สูงสุดก่อนทิ้ง batch",
+              "default -1 = retry ไม่จำกัดจน record หมดอายุ (สูงสุด 10,000)"
+            ],
+            [
+              "**MaximumRecordAgeInSeconds**",
+              "ทิ้ง record ที่เก่ากว่าค่าที่กำหนด",
+              "default -1 = ไม่จำกัด (ตาม retention ของ stream)"
+            ],
+            [
+              "**On-failure destination**",
+              "ส่งข้อมูลของ batch ที่ถูกทิ้งไปเก็บ",
+              "SQS queue, SNS topic, S3 bucket หรือ Kafka topic (SQS/SNS เก็บแค่ metadata ของ batch ส่วน **S3 เก็บ invocation record เต็ม**)"
+            ]
+          ]
+        },
+        {
+          "type": "callout",
+          "variant": "warn",
+          "title": "กับดักข้อสอบ: whole batch retry",
+          "body": "โจทย์ที่บอกว่า **message ที่ประมวลผลสำเร็จแล้วถูกประมวลผลซ้ำ** เมื่อมีบาง message ใน batch fail (SQS + Lambda) -> คำตอบคือเปิด **ReportBatchItemFailures** แล้ว return `batchItemFailures` การลด batch size เหลือ 1 ก็แก้ได้แต่เสีย throughput/ค่าใช้จ่าย และการเพิ่ม visibility timeout ไม่ได้แก้ปัญหา duplicate"
+        },
+        {
+          "type": "callout",
+          "variant": "tip",
+          "title": "Tips: รวม settings สำหรับ stream",
+          "body": "Poison pill ใน Kinesis/DynamoDB Streams ทำให้ shard ติด -> ใช้ **ReportBatchItemFailures** + **BisectBatchOnFunctionError** + จำกัด **MaximumRetryAttempts/MaximumRecordAgeInSeconds** + ตั้ง **on-failure destination** เพื่อเก็บ batch ที่ถูกทิ้งไว้ตรวจสอบ ส่วน SQS ใช้ **DLQ บน SQS queue (redrive policy)**"
+        }
+      ]
+    },
+    {
+      "id": "configuration",
+      "no": "06",
       "title": "Configuration: Memory, CPU, Timeout, /tmp, Env Vars",
       "blocks": [
         {
@@ -205,7 +287,7 @@ const topic: Topic = {
     },
     {
       "id": "iam-security",
-      "no": "06",
+      "no": "07",
       "title": "IAM Execution Role, Resource-based Policy & Env Encryption",
       "blocks": [
         {
@@ -236,8 +318,73 @@ const topic: Topic = {
       ]
     },
     {
+      "id": "code-signing",
+      "no": "08",
+      "title": "Lambda Code Signing (AWS Signer)",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "text": "**Lambda Code Signing** ช่วยให้มั่นใจว่ามีเฉพาะ **โค้ดที่ผ่านการ sign จาก publisher ที่เชื่อถือได้ และไม่ถูกแก้ไข** เท่านั้นที่ถูก deploy ขึ้น Lambda ได้ ใช้ร่วมกับ **AWS Signer** ซึ่งเป็นบริการ code signing แบบ fully managed"
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            "**Signing Profile** (ใน AWS Signer): กำหนดตัวตนของ publisher และอายุ signature ใช้ sign ไฟล์ .zip (Signer อ่าน zip จาก S3 bucket ที่เปิด versioning แล้วเขียนไฟล์ที่ sign แล้วไป S3)",
+            "**Code Signing Configuration (CSC)**: resource ฝั่ง Lambda ที่ระบุ **allowed publishers** (signing profile ที่อนุญาต) และ **policy** เมื่อตรวจไม่ผ่าน แล้วนำ CSC ไป attach กับฟังก์ชัน",
+            "Lambda ตรวจ signature **ตอน deploy** (CreateFunction / UpdateFunctionCode) ไม่ใช่ตอน invoke",
+            "การตรวจ: **Integrity** (โค้ดไม่ถูกแก้หลัง sign), **Expiry** (signature ยังไม่หมดอายุ), **Mismatch** (sign โดย profile ที่อนุญาต), **Revocation** (signing profile/job ไม่ถูก revoke)",
+            "ถ้าฟังก์ชันมี CSC แล้ว **Layers** ที่ใช้ก็ต้องถูก sign โดย allowed publisher ด้วย",
+            "ใช้ได้กับ **.zip deployment package เท่านั้น** — **container image ไม่รองรับ** Lambda code signing (ต้อง sign image ฝั่ง ECR แทน)",
+            "บังคับใช้ทั้งองค์กรได้ด้วย IAM condition key `lambda:CodeSigningConfigArn` เพื่อบังคับให้ทุกฟังก์ชันต้องมี CSC"
+          ]
+        },
+        {
+          "type": "comparison",
+          "headers": [
+            "UntrustedArtifactOnDeployment",
+            "Warn",
+            "Enforce"
+          ],
+          "rows": [
+            [
+              "เมื่อ signature ตรวจไม่ผ่าน (expired / mismatch / revoked)",
+              "**ยัง deploy ได้** แต่บันทึก CloudWatch metric + CloudTrail log",
+              "**block การ deploy**"
+            ],
+            [
+              "เหมาะกับ",
+              "ช่วงทดลอง/ค่อย ๆ เริ่มใช้",
+              "production ที่ต้องการความปลอดภัยเต็มที่"
+            ],
+            [
+              "Integrity check fail (โค้ดถูกแก้)",
+              "block เสมอ",
+              "block เสมอ"
+            ]
+          ]
+        },
+        {
+          "type": "code",
+          "lang": "bash",
+          "text": "# 1) สร้าง signing profile ใน AWS Signer\naws signer put-signing-profile \\\n  --profile-name MyLambdaProfile \\\n  --platform-id AWSLambda-SHA384-ECDSA\n\n# 2) สร้าง code signing config (Enforce)\naws lambda create-code-signing-config \\\n  --allowed-publishers SigningProfileVersionArns=<profile-version-arn> \\\n  --code-signing-policies UntrustedArtifactOnDeployment=Enforce\n\n# 3) attach CSC กับฟังก์ชัน\naws lambda put-function-code-signing-config \\\n  --function-name my-function \\\n  --code-signing-config-arn <csc-arn>"
+        },
+        {
+          "type": "callout",
+          "variant": "warn",
+          "title": "กับดักข้อสอบ: Warn ไม่ได้ block",
+          "body": "ถ้าโจทย์ต้องการ **ป้องกันไม่ให้ deploy โค้ดที่ไม่ได้ sign หรือ sign โดยคนอื่น** ต้องตั้ง policy เป็น **Enforce** — **Warn** แค่ log/metric แต่ยัง deploy สำเร็จ และถ้าฟังก์ชันเป็น **container image** จะใช้ Lambda code signing ไม่ได้"
+        },
+        {
+          "type": "callout",
+          "variant": "tip",
+          "title": "Tips: คำสำคัญในโจทย์",
+          "body": "**trusted code**, **verify ว่าโค้ดไม่ถูกแก้ไข**, **เฉพาะ publisher ที่อนุมัติ** -> **AWS Signer + Code Signing Configuration** ไม่ใช่ KMS (KMS ใช้เข้ารหัส env vars) และไม่ใช่ resource-based policy (ควบคุมว่าใคร invoke ได้)"
+        }
+      ]
+    },
+    {
       "id": "concurrency-throttling",
-      "no": "07",
+      "no": "09",
       "title": "Concurrency: Reserved, Provisioned & Throttling",
       "blocks": [
         {
@@ -270,7 +417,7 @@ const topic: Topic = {
     },
     {
       "id": "cold-start-snapstart",
-      "no": "08",
+      "no": "10",
       "title": "Cold Start, SnapStart & Lambda Layers",
       "blocks": [
         {
@@ -308,7 +455,7 @@ const topic: Topic = {
     },
     {
       "id": "versions-aliases-destinations",
-      "no": "09",
+      "no": "11",
       "title": "Versions, Aliases, Destinations & DLQ",
       "blocks": [
         {
@@ -371,7 +518,7 @@ const topic: Topic = {
     },
     {
       "id": "vpc-edge-data",
-      "no": "10",
+      "no": "12",
       "title": "Lambda in VPC, RDS Proxy, EFS & Lambda@Edge",
       "blocks": [
         {
@@ -403,7 +550,7 @@ const topic: Topic = {
     },
     {
       "id": "pricing",
-      "no": "11",
+      "no": "13",
       "title": "Pricing & สรุปตัวเลขที่ต้องจำ",
       "blocks": [
         {
@@ -430,6 +577,23 @@ const topic: Topic = {
           "title": "Tips สรุปก่อนสอบ"
         }
       ]
+    },
+    {
+      "id": "lambda-alb-extras",
+      "title": "Lambda: ALB Trigger & Execution Context",
+      "blocks": [
+        {
+          "type": "bulletList",
+          "items": [
+            "**ALB เรียก Lambda** ได้: Lambda ต้องอยู่ใน **target group**, ต้องมี **resource-based policy** อนุญาต ALB, เปิด **multi-value headers** เมื่อต้องการ",
+            "**Execution context**: สร้าง **DB connection / SDK client นอก handler** เพื่อ reuse ข้าม invocation (ลด latency)",
+            "Lambda ใน **VPC** ต้องมี **AWSLambdaVPCAccessExecutionRole**",
+            "**ห้ามเรียก Lambda แบบ recursive** (เรียกตัวเองซ้ำ)",
+            "**Throttle error** ที่ได้คือ **TooManyRequestsException (HTTP 429)**"
+          ]
+        }
+      ],
+      "no": "14"
     }
   ],
   "questions": [
@@ -574,7 +738,7 @@ const topic: Topic = {
         "เปลี่ยนไปใช้ resource-based policy"
       ],
       "answerIndex": 1,
-      "explanation": "สำหรับ stream-based ESM record เสียจะ block ทั้ง shard จน record หมดอายุ แก้ด้วย Bisect Batch on Function Error (แบ่ง batch เพื่อแยก record เสีย), Maximum Retry Attempts/Record Age และส่งของเสียไป on-failure destination (SQS/SNS); concurrency ไม่ใช่สาเหตุ; reserved=0 จะหยุดทั้งฟังก์ชัน."
+      "explanation": "สำหรับ stream-based ESM record เสียจะ block ทั้ง shard จน record หมดอายุ แก้ด้วย Bisect Batch on Function Error (แบ่ง batch เพื่อแยก record เสีย), Maximum Retry Attempts/Record Age และส่งของเสียไป on-failure destination (SQS/SNS/S3/Kafka); concurrency ไม่ใช่สาเหตุ; reserved=0 จะหยุดทั้งฟังก์ชัน."
     },
     {
       "q": "ทีมสงสัยว่าฟังก์ชัน Lambda มี bug ร้ายแรงและต้องการหยุดการ invoke ทันทีโดยไม่ลบฟังก์ชัน ควรทำอย่างไร?",
@@ -707,6 +871,83 @@ const topic: Topic = {
       ],
       "answerIndex": 1,
       "explanation": "Synchronous invocation (API Gateway) เมื่อ throttle จะคืน error ให้ caller ทันที (เช่น 429 TooManyRequestsException ที่ API GW อาจ map เป็น 502/429) ไม่มี internal retry queue เหมือน asynchronous; caller/client ต้องจัดการ retry เอง; DLQ ใช้กับ async; Lambda ไม่เพิ่ม limit เอง."
+    },
+    {
+      "q": "ฟังก์ชัน Lambda ประมวลผล SQS standard queue ด้วย batch size 10 เมื่อมี 1 message ใน batch ประมวลผลไม่สำเร็จ ทีมพบว่าอีก 9 message ที่สำเร็จแล้วถูกประมวลผลซ้ำ วิธีแก้ที่เหมาะสมที่สุดคือข้อใด?",
+      "options": [
+        "เพิ่ม visibility timeout ของ queue ให้ยาวขึ้น",
+        "ตั้ง DLQ บน Lambda function สำหรับ asynchronous invocation",
+        "เปิด ReportBatchItemFailures ใน event source mapping และให้ฟังก์ชัน return batchItemFailures ที่มี messageId ของ message ที่ fail",
+        "เปลี่ยนเป็น FIFO queue"
+      ],
+      "answerIndex": 2,
+      "explanation": "Partial batch response (ReportBatchItemFailures) ทำให้ Lambda ลบเฉพาะ message ที่สำเร็จ และคืนเฉพาะ message ที่ fail กลับเข้า queue การเพิ่ม visibility timeout แค่ยืดเวลาก่อน retry แต่ทั้ง batch ยังถูกประมวลผลซ้ำ (ข้อ A ผิด) Lambda DLQ ใช้กับ asynchronous invocation ไม่ใช่ SQS event source mapping (ข้อ B ผิด) FIFO รักษาลำดับแต่ไม่แก้ปัญหา whole-batch retry (ข้อ D ผิด)"
+    },
+    {
+      "q": "Lambda อ่าน Kinesis Data Stream และมี record ผิดรูปแบบ (poison pill) ทำให้ shard ติดอยู่และ retry วนซ้ำนานหลายชั่วโมง ทีมต้องการแยก record เสียออก ไม่ให้ block record อื่น และเก็บข้อมูล batch ที่ถูกทิ้งไว้ตรวจสอบ ควรตั้งค่าอย่างไร?",
+      "options": [
+        "เปิด BisectBatchOnFunctionError, กำหนด MaximumRetryAttempts และตั้ง on-failure destination เป็น SQS queue",
+        "ตั้ง redrive policy (DLQ) บน Kinesis stream",
+        "เพิ่ม Reserved Concurrency ของฟังก์ชัน",
+        "เพิ่ม retention ของ Kinesis stream เป็น 7 วัน"
+      ],
+      "answerIndex": 0,
+      "explanation": "BisectBatchOnFunctionError แบ่ง batch เพื่อแยก poison record, MaximumRetryAttempts จำกัดการ retry ไม่ให้ block shard นานเกินไป และ on-failure destination (SQS/SNS/S3/Kafka) เก็บข้อมูลของ batch ที่ถูกทิ้ง Kinesis ไม่มี redrive policy/DLQ แบบ SQS (ข้อ B ผิด) Reserved Concurrency ไม่ช่วยเพราะ record เดิมยัง fail ซ้ำ (ข้อ C ผิด) การเพิ่ม retention ยิ่งทำให้ retry วนนานขึ้น (ข้อ D ผิด)"
+    },
+    {
+      "q": "Developer เปิด ReportBatchItemFailures บน DynamoDB Streams event source mapping แล้ว ในโค้ดเมื่อเจอ record ที่ fail ฟังก์ชันกลับ throw exception ออกมา ผลลัพธ์จะเป็นอย่างไร?",
+      "options": [
+        "Lambda retry เฉพาะ record ที่ทำให้เกิด exception",
+        "Lambda ถือว่าทั้ง batch fail และ retry ทั้ง batch",
+        "Lambda ข้าม record นั้นไปและ checkpoint ต่อ",
+        "Record ถูกส่งไป DLQ ของ DynamoDB table อัตโนมัติ"
+      ],
+      "answerIndex": 1,
+      "explanation": "Partial batch response ทำงานเมื่อฟังก์ชัน return object batchItemFailures ที่มี itemIdentifier (sequence number) เท่านั้น ถ้า throw exception Lambda จะไม่รู้ว่า record ใด fail จึงถือว่าทั้ง batch fail (ข้อ A และ C ผิด) DynamoDB table ไม่มี DLQ — ต้องใช้ on-failure destination ของ event source mapping (ข้อ D ผิด)"
+    },
+    {
+      "q": "ทีม security ต้องการให้มั่นใจว่าฟังก์ชัน Lambda (deploy เป็น .zip) จะ deploy ได้เฉพาะโค้ดที่ sign โดย publisher ที่อนุมัติ และต้อง **ปฏิเสธการ deploy** ถ้า signature ไม่ถูกต้อง ควรทำอย่างไร?",
+      "options": [
+        "เข้ารหัส deployment package ด้วย KMS customer managed key",
+        "เพิ่ม resource-based policy ที่อนุญาตเฉพาะ IAM role ของทีม CI/CD",
+        "สร้าง code signing configuration โดยตั้ง policy เป็น Warn",
+        "สร้าง signing profile ใน AWS Signer แล้วสร้าง code signing configuration ที่ระบุ profile นั้นเป็น allowed publisher พร้อม policy Enforce และ attach กับฟังก์ชัน"
+      ],
+      "answerIndex": 3,
+      "explanation": "AWS Signer + Code Signing Configuration ที่ตั้ง UntrustedArtifactOnDeployment = Enforce จะ block การ deploy โค้ดที่ไม่ได้ sign หรือ sign ไม่ตรง allowed publisher KMS ใช้เข้ารหัส ไม่ได้ verify ว่าใครเป็นผู้ publish (ข้อ A ผิด) resource-based policy ควบคุมว่าใคร invoke ฟังก์ชันได้ ไม่ใช่การตรวจโค้ด (ข้อ B ผิด) Warn แค่บันทึก log/metric แต่ยัง deploy สำเร็จ (ข้อ C ผิด)"
+    },
+    {
+      "q": "บริษัทตั้ง code signing configuration แบบ Warn บนฟังก์ชัน Lambda แล้ว developer deploy โค้ดที่ signature หมดอายุ จะเกิดอะไรขึ้น?",
+      "options": [
+        "Deploy สำเร็จ แต่ Lambda บันทึก CloudWatch metric และ CloudTrail log แจ้งเตือน",
+        "Deploy ล้มเหลวทันที",
+        "Deploy สำเร็จ แต่ฟังก์ชันจะ invoke ไม่ได้จนกว่าจะ sign ใหม่",
+        "Lambda sign โค้ดใหม่ให้อัตโนมัติ"
+      ],
+      "answerIndex": 0,
+      "explanation": "โหมด Warn อนุญาตให้ deploy โค้ดที่ signature หมดอายุ/ไม่ตรง/ถูก revoke ได้ แต่สร้าง CloudWatch metric และ CloudTrail log ไว้ตรวจสอบ ถ้าต้องการ block ต้องใช้ Enforce (ข้อ B ผิด สำหรับ Warn) การตรวจ signature เกิดตอน deploy ไม่ใช่ตอน invoke (ข้อ C ผิด) และ Lambda ไม่ sign โค้ดให้ — ต้อง sign ผ่าน AWS Signer เอง (ข้อ D ผิด)"
+    },
+    {
+      "q": "ทีมต้องการเปิด Lambda code signing ให้ทุกฟังก์ชันในบัญชี แต่มีบางฟังก์ชัน deploy เป็น container image จาก Amazon ECR ข้อใดถูกต้อง?",
+      "options": [
+        "Code signing configuration ใช้ได้กับ container image เหมือน .zip ทุกประการ",
+        "ต้องแปลง container image เป็น Lambda Layer ก่อนจึงจะ sign ได้",
+        "Lambda code signing รองรับเฉพาะ .zip deployment package — ฟังก์ชันที่เป็น container image ไม่รองรับวิธีนี้",
+        "Container image จะถูก sign อัตโนมัติเมื่อ push เข้า ECR"
+      ],
+      "answerIndex": 2,
+      "explanation": "Lambda code signing (AWS Signer + code signing configuration) รองรับเฉพาะฟังก์ชันและ layers ที่เป็น .zip archive ไม่รองรับ container image (ข้อ A ผิด) การแปลงเป็น Layer ไม่ใช่วิธีที่ถูกต้องและ layer ก็ไม่ใช่ container image (ข้อ B ผิด) ECR ไม่ได้ sign image ให้อัตโนมัติ — ต้องตั้ง image signing แยกเอง (ข้อ D ผิด)"
+    },
+    {
+      "q": "ต้องการลด latency ของ Lambda ที่ต่อ database ทุกครั้งที่ถูกเรียก ควรสร้าง connection ที่ใด?",
+      "options": [
+        "นอก handler function",
+        "ภายใน handler ทุกครั้ง",
+        "ใน /tmp ทุก invocation",
+        "ไม่ต้อง connect"
+      ],
+      "answerIndex": 0,
+      "explanation": "ตัวแปรนอก handler ถูก **reuse ใน execution context เดิม** จึงไม่ต้องสร้าง connection ใหม่ทุก invocation (ถ้า environment ยังอุ่นอยู่)"
     }
   ]
 };

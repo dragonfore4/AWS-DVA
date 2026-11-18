@@ -5,7 +5,7 @@ Which AWS services are **in scope**, **out of scope**, and which the course/this
 - **Source:** Official AWS Certified Developer – Associate exam guide, **Version 1.3 (DVA-C02)**.
   - In-scope: <https://docs.aws.amazon.com/aws-certification/latest/developer-associate-02/dva-02-in-scope-services.html>
   - Out-of-scope: <https://docs.aws.amazon.com/aws-certification/latest/developer-associate-02/dva-02-out-of-scope-services.html>
-- **Retrieved:** 2026-06-09. The official lists are non-exhaustive and change over time — re-check before relying on this.
+- **Retrieved:** 2026-06-09; in-scope list re-checked 2026-10-04 (unchanged). The official lists are non-exhaustive and change over time — re-check before relying on this.
 - This site follows Stephane Maarek's course ordering, which predates some of AWS's 2024 service deprecations. The **"Still taught here but deprecated"** section below is the gap that matters most.
 
 ---
@@ -35,25 +35,27 @@ These appear in the course (and in this site's content) but are **no longer in A
 
 | Service | Where on this site | Status |
 |---|---|---|
-| **AWS CodeCommit** | [cicd.ts](src/content/topics/cicd.ts) (topic 21) | Closed to **new** customers (July 2024). Existing accounts keep access. Removed from the in-scope list — CI/CD questions now favor third-party Git (GitHub) + CodeBuild/CodeDeploy/CodePipeline. |
+| **AWS CodeCommit** | [cicd.ts](src/content/topics/cicd.ts) (topic 21) | Closed to new customers July 2024, then **returned to General Availability on Nov 24, 2025**. Still not on the in-scope list; CI/CD questions now mostly use GitHub/GitLab/Bitbucket via **AWS CodeConnections** + CodeBuild/CodeDeploy/CodePipeline. |
 | **AWS Cloud9** | mentioned in CLI/dev tooling | Closed to **new** customers (~July 2024). Not in scope. |
-| **AWS CodeStar** | mentioned in CI/CD | Service discontinued (July 31, 2024). Not in scope. |
-| **Amazon CodeWhisperer** | AI dev-assist references | **Rebranded to Amazon Q Developer** (2024). Q Developer *is* in scope; the old name is not. |
+| **AWS CodeStar** | [cicd.ts](src/content/topics/cicd.ts) — now marked discontinued | Service discontinued (July 31, 2024). Not in scope. (CodeStar *Connections* was renamed CodeConnections and is still active.) |
+| **Amazon CodeWhisperer** | [other-services.ts](src/content/topics/other-services.ts) (as Q Developer) | **Rebranded to Amazon Q Developer** (2024). Q Developer *is* in scope; the old name is not. |
 
 > The course's **AWS SAM** topic ([sam.ts](src/content/topics/sam.ts), topic 22) is **not named explicitly** in the in-scope list, but SAM is a CloudFormation transform and serverless deployment is squarely in scope — keep it.
 
 ---
 
-## 🆕 In scope but UNDER-COVERED by this site
+## 🆕 In scope but barely taught in the course
 
-The official list includes services the Maarek course barely touches. These are real gaps to be aware of when using this site as the sole study source:
+The Maarek course barely touches these. **As of Oct 2026 the site covers all of them** (see [CONTENT-AUDIT.md](CONTENT-AUDIT.md)):
 
-- **Amazon Q Developer** (the in-scope replacement for CodeWhisperer)
-- **AWS CodeArtifact** (artifact/package repository)
-- **AWS AppConfig** (feature flags / dynamic config)
-- **AWS CloudShell** (browser shell)
-- **Amazon Athena** and **Amazon OpenSearch Service** (under Analytics)
-- **AWS WAF** and **AWS STS** (called out explicitly under Security)
+| Service | Where on this site |
+|---|---|
+| Amazon Q Developer | [other-services.ts](src/content/topics/other-services.ts) — added Oct 2026 |
+| AWS CloudShell | [other-services.ts](src/content/topics/other-services.ts) — added Oct 2026 |
+| AWS WAF | [other-services.ts](src/content/topics/other-services.ts) (full section) + [cloudfront.ts](src/content/topics/cloudfront.ts) — added Oct 2026 |
+| AWS STS | [advanced-identity.ts](src/content/topics/advanced-identity.ts) (topic 26) — added Oct 2026 |
+| AWS CodeArtifact | [cicd.ts](src/content/topics/cicd.ts) — already covered |
+| AWS AppConfig, Amazon Athena, Amazon OpenSearch Service | [other-services.ts](src/content/topics/other-services.ts) — already covered |
 
 ---
 

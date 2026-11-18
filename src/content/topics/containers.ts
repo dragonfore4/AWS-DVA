@@ -412,6 +412,36 @@ const topic: Topic = {
           "body": "จำลำดับการ decode โจทย์: (1) ดูว่าต้อง manage infra ไหม -> Fargate vs EC2 (2) ปัญหาสิทธิ์ -> แยก Task Role / Execution Role / Instance Role (3) storage -> EFS (4) scaling -> tasks vs capacity (5) เครื่องมือ deploy -> App Runner/Copilot"
         }
       ]
+    },
+    {
+      "id": "ecs-placement-rolling",
+      "title": "ECS Task Placement & Rolling Update",
+      "blocks": [
+        {
+          "type": "heading",
+          "text": "Task Placement (EC2 launch type)"
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            "**Strategies**: **binpack** (อัดให้เต็ม instance เพื่อประหยัดค่า), **random**, **spread** (กระจายตาม AZ/instance เพื่อ availability)",
+            "**Constraints**: **distinctInstance** (ห้าม task อยู่ instance เดียวกัน), **memberOf** (เงื่อนไขด้วย Cluster Query Language)",
+            "**Fargate** ไม่ต้องกังวลเรื่อง placement"
+          ]
+        },
+        {
+          "type": "heading",
+          "text": "Rolling update ของ ECS service"
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            "**minimumHealthyPercent** และ **maximumPercent** กำหนดว่าระหว่าง deploy ต้องคง task ที่ healthy อย่างน้อยเท่าไร และเกินได้สูงสุดเท่าไร",
+            "ตั้ง minimumHealthyPercent = 100 เพื่อไม่ให้ capacity ลดลงระหว่าง deploy (ต้องมี maximumPercent > 100)"
+          ]
+        }
+      ],
+      "no": "12"
     }
   ],
   "questions": [
@@ -656,6 +686,17 @@ const topic: Topic = {
       ],
       "answerIndex": 1,
       "explanation": "การ share ข้อมูลระหว่าง containers ใน task เดียวกันใช้ bind mounts / shared volume ที่ระบุใน task definition (เหมาะกับ ephemeral data แบบ sidecar) ส่วน EFS เหมาะกับ persistent shared storage ข้าม task/AZ"
+    },
+    {
+      "q": "ต้องการให้ ECS (EC2 launch type) กระจาย task ไปคนละ AZ เพื่อเพิ่ม availability ควรใช้ placement strategy ใด?",
+      "options": [
+        "spread",
+        "binpack",
+        "random เสมอ",
+        "distinctInstance"
+      ],
+      "answerIndex": 0,
+      "explanation": "**spread** กระจาย task ตามค่าที่ระบุ เช่น AZ เพื่อเพิ่ม availability ส่วน **binpack** อัดให้เต็มเพื่อประหยัดค่าใช้จ่าย และ **distinctInstance** เป็น constraint ไม่ใช่ strategy"
     }
   ]
 };

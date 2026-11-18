@@ -387,6 +387,18 @@ const topic: Topic = {
           "variant": "tip",
           "body": "คำว่า **least privilege** มักเป็นคำตอบที่ถูกเมื่อโจทย์ถามว่า 'แนวทางที่ปลอดภัยที่สุด/แนะนำที่สุด' ในการให้สิทธิ์ — เลือก policy ที่ให้สิทธิ์เฉพาะ action/resource ที่ต้องใช้ ไม่ใช่ `\"Action\": \"*\"` หรือ AdministratorAccess",
           "title": "Tips สำหรับการสอบ"
+        },
+        {
+          "type": "heading",
+          "text": "Account Password Policy (IAM users)"
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            "ค่า default: รหัสยาว **อย่างน้อย 8 ตัว** และต้องมี **อย่างน้อย 3 ใน 4 ชนิด** (พิมพ์ใหญ่, พิมพ์เล็ก, ตัวเลข, สัญลักษณ์) ไม่เคยหมดอายุ",
+            "**Custom policy** ตั้งได้: ความยาวขั้นต่ำ **6–128 ตัว**, บังคับชนิดอักขระ, **หมดอายุ (expiration)**, **ห้ามใช้รหัสซ้ำ (reuse prevention)**, และให้ user เปลี่ยนรหัสของตัวเองได้",
+            "**ไม่ครอบคลุม root user และ access keys** ถ้ารหัสหมดอายุ user จะล็อกอิน Console ไม่ได้ แต่ยังใช้ access key ได้"
+          ]
         }
       ]
     },
@@ -722,6 +734,17 @@ const topic: Topic = {
       ],
       "answerIndex": 0,
       "explanation": "Inline Policy ผูกตรงกับ identity เดียวแบบ 1:1 นำกลับมาใช้ซ้ำไม่ได้ และเมื่อลบ identity policy ก็หายไปด้วย ต่างจาก managed policy ที่ใช้ซ้ำได้และคงอยู่แยกจาก identity"
+    },
+    {
+      "q": "ต้องการบังคับให้รหัสผ่าน IAM user หมดอายุทุก 90 วันและห้ามใช้รหัสเดิมซ้ำ ควรตั้งอะไร?",
+      "options": [
+        "Account password policy (custom)",
+        "MFA เท่านั้น",
+        "Permission boundary",
+        "SCP ที่บล็อก iam:ChangePassword"
+      ],
+      "answerIndex": 0,
+      "explanation": "**Account password policy** เป็นที่ตั้ง expiration และ reuse prevention ของรหัสผ่าน IAM user ได้ ส่วน MFA เป็นการยืนยันตัวตนเพิ่ม ไม่ได้กำหนดอายุรหัส และ policy นี้ **ไม่มีผลกับ root user หรือ access keys**"
     }
   ]
 };

@@ -2,7 +2,7 @@ import type { Topic } from "../types";
 
 const topic: Topic = {
   "slug": "exam-tips",
-  "no": "28",
+  "no": "29",
   "title": "Exam Tips & Strategy",
   "subtitle": "Exam format, domains & test-taking strategy",
   "category": "other",
@@ -457,7 +457,7 @@ const topic: Topic = {
         "SQS Standard Queue",
         "SQS FIFO Queue",
         "SNS Standard Topic",
-        "Kinesis Data Firehose"
+        "Amazon Data Firehose"
       ],
       "answerIndex": 1,
       "explanation": "SQS FIFO Queue รับประกัน ordering (First-In-First-Out) และ exactly-once processing ส่วน SQS Standard เป็น best-effort ordering และ at-least-once delivery (อาจมี duplicate) SNS เป็น pub/sub ไม่ใช่ queue สำหรับ ordered processing"
