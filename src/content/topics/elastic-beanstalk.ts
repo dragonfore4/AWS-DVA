@@ -269,8 +269,49 @@ const topic: Topic = {
       ]
     },
     {
+      "id": "eb-https-architectures",
+      "title": "HTTPS, Environment Architectures & Packaging",
+      "blocks": [
+        {
+          "type": "heading",
+          "text": "รูปแบบ environment"
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            "**Single instance** (dev): instance เดียว มี **Elastic IP**  |  **High availability with LB** (prod): ASG + Load Balancer  |  **ASG only** (worker/non-web)",
+            "**Rolling / Rolling with additional batch**: ตั้ง **`BatchSize`** และ **`BatchSizeType`** (Percentage หรือ Fixed) ได้"
+          ]
+        },
+        {
+          "type": "heading",
+          "text": "HTTPS"
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            "**บน Load Balancer**: ใส่ certificate จาก **ACM** (แนะนำ) ที่ listener port **443** ผ่าน console หรือไฟล์ **`.ebextensions/securelistener-*.config`**",
+            "**Single instance**: ต้องเปิดพอร์ต **443** ใน security group และตั้ง proxy ที่ instance เอง",
+            "ถ้าตั้ง **redirect HTTP -> HTTPS** health check ต้อง **ตอบ 200** (ห้ามตอบ redirect)"
+          ]
+        },
+        {
+          "type": "heading",
+          "text": "การ package"
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            "ส่งเป็น **zip** ที่มี **dependency** (เช่น `requirements.txt`, `package.json`) — instance แต่ละตัวจะ resolve เอง (ช้า) จึงควร **bundle dependency มาในแพ็กเกจ** เพื่อ deploy เร็วขึ้น",
+            "**Custom platform** (`platform.yaml` + Packer) สร้างแพลตฟอร์มใหม่ทั้งชุด ส่ง **custom image (AMI)** ใช้ปรับ platform ที่มีอยู่"
+          ]
+        }
+      ],
+      "no": "06"
+    },
+    {
       "id": "ebextensions",
-      "no": "06",
+      "no": "07",
       "title": ".ebextensions (Config Files)",
       "blocks": [
         {
@@ -301,7 +342,7 @@ const topic: Topic = {
     },
     {
       "id": "lifecycle-rds",
-      "no": "07",
+      "no": "08",
       "title": "Environment Lifecycle, RDS Coupling & Cloning",
       "blocks": [
         {
@@ -368,7 +409,7 @@ const topic: Topic = {
     },
     {
       "id": "eb-cli",
-      "no": "08",
+      "no": "09",
       "title": "EB CLI & Health",
       "blocks": [
         {
@@ -414,7 +455,7 @@ const topic: Topic = {
           ]
         }
       ],
-      "no": "09"
+      "no": "10"
     }
   ],
   "questions": [
@@ -433,11 +474,11 @@ const topic: Topic = {
       "q": "แอปต้องการประมวลผลงานจาก SQS queue แบบ background ที่ใช้เวลานานนอกเหนือจาก HTTP request ควรใช้ EB environment แบบใด?",
       "options": [
         "Web Server Environment",
-        "Worker Environment",
         "Single Instance Environment",
+        "Worker Environment",
         "Load Balanced Environment"
       ],
-      "answerIndex": 1,
+      "answerIndex": 2,
       "explanation": "Worker Environment ออกแบบมาเพื่อ process งานแบบ background/asynchronous โดย pull message จาก SQS queue มาประมวลผล (มี daemon คอยอ่าน queue ส่งไปยัง local app ผ่าน HTTP POST). Web Server Environment สำหรับรับ HTTP request จากผู้ใช้โดยตรง. อีก 2 ตัวเลือกเป็น architecture model ไม่ใช่ environment tier."
     },
     {
@@ -455,11 +496,11 @@ const topic: Topic = {
       "q": "deployment policy ใดสร้าง instance ใหม่ทั้งหมดบน temporary ASG, deploy version ใหม่, แล้วค่อย swap ทำให้ rollback ทำได้เร็วและปลอดภัยที่สุด?",
       "options": [
         "Rolling",
-        "Immutable",
         "All at once",
-        "Rolling with additional batch"
+        "Rolling with additional batch",
+        "Immutable"
       ],
-      "answerIndex": 1,
+      "answerIndex": 3,
       "explanation": "Immutable deployment สร้าง instances ใหม่ทั้งหมดใน temporary ASG ด้วย version ใหม่ ถ้าผ่าน health check จึง move เข้า ASG เดิมและลบ instance เก่า ข้อดีคือ rollback เร็วมาก (แค่ terminate instance ใหม่) zero downtime และ no reduced capacity แต่ใช้เวลานานสุดและ cost สูง (ต้องมี instance สองชุดพร้อมกัน). Rolling เป็น in-place update ทำให้ rollback ยากกว่า."
     },
     {
@@ -478,32 +519,32 @@ const topic: Topic = {
       "options": [
         "All at once",
         "Rolling",
-        "Rolling with additional batch",
-        "Traffic Splitting"
+        "Traffic Splitting",
+        "Rolling with additional batch"
       ],
-      "answerIndex": 2,
+      "answerIndex": 3,
       "explanation": "Rolling with additional batch สร้าง batch เพิ่มขึ้นมาก่อน (เพิ่ม capacity ชั่วคราว) เพื่อรักษา full capacity ตลอดการ deploy จึงไม่มี reduced capacity และ no downtime เหมาะกับ production. มี cost น้อยกว่า Immutable (เพิ่มแค่ 1 batch ไม่ใช่ทั้งชุด) แต่ในระหว่างทางจะมี 2 versions รันพร้อมกัน. Rolling ธรรมดามี reduced capacity."
     },
     {
       "q": "feature ใดของ EB ใช้ deploy version ใหม่ไปยัง instance ใหม่บางส่วนแล้วส่ง traffic เพียงเปอร์เซ็นต์เล็กน้อยไปทดสอบ (canary) ก่อน shift เต็ม?",
       "options": [
         "Immutable",
-        "Traffic Splitting",
         "Blue/Green",
-        "Rolling"
+        "Rolling",
+        "Traffic Splitting"
       ],
-      "answerIndex": 1,
+      "answerIndex": 3,
       "explanation": "Traffic Splitting deploy เป็น canary โดยสร้าง temporary ASG ของ version ใหม่ และ ALB ส่ง traffic เพียง % เล็กน้อย (เช่น 10%) ไป version ใหม่เพื่อ monitor health/metrics ถ้าผ่านจึง shift 100% rollback เร็วมาก เหมาะกับการทดสอบ version ใหม่กับ real traffic จำนวนน้อย. Immutable/Rolling ไม่ได้แบ่ง traffic แบบ weighted."
     },
     {
       "q": "Blue/Green deployment บน Elastic Beanstalk ทำได้อย่างไร (ไม่ใช่ built-in policy)?",
       "options": [
         "เลือก Blue/Green จาก deployment policy dropdown",
-        "สร้าง environment ใหม่ (green) deploy version ใหม่ แล้วใช้ Swap URLs (CNAME swap)",
         "ใช้ .ebextensions สั่ง blue/green",
-        "เปิดใช้ Immutable deployment"
+        "เปิดใช้ Immutable deployment",
+        "สร้าง environment ใหม่ (green) deploy version ใหม่ แล้วใช้ Swap URLs (CNAME swap)"
       ],
-      "answerIndex": 1,
+      "answerIndex": 3,
       "explanation": "Blue/Green บน EB ไม่ใช่ deployment policy แบบในตัว แต่ทำโดยสร้าง environment ใหม่ (green) deploy/test version ใหม่ จากนั้น Swap URLs (swap CNAME ของ 2 environments) เพื่อ shift traffic ทั้งหมดทันที zero downtime และ rollback ได้โดย swap กลับ มักใช้ Route 53 weighted policy ได้ด้วย. Blue/Green ไม่อยู่ใน dropdown ของ deployment policy."
     },
     {
@@ -521,22 +562,22 @@ const topic: Topic = {
       "q": "กับดักข้อสอบ: เมื่อสร้าง RDS database ภายใน Elastic Beanstalk environment โดยตรง จะเกิดอะไรขึ้นเมื่อ terminate environment นั้น?",
       "options": [
         "RDS ยังอยู่เพราะแยก lifecycle",
-        "RDS ถูกลบไปด้วยเพราะ lifecycle ผูกกับ environment",
         "RDS ถูก snapshot อัตโนมัติแล้วลบ environment เท่านั้น",
-        "RDS เปลี่ยนเป็น standalone อัตโนมัติ"
+        "RDS เปลี่ยนเป็น standalone อัตโนมัติ",
+        "RDS ถูกลบไปด้วยเพราะ lifecycle ผูกกับ environment"
       ],
-      "answerIndex": 1,
+      "answerIndex": 3,
       "explanation": "ถ้าสร้าง RDS ภายใน EB environment โดยตรง lifecycle ของ RDS จะผูก (coupled) กับ environment เมื่อ delete/terminate environment ตัว RDS จะถูกลบไปด้วย (ข้อมูลหาย) เหมาะเฉพาะ dev/test. สำหรับ production แนะนำให้สร้าง RDS แยกต่างหาก (decoupled) แล้วเชื่อมผ่าน connection string / env vars เพื่อให้ database คงอยู่แม้ลบ environment."
     },
     {
       "q": "แนวทางที่ AWS แนะนำสำหรับ production เพื่อ decouple RDS ออกจาก EB environment คืออะไร?",
       "options": [
         "สร้าง RDS ใน EB console แล้วเปิด deletion protection",
-        "สร้าง RDS แยกต่างหาก แล้วส่ง connection info ผ่าน environment properties/variables",
         "ใช้ environment cloning ทุกครั้ง",
-        "เปลี่ยน deployment policy เป็น Immutable"
+        "เปลี่ยน deployment policy เป็น Immutable",
+        "สร้าง RDS แยกต่างหาก แล้วส่ง connection info ผ่าน environment properties/variables"
       ],
-      "answerIndex": 1,
+      "answerIndex": 3,
       "explanation": "แนวทาง production คือสร้าง RDS database แยกต่างหาก (นอก EB) แล้วให้ EB app เชื่อมต่อผ่าน environment variables/properties (เช่น RDS_HOSTNAME, RDS_PASSWORD) วิธีนี้ database lifecycle เป็นอิสระจาก environment สามารถลบ/สร้าง EB environment ใหม่ได้โดยไม่กระทบ data. deletion protection ช่วยได้บ้างแต่ยังไม่ decouple lifecycle อย่างแท้จริง."
     },
     {
@@ -553,23 +594,23 @@ const topic: Topic = {
     {
       "q": "EB supported platform ใดให้คุณรัน custom application โดย package เป็น container ภาพเดียว และ EB จัดการ EC2/scaling ให้?",
       "options": [
-        "Multi-container Docker เท่านั้น",
         "Single Docker container platform (รวมถึง deploy ผ่าน Dockerfile หรือ Dockerrun.aws.json)",
+        "Multi-container Docker เท่านั้น",
         "Lambda platform",
         "Static website platform"
       ],
-      "answerIndex": 1,
+      "answerIndex": 0,
       "explanation": "EB รองรับ Docker platform ทั้งแบบ single container (deploy ผ่าน Dockerfile หรือ Dockerrun.aws.json v1) โดยรันบน EC2 ที่ EB จัดการให้ ส่วน multi-container เดิมใช้ Dockerrun.aws.json v2 (รันบน ECS) ปัจจุบัน AWS แนะนำ ECS-managed Docker. EB ไม่มี Lambda/static website platform แบบนั้น (Lambda เป็นบริการแยก)."
     },
     {
       "q": "คำสั่ง EB CLI ใดใช้ deploy application version ปัจจุบันขึ้น environment ที่ active อยู่?",
       "options": [
         "eb init",
-        "eb create",
         "eb deploy",
+        "eb create",
         "eb config"
       ],
-      "answerIndex": 2,
+      "answerIndex": 1,
       "explanation": "eb deploy ใช้ deploy code version ปัจจุบันขึ้น environment ที่กำลังใช้งานอยู่. eb init ใช้ตั้งค่า EB CLI / repository ครั้งแรก. eb create ใช้สร้าง environment ใหม่. eb config ใช้ดู/แก้ configuration ของ environment."
     },
     {
@@ -587,11 +628,11 @@ const topic: Topic = {
       "q": "ในระหว่าง Immutable deployment ถ้า health check ของ instance ใหม่ fail จะเกิดอะไรขึ้น?",
       "options": [
         "instance เก่าถูกลบไปแล้วทำให้ downtime",
-        "EB rollback โดย terminate temporary ASG/instances ใหม่ทิ้ง instance เก่าทำงานต่อปกติ",
         "traffic ถูก split 50/50 ต่อไป",
-        "environment ถูก terminate ทั้งหมด"
+        "environment ถูก terminate ทั้งหมด",
+        "EB rollback โดย terminate temporary ASG/instances ใหม่ทิ้ง instance เก่าทำงานต่อปกติ"
       ],
-      "answerIndex": 1,
+      "answerIndex": 3,
       "explanation": "Immutable rollback ทำได้รวดเร็วและปลอดภัย: ถ้า instance ใหม่ใน temporary ASG fail health check EB จะ terminate temporary ASG/instances ใหม่ทิ้ง โดย instance เก่ายังให้บริการต่อปกติ (ไม่เคยถูกแตะ) จึง zero impact ต่อ production. นี่คือเหตุผลที่ Immutable เป็น safest policy."
     },
     {
@@ -609,11 +650,11 @@ const topic: Topic = {
       "q": "ข้อใดถูกต้องเกี่ยวกับค่าใช้จ่ายของ Elastic Beanstalk?",
       "options": [
         "คิดค่าบริการ EB รายชั่วโมงต่อ environment",
-        "EB ฟรี จ่ายเฉพาะ underlying resources ที่ใช้ (EC2, RDS, ELB)",
         "คิดตามจำนวน application versions",
+        "EB ฟรี จ่ายเฉพาะ underlying resources ที่ใช้ (EC2, RDS, ELB)",
         "คิดตามจำนวน deployment ต่อเดือน"
       ],
-      "answerIndex": 1,
+      "answerIndex": 2,
       "explanation": "Elastic Beanstalk เองไม่มีค่าบริการ (free) ผู้ใช้จ่ายเฉพาะ AWS resources ที่ EB provision ขึ้นมา เช่น EC2 instances, ELB, RDS, S3 (เก็บ source bundle) เป็นต้น."
     },
     {
@@ -643,22 +684,33 @@ const topic: Topic = {
       "options": [
         "Red",
         "Yellow",
-        "Green",
-        "Grey"
+        "Grey",
+        "Green"
       ],
-      "answerIndex": 2,
+      "answerIndex": 3,
       "explanation": "EB ใช้ระบบสีบอก health: Green = ทำงานปกติผ่าน health check, Yellow = บาง request fail, Red = หลาย request fail/instance unhealthy, Grey = environment กำลัง update หรือ unknown state. (enhanced health reporting ให้รายละเอียดเพิ่มเติม)"
     },
     {
       "q": "Elastic Beanstalk environment ใช้ Classic Load Balancer อยู่ ต้องการเปลี่ยนเป็น Application Load Balancer ต้องทำอย่างไร?",
       "options": [
-        "สร้าง environment ใหม่ (ไม่ใช่ clone) ด้วย ALB แล้วสลับ CNAME",
         "เปลี่ยนใน configuration ได้ทันที",
+        "สร้าง environment ใหม่ (ไม่ใช่ clone) ด้วย ALB แล้วสลับ CNAME",
         "รัน eb upgrade",
         "ใช้ .ebextensions แก้"
       ],
-      "answerIndex": 0,
+      "answerIndex": 1,
       "explanation": "**ชนิด load balancer เปลี่ยนไม่ได้หลังสร้าง environment** ต้องสร้างใหม่แล้วใช้ CNAME swap เพื่อย้าย traffic"
+    },
+    {
+      "q": "Elastic Beanstalk environment หลัง Load Balancer ตั้ง redirect HTTP เป็น HTTPS แล้ว health check ล้มเหลวตลอด สาเหตุที่น่าจะเป็นคืออะไร?",
+      "options": [
+        "health check path ตอบ redirect (3xx) ไม่ใช่ 200",
+        "certificate ไม่ได้มาจาก ACM",
+        "ใช้ ASG มากกว่าหนึ่งตัว",
+        "เปิด single instance"
+      ],
+      "answerIndex": 0,
+      "explanation": "health check ของ ALB ต้องได้ **200 OK** ถ้า path ตอบ redirect จะถือว่าไม่ healthy"
     }
   ]
 };

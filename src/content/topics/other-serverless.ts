@@ -279,6 +279,13 @@ const topic: Topic = {
           "type": "callout",
           "variant": "note",
           "body": "AppSync รองรับ **multiple authorization modes** ใน API เดียว และสามารถใช้ Cognito เป็น primary auth ได้ ส่วน API_KEY เหมาะกับ public/dev เท่านั้น ไม่ควรใช้ใน production ที่ต้องการความปลอดภัยสูง"
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            "**Real-time**: ใช้ **WebSocket** (หรือ **MQTT over WebSocket**) สำหรับ subscription",
+            "**Custom domain**: AppSync สร้าง **CloudFront distribution** ให้เอง ต้องมี certificate **ACM ใน `us-east-1`** และสร้าง DNS record ชี้ไป distribution นั้น"
+          ]
         }
       ]
     },
@@ -334,21 +341,21 @@ const topic: Topic = {
       "options": [
         "Request Response (default) — ส่งงานแล้วไปขั้นต่อทันที",
         "Run a Job (.sync) — รอจน job เสร็จ",
-        "Wait for Callback (.waitForTaskToken) — pause จนได้รับ task token กลับ",
-        "ใช้ Wait state ตั้งเวลา 24 ชั่วโมง"
+        "ใช้ Wait state ตั้งเวลา 24 ชั่วโมง",
+        "Wait for Callback (.waitForTaskToken) — pause จนได้รับ task token กลับ"
       ],
-      "answerIndex": 2,
+      "answerIndex": 3,
       "explanation": "Wait for Task Token (.waitForTaskToken) ทำให้ state machine หยุดรอจนกว่า external system จะเรียก SendTaskSuccess/SendTaskFailure พร้อม task token กลับมา เหมาะกับ human approval หรือ third-party callback ที่ใช้เวลานาน. Wait state เหมาะกับ delay แบบกำหนดเวลาแน่นอนเท่านั้น ไม่เหมาะกับการรอ event ภายนอก."
     },
     {
       "q": "แอปพลิเคชันต้องการ process event ปริมาณสูงมาก (high-volume) เช่น IoT data streaming, แต่ละ workflow ทำงานเสร็จภายในไม่กี่วินาที และต้องการต้นทุนต่ำ ควรเลือก Step Functions workflow แบบใด?",
       "options": [
-        "Standard Workflow",
         "Express Workflow",
+        "Standard Workflow",
         "Activity Workflow",
         "Callback Workflow"
       ],
-      "answerIndex": 1,
+      "answerIndex": 0,
       "explanation": "Express Workflow ออกแบบมาสำหรับ high-volume event-processing workloads รองรับ execution rate สูง คิดเงินตามจำนวน execution และ duration/memory, มี duration สูงสุด 5 นาที. Standard Workflow เหมาะกับ long-running, auditable workflows (สูงสุด 1 ปี) และคิดเงินตาม state transition ซึ่งแพงกว่าสำหรับ high volume."
     },
     {
@@ -366,11 +373,11 @@ const topic: Topic = {
       "q": "ต้องการประมวลผล array ของ item จำนวนมาก โดยรัน step เดียวกันกับแต่ละ item แบบ dynamic parallelism ควรใช้ state ประเภทใด?",
       "options": [
         "Parallel state",
-        "Map state",
         "Task state",
-        "Wait state"
+        "Wait state",
+        "Map state"
       ],
-      "answerIndex": 1,
+      "answerIndex": 3,
       "explanation": "Map state วนทำงานชุด step เดียวกันกับแต่ละ element ใน array (dynamic — จำนวน iteration ขึ้นกับขนาด input). Parallel state รัน branch ที่กำหนดไว้คงที่หลายอันพร้อมกัน (static parallelism) ไม่ได้ขึ้นกับจำนวน item ใน array."
     },
     {
@@ -410,11 +417,11 @@ const topic: Topic = {
       "q": "AppSync รองรับ authorization mode ใดบ้างสำหรับการรักษาความปลอดภัยของ GraphQL API?",
       "options": [
         "เฉพาะ API_KEY เท่านั้น",
-        "API_KEY, IAM, Cognito User Pools, OIDC, Lambda",
         "เฉพาะ IAM และ Cognito เท่านั้น",
-        "Basic Auth และ API_KEY"
+        "Basic Auth และ API_KEY",
+        "API_KEY, IAM, Cognito User Pools, OIDC, Lambda"
       ],
-      "answerIndex": 1,
+      "answerIndex": 3,
       "explanation": "AppSync รองรับ authorization mode ได้แก่ API_KEY (สำหรับ dev/public), AWS_IAM, Amazon Cognito User Pools, OpenID Connect (OIDC) และ AWS Lambda authorizer. สามารถผสมหลาย mode ในเดียวกันได้ (multiple authorization modes)."
     },
     {
@@ -433,54 +440,54 @@ const topic: Topic = {
       "options": [
         "5 นาที",
         "15 นาที",
-        "1 ปี",
-        "ไม่จำกัด"
+        "ไม่จำกัด",
+        "1 ปี"
       ],
-      "answerIndex": 2,
+      "answerIndex": 3,
       "explanation": "Standard Workflow รองรับ execution duration สูงสุด 1 ปี (1 year) เหมาะกับ long-running workflows ที่ต้องการ exactly-once execution และ full audit/visual history. ในขณะที่ Express Workflow จำกัดที่ 5 นาที."
     },
     {
       "q": "Activity Task ใน Step Functions ใช้สำหรับอะไร?",
       "options": [
         "รัน Lambda function โดยตรง",
-        "ให้ worker (เช่น EC2, ECS, on-prem) มา poll งานและส่งผลลัพธ์กลับ",
         "กำหนด delay ระหว่าง state",
-        "branching logic ตามเงื่อนไข"
+        "branching logic ตามเงื่อนไข",
+        "ให้ worker (เช่น EC2, ECS, on-prem) มา poll งานและส่งผลลัพธ์กลับ"
       ],
-      "answerIndex": 1,
+      "answerIndex": 3,
       "explanation": "Activity Task เป็น pattern ที่ให้ worker ภายนอก (host ได้ทุกที่ เช่น EC2, ECS, mobile, on-premises) มา poll งานผ่าน GetActivityTask แล้วส่งผลกลับด้วย SendTaskSuccess/SendTaskFailure. เหมาะกับงานที่ต้องรันบน compute ที่ไม่ใช่ Lambda หรือใช้เวลานาน."
     },
     {
       "q": "ใน Express Workflow ของ Step Functions มี execution semantics แบบใด?",
       "options": [
         "Exactly-once เสมอ",
-        "At-least-once (Asynchronous) หรือ at-most-once (Synchronous)",
         "At-most-once เท่านั้น",
-        "ไม่รับประกันการทำงาน"
+        "ไม่รับประกันการทำงาน",
+        "At-least-once (Asynchronous) หรือ at-most-once (Synchronous)"
       ],
-      "answerIndex": 1,
+      "answerIndex": 3,
       "explanation": "Express Workflow: Asynchronous Express มี at-least-once execution semantics, ส่วน Synchronous Express มี at-most-once. ต่างจาก Standard Workflow ที่เป็น exactly-once. นี่เป็นจุดสำคัญในการเลือก workflow type ตามความต้องการ idempotency."
     },
     {
       "q": "Step Functions สามารถ integrate กับ AWS service ใดได้โดยตรง (optimized integration)?",
       "options": [
         "เฉพาะ Lambda เท่านั้น",
-        "Lambda, DynamoDB, SNS, SQS, ECS, Batch และอื่นๆ",
         "เฉพาะ EC2 และ S3",
-        "เฉพาะ API Gateway"
+        "เฉพาะ API Gateway",
+        "Lambda, DynamoDB, SNS, SQS, ECS, Batch และอื่นๆ"
       ],
-      "answerIndex": 1,
+      "answerIndex": 3,
       "explanation": "Step Functions มี service integration กับหลายบริการ เช่น Lambda, DynamoDB, SNS, SQS, ECS/Fargate, AWS Batch, Glue, SageMaker, EMR และ API Gateway. รองรับ pattern แบบ Request Response, Run a Job (.sync) และ Wait for Callback (.waitForTaskToken)."
     },
     {
       "q": "ใน ASL state ประเภทใดใช้สำหรับหยุด execution และทำเครื่องหมายว่า workflow สำเร็จ?",
       "options": [
-        "Succeed state",
         "Pass state",
+        "Succeed state",
         "Wait state",
         "Fail state"
       ],
-      "answerIndex": 0,
+      "answerIndex": 1,
       "explanation": "Succeed state หยุด execution และทำเครื่องหมายว่าสำเร็จ (terminal state). Fail state หยุดและทำเครื่องหมายว่าล้มเหลว. Pass แค่ส่งผ่าน input/output โดยไม่ทำงาน, Wait หน่วงเวลา."
     },
     {
@@ -498,11 +505,11 @@ const topic: Topic = {
       "q": "data source ใดที่ AppSync resolver สามารถเชื่อมต่อได้?",
       "options": [
         "เฉพาะ DynamoDB",
-        "DynamoDB, Aurora (RDS), Lambda, OpenSearch, HTTP endpoints",
         "เฉพาะ S3 และ DynamoDB",
+        "DynamoDB, Aurora (RDS), Lambda, OpenSearch, HTTP endpoints",
         "เฉพาะ Lambda"
       ],
-      "answerIndex": 1,
+      "answerIndex": 2,
       "explanation": "AppSync resolver เชื่อมต่อ data source ได้หลายแบบ ได้แก่ Amazon DynamoDB, Amazon Aurora (RDS via Data API), AWS Lambda, Amazon OpenSearch Service และ HTTP endpoints. ทำให้รวมข้อมูลจากหลายแหล่งใน GraphQL API เดียวได้."
     },
     {
@@ -510,54 +517,54 @@ const topic: Topic = {
       "options": [
         "SendTaskHeartbeat",
         "StartExecution",
-        "SendTaskSuccess (พร้อม task token)",
-        "GetActivityTask"
+        "GetActivityTask",
+        "SendTaskSuccess (พร้อม task token)"
       ],
-      "answerIndex": 2,
+      "answerIndex": 3,
       "explanation": "เมื่อใช้ Wait for Task Token, external system ต้องเรียก SendTaskSuccess พร้อม taskToken เพื่อให้ workflow ดำเนินต่อ (หรือ SendTaskFailure ถ้าล้มเหลว). SendTaskHeartbeat ใช้แจ้งว่ายังทำงานอยู่กัน timeout. นี่ทำให้ workflow รอ callback ได้นาน."
     },
     {
       "q": "ข้อใดเป็นความแตกต่างด้าน pricing ระหว่าง Standard และ Express Workflow ที่ถูกต้อง?",
       "options": [
-        "Standard คิดตาม state transitions; Express คิดตามจำนวน execution + duration/memory",
         "ทั้งสองคิดเงินเหมือนกันทุกประการ",
+        "Standard คิดตาม state transitions; Express คิดตามจำนวน execution + duration/memory",
         "Express คิดตาม state transitions; Standard คิดตาม duration",
         "ทั้งสองฟรีไม่มีค่าใช้จ่าย"
       ],
-      "answerIndex": 0,
+      "answerIndex": 1,
       "explanation": "Standard Workflow คิดเงินตามจำนวน state transitions ทำให้แพงเมื่อมี volume สูง. Express Workflow คิดตามจำนวน execution, duration และ memory consumed ซึ่งคุ้มกว่าสำหรับ high-volume, short-duration workloads."
     },
     {
       "q": "Amplify DataStore ให้ความสามารถหลักด้านใดแก่ frontend app?",
       "options": [
         "จัดการ VPC networking",
-        "on-device storage พร้อม automatic sync กับ cloud (AppSync) และ offline support",
         "รัน container บน Fargate",
+        "on-device storage พร้อม automatic sync กับ cloud (AppSync) และ offline support",
         "สร้าง Step Functions state machine"
       ],
-      "answerIndex": 1,
+      "answerIndex": 2,
       "explanation": "Amplify DataStore เป็น on-device persistent storage engine ที่ sync ข้อมูลกับ cloud (ผ่าน AppSync/GraphQL) อัตโนมัติ รองรับ offline และ real-time เหมาะกับ mobile/web app ที่ต้องทำงานต่อเนื่องแม้ขาดเน็ต."
     },
     {
       "q": "workflow ของ Step Functions ต้องการรัน sub-task หลายอันที่กำหนดไว้แน่นอนพร้อมกัน (เช่น เรียก 3 Lambda พร้อมกัน) แล้วรวมผลลัพธ์ ควรใช้ state ใด?",
       "options": [
-        "Map state",
         "Parallel state",
+        "Map state",
         "Choice state",
         "Wait state"
       ],
-      "answerIndex": 1,
+      "answerIndex": 0,
       "explanation": "Parallel state รัน branch ที่กำหนดไว้คงที่หลายอันพร้อมกัน (static parallelism) แล้วรวมผลเป็น array ของ output. เหมาะกับการเรียกหลาย task ที่รู้จำนวนล่วงหน้า. Map ใช้เมื่อจำนวน iteration ขึ้นกับขนาด array input (dynamic)."
     },
     {
       "q": "State ใน Step Functions fail และต้องการเก็บ error ไว้ พร้อมส่ง input เดิมต่อให้ state ถัดไปด้วย ควรตั้งอะไรใน Catch?",
       "options": [
-        "ResultPath เช่น $.error",
         "MaxAttempts = 0",
         "HeartbeatSeconds",
-        "TimeoutSeconds = 0"
+        "TimeoutSeconds = 0",
+        "ResultPath เช่น $.error"
       ],
-      "answerIndex": 0,
+      "answerIndex": 3,
       "explanation": "**ResultPath** กำหนดตำแหน่งที่เก็บผลลัพธ์/error โดยรวมกับ input เดิม ถ้าไม่ตั้ง error จะแทนที่ input ทั้งก้อน"
     }
   ]

@@ -307,6 +307,13 @@ const topic: Topic = {
           "variant": "tip",
           "body": "เมื่อโจทย์ต้องการให้ผู้ใช้ที่ไม่มี AWS account ดาวน์โหลด/อัปโหลด object แบบ private ชั่วคราว และให้ใช้สิทธิ์ของ application/user ที่สร้าง URL คำตอบคือ **Pre-Signed URL** จำตัวเลขสำคัญ: CLI/SDK สร้างได้ยาวสุด **7 วัน (168 ชม.)**",
           "title": "Tip ข้อสอบ"
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            "**CLI**: `aws s3 presign s3://bucket/key` ค่า default หมดอายุ **3600 วินาที (1 ชม.)** ปรับด้วย **`--expires-in`** ได้สูงสุด **604800 วินาที (7 วัน)**",
+            "presigned URL ใช้สิทธิ์ของ **ผู้ที่สร้าง URL** (ถ้าสิทธิ์ของผู้สร้างถูกเพิกถอน URL ก็ใช้ไม่ได้)"
+          ]
         }
       ]
     },
@@ -409,23 +416,23 @@ const topic: Topic = {
     {
       "q": "Application เก็บ object เข้ารหัสด้วย SSE-KMS และมี traffic การ GET/PUT สูงมาก เริ่มเจอ error ThrottlingException จาก KMS ควรแก้ไขอย่างไรให้กระทบน้อยที่สุด",
       "options": [
-        "เปลี่ยนทุก object เป็น SSE-C",
         "เปิด S3 Bucket Key เพื่อลดจำนวนการเรียก KMS API",
+        "เปลี่ยนทุก object เป็น SSE-C",
         "ปิดการเข้ารหัสทั้งหมด",
         "ย้าย bucket ไป region อื่น"
       ],
-      "answerIndex": 1,
+      "answerIndex": 0,
       "explanation": "S3 Bucket Key ลดจำนวนการเรียก KMS API ได้ถึงราว 99% โดย S3 สร้าง bucket-level key ลด API call ที่ทำให้เกิด throttling โดยไม่ต้องเปลี่ยนวิธีเข้ารหัส"
     },
     {
       "q": "ลูกค้าต้องการให้ S3 ไม่จัดเก็บ encryption key เลย และจะส่ง key มาเองในทุก request ข้อใดถูกต้องเกี่ยวกับ SSE-C",
       "options": [
-        "ตั้งค่าได้ผ่าน S3 Console ได้ง่าย",
         "ต้องใช้ HTTPS เสมอ เพราะส่ง key ไปกับ request",
+        "ตั้งค่าได้ผ่าน S3 Console ได้ง่าย",
         "S3 จะเก็บ key ไว้ใน KMS",
         "ไม่จำเป็นต้องส่ง key เมื่อ GET object"
       ],
-      "answerIndex": 1,
+      "answerIndex": 0,
       "explanation": "SSE-C ลูกค้าส่ง key มาเองในทุก request (ทั้ง PUT และ GET) S3 ใช้แล้วทิ้งไม่จัดเก็บ และต้องใช้ HTTPS เสมอเพราะส่ง key ไปกับ request ทำผ่าน Console ไม่ได้ ต้องใช้ CLI/SDK"
     },
     {
@@ -443,55 +450,55 @@ const topic: Topic = {
       "q": "ต้องการบังคับให้ทุก object ที่ upload เข้า bucket ต้องเข้ารหัสด้วย SSE-KMS เท่านั้น ถ้าไม่ระบุให้ปฏิเสธ ควรทำอย่างไร",
       "options": [
         "เปิด Default Encryption อย่างเดียวก็พอ",
-        "ใช้ Bucket Policy ที่ Deny s3:PutObject เมื่อ header การเข้ารหัสไม่เท่ากับ aws:kms",
         "เปิด Versioning",
-        "ใช้ MFA Delete"
+        "ใช้ MFA Delete",
+        "ใช้ Bucket Policy ที่ Deny s3:PutObject เมื่อ header การเข้ารหัสไม่เท่ากับ aws:kms"
       ],
-      "answerIndex": 1,
+      "answerIndex": 3,
       "explanation": "Default Encryption แค่เข้ารหัสให้อัตโนมัติแต่ไม่บังคับ/ปฏิเสธ การ enforce ที่แท้จริงทำด้วย Bucket Policy แบบ Deny PutObject เมื่อ condition s3:x-amz-server-side-encryption ไม่ตรง โดย Bucket Policy ถูกประเมินก่อน Default Encryption"
     },
     {
       "q": "ต้องการให้ผู้ใช้ที่ไม่มี AWS credentials สามารถ download ไฟล์ private จาก S3 ได้ชั่วคราวเป็นเวลา 2 ชั่วโมง โดยใช้สิทธิ์ของ application ควรใช้สิ่งใด",
       "options": [
         "เปิด bucket เป็น public",
-        "S3 Pre-Signed URL ที่กำหนด expiration",
         "ส่ง IAM access key ให้ผู้ใช้",
-        "S3 Access Point แบบ public"
+        "S3 Access Point แบบ public",
+        "S3 Pre-Signed URL ที่กำหนด expiration"
       ],
-      "answerIndex": 1,
+      "answerIndex": 3,
       "explanation": "Pre-Signed URL ให้สิทธิ์ชั่วคราวตามสิทธิ์ของผู้สร้าง URL และกำหนด expiration ได้ เหมาะกับการให้ผู้ใช้ที่ไม่มี credentials ดาวน์โหลด object แบบ private โดยไม่ต้องเปิด public"
     },
     {
       "q": "ระยะเวลาหมดอายุสูงสุดของ S3 Pre-Signed URL ที่สร้างผ่าน AWS SDK/CLI คือเท่าใด",
       "options": [
+        "7 วัน (168 ชั่วโมง)",
         "1 ชั่วโมง",
         "12 ชั่วโมง",
-        "7 วัน (168 ชั่วโมง)",
         "30 วัน"
       ],
-      "answerIndex": 2,
+      "answerIndex": 0,
       "explanation": "Pre-Signed URL ที่สร้างผ่าน CLI/SDK ตั้ง expiration ได้สูงสุด 168 ชั่วโมง (7 วัน) ส่วนที่สร้างผ่าน S3 Console จะได้ระหว่าง 1 นาที ถึง 12 ชั่วโมงเท่านั้น"
     },
     {
       "q": "ข้อใดเป็นข้อกำหนดของการเปิดใช้งาน S3 MFA Delete",
       "options": [
-        "ต้องเปิด Versioning ก่อน และเปิดได้เฉพาะ root account ผ่าน CLI",
         "เปิดได้โดย IAM user ใดก็ได้ผ่าน Console",
+        "ต้องเปิด Versioning ก่อน และเปิดได้เฉพาะ root account ผ่าน CLI",
         "ไม่ต้องเปิด Versioning",
         "ใช้กับ bucket ที่ไม่มี object เท่านั้น"
       ],
-      "answerIndex": 0,
+      "answerIndex": 1,
       "explanation": "MFA Delete ต้องเปิด Versioning ก่อน และตั้งค่าได้เฉพาะ root account (bucket owner) ผ่าน CLI เท่านั้น ไม่สามารถทำผ่าน Console หรือโดย IAM user ทั่วไป ใช้ป้องกันการลบ version ถาวรและการปิด versioning"
     },
     {
       "q": "องค์กรต้องการให้ analytics team เห็นข้อมูลที่ถูกลบ PII ออก ขณะที่ team อื่นเห็นข้อมูลเต็ม โดยใช้ object เดียวกันใน S3 และไม่ต้องการเก็บสำเนาหลายชุด ควรใช้บริการใด",
       "options": [
         "S3 Access Point ธรรมดา",
-        "S3 Object Lambda",
         "S3 Replication",
+        "S3 Object Lambda",
         "CloudFront"
       ],
-      "answerIndex": 1,
+      "answerIndex": 2,
       "explanation": "S3 Object Lambda ใช้ Lambda แปลงข้อมูลตอน GET (เช่น redact PII) ทำให้แต่ละ application เห็นมุมมองข้อมูลต่างกันจาก object เดียวกัน โดยไม่ต้องเก็บสำเนาหลายชุด Access Point ธรรมดาแค่จัดการ access ไม่แปลงข้อมูล"
     },
     {
@@ -509,66 +516,66 @@ const topic: Topic = {
       "q": "header ใดที่ต้องระบุเมื่อต้องการ upload object โดยใช้ SSE-S3 อย่างชัดเจน",
       "options": [
         "x-amz-server-side-encryption: aws:kms",
-        "x-amz-server-side-encryption: AES256",
         "x-amz-server-side-encryption: aws:kms:dsse",
-        "x-amz-server-side-encryption-customer-algorithm: AES256"
+        "x-amz-server-side-encryption-customer-algorithm: AES256",
+        "x-amz-server-side-encryption: AES256"
       ],
-      "answerIndex": 1,
+      "answerIndex": 3,
       "explanation": "SSE-S3 ใช้ AES-256 โดย header คือ x-amz-server-side-encryption: AES256 ส่วน aws:kms = SSE-KMS, aws:kms:dsse = DSSE-KMS และ customer-algorithm ใช้กับ SSE-C"
     },
     {
       "q": "บริษัทมีข้อกำหนด compliance ที่ต้องการเข้ารหัสข้อมูลแบบสองชั้น (double-layer) โดยใช้ KMS ควรใช้วิธีใด",
       "options": [
         "SSE-S3",
-        "SSE-C",
         "DSSE-KMS",
+        "SSE-C",
         "Client-Side Encryption"
       ],
-      "answerIndex": 2,
+      "answerIndex": 1,
       "explanation": "DSSE-KMS (Dual-layer Server-Side Encryption with KMS) เข้ารหัสข้อมูลสองชั้นด้วย KMS เหมาะกับงานที่มีข้อกำหนด compliance สูง โดยใช้ header x-amz-server-side-encryption: aws:kms:dsse"
     },
     {
       "q": "เมื่อตั้งค่า S3 Access Logs ควรตั้ง target bucket (bucket ที่เก็บ log) อย่างไร",
       "options": [
-        "ตั้งเป็น bucket เดียวกับ bucket ที่กำลัง monitor",
         "ตั้งเป็น bucket อื่น เพื่อหลีกเลี่ยง logging loop",
+        "ตั้งเป็น bucket เดียวกับ bucket ที่กำลัง monitor",
         "ห้ามอยู่ใน region เดียวกัน",
         "ต้องเปิด public access"
       ],
-      "answerIndex": 1,
+      "answerIndex": 0,
       "explanation": "ต้องตั้ง target bucket เป็น bucket อื่น (คนละ bucket กับที่ monitor) เพราะถ้าตั้งเป็น bucket เดียวกัน การเขียน log จะสร้าง request ที่ถูก log ซ้ำไม่รู้จบ เกิด logging loop"
     },
     {
       "q": "ข้อใดอธิบาย Client-Side Encryption ได้ถูกต้องที่สุด",
       "options": [
-        "S3 เข้ารหัสข้อมูลให้ฝั่ง server หลังรับ object",
         "Client เข้ารหัสข้อมูลเองก่อน upload และ S3 ไม่เห็น plaintext",
+        "S3 เข้ารหัสข้อมูลให้ฝั่ง server หลังรับ object",
         "ต้องใช้ KMS key policy เสมอ",
         "เปิดผ่าน bucket default encryption"
       ],
-      "answerIndex": 1,
+      "answerIndex": 0,
       "explanation": "Client-Side Encryption คือ client เข้ารหัสข้อมูลเองก่อนส่งขึ้น S3 และถอดรหัสเองหลังดึงลงมา S3 ไม่เคยเห็นข้อมูล plaintext และไม่รู้ว่า object ถูกเข้ารหัส ลูกค้าจัดการ key เองทั้งหมด"
     },
     {
       "q": "Pre-Signed URL ที่สร้างโดย IAM user ที่มีสิทธิ์ GetObject จะให้ผู้รับ URL ทำอะไรได้",
       "options": [
-        "ลบ object ใน bucket",
         "Download object นั้นได้ตามสิทธิ์ของผู้สร้าง URL ภายในเวลาที่กำหนด",
+        "ลบ object ใน bucket",
         "เปลี่ยน bucket policy",
         "เข้าถึงทุก object ใน account"
       ],
-      "answerIndex": 1,
+      "answerIndex": 0,
       "explanation": "Pre-Signed URL สืบทอดสิทธิ์ของผู้สร้าง URL สำหรับ operation นั้น (เช่น GetObject) ผู้รับจึง download object ที่ระบุได้ภายใน expiration เท่านั้น ไม่ได้สิทธิ์อื่นเกินกว่าที่ระบุใน URL"
     },
     {
       "q": "เมื่อต้องการเข้าถึง S3 Access Point ที่ตั้งค่าเป็น VPC origin จาก resource ภายใน VPC ต้องมีสิ่งใด",
       "options": [
         "Internet Gateway",
-        "VPC Endpoint ที่มี policy อนุญาตการเข้าถึง bucket และ access point",
         "NAT Gateway เท่านั้น",
+        "VPC Endpoint ที่มี policy อนุญาตการเข้าถึง bucket และ access point",
         "Public IP บน access point"
       ],
-      "answerIndex": 1,
+      "answerIndex": 2,
       "explanation": "Access Point แบบ VPC origin เข้าถึงได้เฉพาะภายใน VPC ผ่าน VPC Endpoint โดย VPC Endpoint Policy ต้องอนุญาตการเข้าถึงทั้ง target bucket และ access point จึงจะใช้งานได้"
     },
     {
@@ -596,34 +603,34 @@ const topic: Topic = {
     {
       "q": "browser ส่ง request แบบใดก่อนทำ cross-origin request จริงเพื่อตรวจว่า origin ได้รับอนุญาตหรือไม่",
       "options": [
-        "Preflight OPTIONS request",
         "HEAD request",
         "DELETE request",
+        "Preflight OPTIONS request",
         "CONNECT request"
       ],
-      "answerIndex": 0,
+      "answerIndex": 2,
       "explanation": "ใน CORS browser จะส่ง preflight OPTIONS request ก่อนเพื่อถามว่า origin/method/header นั้นได้รับอนุญาตหรือไม่ ถ้า S3 ตอบ Access-Control-Allow-* ที่เหมาะสม browser จึงจะส่ง request จริงต่อไป"
     },
     {
       "q": "use case ใดเหมาะสมที่สุดสำหรับ S3 Object Lambda",
       "options": [
         "จำกัดการเข้าถึง bucket จาก VPC เท่านั้น",
-        "Resize หรือ watermark รูปภาพแบบ on-the-fly ตอน GET โดยไม่เก็บสำเนา",
         "เข้ารหัส object สองชั้นด้วย KMS",
+        "Resize หรือ watermark รูปภาพแบบ on-the-fly ตอน GET โดยไม่เก็บสำเนา",
         "บังคับ MFA ก่อนลบ object"
       ],
-      "answerIndex": 1,
+      "answerIndex": 2,
       "explanation": "S3 Object Lambda เหมาะกับการแปลงข้อมูลตอน GET เช่น resize/watermark รูปภาพ, redact PII, แปลงรูปแบบไฟล์ โดยใช้ object ต้นฉบับชุดเดียวไม่ต้องเก็บสำเนา derivative ส่วนตัวเลือกอื่นเป็นหน้าที่ของ Access Point VPC, DSSE-KMS, และ MFA Delete"
     },
     {
       "q": "บริษัทการเงินต้องเก็บ statement ลูกค้าใน S3 เป็นเวลา 7 ปีตามกฎหมาย โดยกำหนดว่า ไม่มีใครลบหรือแก้ไขได้ระหว่างนั้น แม้แต่ root user ของบัญชี ควรตั้งค่าอย่างไร",
       "options": [
+        "เปิด Versioning + S3 Object Lock แบบ Compliance mode retention 7 ปี",
         "เปิด MFA Delete บน bucket",
         "เปิด Versioning + S3 Object Lock แบบ Governance mode retention 7 ปี",
-        "เปิด Versioning + S3 Object Lock แบบ Compliance mode retention 7 ปี",
         "ใช้ bucket policy Deny s3:DeleteObject ทุก principal"
       ],
-      "answerIndex": 2,
+      "answerIndex": 0,
       "explanation": "**Compliance mode** ป้องกันไม่ให้ใครลบ/เขียนทับ object version ได้ **รวมถึง root** และลดเวลา retention ไม่ได้ จึงตรงโจทย์ (Object Lock ต้องเปิด Versioning ก่อน) Governance mode ยังให้ผู้ที่มี `s3:BypassGovernanceRetention` override ได้; MFA Delete แค่บังคับ MFA ซึ่ง root ยังลบได้; bucket policy สามารถถูกแก้ไขโดย admin/root ได้ภายหลังจึงไม่ใช่ WORM จริง"
     },
     {
@@ -640,12 +647,12 @@ const topic: Topic = {
     {
       "q": "องค์กรเก็บ archive ระยะยาวใน S3 Glacier vault และต้องการบังคับ policy 'ห้ามลบ archive ที่อายุน้อยกว่า 5 ปี' ที่ไม่มีใครแก้ไขหรือลบ policy นี้ได้ในอนาคตเพื่อผ่าน audit ควรใช้อะไร",
       "options": [
+        "Glacier Vault Lock policy แล้ว complete lock",
         "IAM policy ที่ Deny glacier:DeleteArchive",
         "S3 Lifecycle rule",
-        "Glacier Vault Access Policy ทั่วไป",
-        "Glacier Vault Lock policy แล้ว complete lock"
+        "Glacier Vault Access Policy ทั่วไป"
       ],
-      "answerIndex": 3,
+      "answerIndex": 0,
       "explanation": "**Glacier Vault Lock** เมื่อ lock policy แล้ว (initiate + complete ภายใน 24 ชม.) policy จะ **immutable** ไม่มีใครแก้ไขหรือลบได้ เหมาะกับ compliance IAM policy และ Vault Access Policy ทั่วไปยังถูก admin แก้ไขได้ภายหลัง; Lifecycle rule ใช้ย้าย/หมดอายุ object ไม่ได้ป้องกันการลบ"
     }
   ]

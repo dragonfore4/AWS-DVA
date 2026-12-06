@@ -381,6 +381,18 @@ const topic: Topic = {
             "**Geoproximity bias**: ขยายพื้นที่ **+1 ถึง +99**, ลดพื้นที่ **-1 ถึง -99** (ต้องใช้ **Traffic Flow**)",
             "**Alias record** มี health check ในตัวผ่าน **Evaluate Target Health**"
           ]
+        },
+        {
+          "type": "heading",
+          "text": "Health Check & Traffic Flow"
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            "**Request interval**: default **30 วินาที** หรือ **Fast = 10 วินาที** (**คิดเงินเพิ่ม**) และตั้งแล้วเปลี่ยนไม่ได้ ส่วน **failure threshold** คือจำนวนครั้งติดกันที่ต้องผ่าน/ไม่ผ่านก่อนเปลี่ยนสถานะ",
+            "Health check ของ HTTP/HTTPS ใช้ได้กับ **endpoint ที่ public** และ firewall ต้องอนุญาต IP ของ Route 53 health checker",
+            "**Traffic Flow**: ตัวแก้ไขแบบ visual สร้าง **traffic policy** (มี version) เพื่อวาง routing หลายชั้น เช่น geolocation + failover ได้"
+          ]
         }
       ],
       "no": "10"
@@ -390,12 +402,12 @@ const topic: Topic = {
     {
       "q": "คุณต้องการให้ root domain (zone apex) เช่น example.com ชี้ไปยัง Application Load Balancer ใน Route 53 คุณควรใช้ record type ใด?",
       "options": [
-        "CNAME record",
         "Alias record (type A)",
+        "CNAME record",
         "NS record",
         "TXT record"
       ],
-      "answerIndex": 1,
+      "answerIndex": 0,
       "explanation": "CNAME ไม่สามารถใช้กับ zone apex (root domain) ได้ ต้องใช้ Alias record ซึ่งสามารถชี้ root domain ไปยัง AWS resources เช่น ALB ได้ และยังฟรีด้วย"
     },
     {
@@ -413,22 +425,22 @@ const topic: Topic = {
       "q": "บริษัทต้องการกระจาย traffic ไปยัง 2 servers โดยให้ 70% ไป server A และ 30% ไป server B เพื่อทดสอบเวอร์ชันใหม่ ควรใช้ Routing Policy ใด?",
       "options": [
         "Latency-based",
-        "Weighted",
         "Failover",
-        "Geolocation"
+        "Geolocation",
+        "Weighted"
       ],
-      "answerIndex": 1,
+      "answerIndex": 3,
       "explanation": "Weighted Routing Policy ให้กำหนดสัดส่วน (weight) ของ traffic ไปยังแต่ละ resource ได้ เหมาะกับการทำ load balancing ระหว่าง regions, A/B testing หรือ canary deployment"
     },
     {
       "q": "แอปพลิเคชันมี endpoint ในหลาย AWS regions และต้องการให้ผู้ใช้เชื่อมต่อไป region ที่ให้ response time ต่ำที่สุด ควรใช้ Routing Policy ใด?",
       "options": [
-        "Geolocation",
         "Latency-based",
+        "Geolocation",
         "Weighted",
         "Multi-Value Answer"
       ],
-      "answerIndex": 1,
+      "answerIndex": 0,
       "explanation": "Latency-based Routing Policy จะ redirect ผู้ใช้ไปยัง resource ที่มี latency ต่ำสุดเมื่อเทียบกับตำแหน่งผู้ใช้ เหมาะเมื่อเมื่อสนใจ performance/latency เป็นหลัก"
     },
     {
@@ -445,12 +457,12 @@ const topic: Topic = {
     {
       "q": "ข้อใดคือ TTL (Time To Live) ใน Route 53 record?",
       "options": [
-        "ระยะเวลาที่ domain registration หมดอายุ",
         "ระยะเวลาที่ DNS resolver จะ cache คำตอบไว้ก่อน query ใหม่",
+        "ระยะเวลาที่ domain registration หมดอายุ",
         "จำนวน query สูงสุดต่อวินาที",
         "เวลา latency ระหว่าง regions"
       ],
-      "answerIndex": 1,
+      "answerIndex": 0,
       "explanation": "TTL คือระยะเวลาที่ client/resolver จะ cache DNS record ไว้ ค่า TTL สูงประหยัด query แต่ update ช้า ค่า TTL ต่ำ update เร็วแต่ query เยอะ หมายเหตุ: Alias records จะกำหนด TTL อัตโนมัติโดย Route 53"
     },
     {
@@ -479,22 +491,22 @@ const topic: Topic = {
       "q": "Routing Policy ใดใช้ bias เพื่อขยายหรือย่อขนาดพื้นที่ที่ทางภูมิศาสตร์ที่ traffic จะถูก route ไปยัง resource หนึ่งๆ?",
       "options": [
         "Geolocation",
-        "Geoproximity",
         "IP-based",
-        "Latency-based"
+        "Latency-based",
+        "Geoproximity"
       ],
-      "answerIndex": 1,
+      "answerIndex": 3,
       "explanation": "Geoproximity Routing Policy route ตามตำแหน่งทางภูมิศาสตร์ของ resources และ users และใช้ค่า bias (positive เพื่อขยาย, negative เพื่อย่อ) เพื่อปรับขนาดพื้นที่ที่ที่ traffic ถูกส่งไป ต้องใช้ Route 53 Traffic Flow"
     },
     {
       "q": "Multi-Value Answer Routing Policy ทำหน้าที่อะไร?",
       "options": [
         "แทนที่ ELB ในการทำ load balancing แบบเต็มรูปแบบ",
-        "ส่งกลับหลาย records (สูงสุด 8) ที่ healthy เพื่อทำ client-side load balancing",
         "route ตาม latency เท่านั้น",
+        "ส่งกลับหลาย records (สูงสุด 8) ที่ healthy เพื่อทำ client-side load balancing",
         "ใช้สำหรับ private hosted zone เท่านั้น"
       ],
-      "answerIndex": 1,
+      "answerIndex": 2,
       "explanation": "Multi-Value Answer ส่งกลับได้สูงสุด 8 healthy records ต่อ query (สุ่ม) ใช้ร่วมกับ Health Checks ทำ client-side load balancing แต่ไม่ใช่สิ่งทดแทน ELB"
     },
     {
@@ -502,10 +514,10 @@ const topic: Topic = {
       "options": [
         "99.9% availability",
         "99.99% availability",
-        "100% availability SLA",
-        "ไม่มี SLA"
+        "ไม่มี SLA",
+        "100% availability SLA"
       ],
-      "answerIndex": 2,
+      "answerIndex": 3,
       "explanation": "Route 53 เป็นบริการเดียวของ AWS ที่ให้ 100% availability SLA"
     },
     {
@@ -522,12 +534,12 @@ const topic: Topic = {
     {
       "q": "เมื่อต้องการ monitor metric ที่ private resources (เช่น private VPC หรือ on-premises) ที่ Route 53 health checker ไม่สามารถเข้าถึงได้โดยตรง ควรใช้ Health Check แบบใด?",
       "options": [
-        "Endpoint health check ที่ public IP",
         "CloudWatch Alarm based Health Check",
+        "Endpoint health check ที่ public IP",
         "Calculated health check เท่านั้น",
         "ไม่สามารถทำได้"
       ],
-      "answerIndex": 1,
+      "answerIndex": 0,
       "explanation": "เนื่องจาก Route 53 health checkers อยู่นอก VPC จึงเข้าถึง private endpoints ไม่ได้ วิธีแก้คือสร้าง CloudWatch Metric + Alarm แล้วสร้าง Health Check ที่อิงกับ CloudWatch Alarm นั้น"
     },
     {
@@ -556,33 +568,33 @@ const topic: Topic = {
       "q": "คุณซื้อ domain จาก registrar ภายนอก (เช่น GoDaddy) แต่ต้องการใช้ Route 53 จัดการ DNS records ต้องทำอย่างไร?",
       "options": [
         "ย้าย domain มาที่ Route 53 เท่านั้นจึงจะใช้ได้",
-        "สร้าง Public Hosted Zone ใน Route 53 แล้วอัปเดต NS records ที่ registrar ภายนอกให้ชี้มาที่ Route 53",
         "สร้าง Private Hosted Zone และ peer VPC",
+        "สร้าง Public Hosted Zone ใน Route 53 แล้วอัปเดต NS records ที่ registrar ภายนอกให้ชี้มาที่ Route 53",
         "ใช้ CNAME ชี้ไป registrar"
       ],
-      "answerIndex": 1,
+      "answerIndex": 2,
       "explanation": "คุณสามารถใช้ Route 53 เป็น DNS service สำหรับ domain ที่ซื้อจาก registrar อื่นได้ โดยสร้าง Public Hosted Zone แล้วนำ NS records ของ Route 53 ไปตั้งค่าที่ registrar ภายนอก (domain registrar กับ DNS service เป็นคนละหน้าที่กัน)"
     },
     {
       "q": "Alias records สามารถชี้ไปยัง target ใดได้บ้าง? (เลือกที่ถูกที่สุด)",
       "options": [
         "EC2 instance public DNS โดยตรง",
-        "ELB, CloudFront, S3 website, API Gateway, Elastic Beanstalk environment",
         "RDS DB instance endpoint",
-        "NAT Gateway"
+        "NAT Gateway",
+        "ELB, CloudFront, S3 website, API Gateway, Elastic Beanstalk environment"
       ],
-      "answerIndex": 1,
+      "answerIndex": 3,
       "explanation": "Alias records ชี้ไปยัง AWS managed resources เช่น ELB, CloudFront distributions, S3 website buckets, API Gateway, Elastic Beanstalk, VPC interface endpoints แต่ไม่สามารถสร้าง Alias ชี้ไปยัง EC2 DNS name โดยตรงได้"
     },
     {
       "q": "ทีมต้องการให้ DNS update มีผลเร็วที่สุดเมื่อเปลี่ยน IP ของ server ที่อาจเปลี่ยนบ่อย ควรตั้งค่า TTL อย่างไร?",
       "options": [
         "ตั้ง TTL สูง เช่น 86400 วินาที",
-        "ตั้ง TTL ต่ำ เช่น 60 วินาที",
         "ไม่ต้องตั้ง TTL",
+        "ตั้ง TTL ต่ำ เช่น 60 วินาที",
         "ใช้ Alias เพื่อหลีกเลี่ยง TTL"
       ],
-      "answerIndex": 1,
+      "answerIndex": 2,
       "explanation": "TTL ต่ำ (เช่น 60s) ทำให้ resolver cache สั้น update มีผลเร็ว แต่แลกกับ query ที่ Route 53 มากขึ้น (ค่าใช้จ่ายสูงขึ้น) TTL สูงประหยัดแต่ update ช้า"
     },
     {
@@ -590,32 +602,32 @@ const topic: Topic = {
       "options": [
         "ไม่สามารถใช้กับ A record",
         "สามารถ associate กับ Health Check ได้",
-        "ไม่สามารถ associate กับ Health Check ได้",
-        "route ตาม latency เท่านั้น"
+        "route ตาม latency เท่านั้น",
+        "ไม่สามารถ associate กับ Health Check ได้"
       ],
-      "answerIndex": 2,
+      "answerIndex": 3,
       "explanation": "Simple Routing Policy ไม่สามารถ associate กับ Health Checks ได้ ถ้ามีหลายค่าใน record เดียว client จะสุ่มเลือกเอง ถ้าต้องการ health check ต้องใช้ policy อื่น"
     },
     {
       "q": "ผู้ใช้รายงานว่า website ยังชี้ IP เก่าหลังจากเปลี่ยน record ไปแล้วหลายชั่วโมง สาเหตุที่เป็นไปได้มากที่สุดคืออะไร?",
       "options": [
         "Route 53 ล่ม",
-        "TTL ของ record เดิมตั้งไว้สูง ทำให้ resolver ยัง cache ค่าเก่า",
         "ต้อง restart EC2",
-        "ต้องใช้ Alias record เท่านั้น"
+        "ต้องใช้ Alias record เท่านั้น",
+        "TTL ของ record เดิมตั้งไว้สูง ทำให้ resolver ยัง cache ค่าเก่า"
       ],
-      "answerIndex": 1,
+      "answerIndex": 3,
       "explanation": "ถ้า TTL ของ record เดิมสูง resolver จะยัง cache ค่าเก่าจน TTL หมดอายุ ทำให้ดูเหมือน update ยังไม่มีผล แนวปฏิบัติคือลด TTL ล่วงหน้าก่อนทำการเปลี่ยน record"
     },
     {
       "q": "Weighted routing ที่ตั้งน้ำหนักทุก record เป็น 0 จะเกิดอะไรขึ้น?",
       "options": [
-        "traffic กระจายเท่า ๆ กันทุก record",
         "ไม่มี traffic ไปที่ใดเลย",
         "ใช้ record แรกเท่านั้น",
-        "DNS ล้มเหลว"
+        "DNS ล้มเหลว",
+        "traffic กระจายเท่า ๆ กันทุก record"
       ],
-      "answerIndex": 0,
+      "answerIndex": 3,
       "explanation": "น้ำหนัก 0 ปกติคือไม่ส่ง traffic แต่ถ้า **ทุก record เป็น 0** Route 53 จะ route แบบเท่า ๆ กัน"
     }
   ]

@@ -185,6 +185,14 @@ const topic: Topic = {
           "type": "callout",
           "variant": "note",
           "body": "sam deploy รุ่นใหม่รวมขั้น package ให้ในตัว (ใส่ --resolve-s3 ให้สร้าง/ใช้ managed bucket อัตโนมัติ) แต่ในเชิงแนวคิดข้อสอบ ลำดับยังเป็น build -> package -> deploy"
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            "**`sam package` = `aws cloudformation package`** และ **`sam deploy` = `aws cloudformation deploy`** — template SAM คือ CloudFormation ที่มี **`Transform: AWS::Serverless-2016-10-31`**",
+            "deploy template ที่สร้าง IAM role ต้องใส่ **`--capabilities CAPABILITY_IAM`** (หรือ `CAPABILITY_NAMED_IAM`)",
+            "**`sam publish`** เผยแพร่แอปขึ้น **Serverless Application Repository (SAR)**"
+          ]
         }
       ]
     },
@@ -415,155 +423,155 @@ const topic: Topic = {
     {
       "q": "ใน SAM template บรรทัด Transform ที่ถูกต้องคืออะไร?",
       "options": [
-        "Transform: AWS::Serverless-2016-10-31",
         "Transform: AWS::SAM-2016-10-31",
         "Transform: AWS::Lambda-2015-03-31",
-        "Transform: AWS::CloudFormation::Serverless"
+        "Transform: AWS::CloudFormation::Serverless",
+        "Transform: AWS::Serverless-2016-10-31"
       ],
-      "answerIndex": 0,
+      "answerIndex": 3,
       "explanation": "SAM template ต้องประกาศ Transform: AWS::Serverless-2016-10-31 เพื่อบอก CloudFormation ว่าเป็น SAM template และให้ macro แปลง SAM resource (เช่น AWS::Serverless::Function) เป็น CloudFormation resource จริง ค่าวันที่ 2016-10-31 เป็นค่าคงที่ที่ต้องจำ ตัวเลือกอื่นเป็นชื่อที่ไม่มีจริง"
     },
     {
       "q": "resource type ใดของ SAM ที่ย่อการสร้าง DynamoDB table แบบง่ายให้?",
       "options": [
         "AWS::Serverless::Function",
-        "AWS::Serverless::Api",
         "AWS::Serverless::SimpleTable",
+        "AWS::Serverless::Api",
         "AWS::Serverless::StateMachine"
       ],
-      "answerIndex": 2,
+      "answerIndex": 1,
       "explanation": "AWS::Serverless::SimpleTable สร้าง DynamoDB table แบบ minimal (กำหนด primary key ได้) เหมาะกับ use case ง่ายๆ ถ้าต้องการ feature ครบ (GSI/LSI/streams ขั้นสูง) ควรใช้ AWS::DynamoDB::Table ตรงๆ ส่วน Function=Lambda, Api=REST API Gateway, StateMachine=Step Functions"
     },
     {
       "q": "ต้องการ deploy Lambda ใหม่แบบค่อยๆ ย้าย traffic 10% ทุก 10 นาที จนครบ ควรตั้ง DeploymentPreference Type ใด?",
       "options": [
-        "Canary10Percent5Minutes",
         "Linear10PercentEvery10Minutes",
+        "Canary10Percent5Minutes",
         "AllAtOnce",
         "Linear10PercentEvery1Minute"
       ],
-      "answerIndex": 1,
+      "answerIndex": 0,
       "explanation": "Linear ย้าย traffic เพิ่มเท่าๆ กันเป็นช่วง เช่น Linear10PercentEvery10Minutes = +10% ทุก 10 นาที ส่วน Canary จะย้ายก้อนแรกแล้วรอ แล้วค่อยย้ายที่เหลือทั้งหมด (เช่น Canary10Percent5Minutes = 10% ก่อน รอ 5 นาที แล้วที่เหลือ 90% ทีเดียว) AllAtOnce ย้ายทั้งหมดทันที"
     },
     {
       "q": "property ใดใน AWS::Serverless::Function ที่จำเป็นต้องเปิดเพื่อให้ CodeDeploy ทำ traffic shifting ได้?",
       "options": [
         "DeploymentPreference เพียงอย่างเดียว",
-        "AutoPublishAlias",
         "ProvisionedConcurrencyConfig",
-        "ReservedConcurrentExecutions"
+        "ReservedConcurrentExecutions",
+        "AutoPublishAlias"
       ],
-      "answerIndex": 1,
+      "answerIndex": 3,
       "explanation": "AutoPublishAlias สั่งให้ SAM publish Lambda version ใหม่และชี้ alias ไปที่ version นั้นทุกครั้งที่ deploy ทำให้ CodeDeploy มี alias ที่จะ shift traffic ระหว่าง version เก่ากับใหม่ได้ จากนั้น DeploymentPreference จึงกำหนดรูปแบบ shifting (Canary/Linear) ถ้าไม่มี AutoPublishAlias การ shift จะทำไม่ได้"
     },
     {
       "q": "คำสั่ง SAM CLI ใดที่ใช้รัน API Gateway + Lambda จำลองบนเครื่องเพื่อทดสอบ endpoint ผ่าน HTTP?",
       "options": [
         "sam local invoke",
-        "sam local start-api",
         "sam local start-lambda",
-        "sam local generate-event"
+        "sam local generate-event",
+        "sam local start-api"
       ],
-      "answerIndex": 1,
+      "answerIndex": 3,
       "explanation": "sam local start-api เปิด local HTTP server จำลอง API Gateway ให้เรียก endpoint ผ่าน curl/browser ได้ ส่วน sam local invoke เรียก function เดียวครั้งเดียวด้วย event, sam local start-lambda เปิด local endpoint จำลอง Lambda service (ใช้กับ AWS SDK/integration test), generate-event สร้าง sample event payload"
     },
     {
       "q": "Globals section ใน SAM template ใช้ทำอะไร?",
       "options": [
         "กำหนด IAM role ระดับ account",
-        "กำหนด property ที่ใช้ร่วมกันของ resource หลายตัว เช่น Function Runtime/Timeout/MemorySize",
         "ระบุ region ที่จะ deploy",
+        "กำหนด property ที่ใช้ร่วมกันของ resource หลายตัว เช่น Function Runtime/Timeout/MemorySize",
         "กำหนด environment variable ของ CloudFormation stack"
       ],
-      "answerIndex": 1,
+      "answerIndex": 2,
       "explanation": "Globals ใช้กำหนดค่า default ที่ resource หลายตัวใช้ร่วมกัน รองรับ Function, Api, HttpApi, SimpleTable เช่น Globals: Function: Runtime/MemorySize/Timeout ช่วยลดการเขียนซ้ำ และ resource แต่ละตัวยัง override ได้"
     },
     {
       "q": "sam deploy --guided ทำหน้าที่อะไร?",
       "options": [
         "รัน function บนเครื่องแบบ interactive",
-        "สร้าง CI/CD pipeline ให้อัตโนมัติ",
         "ถามค่าตั้งค่า (stack name, region, S3 bucket, capabilities) แบบ interactive และบันทึกลง samconfig.toml",
+        "สร้าง CI/CD pipeline ให้อัตโนมัติ",
         "ดู log แบบ real-time"
       ],
-      "answerIndex": 2,
+      "answerIndex": 1,
       "explanation": "sam deploy --guided เป็น interactive wizard ครั้งแรกที่ deploy จะถาม stack name, region, S3 bucket สำหรับ artifact, การ confirm changeset, IAM capabilities ฯลฯ แล้วเก็บลง samconfig.toml ครั้งต่อไปรัน sam deploy เฉยๆ ได้เลย"
     },
     {
       "q": "กระบวนการ build/deploy ด้วย SAM CLI ลำดับขั้นที่ถูกต้องคือ?",
       "options": [
         "sam package -> sam build -> sam deploy",
-        "sam build -> sam package -> sam deploy",
         "sam init -> sam deploy -> sam build",
-        "sam local -> sam build -> sam package"
+        "sam local -> sam build -> sam package",
+        "sam build -> sam package -> sam deploy"
       ],
-      "answerIndex": 1,
+      "answerIndex": 3,
       "explanation": "ลำดับมาตรฐานคือ sam build (คอมไพล์ dependencies/โค้ดเป็น artifact ใน .aws-sam) จากนั้น sam package (อัป artifact ขึ้น S3 และสร้าง template ที่ชี้ S3) แล้ว sam deploy (สร้าง/อัปเดต CloudFormation stack) หมายเหตุ: sam deploy สมัยใหม่รวม package ให้ได้ในตัว"
     },
     {
       "q": "เมื่อ sam package ทำงาน มันอัป artifact (โค้ด Lambda) ไปที่ไหน?",
       "options": [
-        "ECR เท่านั้น",
         "S3 bucket",
+        "ECR เท่านั้น",
         "CodeArtifact",
         "Lambda layer store"
       ],
-      "answerIndex": 1,
+      "answerIndex": 0,
       "explanation": "sam package zip โค้ด/dependencies แล้วอัปขึ้น S3 bucket จากนั้นเขียน template ใหม่ให้ CodeUri ชี้ไปที่ S3 object นั้น (สำหรับ container image จะใช้ ECR แทน) CloudFormation จึงดึง artifact จาก S3 ตอน deploy"
     },
     {
       "q": "SAM Accelerate (sam sync) ออกแบบมาเพื่ออะไร?",
       "options": [
-        "เพิ่มความเร็ว cold start ของ Lambda",
         "ลดเวลา feedback loop ระหว่าง dev โดย sync การเปลี่ยนแปลงโค้ดขึ้น cloud อย่างรวดเร็วโดยข้าม full CloudFormation deployment เมื่อเปลี่ยนแค่โค้ด",
+        "เพิ่มความเร็ว cold start ของ Lambda",
         "เร่ง CloudFormation rollback",
         "cache dependency ใน Lambda layer"
       ],
-      "answerIndex": 1,
+      "answerIndex": 0,
       "explanation": "SAM Accelerate (คำสั่ง sam sync --watch) ช่วยลดเวลา deploy ระหว่างพัฒนา โดยตรวจจับการเปลี่ยนแปลงและอัปโหลดเฉพาะส่วนที่เปลี่ยน เช่นถ้าแก้แค่โค้ด Lambda จะอัปตรงไป Lambda service โดยไม่ทำ full stack update ทำให้ inner dev loop เร็วขึ้นมาก"
     },
     {
       "q": "Policy Templates ใน SAM (เช่น S3ReadPolicy, DynamoDBCrudPolicy) มีไว้เพื่ออะไร?",
       "options": [
-        "สร้าง IAM user ใหม่",
         "ให้ชุด IAM permission สำเร็จรูปแบบ least-privilege แนบให้ Lambda execution role โดยระบุแค่ resource name",
+        "สร้าง IAM user ใหม่",
         "กำหนด resource policy ของ API Gateway",
         "encrypt environment variable"
       ],
-      "answerIndex": 1,
+      "answerIndex": 0,
       "explanation": "Policy Templates เป็น IAM permission สำเร็จรูปที่ AWS กำหนด scope ไว้แล้ว เช่น DynamoDBCrudPolicy ให้สิทธิ์ CRUD บน table ที่ระบุ ใช้ใน Policies ของ Function ทำให้ไม่ต้องเขียน IAM policy เองและได้ least-privilege ง่ายขึ้น"
     },
     {
       "q": "ความสัมพันธ์ระหว่าง SAM กับ CloudFormation ข้อใดถูกต้อง?",
       "options": [
-        "SAM เป็นบริการแยกที่ไม่เกี่ยวกับ CloudFormation",
         "SAM เป็น extension ของ CloudFormation ที่ถูกแปลง (transform) เป็น CloudFormation resource ตอน deploy",
+        "SAM เป็นบริการแยกที่ไม่เกี่ยวกับ CloudFormation",
         "CloudFormation เป็น subset ของ SAM",
         "SAM แทนที่ CloudFormation ทั้งหมด"
       ],
-      "answerIndex": 1,
+      "answerIndex": 0,
       "explanation": "SAM คือ extension/superset ฝั่ง syntax ของ CloudFormation ผ่าน macro (Transform) เมื่อ deploy SAM resource จะถูกขยายเป็น CloudFormation resource มาตรฐาน (Lambda, IAM Role, API Gateway ฯลฯ) ดังนั้น SAM ใช้ engine ของ CloudFormation และสามารถผสม raw CloudFormation resource ในไฟล์เดียวกันได้"
     },
     {
       "q": "ต้องการดู log ของ Lambda ที่ deploy ด้วย SAM แบบ tail real-time จาก CLI ควรใช้คำสั่งใด?",
       "options": [
-        "sam local invoke",
         "sam logs --tail --stack-name myStack",
+        "sam local invoke",
         "aws lambda get-logs",
         "sam build --logs"
       ],
-      "answerIndex": 1,
+      "answerIndex": 0,
       "explanation": "sam logs ดึง CloudWatch Logs ของ Lambda function ในstack มาแสดงผ่าน CLI ใส่ --tail เพื่อ stream แบบ real-time และระบุ --name / --stack-name ได้ ช่วย debug หลัง deploy โดยไม่ต้องเปิด console"
     },
     {
       "q": "Serverless Application Repository (SAR) คืออะไร?",
       "options": [
         "S3 bucket ที่เก็บ artifact ของ SAM",
-        "managed repository สำหรับค้นหา/แชร์/นำเข้า serverless application ที่ packaged เป็น SAM ใช้ซ้ำได้ทั้ง public และ private",
         "Git repo ใน CodeCommit",
-        "registry ของ Lambda layer"
+        "registry ของ Lambda layer",
+        "managed repository สำหรับค้นหา/แชร์/นำเข้า serverless application ที่ packaged เป็น SAM ใช้ซ้ำได้ทั้ง public และ private"
       ],
-      "answerIndex": 1,
+      "answerIndex": 3,
       "explanation": "SAR เป็น managed repository ให้ค้นหาและ deploy serverless application สำเร็จรูป (packaged ด้วย SAM) แชร์ได้แบบ public หรือ private ภายใน org และนำเข้ามาใน template ของเราได้ผ่าน AWS::Serverless::Application โดยอ้าง ApplicationId จาก SAR"
     },
     {
@@ -625,11 +633,11 @@ const topic: Topic = {
       "q": "sam init ทำหน้าที่อะไร?",
       "options": [
         "deploy stack แรก",
-        "สร้างโครงสร้างโปรเจกต์ SAM เริ่มต้นจาก template/quick-start (เลือก runtime และ starter app)",
         "อัป artifact ขึ้น S3",
+        "สร้างโครงสร้างโปรเจกต์ SAM เริ่มต้นจาก template/quick-start (เลือก runtime และ starter app)",
         "ลบ stack ทั้งหมด"
       ],
-      "answerIndex": 1,
+      "answerIndex": 2,
       "explanation": "sam init สร้าง scaffold โปรเจกต์ใหม่จาก starter template เลือก runtime (เช่น nodejs, python), package type (Zip/Image) และ quick-start app ได้ เป็นจุดเริ่มต้นก่อน build/deploy"
     },
     {
@@ -647,22 +655,22 @@ const topic: Topic = {
       "q": "ใน SAM template ค่า CodeUri ของ AWS::Serverless::Function ในไฟล์ source ก่อน package ควรเป็นอะไร?",
       "options": [
         "S3 URI เสมอ",
-        "path โฟลเดอร์โค้ดในเครื่อง (local path) ซึ่ง sam package จะแปลงเป็น S3 URI ให้",
         "ARN ของ Lambda",
+        "path โฟลเดอร์โค้ดในเครื่อง (local path) ซึ่ง sam package จะแปลงเป็น S3 URI ให้",
         "ชื่อ ECR repository"
       ],
-      "answerIndex": 1,
+      "answerIndex": 2,
       "explanation": "ในไฟล์ template ตอนพัฒนา CodeUri ชี้ไปยัง local path ของโค้ด เมื่อรัน sam package/sam deploy ระบบจะ zip และอัปขึ้น S3 แล้วเขียน CodeUri ใหม่ให้เป็น S3 URI ใน packaged template โดยอัตโนมัติ"
     },
     {
       "q": "ต้องการแชร์ serverless application ให้ใช้ภายในองค์กรเท่านั้น (ไม่ public) ผ่าน SAR ทำได้อย่างไร?",
       "options": [
-        "ทำไม่ได้ SAR เป็น public อย่างเดียว",
         "publish เป็น private และให้สิทธิ์เฉพาะ AWS account/Organization ที่กำหนด",
+        "ทำไม่ได้ SAR เป็น public อย่างเดียว",
         "ต้องอัปโหลดเป็น Lambda layer แทน",
         "ต้องใช้ S3 pre-signed URL เท่านั้น"
       ],
-      "answerIndex": 1,
+      "answerIndex": 0,
       "explanation": "SAR รองรับทั้ง public และ private application ผู้เผยแพร่กำหนด sharing policy ให้เฉพาะ AWS account ที่ระบุหรือทั้ง AWS Organization เข้าถึงได้ จึงแชร์ภายในองค์กรได้โดยไม่ต้อง public"
     }
   ]

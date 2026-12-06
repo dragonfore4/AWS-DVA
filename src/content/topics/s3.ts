@@ -56,8 +56,23 @@ const topic: Topic = {
       ]
     },
     {
+      "id": "s3-consistency",
+      "title": "S3 Consistency Model",
+      "blocks": [
+        {
+          "type": "bulletList",
+          "items": [
+            "ปัจจุบัน S3 ให้ **strong read-after-write consistency** สำหรับ **PUT และ DELETE** ในทุก Region ทั้งการเขียน object ใหม่ การ overwrite และการลบ รวมถึง list ก็ strongly consistent",
+            "ตัวอย่าง: PUT object แล้ว GET ทันที จะได้ข้อมูลล่าสุดเสมอ ไม่ต้องกังวล stale read",
+            "**หมายเหตุ**: โน้ตและตำราเก่าบอกว่า overwrite/delete เป็น eventual consistency — นั่นคือโมเดลเดิม (ก่อน ธ.ค. 2020)"
+          ]
+        }
+      ],
+      "no": "02"
+    },
+    {
       "id": "s3-security",
-      "no": "02",
+      "no": "03",
       "title": "S3 Security: IAM, Bucket Policy และ Block Public Access",
       "blocks": [
         {
@@ -135,7 +150,7 @@ const topic: Topic = {
     },
     {
       "id": "static-website",
-      "no": "03",
+      "no": "04",
       "title": "S3 Static Website Hosting",
       "blocks": [
         {
@@ -161,7 +176,7 @@ const topic: Topic = {
     },
     {
       "id": "versioning",
-      "no": "04",
+      "no": "05",
       "title": "S3 Versioning",
       "blocks": [
         {
@@ -193,7 +208,7 @@ const topic: Topic = {
     },
     {
       "id": "replication",
-      "no": "05",
+      "no": "06",
       "title": "S3 Replication: CRR และ SRR",
       "blocks": [
         {
@@ -240,7 +255,7 @@ const topic: Topic = {
     },
     {
       "id": "storage-classes",
-      "no": "06",
+      "no": "07",
       "title": "S3 Storage Classes ทั้งหมด",
       "blocks": [
         {
@@ -348,56 +363,56 @@ const topic: Topic = {
     {
       "q": "ชื่อ bucket ใน S3 มีข้อจำกัดเรื่องความ unique ระดับใด?",
       "options": [
+        "Globally unique ทั่วทุก account และทุก region",
         "Unique เฉพาะภายใน AWS account",
         "Unique เฉพาะภายใน region",
-        "Globally unique ทั่วทุก account และทุก region",
         "Unique เฉพาะภายใน availability zone"
       ],
-      "answerIndex": 2,
+      "answerIndex": 0,
       "explanation": "ชื่อ bucket ต้อง **globally unique** ทั่วทั้งระบบ S3 ของทุก account และทุก region แม้ว่าตัว bucket จะถูกสร้างในระดับ region ก็ตาม จึงจะมีชื่อซ้ำกันไม่ได้เลย"
     },
     {
       "q": "object ใน S3 มีขนาดสูงสุดเท่าใด และเมื่อใดที่ต้องใช้ multipart upload?",
       "options": [
         "สูงสุด 5GB ต้อง multipart ถ้า >100MB",
-        "สูงสุด 5TB ต้อง multipart ถ้า >5GB",
         "สูงสุด 5TB ต้อง multipart ถ้า >100MB",
+        "สูงสุด 5TB ต้อง multipart ถ้า >5GB",
         "สูงสุด 1TB ต้อง multipart ถ้า >5GB"
       ],
-      "answerIndex": 1,
+      "answerIndex": 2,
       "explanation": "object สูงสุด **5TB** ต่อ object การ upload แบบครั้งเดียวรองรับสูงสุด 5GB ดังนั้นถ้าไฟล์ **>5GB ต้องใช้ multipart upload** (AWS แนะนำให้ใช้ multipart เมื่อไฟล์ >100MB เพื่อประสิทธิภาพ แต่ \"ต้องใช้\" จริงๆ คือเมื่อ >5GB)"
     },
     {
       "q": "ทีมต้องการให้ object ทั้งหมดใน bucket อ่านได้แบบ public สำหรับเว็บไซต์ วิธีที่เหมาะสมที่สุดคืออะไร?",
       "options": [
-        "สร้าง IAM policy แนบกับ anonymous user",
         "ใช้ Bucket Policy อนุญาต s3:GetObject กับ Principal เป็น *",
+        "สร้าง IAM policy แนบกับ anonymous user",
         "เปิด Versioning",
         "แนบ IAM role ให้กับ bucket"
       ],
-      "answerIndex": 1,
+      "answerIndex": 0,
       "explanation": "การทำ public access ใช้ **Bucket Policy** ซึ่งเป็น resource-based policy โดยตั้ง **Principal: \"*\"** และ Action **s3:GetObject** บน Resource ของ bucket ส่วน IAM policy ใช้กับ identity ไม่สามารถผูกกับ anonymous user ได้ และต้องปิด Block Public Access ด้วย"
     },
     {
       "q": "แม้ตั้ง Bucket Policy เป็น public แล้ว แต่ object ยังเข้าไม่ได้ สาเหตุที่เป็นไปได้มากที่สุดคือ?",
       "options": [
         "bucket ไม่ได้เปิด versioning",
-        "Block Public Access ยังเปิดอยู่",
         "object อยู่ใน Glacier",
-        "ชื่อ bucket ไม่ globally unique"
+        "ชื่อ bucket ไม่ globally unique",
+        "Block Public Access ยังเปิดอยู่"
       ],
-      "answerIndex": 1,
+      "answerIndex": 3,
       "explanation": "**Block Public Access** เป็นการตั้งค่าระดับ account/bucket ที่ override นโยบายอื่น ถ้ายังเปิดอยู่ จะบล็อกการเข้าถึง public ทั้งหมดแม้ Bucket Policy จะอนุญาต ต้อง **ปิด Block Public Access** ก่อน"
     },
     {
       "q": "เมื่อเปิด Versioning บน bucket แล้วทำการลบ object ด้วยคำสั่ง delete ปกติ จะเกิดอะไรขึ้น?",
       "options": [
         "object ถูกลบถาวรทันที",
-        "S3 สร้าง delete marker และ object ยังกู้คืนได้",
         "version ทั้งหมดถูกลบ",
+        "S3 สร้าง delete marker และ object ยังกู้คืนได้",
         "ระบบปฏิเสธคำสั่งลบ"
       ],
-      "answerIndex": 1,
+      "answerIndex": 2,
       "explanation": "เมื่อเปิด Versioning การลบแบบไม่ระบุ version id จะสร้าง **delete marker** ทับ object ทำให้ดูเหมือนถูกลบ แต่ version เดิมยังคงอยู่และ **กู้คืนได้** โดยลบ delete marker ออก การลบถาวรต้องระบุ version id"
     },
     {
@@ -414,45 +429,45 @@ const topic: Topic = {
     {
       "q": "ข้อกำหนดสำคัญสำหรับการตั้งค่า S3 Replication (CRR/SRR) คืออะไร?",
       "options": [
-        "ต้องเปิด Versioning เฉพาะ bucket ต้นทาง",
         "ต้องเปิด Versioning ทั้ง bucket ต้นทางและปลายทาง",
+        "ต้องเปิด Versioning เฉพาะ bucket ต้นทาง",
         "ต้องอยู่ region เดียวกันเท่านั้น",
         "ต้องใช้ storage class เดียวกัน"
       ],
-      "answerIndex": 1,
+      "answerIndex": 0,
       "explanation": "S3 Replication ทั้ง **CRR (cross-region)** และ **SRR (same-region)** ต้องเปิด **Versioning ทั้งสองฝั่ง** (source และ destination) และต้องให้สิทธิ์ IAM แก่ S3 ในการ replicate การ replicate เป็นแบบ **asynchronous**"
     },
     {
       "q": "S3 Replication ทำงานแบบ chain ได้หรือไม่ (bucket1 -> bucket2 -> bucket3)?",
       "options": [
-        "ได้ ทุก object จะถูก replicate ต่อเนื่อง",
         "ไม่ได้ ไม่มีการ chaining",
+        "ได้ ทุก object จะถูก replicate ต่อเนื่อง",
         "ได้ เฉพาะเมื่อใช้ CRR",
         "ได้ เฉพาะเมื่อเปิด delete marker replication"
       ],
-      "answerIndex": 1,
+      "answerIndex": 0,
       "explanation": "S3 Replication **ไม่มี chaining** กล่าวคือถ้า bucket1 replicate ไป bucket2 และ bucket2 replicate ไป bucket3 object ที่ replicate มาจาก bucket1 จะ **ไม่ถูก replicate ต่อ** ไป bucket3 (replicate เฉพาะ object ที่เขียนลง bucket2 โดยตรง)"
     },
     {
       "q": "Storage class ใดมี availability ต่ำที่สุดและเหมาะกับข้อมูลที่สร้างใหม่ได้ (re-creatable)?",
       "options": [
+        "S3 One Zone-IA",
         "S3 Standard",
         "S3 Standard-IA",
-        "S3 One Zone-IA",
         "S3 Glacier Deep Archive"
       ],
-      "answerIndex": 2,
+      "answerIndex": 0,
       "explanation": "**S3 One Zone-IA** เก็บข้อมูลใน AZ เดียว มี availability 99.5% (ต่ำกว่า Standard-IA ที่ 99.9%) ถ้า AZ พังข้อมูลหาย จึงเหมาะกับข้อมูลที่ **สร้างใหม่ได้** เช่น secondary backup หรือ thumbnail"
     },
     {
       "q": "object durability ของ S3 ทุก storage class คือเท่าใด?",
       "options": [
+        "99.999999999% (11 nines)",
         "99.9% (3 nines)",
         "99.99% (4 nines)",
-        "99.999999999% (11 nines)",
         "100%"
       ],
-      "answerIndex": 2,
+      "answerIndex": 0,
       "explanation": "S3 ออกแบบให้มี **durability 99.999999999% (11 nines)** เท่ากันในทุก storage class หมายความว่าหากเก็บ 10 ล้าน object อาจสูญเสียเฉลี่ย 1 object ทุก 10,000 ปี (durability ต่างจาก availability)"
     },
     {
@@ -469,101 +484,112 @@ const topic: Topic = {
     {
       "q": "Glacier class ใดให้ retrieval แบบ millisecond ทันที เหมาะกับข้อมูล archive ที่ต้องเข้าถึงเป็นบางครั้งแบบเร็ว?",
       "options": [
-        "S3 Glacier Instant Retrieval",
         "S3 Glacier Flexible Retrieval",
         "S3 Glacier Deep Archive",
+        "S3 Glacier Instant Retrieval",
         "S3 One Zone-IA"
       ],
-      "answerIndex": 0,
+      "answerIndex": 2,
       "explanation": "**S3 Glacier Instant Retrieval** ให้การเข้าถึงแบบ **millisecond** เหมือน Standard แต่ราคาเก็บถูกกว่า เหมาะกับข้อมูลที่เข้าถึงไตรมาสละครั้ง เก็บขั้นต่ำ 90 วัน ส่วน Flexible และ Deep Archive ต้อง restore ใช้เวลานาน"
     },
     {
       "q": "S3 Intelligent-Tiering เหมาะกับสถานการณ์ใดมากที่สุด?",
       "options": [
-        "ข้อมูลที่รู้ pattern การเข้าถึงแน่นอน",
         "ข้อมูลที่ access pattern เปลี่ยนแปลง/ไม่แน่นอนและต้องการ auto-optimize",
+        "ข้อมูลที่รู้ pattern การเข้าถึงแน่นอน",
         "ข้อมูลที่ต้องการ retrieval ฟรีตลอด",
         "ข้อมูล archive ระยะยาวอย่างเดียว"
       ],
-      "answerIndex": 1,
+      "answerIndex": 0,
       "explanation": "**S3 Intelligent-Tiering** ย้าย object ระหว่าง tier โดยอัตโนมัติตาม usage pattern โดยคิดค่า monitoring เล็กน้อยต่อ object และ **ไม่มีค่า retrieval** เหมาะเมื่อ **access pattern ไม่แน่นอน** ไม่ต้องบริหารจัดการ lifecycle เอง"
     },
     {
       "q": "การให้สิทธิ์ข้าม account (cross-account access) ให้ account อื่นอ่าน object ใน bucket ทำได้โดยวิธีใด?",
       "options": [
         "IAM policy ของ account ปลายทางเท่านั้น",
-        "Bucket Policy ที่ระบุ Principal เป็น ARN ของ account อื่น",
         "เปิด versioning ทั้งสอง account",
-        "ตั้ง Block Public Access เป็น on"
+        "ตั้ง Block Public Access เป็น on",
+        "Bucket Policy ที่ระบุ Principal เป็น ARN ของ account อื่น"
       ],
-      "answerIndex": 1,
+      "answerIndex": 3,
       "explanation": "การทำ **cross-account access** ใช้ **Bucket Policy** (resource-based) โดยระบุ **Principal** เป็น ARN ของ account หรือ role อีกฝั่ง bucket policy เป็นเครื่องมือหลักสำหรับ cross-account เพราะสามารถระบุ principal จากภายนอกได้"
     },
     {
       "q": "สำหรับ S3 Static Website Hosting URL ของเว็บไซต์จะอยู่ในรูปแบบใดและต้องการอะไร?",
       "options": [
         "ต้องเปิด versioning และตั้งค่า private",
-        "endpoint รูปแบบ website และต้องตั้ง bucket เป็น public read",
         "ต้องใช้ Glacier เป็น storage class",
+        "endpoint รูปแบบ website และต้องตั้ง bucket เป็น public read",
         "ต้องเปิด replication ไป region อื่น"
       ],
-      "answerIndex": 1,
+      "answerIndex": 2,
       "explanation": "S3 Static Website Hosting ให้ **website endpoint** เฉพาะ และต้องตั้ง **bucket policy เป็น public read** (s3:GetObject) พร้อมปิด Block Public Access มิฉะนั้นจะได้ **403 Forbidden** ต้องระบุ index document ด้วย"
     },
     {
       "q": "การ replicate delete marker ใน S3 Replication มีลักษณะอย่างไร?",
       "options": [
         "บังคับ replicate เสมอ",
-        "เป็น optional ต้องเปิดใช้เอง",
         "ไม่สามารถ replicate ได้เลย",
-        "replicate เฉพาะ CRR"
+        "replicate เฉพาะ CRR",
+        "เป็น optional ต้องเปิดใช้เอง"
       ],
-      "answerIndex": 1,
+      "answerIndex": 3,
       "explanation": "การ replicate **delete marker เป็น optional** (Delete marker replication) ต้องเปิดใช้เอง ส่วนการลบที่ระบุ version id เจาะจง (permanent delete) จะ **ไม่ถูก replicate** เพื่อความปลอดภัยของข้อมูล"
     },
     {
       "q": "object ที่เก็บใน Standard-IA และ One Zone-IA มีข้อกำหนดเรื่องระยะเวลาเก็บขั้นต่ำ (minimum storage duration) อย่างไร?",
       "options": [
         "ไม่มีขั้นต่ำ",
-        "30 วัน",
         "90 วัน",
+        "30 วัน",
         "180 วัน"
       ],
-      "answerIndex": 1,
+      "answerIndex": 2,
       "explanation": "**Standard-IA และ One Zone-IA** มี minimum storage duration **30 วัน** (ส่วน Glacier Instant Retrieval 90 วัน, Flexible 90 วัน, Deep Archive 180 วัน) หากลบก่อนกำหนดจะถูกคิดค่าใช้จ่ายตามเวลาขั้นต่ำ"
     },
     {
       "q": "object key ใน S3 หมายถึงอะไร?",
       "options": [
         "รหัสเข้ารหัสของ object",
-        "FULL path ของ object (prefix + object name)",
         "version id ของ object",
+        "FULL path ของ object (prefix + object name)",
         "ชื่อ region ที่เก็บ"
       ],
-      "answerIndex": 1,
+      "answerIndex": 2,
       "explanation": "**object key** คือ **full path** ของ object เช่น folder1/folder2/file.txt โดย S3 ไม่มี directory จริงแต่ใช้ key เป็น flat structure key ประกอบด้วย prefix + object name"
     },
     {
       "q": "กรณีใช้ทั้ง IAM policy และ Bucket Policy การประเมินสิทธิ์เป็นอย่างไร (ภายใน account เดียว)?",
       "options": [
         "ต้องอนุญาตทั้งสองนโยบายพร้อมกัน",
-        "union ของสิทธิ์ และ explicit DENY ใดๆ จะ override ทั้งหมด",
         "Bucket Policy เท่านั้นที่มีผล",
-        "IAM policy เท่านั้นที่มีผล"
+        "IAM policy เท่านั้นที่มีผล",
+        "union ของสิทธิ์ และ explicit DENY ใดๆ จะ override ทั้งหมด"
       ],
-      "answerIndex": 1,
+      "answerIndex": 3,
       "explanation": "ภายใน account เดียว สิทธิ์ที่ได้คือ **union** ของ IAM และ Bucket Policy คือ allow จากตัวใดตัวหนึ่งก็พอ แต่ถ้ามี **explicit DENY** ที่ใดที่หนึ่งจะ override การ allow ทั้งหมดเสมอ"
     },
     {
       "q": "ต้องการ replicate ข้อมูลไปยัง bucket ในภูมิภาคอื่นเพื่อลด latency ให้ผู้ใช้ปลายทางและ compliance ควรใช้ feature ใด?",
       "options": [
         "SRR (Same-Region Replication)",
-        "CRR (Cross-Region Replication)",
         "Versioning suspend",
-        "S3 Transfer Acceleration"
+        "S3 Transfer Acceleration",
+        "CRR (Cross-Region Replication)"
+      ],
+      "answerIndex": 3,
+      "explanation": "**CRR (Cross-Region Replication)** ใช้ replicate ข้าม region เหมาะกับลด latency ให้ผู้ใช้ในภูมิภาคอื่น, compliance, และ disaster recovery ส่วน SRR ใช้ภายใน region เดียวกัน (เช่น log aggregation, prod/test)"
+    },
+    {
+      "q": "ข้อใดอธิบายความสอดคล้องของข้อมูล (consistency) ของ S3 ในปัจจุบันได้ถูกต้อง?",
+      "options": [
+        "eventual consistency สำหรับ PUT ที่ overwrite และ DELETE",
+        "strong read-after-write สำหรับ PUT และ DELETE ในทุก Region",
+        "strong consistency เฉพาะ object ใหม่",
+        "strongly consistent เฉพาะเมื่อเปิด versioning"
       ],
       "answerIndex": 1,
-      "explanation": "**CRR (Cross-Region Replication)** ใช้ replicate ข้าม region เหมาะกับลด latency ให้ผู้ใช้ในภูมิภาคอื่น, compliance, และ disaster recovery ส่วน SRR ใช้ภายใน region เดียวกัน (เช่น log aggregation, prod/test)"
+      "explanation": "S3 ให้ **strong read-after-write consistency** สำหรับทั้ง PUT และ DELETE (รวม overwrite) ในทุก Region โดยไม่ต้องตั้งค่าอะไร"
     }
   ]
 };

@@ -212,8 +212,31 @@ const topic: Topic = {
       ]
     },
     {
+      "id": "common-ports",
+      "title": "พอร์ตที่ต้องรู้",
+      "blocks": [
+        {
+          "type": "bulletList",
+          "items": [
+            "**22** = SSH (และ SFTP) เข้า Linux instance",
+            "**21** = FTP",
+            "**80** = HTTP  |  **443** = HTTPS",
+            "**3389** = RDP เข้า Windows instance",
+            "**2049** = NFS (EFS)"
+          ]
+        },
+        {
+          "type": "callout",
+          "variant": "tip",
+          "title": "Tips สำหรับการสอบ",
+          "body": "\"SSH เข้า instance ไม่ได้ (timeout)\" -> ตรวจ **Security Group** ว่าเปิดพอร์ต 22 หรือยัง  |  \"Permission denied\" -> ปัญหา **key pair / สิทธิ์ไฟล์ key** (chmod 400)"
+        }
+      ],
+      "no": "06"
+    },
+    {
       "id": "key-pairs",
-      "no": "06",
+      "no": "07",
       "title": "Key Pairs (SSH Access)",
       "blocks": [
         {
@@ -241,7 +264,7 @@ const topic: Topic = {
     },
     {
       "id": "purchasing-options",
-      "no": "07",
+      "no": "08",
       "title": "Purchasing Options",
       "blocks": [
         {
@@ -328,8 +351,24 @@ const topic: Topic = {
       ]
     },
     {
+      "id": "billing-burstable",
+      "title": "การคิดเงิน & Burstable (T) Instances",
+      "blocks": [
+        {
+          "type": "bulletList",
+          "items": [
+            "**Billing**: คิดเป็น **ต่อวินาที** (ขั้นต่ำ **1 นาที** ต่อการ start) ตั้งแต่ instance เป็น `running` และ **หยุดคิดค่า instance เมื่อ stopped/terminated** (แต่ **EBS volume ยังคิดเงินอยู่**)",
+            "**T-family (T3, T3a, T4g)** = **burstable**: มี baseline CPU และสะสม **CPU credits** ตอนใช้ต่ำ แล้วใช้ credits ตอน burst",
+            "**Unlimited mode**: ใช้ CPU เกิน baseline ได้ต่อเนื่อง โดยจ่ายค่า **surplus credits** เพิ่ม (T3/T3a/T4g เริ่มต้นเป็น unlimited)  |  **Standard mode**: credits หมดแล้วจะถูกจำกัด CPU",
+            "workload ที่ใช้ CPU สูงต่อเนื่อง ควรเปลี่ยนไป instance family ที่ไม่ burstable"
+          ]
+        }
+      ],
+      "no": "09"
+    },
+    {
       "id": "placement-groups",
-      "no": "08",
+      "no": "10",
       "title": "Placement Groups",
       "blocks": [
         {
@@ -390,7 +429,7 @@ const topic: Topic = {
     },
     {
       "id": "eip-eni",
-      "no": "09",
+      "no": "11",
       "title": "Elastic IP & ENI",
       "blocks": [
         {
@@ -434,7 +473,7 @@ const topic: Topic = {
     },
     {
       "id": "imds",
-      "no": "10",
+      "no": "12",
       "title": "Instance Metadata Service (IMDS)",
       "blocks": [
         {
@@ -514,12 +553,12 @@ const topic: Topic = {
     {
       "q": "แอป EC2 พยายามต่อ database ที่ port 3306 แล้วได้ \"connection timeout\" สาเหตุที่เป็นไปได้มากที่สุดคือ?",
       "options": [
-        "แอปบน DB ไม่ได้ run",
         "Security Group ไม่อนุญาต traffic เข้ามาที่ port 3306",
+        "แอปบน DB ไม่ได้ run",
         "Key pair ไม่ถูกต้อง",
         "IMDSv2 ถูก disable"
       ],
-      "answerIndex": 1,
+      "answerIndex": 0,
       "explanation": "Connection timeout มักเกิดจาก Security Group หรือ firewall บล็อก traffic (packet หายไปเงียบๆ ไม่มีการตอบกลับ). ส่วน connection refused หมายถึงไปถึง host แล้วแต่ไม่มี service ฟังที่ port นั้น (แอปไม่ run). โจทย์ DVA-C02 ชอบแยกสองคำนี้"
     },
     {
@@ -548,22 +587,22 @@ const topic: Topic = {
       "q": "แอปต้องการ HPC ที่ network latency ต่ำมากระหว่าง instances และ high throughput ควรใช้ Placement Group แบบใด?",
       "options": [
         "Spread",
-        "Partition",
         "Cluster",
+        "Partition",
         "Single-AZ Auto Scaling"
       ],
-      "answerIndex": 2,
+      "answerIndex": 1,
       "explanation": "Cluster placement group วาง instances ไว้ใกล้กันใน AZ เดียว ให้ low latency และ high network throughput (10 Gbps+) เหมาะกับ HPC. ข้อเสียคือถ้า rack ล่ม instances ทั้งหมดล่มพร้อมกัน. Spread กระจายให้ HA สูงสุด. Partition เหมาะกับ distributed systems ขนาดใหญ่ เช่น HDFS, Kafka"
     },
     {
       "q": "ต้องการแยก instances ออกจากกันให้มี hardware ต่างกันเพื่อลดความเสี่ยง failure พร้อมกัน (critical apps ที่ต้องการ HA สูงสุด) ใช้ Placement Group ใด?",
       "options": [
         "Cluster",
-        "Spread",
         "Partition",
+        "Spread",
         "Dedicated"
       ],
-      "answerIndex": 1,
+      "answerIndex": 2,
       "explanation": "Spread placement group วางแต่ละ instance บน hardware (rack) ต่างกัน จำกัด max 7 instances ต่อ AZ ต่อ group เหมาะกับ critical applications ที่ต้องการแยก failure domain. Cluster ตรงกันข้าม (รวมกันเพื่อ performance). Partition รองรับ instance จำนวนมากกว่าโดยแบ่งเป็น partitions"
     },
     {
@@ -580,56 +619,56 @@ const topic: Topic = {
     {
       "q": "แอปบน EC2 ต้องการดึง IAM role credentials เพื่อเรียก AWS API ควร query endpoint ใด?",
       "options": [
-        "http://169.254.169.254/latest/meta-data/iam/security-credentials/",
         "http://localhost/iam/credentials",
+        "http://169.254.169.254/latest/meta-data/iam/security-credentials/",
         "https://sts.amazonaws.com/credentials",
         "http://169.254.169.254/latest/user-data/"
       ],
-      "answerIndex": 0,
+      "answerIndex": 1,
       "explanation": "Instance Metadata Service (IMDS) อยู่ที่ link-local address 169.254.169.254 เสมอ. Path /latest/meta-data/iam/security-credentials/<role-name> ใช้ดึง temporary credentials ของ IAM role ที่ attach กับ instance. Path /latest/user-data/ ใช้ดึง user data ไม่ใช่ credentials"
     },
     {
       "q": "ข้อใดอธิบายความแตกต่างหลักระหว่าง IMDSv1 และ IMDSv2 ได้ถูกต้อง?",
       "options": [
-        "IMDSv2 ใช้ HTTPS ส่วน v1 ใช้ HTTP",
         "IMDSv2 ต้องดึง session token ก่อน (PUT request) แล้วใช้ token ใน request ถัดไป",
+        "IMDSv2 ใช้ HTTPS ส่วน v1 ใช้ HTTP",
         "IMDSv1 เร็วกว่าเพราะ cache credentials",
         "IMDSv2 ไม่รองรับ IAM role"
       ],
-      "answerIndex": 1,
+      "answerIndex": 0,
       "explanation": "IMDSv2 เป็น token-based: ต้องเรียก PUT เพื่อขอ session token ก่อน แล้วแนบ token (header X-aws-ec2-metadata-token) ใน GET ถัดไป ช่วยป้องกัน SSRF attacks. IMDSv1 เป็น request/response ตรงๆ ไม่ปลอดภัยเท่า. ทั้งสองใช้ HTTP ที่ 169.254.169.254 (ไม่ใช่ HTTPS)"
     },
     {
       "q": "ENI (Elastic Network Interface) มีคุณสมบัติข้อใดถูกต้อง?",
       "options": [
         "ENI สามารถย้ายข้าม Availability Zone ได้อย่างอิสระ",
-        "ENI ผูกกับ AZ เดียว และย้าย attach ไปยัง instance อื่นใน AZ เดียวกันได้",
         "ENI หนึ่งตัวรองรับได้เพียง private IP เดียวเท่านั้น",
-        "ENI ไม่สามารถมี Security Group แยกของตัวเอง"
+        "ENI ไม่สามารถมี Security Group แยกของตัวเอง",
+        "ENI ผูกกับ AZ เดียว และย้าย attach ไปยัง instance อื่นใน AZ เดียวกันได้"
       ],
-      "answerIndex": 1,
+      "answerIndex": 3,
       "explanation": "ENI ผูกกับ AZ ที่สร้างมัน สามารถ detach แล้ว attach ไปยัง instance อื่นใน AZ เดียวกันได้ (ใช้ทำ failover). ENI หนึ่งตัวมี primary private IP ได้ 1 และ secondary private IPs หลายตัว, มี Elastic IP, MAC address, และ Security Group ของตัวเองได้"
     },
     {
       "q": "องค์กรต้องการ commit การใช้งานเป็นเวลา 1 หรือ 3 ปี เพื่อรับส่วนลด แต่ต้องการความยืดหยุ่นในการเปลี่ยน instance family, size, OS, region ได้ ควรเลือกอะไร?",
       "options": [
         "Standard Reserved Instances",
-        "Compute Savings Plans",
         "Spot Instances",
+        "Compute Savings Plans",
         "Dedicated Hosts"
       ],
-      "answerIndex": 1,
+      "answerIndex": 2,
       "explanation": "Compute Savings Plans ให้ส่วนลดสูง (สูงสุด ~66%) โดย commit เป็น $/hour เป็นเวลา 1 หรือ 3 ปี และยืดหยุ่นเปลี่ยน instance family, size, region, OS, tenancy, แม้แต่ย้ายไป Fargate/Lambda ได้. Standard RI ส่วนลดสูงสุดแต่ยืดหยุ่นน้อย (ล็อก family/region). EC2 Instance Savings Plans ล็อก family แต่ยืดหยุ่นน้อยกว่า Compute"
     },
     {
       "q": "กรณีใดต้องใช้ Dedicated Hosts แทน Dedicated Instances?",
       "options": [
-        "ต้องการ instance ราคาถูกที่สุด",
         "ต้องการ Bring Your Own License (BYOL) แบบ per-socket/per-core และมองเห็น physical sockets/cores",
+        "ต้องการ instance ราคาถูกที่สุด",
         "ต้องการ auto scaling",
         "ต้องการ static IP"
       ],
-      "answerIndex": 1,
+      "answerIndex": 0,
       "explanation": "Dedicated Hosts ให้คุณจองทั้ง physical server และมองเห็น sockets/cores ของ host จึงเหมาะกับ software license ที่คิดตาม physical (BYOL) และความต้องการ compliance ที่ต้องเห็น hardware. Dedicated Instances ก็รันบน hardware เฉพาะ tenant แต่ไม่ให้ control/visibility ระดับ host และไม่รองรับ BYOL แบบ per-socket"
     },
     {
@@ -647,44 +686,44 @@ const topic: Topic = {
       "q": "เมื่อ Spot Instance กำลังจะถูก reclaim โดย AWS instance จะได้รับการแจ้งล่วงหน้าเท่าใด?",
       "options": [
         "ไม่มีการแจ้งเตือนล่วงหน้า",
-        "2 นาที (Spot interruption notice)",
         "5 นาที",
-        "30 วินาที"
+        "30 วินาที",
+        "2 นาที (Spot interruption notice)"
       ],
-      "answerIndex": 1,
+      "answerIndex": 3,
       "explanation": "AWS ส่ง Spot instance interruption notice ผ่าน instance metadata ล่วงหน้า 2 นาที ก่อนจะ reclaim instance ทำให้แอปมีเวลา checkpoint งานหรือ drain connection. การออกแบบแอปที่ทน interruption ได้จึงสำคัญสำหรับการใช้ Spot"
     },
     {
       "q": "คุณ launch EC2 instance แล้วลืม download private key (.pem) ตอนสร้าง key pair จะเกิดอะไรขึ้น?",
       "options": [
         "AWS เก็บ private key ไว้ download ได้ภายหลัง",
-        "AWS ไม่เก็บ private key สามารถ download ได้แค่ครั้งเดียวตอนสร้าง",
         "ใช้ public key login แทนได้",
+        "AWS ไม่เก็บ private key สามารถ download ได้แค่ครั้งเดียวตอนสร้าง",
         "ต้อง terminate instance เท่านั้น"
       ],
-      "answerIndex": 1,
+      "answerIndex": 2,
       "explanation": "AWS เก็บเฉพาะ public key ไว้บน instance ส่วน private key (.pem) จะ download ได้ครั้งเดียวตอนสร้าง key pair เท่านั้น AWS ไม่เก็บไว้. ถ้าทำหาย ต้องใช้วิธีอื่น เช่น EC2 Instance Connect, SSM Session Manager หรือสร้าง key ใหม่แล้ว recover ผ่าน volume. SSH ใช้ private key ของผู้ใช้คู่กับ public key บน server"
     },
     {
       "q": "ระบบ distributed เช่น HDFS หรือ Kafka ที่ต้องการรองรับ instances จำนวนมาก (100+) และให้ rack-level fault isolation ควรใช้ Placement Group ใด?",
       "options": [
         "Cluster",
-        "Spread",
         "Partition",
+        "Spread",
         "Dedicated"
       ],
-      "answerIndex": 2,
+      "answerIndex": 1,
       "explanation": "Partition placement group แบ่ง instances เป็น partitions (สูงสุด 7 partitions ต่อ AZ) แต่ละ partition อยู่บน rack แยกกัน รองรับ instances จำนวนมาก เหมาะกับ distributed/big data systems (HDFS, HBase, Cassandra, Kafka). Spread จำกัดแค่ 7 instances ต่อ AZ จึงไม่พอสำหรับ workload ขนาดใหญ่"
     },
     {
       "q": "คุณต้องการบังคับให้ทุก instance ใหม่ใช้เฉพาะ IMDSv2 เพื่อความปลอดภัยจาก SSRF ควรตั้งค่าใด?",
       "options": [
-        "ลบ IAM role ออกจาก instance",
         "ตั้ง HttpTokens=required ใน instance metadata options",
+        "ลบ IAM role ออกจาก instance",
         "เปิด Security Group port 80",
         "เปลี่ยน key pair"
       ],
-      "answerIndex": 1,
+      "answerIndex": 0,
       "explanation": "การตั้ง metadata option HttpTokens=required จะบังคับใช้ IMDSv2 เท่านั้น (ปิด v1) ป้องกัน SSRF ที่อาศัย v1 ดึง credentials. การลบ IAM role จะทำให้แอปเรียก AWS API ไม่ได้ ไม่ใช่ทางแก้ที่ถูก. นอกจากนี้ตั้ง HttpPutResponseHopLimit ได้เพื่อจำกัด container เข้าถึง metadata"
     },
     {
@@ -692,10 +731,10 @@ const topic: Topic = {
       "options": [
         "C (Compute Optimized)",
         "M (General Purpose)",
-        "R (Memory Optimized)",
-        "T (Burstable)"
+        "T (Burstable)",
+        "R (Memory Optimized)"
       ],
-      "answerIndex": 2,
+      "answerIndex": 3,
       "explanation": "R family (เช่น R5, R6g) เป็น Memory Optimized เหมาะกับ workload ที่ต้องการ RAM สูง เช่น in-memory databases (Redis), real-time big data analytics. C family เน้น CPU (compute-intensive, batch, HPC). M family สมดุล. X family ก็ memory optimized สำหรับ extreme RAM (เช่น SAP HANA)"
     },
     {
@@ -712,23 +751,23 @@ const topic: Topic = {
     {
       "q": "งาน steady-state ที่รัน 24/7 ตลอดทั้งปีด้วย instance type เดิมใน region เดิม ต้องการประหยัดสูงสุด ควรเลือก?",
       "options": [
+        "Standard Reserved Instances (3-year, all upfront)",
         "On-Demand",
         "Spot Instances",
-        "Standard Reserved Instances (3-year, all upfront)",
         "Dedicated Hosts on-demand"
       ],
-      "answerIndex": 2,
+      "answerIndex": 0,
       "explanation": "Standard Reserved Instances ให้ส่วนลดสูงสุด (สูงสุด ~72%) สำหรับ commitment 1 หรือ 3 ปี เหมาะกับ workload ที่ steady และคาดการณ์ได้ การจ่าย all upfront 3 ปีให้ส่วนลดมากสุด. Spot ถูกกว่าแต่ถูก reclaim ได้ ไม่เหมาะ 24/7 ที่ต้อง stable. On-Demand แพงสุดสำหรับ usage คงที่"
     },
     {
       "q": "คุณต้องการ attach network interface ตัวที่สองให้ EC2 instance เพื่อแยก management traffic ออกจาก application traffic ควรใช้อะไร?",
       "options": [
         "Elastic IP เพิ่ม",
-        "Secondary ENI (Elastic Network Interface)",
         "IMDSv2 token",
+        "Secondary ENI (Elastic Network Interface)",
         "Placement Group"
       ],
-      "answerIndex": 1,
+      "answerIndex": 2,
       "explanation": "การ attach ENI ตัวที่สองให้ instance ทำให้มีหลาย network interface แต่ละตัวมี IP/Security Group ของตัวเอง ใช้แยก traffic (เช่น management vs production) หรือทำ low-budget HA/failover ได้. Elastic IP เป็นแค่ static public IP ไม่ได้เพิ่ม interface. Placement Group คุมการวาง instance ทางกายภาพ"
     },
     {
@@ -741,6 +780,17 @@ const topic: Topic = {
       ],
       "answerIndex": 0,
       "explanation": "**Capacity Reservation** จองความจุใน AZ ที่กำหนดได้โดยไม่มี commitment แต่ **ไม่ได้ส่วนลด** ส่วน RI และ Savings Plans ให้ส่วนลดแต่ **ไม่ได้รับประกันความจุ** (Zonal RI เป็นข้อยกเว้นที่รับประกันความจุด้วย แต่ต้องผูก 1–3 ปี)"
+    },
+    {
+      "q": "แอปบน t3.medium (unlimited mode) ใช้ CPU เกิน baseline ต่อเนื่องหลาย ชม. จะเกิดอะไรขึ้น?",
+      "options": [
+        "ถูกจำกัด CPU ทันที",
+        "instance ถูก terminate",
+        "ไม่มีค่าใช้จ่ายเพิ่ม",
+        "ยังทำงานเต็มประสิทธิภาพ แต่จ่ายค่า surplus credits เพิ่ม"
+      ],
+      "answerIndex": 3,
+      "explanation": "**Unlimited mode** ให้ burst ต่อเนื่องได้โดยคิดค่า **surplus credits** ส่ง **standard mode** จะถูกจำกัด CPU เมื่อ credits หมด"
     }
   ]
 };

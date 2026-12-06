@@ -183,8 +183,60 @@ const topic: Topic = {
       ]
     },
     {
+      "id": "messaging-security-scaling",
+      "title": "Security, Scaling & Publishers",
+      "blocks": [
+        {
+          "type": "heading",
+          "text": "Security (SQS / SNS / Kinesis)"
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            "**In-flight**: ใช้ **HTTPS**  |  **At-rest**: **SSE-SQS** หรือ **SSE-KMS** (SQS/SNS) และ **KMS** (Kinesis)  |  **Client-side encryption** ทำเองได้",
+            "**Access control**: **IAM policy** และ **resource-based policy** (เช่น SQS access policy สำหรับ **cross-account** หรือให้ SNS/S3 ส่งข้อความเข้า queue)",
+            "**Kinesis** รองรับ **VPC endpoint** เพื่อไม่ต้องออก internet"
+          ]
+        },
+        {
+          "type": "heading",
+          "text": "SQS + ASG"
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            "Scale ASG ตามความยาว queue: ส่ง **`ApproximateNumberOfMessages`** (หรือต่อ instance) -> **CloudWatch alarm** -> **scaling policy** ของ ASG"
+          ]
+        },
+        {
+          "type": "heading",
+          "text": "Lambda กับ SQS"
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            "ตั้ง **visibility timeout ของ queue = อย่างน้อย 6 เท่าของ timeout ฟังก์ชัน** (บวก batch window)",
+            "**Standard queue**: Lambda เริ่ม **5 batch พร้อมกัน** แล้วเพิ่มได้ถึง **300 concurrent invokes ต่อนาที** สูงสุด **1,250** (ใช้ **provisioned mode** ถ้าต้องมากกว่านั้น) และตั้ง **Maximum concurrency** จำกัดได้  |  **FIFO**: scale ตามจำนวน **message group** ที่ active"
+          ]
+        },
+        {
+          "type": "heading",
+          "text": "SNS publishers & S3 events"
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            "ผู้ publish เข้า SNS ได้ เช่น **CloudWatch alarm, ASG, S3, CloudFormation, AWS Budgets**",
+            "ส่ง **S3 event ไปหลาย queue** ได้ด้วย **SNS fan-out** (S3 ส่งเข้า topic เดียว แล้ว topic แยกไปหลาย SQS) เพราะ S3 event rule ซ้ำ event+prefix เดียวกันไม่ได้",
+            "**SNS mobile push**: ใช้ platform application + endpoint (GCM/FCM, APNS, ADM)"
+          ]
+        }
+      ],
+      "no": "06"
+    },
+    {
       "id": "sns-fanout",
-      "no": "06",
+      "no": "07",
       "title": "SNS — Topics, Subscriptions และ Fan-out",
       "blocks": [
         {
@@ -214,7 +266,7 @@ const topic: Topic = {
     },
     {
       "id": "sns-fifo-filtering",
-      "no": "07",
+      "no": "08",
       "title": "SNS FIFO Topics และ Message Filtering",
       "blocks": [
         {
@@ -244,7 +296,7 @@ const topic: Topic = {
     },
     {
       "id": "kinesis-data-streams",
-      "no": "08",
+      "no": "09",
       "title": "Kinesis Data Streams — Shards, Capacity, Consumers",
       "blocks": [
         {
@@ -333,7 +385,7 @@ const topic: Topic = {
     },
     {
       "id": "kinesis-firehose",
-      "no": "09",
+      "no": "10",
       "title": "Amazon Data Firehose",
       "blocks": [
         {
@@ -388,7 +440,7 @@ const topic: Topic = {
     },
     {
       "id": "managed-flink",
-      "no": "10",
+      "no": "11",
       "title": "Amazon Managed Service for Apache Flink",
       "blocks": [
         {
@@ -420,7 +472,7 @@ const topic: Topic = {
     },
     {
       "id": "ordering-comparison",
-      "no": "11",
+      "no": "12",
       "title": "Ordering และตารางเปรียบเทียบ SQS vs SNS vs Kinesis",
       "blocks": [
         {
@@ -505,7 +557,7 @@ const topic: Topic = {
           ]
         }
       ],
-      "no": "12"
+      "no": "13"
     }
   ],
   "questions": [
@@ -513,22 +565,22 @@ const topic: Topic = {
       "q": "แอปพลิเคชันส่ง message ไปยัง SQS Standard queue ทีมพบว่าบาง message ถูกประมวลผลซ้ำสองครั้ง สาเหตุที่เป็นไปได้มากที่สุดคืออะไร?",
       "options": [
         "SQS Standard รับประกัน exactly-once delivery จึงเป็นบั๊กของแอป",
-        "SQS Standard เป็น at-least-once delivery จึงอาจส่ง message ซ้ำได้ในบางครั้ง",
         "Visibility timeout ตั้งไว้นานเกินไปทำให้ส่งซ้ำ",
-        "Message retention หมดอายุทำให้ส่งใหม่"
+        "Message retention หมดอายุทำให้ส่งใหม่",
+        "SQS Standard เป็น at-least-once delivery จึงอาจส่ง message ซ้ำได้ในบางครั้ง"
       ],
-      "answerIndex": 1,
+      "answerIndex": 3,
       "explanation": "SQS Standard queue ให้การรับประกันแบบ at-least-once delivery หมายความว่า message อาจถูกส่ง (และประมวลผล) มากกว่าหนึ่งครั้งได้ ดังนั้น consumer ต้องออกแบบให้ idempotent ข้อ A ผิดเพราะมีแต่ FIFO queue ที่ให้ exactly-once processing ข้อ C/D ไม่เกี่ยวกับการ duplicate โดยตรง"
     },
     {
       "q": "Consumer ดึง message จาก SQS มาประมวลผลแต่ใช้เวลานานกว่า visibility timeout ที่ตั้งไว้ จะเกิดอะไรขึ้น?",
       "options": [
-        "Message จะถูกลบออกจาก queue โดยอัตโนมัติ",
         "Message จะกลับมาปรากฏใน queue และ consumer อื่นอาจดึงไปประมวลผลซ้ำ",
+        "Message จะถูกลบออกจาก queue โดยอัตโนมัติ",
         "Message จะถูกย้ายไป DLQ ทันที",
         "SQS จะ extend timeout ให้อัตโนมัติ"
       ],
-      "answerIndex": 1,
+      "answerIndex": 0,
       "explanation": "เมื่อ visibility timeout หมดก่อนที่ consumer จะ DeleteMessage สำเร็จ message จะกลับมา visible อีกครั้งและ consumer ตัวอื่นสามารถรับไปประมวลผลได้ (double processing) วิธีแก้คือเรียก ChangeMessageVisibility เพื่อขยายเวลา หรือตั้ง timeout ให้เหมาะสม"
     },
     {
@@ -556,100 +608,100 @@ const topic: Topic = {
     {
       "q": "FIFO queue ใช้พารามิเตอร์ใดเพื่อรับประกันว่า message ภายในกลุ่มเดียวกันจะถูกประมวลผลตามลำดับและกระจายโหลดข้ามหลายกลุ่มได้?",
       "options": [
-        "MessageDeduplicationId",
         "MessageGroupId",
+        "MessageDeduplicationId",
         "ReceiptHandle",
         "PartitionKey"
       ],
-      "answerIndex": 1,
+      "answerIndex": 0,
       "explanation": "MessageGroupId ใช้จัดกลุ่ม message ที่ต้องเรียงลำดับร่วมกันใน FIFO queue message ที่มี group id เดียวกันจะถูกส่งตามลำดับ ส่วนต่าง group สามารถประมวลผลพร้อมกันได้ MessageDeduplicationId ใช้สำหรับ dedup ไม่ใช่ ordering"
     },
     {
       "q": "ต้องส่ง message ขนาด 5 MB ผ่าน SQS ควรทำอย่างไรเนื่องจาก SQS มีข้อจำกัดขนาด message?",
       "options": [
+        "ใช้ SQS Extended Client Library เก็บ payload ใน S3 และส่ง reference ผ่าน SQS",
         "บีบอัด message ให้เหลือต่ำกว่า limit เสมอ",
         "แบ่งเป็นหลาย queue",
-        "ใช้ SQS Extended Client Library เก็บ payload ใน S3 และส่ง reference ผ่าน SQS",
         "เปลี่ยนไปใช้ SNS ซึ่งไม่มี limit"
       ],
-      "answerIndex": 2,
+      "answerIndex": 0,
       "explanation": "SQS message มีขนาดสูงสุด 1 MiB (เดิม 256 KB — ข้อสอบเก่าอาจใช้ตัวเลขนี้) หากต้องส่ง payload ใหญ่กว่านั้นให้ใช้ SQS Extended Client Library (Java) ที่เก็บ payload จริงใน S3 (สูงสุด 2 GB) และส่งเฉพาะ metadata/reference ผ่าน queue ข้อ A บีบอัดไม่ได้รับประกันว่าจะเล็กพอเสมอ ข้อ D SNS มี limit 256 KB"
     },
     {
       "q": "DLQ (Dead Letter Queue) ใน SQS ทำงานอย่างไร?",
       "options": [
-        "ลบ message ที่ประมวลผลล้มเหลวทิ้งทันที",
         "ย้าย message ไป DLQ เมื่อ ReceiveCount เกินค่า maxReceiveCount ที่กำหนดใน redrive policy",
+        "ลบ message ที่ประมวลผลล้มเหลวทิ้งทันที",
         "ส่ง message ที่ล้มเหลวกลับไปยัง producer",
         "เก็บเฉพาะ message ที่ประมวลผลสำเร็จ"
       ],
-      "answerIndex": 1,
+      "answerIndex": 0,
       "explanation": "DLQ ใช้รับ message ที่ถูกรับซ้ำจน ReceiveCount เกิน maxReceiveCount ที่กำหนดใน redrive policy ของ source queue ช่วยแยก message ที่มีปัญหาออกมาวิเคราะห์ ภายหลังใช้ redrive feature ส่งกลับ source queue ได้ สำคัญ: DLQ ของ FIFO ต้องเป็น FIFO และ Standard ต้องเป็น Standard"
     },
     {
       "q": "ต้องการให้ message ที่เพิ่งส่งเข้า SQS ยังไม่ถูก consumer มองเห็นเป็นเวลา 30 วินาที ควรใช้ฟีเจอร์ใด?",
       "options": [
         "Visibility timeout",
-        "Delay queue (DelaySeconds)",
         "Message retention period",
-        "Long polling"
+        "Long polling",
+        "Delay queue (DelaySeconds)"
       ],
-      "answerIndex": 1,
+      "answerIndex": 3,
       "explanation": "Delay queue / DelaySeconds ทำให้ message ใหม่ถูกซ่อนจาก consumer ตามเวลาที่กำหนด (สูงสุด 15 นาที / 900 วินาที) ต่างจาก visibility timeout ที่มีผลหลังจาก consumer รับ message แล้ว ใน Standard queue สามารถ override per-message ได้ ส่วน FIFO ตั้ง per-message delay ไม่ได้ (ตั้งระดับ queue เท่านั้น)"
     },
     {
       "q": "สถาปัตยกรรมต้องการให้ event หนึ่งถูกส่งไปประมวลผลโดยหลายระบบพร้อมกัน (fan-out) แต่ละระบบมี queue ของตัวเองและไม่สูญหาย ควรออกแบบอย่างไร?",
       "options": [
         "ส่งตรงจาก producer ไปยังทุก SQS queue เอง",
-        "ใช้ SNS topic เป็น fan-out แล้ว subscribe หลาย SQS queue เข้ากับ topic",
         "ใช้ Amazon Data Firehose ส่งไปหลาย destination",
+        "ใช้ SNS topic เป็น fan-out แล้ว subscribe หลาย SQS queue เข้ากับ topic",
         "ใช้ SQS หนึ่ง queue แล้วให้ consumer ทุกตัวอ่านพร้อมกัน"
       ],
-      "answerIndex": 1,
+      "answerIndex": 2,
       "explanation": "Fan-out pattern ที่แนะนำคือ SNS + SQS: ส่ง message ไป SNS topic ครั้งเดียว แล้วให้หลาย SQS queue subscribe เข้ากับ topic แต่ละ queue ได้สำเนาของ message ทำให้ระบบ decouple และ message ไม่สูญหาย (persistent ใน SQS) ข้อ D ผิดเพราะ SQS message ถูกลบหลัง consume ตัวเดียว"
     },
     {
       "q": "ในการทำ SNS + SQS fan-out ข้าม account ต้องตั้งค่าอะไรเพื่อให้ SNS ส่ง message ลง SQS ได้?",
       "options": [
         "IAM role บน SNS เท่านั้น",
-        "SQS Access Policy (resource-based policy) ที่อนุญาตให้ SNS topic ส่ง message ได้",
         "เปิด encryption บน SQS",
-        "เปลี่ยน SQS เป็น FIFO"
+        "เปลี่ยน SQS เป็น FIFO",
+        "SQS Access Policy (resource-based policy) ที่อนุญาตให้ SNS topic ส่ง message ได้"
       ],
-      "answerIndex": 1,
+      "answerIndex": 3,
       "explanation": "ต้องตั้ง SQS access policy (resource-based) ที่อนุญาต principal เป็น SNS service และ Condition ตรวจ aws:SourceArn = topic ARN เพื่อให้ topic ส่ง message ลง queue ได้ โดยเฉพาะกรณีข้าม account นี่เป็น resource policy ไม่ใช่ IAM role ฝั่ง SNS"
     },
     {
       "q": "ต้องการให้ subscriber แต่ละตัวรับเฉพาะ message บางประเภทจาก SNS topic เดียวกัน (เช่น order ที่ state = placed เท่านั้น) ควรใช้ฟีเจอร์ใด?",
       "options": [
-        "SNS message filtering ด้วย filter policy บน subscription",
         "สร้าง topic แยกตามทุกประเภท",
         "ใช้ Kinesis partition key",
+        "SNS message filtering ด้วย filter policy บน subscription",
         "ใช้ SQS message group id"
       ],
-      "answerIndex": 0,
+      "answerIndex": 2,
       "explanation": "SNS message filtering ให้กำหนด filter policy (JSON) บนแต่ละ subscription เพื่อให้ subscriber รับเฉพาะ message ที่ตรงเงื่อนไขตาม message attributes (หรือ message body) ช่วยลดความซับซ้อนแทนการสร้างหลาย topic"
     },
     {
       "q": "Kinesis Data Streams ใช้สิ่งใดในการกำหนดว่า record จะถูกส่งไปยัง shard ใด และรับประกัน ordering ภายใน shard?",
       "options": [
         "MessageGroupId",
-        "Partition key",
         "Sequence number ที่ producer กำหนดเอง",
+        "Partition key",
         "Shard iterator"
       ],
-      "answerIndex": 1,
+      "answerIndex": 2,
       "explanation": "Partition key ถูก hash เพื่อกำหนด shard ปลายทาง record ที่มี partition key เดียวกันจะไปอยู่ shard เดียวกันและรักษา ordering ภายใน shard นั้น Sequence number ถูกกำหนดโดย Kinesis ไม่ใช่ producer และใช้เรียงลำดับภายใน shard"
     },
     {
       "q": "แอปมี consumer หลายตัวอ่านจาก Kinesis Data Stream เดียวกันและต้องการ throughput อ่านสูง 2 MB/s ต่อ consumer ต่อ shard โดยไม่แย่ง throughput กัน ควรใช้อะไร?",
       "options": [
         "Classic/shared fan-out ปกติ",
-        "Enhanced fan-out (dedicated 2 MB/s per consumer per shard ผ่าน HTTP/2 push)",
         "เพิ่ม retention period",
+        "Enhanced fan-out (dedicated 2 MB/s per consumer per shard ผ่าน HTTP/2 push)",
         "ใช้ Amazon Data Firehose แทน"
       ],
-      "answerIndex": 1,
+      "answerIndex": 2,
       "explanation": "Enhanced fan-out ให้ throughput อ่านแบบ dedicated 2 MB/s ต่อ consumer ต่อ shard ผ่าน HTTP/2 push (SubscribeToShard) จึงไม่ต้องแชร์ 2 MB/s กับ consumer อื่น เหมาะกับ consumer จำนวนมากที่ต้อง latency ต่ำ ส่วน classic fan-out จะแชร์ 2 MB/s ต่อ shard ร่วมกันทุก consumer"
     },
     {
@@ -667,33 +719,33 @@ const topic: Topic = {
       "q": "ทีมไม่อยากบริหารจัดการจำนวน shard เองและโหลดคาดเดายาก ควรเลือก capacity mode ใดของ Kinesis Data Streams?",
       "options": [
         "Provisioned mode และตั้ง shard จำนวนมากเผื่อไว้",
-        "On-demand mode ที่ scale อัตโนมัติตาม throughput",
         "ใช้ Firehose เพราะไม่มี shard",
-        "ใช้ SQS แทน"
+        "ใช้ SQS แทน",
+        "On-demand mode ที่ scale อัตโนมัติตาม throughput"
       ],
-      "answerIndex": 1,
+      "answerIndex": 3,
       "explanation": "On-demand mode ทำให้ Kinesis Data Streams ปรับ capacity อัตโนมัติตามปริมาณ traffic โดยไม่ต้องบริหาร shard เอง เหมาะกับ workload ที่คาดเดายาก จ่ายตามการใช้งาน ส่วน provisioned ต้องกำหนด/ปรับ shard เอง"
     },
     {
       "q": "Amazon Data Firehose มีลักษณะการส่งข้อมูลแบบใด และส่งไปที่ใดได้บ้าง?",
       "options": [
         "Real-time (millisecond) ส่งได้เฉพาะ Lambda",
-        "Near-real-time (buffered) ส่งไป S3, Redshift, OpenSearch, และ destinations อื่นๆ",
         "Real-time ส่งได้เฉพาะ DynamoDB",
-        "Near-real-time ส่งได้เฉพาะ S3 เท่านั้น"
+        "Near-real-time ส่งได้เฉพาะ S3 เท่านั้น",
+        "Near-real-time (buffered) ส่งไป S3, Redshift, OpenSearch, และ destinations อื่นๆ"
       ],
-      "answerIndex": 1,
+      "answerIndex": 3,
       "explanation": "Amazon Data Firehose เป็น near-real-time (buffered ตาม buffer size หรือ buffer interval) แบบ fully managed ส่งข้อมูลไป destinations เช่น S3, Amazon Redshift, Amazon OpenSearch, Splunk และ HTTP endpoint อื่นๆ ไม่ต้องบริหาร shard และไม่เก็บข้อมูลถาวร (ต่างจาก Data Streams)"
     },
     {
       "q": "ความแตกต่างหลักด้านการเก็บข้อมูลระหว่าง Kinesis Data Streams กับ SQS คืออะไร?",
       "options": [
         "ทั้งคู่ลบ message หลัง consume เหมือนกัน",
-        "Kinesis เก็บ data ตาม retention (อ่านซ้ำได้/replay) ส่วน SQS ลบ message หลัง consume สำเร็จ",
         "SQS เก็บได้นานกว่า Kinesis เสมอ",
-        "Kinesis ไม่สามารถ replay ข้อมูลได้"
+        "Kinesis ไม่สามารถ replay ข้อมูลได้",
+        "Kinesis เก็บ data ตาม retention (อ่านซ้ำได้/replay) ส่วน SQS ลบ message หลัง consume สำเร็จ"
       ],
-      "answerIndex": 1,
+      "answerIndex": 3,
       "explanation": "Kinesis Data Streams เก็บ records ตาม retention period (ค่าเริ่มต้น 24 ชั่วโมง ขยายได้สูงสุด 365 วัน) และ consumer สามารถอ่านซ้ำ/replay ได้ ส่วน SQS เมื่อ consumer ลบ message แล้วจะหายไป ไม่สามารถ replay เป็นจุดสำคัญในการเลือกใช้งาน"
     },
     {
@@ -711,44 +763,44 @@ const topic: Topic = {
       "q": "เลือกข้อที่ถูกต้องเกี่ยวกับ message retention ของ SQS",
       "options": [
         "ค่าเริ่มต้น 1 ชั่วโมง ปรับได้สูงสุด 7 วัน",
-        "ค่าเริ่มต้น 4 วัน ปรับได้ตั้งแต่ 60 วินาที ถึง 14 วัน",
         "ค่าเริ่มต้น 14 วัน คงที่ปรับไม่ได้",
-        "ค่าเริ่มต้น 24 ชั่วโมง ปรับได้สูงสุด 365 วัน"
+        "ค่าเริ่มต้น 24 ชั่วโมง ปรับได้สูงสุด 365 วัน",
+        "ค่าเริ่มต้น 4 วัน ปรับได้ตั้งแต่ 60 วินาที ถึง 14 วัน"
       ],
-      "answerIndex": 1,
+      "answerIndex": 3,
       "explanation": "SQS message retention period ค่าเริ่มต้นคือ 4 วัน และสามารถปรับได้ตั้งแต่ 60 วินาที (1 นาที) จนถึง 14 วัน หาก message อยู่เกิน retention โดยไม่ถูก consume จะถูกลบทิ้ง ข้อ D คือค่าของ Kinesis ไม่ใช่ SQS"
     },
     {
       "q": "กำลังออกแบบ pipeline ที่ต้องการ ingest streaming data จำนวนมหาศาล, รองรับ multiple consumers อ่านข้อมูลชุดเดียวกันได้, และต้อง replay ข้อมูลย้อนหลังได้ ควรเลือกบริการใด?",
       "options": [
+        "Kinesis Data Streams",
         "SQS Standard queue",
         "SNS topic",
-        "Kinesis Data Streams",
         "SQS FIFO queue"
       ],
-      "answerIndex": 2,
+      "answerIndex": 0,
       "explanation": "Kinesis Data Streams เหมาะกับ big data streaming ingestion, รองรับ multiple consumers อ่าน record ชุดเดียวกัน (โดยเฉพาะกับ enhanced fan-out) และ replay ได้ตาม retention SQS เป็น message queue ที่ message หายหลัง consume และ SNS เป็น pub/sub ไม่เก็บ data ให้ replay"
     },
     {
       "q": "KCL (Kinesis Client Library) ช่วยจัดการอะไรให้ consumer application?",
       "options": [
-        "จัดการ shard assignment, checkpointing progress (ใน DynamoDB), และ load balancing ระหว่าง consumer instances",
         "บีบอัดข้อมูลก่อนส่งเข้า stream",
         "แปลง record เป็นรูปแบบ Parquet",
-        "จัดการ IAM policy ให้อัตโนมัติ"
+        "จัดการ IAM policy ให้อัตโนมัติ",
+        "จัดการ shard assignment, checkpointing progress (ใน DynamoDB), และ load balancing ระหว่าง consumer instances"
       ],
-      "answerIndex": 0,
+      "answerIndex": 3,
       "explanation": "KCL ช่วยให้ consumer application อ่านจาก Data Streams โดยจัดการ shard discovery/assignment, การ checkpoint ความคืบหน้า (เก็บ state ใน DynamoDB table), และทำ load balancing เมื่อมีหลาย worker instances ทำให้ scale การอ่านได้ง่ายขึ้น"
     },
     {
       "q": "ข้อใดอธิบาย SNS FIFO topic ได้ถูกต้อง?",
       "options": [
-        "รับประกัน ordering และ deduplication และ subscribe ได้เฉพาะ SQS FIFO queue เท่านั้น",
         "subscribe อะไรก็ได้รวมถึง Lambda และ HTTP",
+        "รับประกัน ordering และ deduplication และ subscribe ได้เฉพาะ SQS FIFO queue เท่านั้น",
         "ไม่รองรับ message filtering",
         "ไม่ต้องใช้ MessageGroupId"
       ],
-      "answerIndex": 0,
+      "answerIndex": 1,
       "explanation": "SNS FIFO topic ให้ ordering และ deduplication เหมือน SQS FIFO และต้อง subscribe ด้วย SQS FIFO queue เท่านั้น (endpoint type อื่นไม่รองรับ) ต้องใช้ MessageGroupId และ deduplication id/content-based dedup สามารถใช้ message filtering ได้"
     },
     {
@@ -766,33 +818,33 @@ const topic: Topic = {
       "q": "Kinesis Data Stream มี consumer application 2 ตัวอ่านอยู่แบบปกติ เมื่อทีมเพิ่ม consumer ตัวที่ 3 และ 4 พบว่า consumer ทุกตัวอ่านช้าลงและ latency สูงขึ้นมาก ทั้งที่ write throughput ไม่ได้เพิ่ม ควรแก้อย่างไร?",
       "options": [
         "เพิ่ม retention period เป็น 7 วัน",
-        "เปลี่ยน consumer ให้ใช้ Enhanced fan-out เพื่อได้ dedicated 2 MB/s ต่อ shard ต่อ consumer ผ่าน SubscribeToShard",
         "เปลี่ยน producer ไปเขียนลง Amazon Data Firehose แทน",
+        "เปลี่ยน consumer ให้ใช้ Enhanced fan-out เพื่อได้ dedicated 2 MB/s ต่อ shard ต่อ consumer ผ่าน SubscribeToShard",
         "ให้ consumer เรียก GetRecords ถี่ขึ้น"
       ],
-      "answerIndex": 1,
+      "answerIndex": 2,
       "explanation": "แบบ shared/classic ทุก consumer แชร์ 2 MB/s และ GetRecords 5 calls/s ต่อ shard ร่วมกัน ยิ่งเพิ่ม consumer ยิ่งแย่งกัน (latency ~200 ms ขึ้นไปถึง ~1,000 ms) **Enhanced fan-out** ให้แต่ละ consumer มี 2 MB/s ของตัวเองแบบ push (~70 ms). Retention ไม่เกี่ยวกับ read throughput. Firehose ไม่รองรับ consumer แบบ custom หลายตัว. การเรียก GetRecords ถี่ขึ้นจะยิ่งชน limit 5 calls/s และเจอ throttling."
     },
     {
       "q": "ข้อใดเปรียบเทียบ Kinesis Data Streams แบบ shared (classic) consumer กับ enhanced fan-out consumer ได้ถูกต้อง?",
       "options": [
+        "Shared แชร์ 2 MB/s ต่อ shard ทุก consumer ผ่าน GetRecords (latency ~200 ms) ส่วน enhanced fan-out ได้ 2 MB/s ต่อ shard ต่อ consumer ผ่าน HTTP/2 push (~70 ms) แต่มีค่าใช้จ่ายเพิ่ม",
         "Shared ใช้ SubscribeToShard แบบ push ส่วน enhanced fan-out ใช้ GetRecords แบบ pull",
         "ทั้งสองแบบได้ 2 MB/s ต่อ consumer ต่อ shard เท่ากัน ต่างกันแค่ราคา",
-        "Enhanced fan-out ไม่มีค่าใช้จ่ายเพิ่มและ latency สูงกว่า shared",
-        "Shared แชร์ 2 MB/s ต่อ shard ทุก consumer ผ่าน GetRecords (latency ~200 ms) ส่วน enhanced fan-out ได้ 2 MB/s ต่อ shard ต่อ consumer ผ่าน HTTP/2 push (~70 ms) แต่มีค่าใช้จ่ายเพิ่ม"
+        "Enhanced fan-out ไม่มีค่าใช้จ่ายเพิ่มและ latency สูงกว่า shared"
       ],
-      "answerIndex": 3,
+      "answerIndex": 0,
       "explanation": "Shared/classic เป็น pull ผ่าน GetRecords แชร์ 2 MB/s ต่อ shard (และ 5 calls/s) latency เฉลี่ย ~200 ms ส่วน **enhanced fan-out** เป็น push ผ่าน SubscribeToShard (HTTP/2) ได้ 2 MB/s ต่อ shard ต่อ consumer latency ~70 ms แต่คิดค่า data retrieval และ consumer-shard hour เพิ่ม ข้อ A สลับกัน ข้อ B ผิดเพราะ shared ต้องแบ่ง 2 MB/s กัน ข้อ C ผิดทั้งเรื่องราคาและ latency"
     },
     {
       "q": "บริษัทต้องการคำนวณยอดขายรวมทุก 1 นาที (tumbling window) และตรวจจับความผิดปกติแบบ real-time จากข้อมูลที่ไหลเข้า Kinesis Data Streams โดยเขียนด้วย SQL หรือ Java และไม่อยากดูแล cluster เอง ควรใช้บริการใด?",
       "options": [
-        "Amazon Managed Service for Apache Flink",
         "Amazon Data Firehose",
         "Amazon SQS FIFO",
+        "Amazon Managed Service for Apache Flink",
         "Amazon SNS พร้อม message filtering"
       ],
-      "answerIndex": 0,
+      "answerIndex": 2,
       "explanation": "**Managed Service for Apache Flink** (ชื่อเดิม Kinesis Data Analytics) เป็น fully managed real-time stream processing ด้วย Apache Flink รองรับ Java/Scala/Python/SQL ทำ windowed aggregation และ anomaly detection บน Kinesis Data Streams/MSK ได้ Firehose แค่ buffer แล้วโหลดไป destination (แปลงด้วย Lambda ได้แต่ไม่ใช่ stateful windowed analytics) ส่วน SQS/SNS เป็น messaging ไม่ใช่ stream analytics"
     },
     {
@@ -816,6 +868,17 @@ const topic: Topic = {
       ],
       "answerIndex": 0,
       "explanation": "**ParallelizationFactor** (1–10) ให้ Lambda ประมวลผลหลาย batch ต่อ shard พร้อมกัน โดย record ที่ partition key เดียวกันยังคงลำดับ"
+    },
+    {
+      "q": "แอปใช้ Lambda อ่านจาก SQS standard queue แล้วเจอข้อความถูกประมวลผลซ้ำเพราะ visibility timeout สั้นกว่าเวลาประมวลผล ควรตั้ง visibility timeout อย่างไร?",
+      "options": [
+        "อย่างน้อย 6 เท่าของ timeout ของ Lambda function",
+        "เท่ากับ timeout ของ Lambda พอดี",
+        "30 วินาทีเสมอ",
+        "0 วินาที"
+      ],
+      "answerIndex": 0,
+      "explanation": "AWS แนะนำ **visibility timeout ≥ 6 เท่าของ function timeout** (บวก batch window) เพื่อให้มีเวลา retry เมื่อโดน throttle โดยข้อความไม่กลับมาเร็วเกินไป"
     }
   ]
 };

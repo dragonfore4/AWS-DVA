@@ -459,55 +459,55 @@ const topic: Topic = {
       "q": "ทีมต้องการ database volume เดียวบน EC2 ที่ให้ IOPS 100,000 และต้องการ sub-millisecond latency ควรเลือก EBS volume type ใด?",
       "options": [
         "gp3",
-        "io2 Block Express",
         "st1",
+        "io2 Block Express",
         "sc1"
       ],
-      "answerIndex": 1,
+      "answerIndex": 2,
       "explanation": "gp3 รองรับสูงสุด 80,000 IOPS (ตั้งแต่ ก.ย. 2025; ข้อสอบเก่าอาจอ้าง 16,000) และ latency ระดับ single-digit ms จึงไม่พอสำหรับ 100,000 IOPS, io1 สูงสุดแค่ 64,000 ส่วน io2 Block Express รองรับถึง 256,000 IOPS พร้อม sub-millisecond latency. st1/sc1 เป็น HDD เน้น throughput ไม่ใช่ IOPS"
     },
     {
       "q": "ต้องการย้าย EBS volume จาก AZ us-east-1a ไปใช้กับ instance ใน us-east-1b วิธีที่ถูกต้องคือ?",
       "options": [
         "Detach แล้ว attach ข้าม AZ ได้เลย",
-        "ใช้ EBS Multi-Attach",
         "สร้าง snapshot แล้ว restore เป็น volume ใหม่ใน us-east-1b",
+        "ใช้ EBS Multi-Attach",
         "เปิด cross-AZ replication บน volume"
       ],
-      "answerIndex": 2,
+      "answerIndex": 1,
       "explanation": "EBS volume ผูกกับ AZ เดียว ย้ายข้าม AZ ไม่ได้ตรงๆ ต้องสร้าง snapshot (เก็บที่ S3 ระดับ Region) แล้ว create volume จาก snapshot ใน AZ ปลายทาง. Multi-Attach ต้องอยู่ AZ เดียวกันจึงไม่ช่วย"
     },
     {
       "q": "application ต้องการ shared file storage ที่หลาย EC2 instance ใน Linux ข้าม 3 AZ เขียนอ่านพร้อมกันได้ ควรใช้อะไร?",
       "options": [
-        "EBS gp3 พร้อม Multi-Attach",
         "Amazon EFS",
+        "EBS gp3 พร้อม Multi-Attach",
         "EC2 Instance Store",
         "EBS io2 Block Express"
       ],
-      "answerIndex": 1,
+      "answerIndex": 0,
       "explanation": "EFS เป็น managed NFS ที่ mount ข้ามหลาย AZ จากหลาย instance พร้อมกันได้ เหมาะกับ shared storage. EBS Multi-Attach จำกัดที่ io1/io2, AZ เดียว, ≤16 instance ไม่ตอบโจทย์ multi-AZ"
     },
     {
       "q": "ต้องการ storage ที่ให้ I/O performance สูงสุดสำหรับ cache ชั่วคราว โดยยอมรับได้ว่าข้อมูลหายเมื่อ instance หยุด ควรใช้?",
       "options": [
-        "EC2 Instance Store",
         "EBS gp3",
         "EFS Max I/O",
-        "EBS io2 Block Express"
+        "EBS io2 Block Express",
+        "EC2 Instance Store"
       ],
-      "answerIndex": 0,
+      "answerIndex": 3,
       "explanation": "Instance Store เป็น local disk ติด host ให้ performance สูงสุดและเหมาะกับ cache/buffer/scratch ที่เป็น ephemeral. เมื่อโจทย์ระบุว่ายอมรับข้อมูลหายได้ + performance สูงสุด ชี้ตรงไป Instance Store"
     },
     {
       "q": "Default ของ Delete on Termination สำหรับ root EBS volume และ non-root EBS volume คืออะไร?",
       "options": [
         "root = false, non-root = false",
-        "root = true, non-root = false",
         "root = false, non-root = true",
+        "root = true, non-root = false",
         "root = true, non-root = true"
       ],
-      "answerIndex": 1,
+      "answerIndex": 2,
       "explanation": "ค่า default คือ root volume = true (ลบเมื่อ terminate) ส่วน volume เพิ่มเติม (non-root) = false (ไม่ลบ). ถ้าอยากเก็บ root volume ไว้ต้องไป uncheck เอง"
     },
     {
@@ -515,65 +515,65 @@ const topic: Topic = {
       "options": [
         "กดปุ่ม Encrypt Volume บน volume ที่มีอยู่โดยตรง",
         "เปลี่ยน volume type เป็น io2",
-        "สร้าง snapshot -> copy snapshot โดยเลือก encrypt -> create volume จาก encrypted snapshot",
-        "เปิด EFS encryption"
+        "เปิด EFS encryption",
+        "สร้าง snapshot -> copy snapshot โดยเลือก encrypt -> create volume จาก encrypted snapshot"
       ],
-      "answerIndex": 2,
+      "answerIndex": 3,
       "explanation": "ไม่มีวิธี encrypt volume ที่มีอยู่โดยตรง ต้องผ่าน flow: snapshot -> copy with encryption -> create new volume (encrypted) -> attach. นี่คือคำถามยอดฮิตของข้อสอบ"
     },
     {
       "q": "EBS Multi-Attach มีข้อจำกัดข้อใดถูกต้อง?",
       "options": [
+        "ใช้ได้เฉพาะ io1/io2 และ instance ทั้งหมดต้องอยู่ AZ เดียวกัน สูงสุด 16 instance",
         "ใช้ได้กับทุก volume type",
         "instance ต้องอยู่คนละ AZ",
-        "ใช้ได้เฉพาะ io1/io2 และ instance ทั้งหมดต้องอยู่ AZ เดียวกัน สูงสุด 16 instance",
         "ไม่ต้องใช้ cluster-aware file system"
       ],
-      "answerIndex": 2,
+      "answerIndex": 0,
       "explanation": "Multi-Attach รองรับเฉพาะ io1/io2, instance ทั้งหมดต้องอยู่ AZ เดียวกันกับ volume, attach ได้สูงสุด 16 instance และต้องใช้ cluster-aware file system (เช่น GFS2) ไม่งั้นข้อมูลเสียหาย"
     },
     {
       "q": "ลักษณะของ EBS snapshot ในแง่การจัดเก็บคืออะไร?",
       "options": [
         "เป็น full backup ทุกครั้ง",
-        "เป็น incremental backup เก็บเฉพาะ block ที่เปลี่ยน",
         "เก็บใน Instance Store",
-        "ต้อง detach volume ก่อนเสมอ ไม่งั้นทำไม่ได้"
+        "ต้อง detach volume ก่อนเสมอ ไม่งั้นทำไม่ได้",
+        "เป็น incremental backup เก็บเฉพาะ block ที่เปลี่ยน"
       ],
-      "answerIndex": 1,
+      "answerIndex": 3,
       "explanation": "Snapshot เป็น incremental backup เก็บเฉพาะ block ที่เปลี่ยนแปลงหลัง snapshot ก่อนหน้า ประหยัดพื้นที่. ไม่จำเป็นต้อง detach แต่แนะนำให้ทำเพื่อ consistency"
     },
     {
       "q": "ต้องการเก็บ EBS snapshot ระยะยาวเพื่อ compliance โดยลดต้นทุนสูงสุดและยอมรับได้ว่า restore ใช้เวลานาน ควรใช้อะไร?",
       "options": [
         "Fast Snapshot Restore",
-        "EBS Snapshot Archive",
         "Recycle Bin",
+        "EBS Snapshot Archive",
         "Standard snapshot tier"
       ],
-      "answerIndex": 1,
+      "answerIndex": 2,
       "explanation": "EBS Snapshot Archive ลดต้นทุนได้ถึง 75% สำหรับ snapshot ที่เก็บนานๆ แต่ restore ใช้เวลา 24-72 ชม. เหมาะกับ compliance ที่ไม่รีบใช้. FSR ตรงข้าม (เร่ง performance ตอน restore)"
     },
     {
       "q": "Scenario: เผลอลบ EBS snapshot ที่สำคัญไป ต้องการกลไกกู้คืน snapshot ที่ถูกลบโดยไม่ตั้งใจ ควรใช้อะไร?",
       "options": [
-        "Recycle Bin for EBS Snapshots",
         "EBS Snapshot Archive",
         "S3 Versioning",
-        "EBS Multi-Attach"
+        "EBS Multi-Attach",
+        "Recycle Bin for EBS Snapshots"
       ],
-      "answerIndex": 0,
+      "answerIndex": 3,
       "explanation": "Recycle Bin for EBS Snapshots ให้ตั้ง retention rule เพื่อกู้คืน snapshot (และ AMI) ที่ถูกลบโดยไม่ตั้งใจภายในระยะเวลาที่กำหนด (1 วัน - 1 ปี)"
     },
     {
       "q": "ความแตกต่างหลักของ gp3 เทียบกับ gp2 คือข้อใด?",
       "options": [
-        "gp3 เป็น HDD ส่วน gp2 เป็น SSD",
         "gp3 ปรับ IOPS และ throughput ได้อิสระจาก size ขณะที่ gp2 ผูก IOPS กับ size",
+        "gp3 เป็น HDD ส่วน gp2 เป็น SSD",
         "gp2 รองรับ Multi-Attach แต่ gp3 ไม่รองรับ",
         "gp3 ใช้เป็น boot volume ไม่ได้"
       ],
-      "answerIndex": 1,
+      "answerIndex": 0,
       "explanation": "gp3 baseline 3,000 IOPS/125 MiB/s และปรับ IOPS (ถึง 80,000; เดิม 16,000) กับ throughput (ถึง 2,000 MiB/s; เดิม 1,000) แยกจาก size ได้. gp2 ผูก IOPS กับ size ที่ 3 IOPS/GB. ทั้งคู่เป็น SSD ใช้ boot ได้ และไม่รองรับ Multi-Attach (เฉพาะ io1/io2)"
     },
     {
@@ -591,22 +591,22 @@ const topic: Topic = {
       "q": "AMI ถูกสร้างใน us-east-1 และต้องการ launch instance จาก AMI นี้ใน eu-west-1 ต้องทำอย่างไร?",
       "options": [
         "ใช้ AMI ID เดิม launch ใน eu-west-1 ได้เลย",
-        "Copy AMI ไปยัง eu-west-1 ก่อนแล้วจึง launch",
         "AMI ใช้ได้ทุก Region อัตโนมัติ",
-        "เปลี่ยน AMI เป็น public ก่อน"
+        "เปลี่ยน AMI เป็น public ก่อน",
+        "Copy AMI ไปยัง eu-west-1 ก่อนแล้วจึง launch"
       ],
-      "answerIndex": 1,
+      "answerIndex": 3,
       "explanation": "AMI เป็น region-scoped จะมี ID เฉพาะใน Region ที่สร้าง. ต้อง copy AMI ไป Region ปลายทาง (ได้ ID ใหม่) ก่อนจึงจะ launch instance ใน Region นั้นได้"
     },
     {
       "q": "Scenario: ต้องการให้ EFS ลดต้นทุนสำหรับไฟล์ที่ไม่ถูกเข้าถึงมาหลายวันโดยอัตโนมัติ ควรใช้อะไร?",
       "options": [
         "EFS Provisioned Throughput",
-        "EFS Lifecycle Policy ย้ายไป EFS-IA/Archive",
         "EFS Max I/O mode",
+        "EFS Lifecycle Policy ย้ายไป EFS-IA/Archive",
         "เปลี่ยนไปใช้ Instance Store"
       ],
-      "answerIndex": 1,
+      "answerIndex": 2,
       "explanation": "EFS Lifecycle Policy ย้ายไฟล์ที่ไม่ถูกเข้าถึงตามจำนวนวันที่กำหนดไปยัง EFS-IA (ถูกลง ~92%) หรือ Archive อัตโนมัติเพื่อประหยัดต้นทุน. Throughput mode/performance mode ไม่เกี่ยวกับการลดต้นทุน storage class"
     },
     {
@@ -624,44 +624,44 @@ const topic: Topic = {
       "q": "EFS throughput mode ใดเหมาะที่สุดกับ workload ที่ปริมาณไม่แน่นอน (unpredictable) และต้องการให้ scale อัตโนมัติ?",
       "options": [
         "Bursting",
-        "Provisioned",
         "Elastic",
+        "Provisioned",
         "Max I/O"
       ],
-      "answerIndex": 2,
+      "answerIndex": 1,
       "explanation": "Elastic Throughput scale throughput ขึ้น/ลงอัตโนมัติตาม workload เหมาะกับงานที่คาดเดาไม่ได้. Bursting ขึ้นกับ size, Provisioned กำหนดคงที่เอง, ส่วน Max I/O เป็น performance mode ไม่ใช่ throughput mode"
     },
     {
       "q": "ข้อใดถูกต้องเกี่ยวกับ EBS encryption?",
       "options": [
-        "Snapshot ของ encrypted volume อาจไม่ถูก encrypt",
         "Volume ที่สร้างจาก encrypted snapshot จะ encrypted เสมอ",
+        "Snapshot ของ encrypted volume อาจไม่ถูก encrypt",
         "ไม่สามารถ encrypt unencrypted snapshot ได้เลย",
         "EBS encryption ทำให้ latency เพิ่มขึ้นอย่างมาก"
       ],
-      "answerIndex": 1,
+      "answerIndex": 0,
       "explanation": "Volume ที่สร้างจาก encrypted snapshot จะ encrypted เสมอ และ snapshot ของ encrypted volume ก็ encrypted เสมอ. สามารถ encrypt unencrypted snapshot ตอน copy ได้ และผลต่อ latency น้อยมาก"
     },
     {
       "q": "ต้องการ root volume ของ EC2 instance ให้คงอยู่หลังจาก terminate instance ควรทำอย่างไร?",
       "options": [
-        "ไม่ต้องทำอะไร root volume คงอยู่โดย default",
         "ตั้งค่า Delete on Termination ของ root volume เป็น false (uncheck)",
+        "ไม่ต้องทำอะไร root volume คงอยู่โดย default",
         "เปลี่ยน root volume เป็น Instance Store",
         "เปิด EBS Multi-Attach"
       ],
-      "answerIndex": 1,
+      "answerIndex": 0,
       "explanation": "Default ของ root volume คือ Delete on Termination = true จึงถูกลบเมื่อ terminate. ต้อง uncheck/ตั้งเป็น false เพื่อให้ root volume คงอยู่"
     },
     {
       "q": "io2 Block Express มีจุดเด่นเหนือ io1 ในด้านใด?",
       "options": [
-        "รองรับ IOPS สูงสุดถึง 256,000 และ latency ต่ำกว่า 1 ms",
         "เป็น HDD ราคาถูก",
         "ใช้เป็น boot volume ไม่ได้",
-        "ไม่รองรับ Multi-Attach"
+        "ไม่รองรับ Multi-Attach",
+        "รองรับ IOPS สูงสุดถึง 256,000 และ latency ต่ำกว่า 1 ms"
       ],
-      "answerIndex": 0,
+      "answerIndex": 3,
       "explanation": "io2 Block Express รองรับ IOPS สูงสุด 256,000, throughput สูงกว่า, sub-millisecond latency และ size ถึง 64 TiB ขณะที่ io1 สูงสุด 64,000 IOPS. ทั้งคู่เป็น SSD, ใช้ boot ได้ และรองรับ Multi-Attach"
     },
     {
@@ -679,44 +679,44 @@ const topic: Topic = {
       "q": "ข้อใดอธิบาย EC2 Instance Store ได้ถูกต้องที่สุด?",
       "options": [
         "เป็น network drive ที่ persist ข้อมูลข้าม AZ",
-        "เป็น local disk บน host ที่ข้อมูลหายเมื่อ stop/terminate",
         "เป็น managed NFS แบบ multi-AZ",
+        "เป็น local disk บน host ที่ข้อมูลหายเมื่อ stop/terminate",
         "ใช้ Multi-Attach กับหลาย instance ได้"
       ],
-      "answerIndex": 1,
+      "answerIndex": 2,
       "explanation": "Instance Store เป็น physical disk ติดกับ host จริง ให้ performance สูงสุดแต่เป็น ephemeral — ข้อมูลหายเมื่อ stop/terminate หรือ hardware fail. ไม่ใช่ network drive และไม่ persist"
     },
     {
       "q": "ต้องการให้ volume ที่ restore จาก snapshot มี full performance ทันทีโดยไม่ต้องรอ initialize ควรใช้อะไร?",
       "options": [
         "EBS Snapshot Archive",
-        "Fast Snapshot Restore (FSR)",
         "Recycle Bin",
+        "Fast Snapshot Restore (FSR)",
         "Provisioned IOPS"
       ],
-      "answerIndex": 1,
+      "answerIndex": 2,
       "explanation": "Fast Snapshot Restore (FSR) ทำให้ volume ที่ create จาก snapshot มี full performance ทันที ไม่มี latency hit ตอน initialize (มีค่าใช้จ่ายเพิ่ม). Archive ตรงกันข้าม (restore ช้า)"
     },
     {
       "q": "gp2 volume ขนาด 100 GB จะมี baseline IOPS เท่าใด (ที่อัตรา 3 IOPS ต่อ GB)?",
       "options": [
         "100 IOPS",
-        "300 IOPS",
         "3,000 IOPS",
-        "16,000 IOPS"
+        "16,000 IOPS",
+        "300 IOPS"
       ],
-      "answerIndex": 1,
+      "answerIndex": 3,
       "explanation": "gp2 ให้ 3 IOPS ต่อ 1 GB ดังนั้น 100 GB = 300 baseline IOPS. volume ที่เล็กกว่า 1 TB สามารถ burst ได้ถึง 3,000 IOPS ชั่วคราว"
     },
     {
       "q": "ทีมต้องการให้ไฟล์ใน EFS เข้ารหัสและเปลี่ยนการเข้ารหัสได้ภายหลัง ต้องทำอย่างไร?",
       "options": [
-        "เปิด encryption ตอนสร้าง file system เพราะเปลี่ยนภายหลังไม่ได้",
         "เปิดได้ทุกเวลาใน console",
+        "เปิด encryption ตอนสร้าง file system เพราะเปลี่ยนภายหลังไม่ได้",
         "ใช้ EBS encryption แทน",
         "ใช้ Security Group เข้ารหัสแทน"
       ],
-      "answerIndex": 0,
+      "answerIndex": 1,
       "explanation": "EFS **ต้องเปิด encryption at rest ตอนสร้าง** file system และ **เปลี่ยนภายหลังไม่ได้** (ต้อง replicate ไปยัง file system ที่เข้ารหัส) ส่วน Security Group ควบคุมการเข้าถึง NFS ไม่ได้เข้ารหัสข้อมูล"
     }
   ]

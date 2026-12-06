@@ -442,22 +442,22 @@ const topic: Topic = {
       "q": "บริษัทต้องการให้ EC2 instances ใน private subnet ดาวน์โหลด security patches จาก internet ได้ แต่ห้าม internet เริ่มต้น connection เข้ามาหา instance เหล่านี้ ควรใช้อะไร?",
       "options": [
         "Internet Gateway แนบกับ private subnet โดยตรง",
-        "NAT Gateway ใน public subnet พร้อม route จาก private subnet ไปยัง NAT Gateway",
         "VPC Endpoint แบบ Gateway",
+        "NAT Gateway ใน public subnet พร้อม route จาก private subnet ไปยัง NAT Gateway",
         "Security Group ที่ allow outbound ทั้งหมด"
       ],
-      "answerIndex": 1,
+      "answerIndex": 2,
       "explanation": "NAT Gateway ต้องอยู่ใน public subnet (ที่มี route ไป IGW) และ private subnet route 0.0.0.0/0 ไปยัง NAT Gateway ทำให้ instance ออก internet ได้ทางเดียว (outbound) แต่ internet เริ่ม connection เข้ามาไม่ได้ การแนบ IGW กับ subnet โดยตรงจะทำให้กลายเป็น public subnet ซึ่งไม่ตรงความต้องการ"
     },
     {
       "q": "ข้อใดอธิบายความแตกต่างหลักระหว่าง Network ACL (NACL) กับ Security Group ได้ถูกต้อง?",
       "options": [
-        "NACL เป็น stateful และมีเฉพาะ allow rules ส่วน SG เป็น stateless",
         "NACL ทำงานระดับ subnet เป็น stateless มีทั้ง allow และ deny ส่วน SG ทำงานระดับ ENI/instance เป็น stateful allow เท่านั้น",
+        "NACL เป็น stateful และมีเฉพาะ allow rules ส่วน SG เป็น stateless",
         "ทั้งคู่ทำงานระดับ subnet เหมือนกัน",
         "SG มี rule number ที่ประเมินตามลำดับ ส่วน NACL ไม่มี"
       ],
-      "answerIndex": 1,
+      "answerIndex": 0,
       "explanation": "NACL อยู่ระดับ subnet เป็น stateless (ต้องกำหนด inbound และ outbound แยกกัน) รองรับทั้ง allow และ deny และประเมิน rule ตาม rule number จากน้อยไปมาก ส่วน Security Group อยู่ระดับ ENI/instance เป็น stateful (return traffic อนุญาตอัตโนมัติ) และมีเฉพาะ allow rules"
     },
     {
@@ -497,11 +497,11 @@ const topic: Topic = {
       "q": "ใน VPC Flow Logs หากเห็น record ที่ action เป็น REJECT สำหรับ inbound traffic ควรตรวจสอบอะไรก่อน?",
       "options": [
         "Route table ของ subnet",
-        "Security Group และ NACL rules",
         "DNS resolution",
-        "IAM permissions ของ instance"
+        "IAM permissions ของ instance",
+        "Security Group และ NACL rules"
       ],
-      "answerIndex": 1,
+      "answerIndex": 3,
       "explanation": "action REJECT ใน Flow Logs หมายถึง traffic ถูก block โดย security control ควรตรวจ Security Group (inbound rules) และ NACL (inbound/outbound เพราะ stateless) ก่อน เพราะเป็นตัวที่ allow/deny traffic ระดับ network"
     },
     {
@@ -518,45 +518,45 @@ const topic: Topic = {
     {
       "q": "public subnet ใน VPC แตกต่างจาก private subnet อย่างไร?",
       "options": [
-        "public subnet มี larger CIDR range เสมอ",
         "public subnet มี route ไปยัง Internet Gateway (IGW) ใน route table",
+        "public subnet มี larger CIDR range เสมอ",
         "public subnet ไม่สามารถมี EC2 instance ได้",
         "public subnet ต้องมี NAT Gateway เสมอ"
       ],
-      "answerIndex": 1,
+      "answerIndex": 0,
       "explanation": "สิ่งที่ทำให้ subnet เป็น public คือ route table ของมันมี route (เช่น 0.0.0.0/0) ชี้ไปยัง Internet Gateway และ instance มี public IP ส่วน private subnet ไม่มี route ตรงไป IGW ขนาด CIDR ไม่เกี่ยวกับ public/private"
     },
     {
       "q": "NACL ของ subnet มี inbound rule number 100 = ALLOW HTTP จาก 0.0.0.0/0 และ rule number 200 = DENY HTTP จาก 1.2.3.4/32 traffic จาก 1.2.3.4 จะเป็นอย่างไร?",
       "options": [
         "ถูก DENY เพราะ rule 200 match",
-        "ถูก ALLOW เพราะ rule 100 มี number ต่ำกว่าและถูกประเมินก่อน",
         "ถูก DENY เพราะ NACL deny by default",
-        "ขึ้นกับ Security Group"
+        "ขึ้นกับ Security Group",
+        "ถูก ALLOW เพราะ rule 100 มี number ต่ำกว่าและถูกประเมินก่อน"
       ],
-      "answerIndex": 1,
+      "answerIndex": 3,
       "explanation": "NACL ประเมิน rule ตาม rule number จากน้อยไปมาก และหยุดที่ rule แรกที่ match rule 100 (ต่ำกว่า) match traffic จาก 1.2.3.4 ก่อน และเป็น ALLOW จึงอนุญาต traffic โดยไม่ถึง rule 200 ดังนั้นต้องวาง DENY rule ที่ number ต่ำกว่า ALLOW rule"
     },
     {
       "q": "ข้อใดเป็นจริงเกี่ยวกับ CIDR range ของ VPC ใน AWS?",
       "options": [
-        "VPC ต้องใช้ CIDR /16 เท่านั้น",
         "VPC CIDR block ขนาดได้ตั้งแต่ /16 (65536 IPs) ถึง /28 (16 IPs)",
+        "VPC ต้องใช้ CIDR /16 เท่านั้น",
         "CIDR ของ VPC สามารถทับซ้อนกับ VPC ที่ peering ได้",
         "AWS reserve 2 IP addresses ในแต่ละ subnet"
       ],
-      "answerIndex": 1,
+      "answerIndex": 0,
       "explanation": "VPC CIDR block ได้ตั้งแต่ /16 (ใหญ่สุด 65536 IPs) ถึง /28 (เล็กสุด 16 IPs) AWS reserve 5 IP addresses ในแต่ละ subnet (ไม่ใช่ 2) และ CIDR ห้ามทับซ้อนกับ VPC ที่จะ peering"
     },
     {
       "q": "แต่ละ subnet ผูกกับอะไร และ AWS reserve กี่ IP ในแต่ละ subnet?",
       "options": [
-        "ผูกกับ Region และ reserve 3 IPs",
         "ผูกกับ Availability Zone (AZ) เดียว และ reserve 5 IPs",
+        "ผูกกับ Region และ reserve 3 IPs",
         "ผูกกับหลาย AZ และ reserve 2 IPs",
         "ผูกกับ VPC Endpoint และ reserve 4 IPs"
       ],
-      "answerIndex": 1,
+      "answerIndex": 0,
       "explanation": "แต่ละ subnet อยู่ใน AZ เดียวเท่านั้น (ไม่ข้าม AZ) และ AWS reserve 5 IP addresses แรก/ท้ายในแต่ละ subnet (network address, VPC router, DNS, future use, broadcast) เช่น subnet /24 ใช้งานได้ 251 IPs"
     },
     {
@@ -574,11 +574,11 @@ const topic: Topic = {
       "q": "Interface Endpoint (AWS PrivateLink) ทำงานอย่างไร?",
       "options": [
         "เพิ่ม route ใน route table ไปยัง prefix list ของ service",
-        "สร้าง ENI ที่มี private IP ใน subnet เป็น entry point เข้าหา service",
         "สร้าง VPN tunnel ไปยัง AWS service",
+        "สร้าง ENI ที่มี private IP ใน subnet เป็น entry point เข้าหา service",
         "ต้องใช้ Internet Gateway เพื่อทำงาน"
       ],
-      "answerIndex": 1,
+      "answerIndex": 2,
       "explanation": "Interface Endpoint (PrivateLink) สร้าง ENI พร้อม private IP ใน subnet ของคุณ ทำหน้าที่เป็น entry point เข้าหา service และเสียค่าใช้จ่ายต่อชั่วโมง/ต่อ GB ส่วน Gateway Endpoint (S3/DynamoDB) เป็นแบบเพิ่ม route ใน route table และ free"
     },
     {
@@ -595,56 +595,56 @@ const topic: Topic = {
     {
       "q": "เพื่อให้ instance ใน private subnet ของ Region เดียวกันเข้าถึง DynamoDB โดยไม่ผ่าน internet และไม่มีค่าใช้จ่าย endpoint ควรกำหนดค่าอะไร?",
       "options": [
-        "Interface Endpoint ไปยัง DynamoDB",
         "Gateway Endpoint ไปยัง DynamoDB พร้อมแก้ route table",
+        "Interface Endpoint ไปยัง DynamoDB",
         "NAT Instance",
         "VPC Peering ไปยัง AWS account ของ DynamoDB"
       ],
-      "answerIndex": 1,
+      "answerIndex": 0,
       "explanation": "DynamoDB รองรับ Gateway Endpoint (เช่นเดียวกับ S3) ซึ่ง free และทำงานโดยเพิ่ม route ใน route table ของ subnet ไปยัง prefix list ของ DynamoDB ทำให้ traffic อยู่ภายใน AWS network ไม่ออก internet"
     },
     {
       "q": "ข้อใดอธิบาย Direct Connect (DX) ได้ถูกต้องที่สุด?",
       "options": [
         "เป็น encrypted tunnel ผ่าน public internet",
-        "เป็น dedicated private physical connection จาก on-premises ไปยัง AWS ให้ throughput และ latency ที่สม่ำเสมอ",
         "เป็น service สำหรับเชื่อม VPC สอง VPC ใน Region เดียวกัน",
-        "เป็น managed NAT service"
+        "เป็น managed NAT service",
+        "เป็น dedicated private physical connection จาก on-premises ไปยัง AWS ให้ throughput และ latency ที่สม่ำเสมอ"
       ],
-      "answerIndex": 1,
+      "answerIndex": 3,
       "explanation": "Direct Connect (DX) เป็น dedicated private physical connection ระหว่าง on-premises กับ AWS ผ่าน DX location ให้ bandwidth และ latency ที่สม่ำเสมอ ไม่ผ่าน public internet (traffic ไม่ encrypted โดย default สามารถเพิ่ม VPN ทับเพื่อ encrypt ได้) ใช้เวลา provision นานกว่า VPN"
     },
     {
       "q": "Security Group เป็น stateful หมายความว่าอย่างไร?",
       "options": [
-        "ต้องกำหนด inbound และ outbound rule แยกสำหรับ return traffic",
         "ถ้า inbound traffic ถูก allow แล้ว return (outbound) traffic จะถูกอนุญาตอัตโนมัติ ไม่ต้องเพิ่ม rule",
+        "ต้องกำหนด inbound และ outbound rule แยกสำหรับ return traffic",
         "สามารถใช้ทั้ง allow และ deny rules",
         "ทำงานที่ระดับ subnet"
       ],
-      "answerIndex": 1,
+      "answerIndex": 0,
       "explanation": "Security Group เป็น stateful: ถ้าอนุญาต inbound request เข้ามา response ที่ออกไปจะถูกอนุญาตอัตโนมัติโดยไม่ต้องสร้าง outbound rule (และในทางกลับกัน) ต่างจาก NACL ที่ stateless ต้องกำหนด rule ทั้งสองทิศทาง"
     },
     {
       "q": "ทำไม VPC Peering สอง VPC จึงไม่สามารถมี CIDR range ที่ทับซ้อนกันได้?",
       "options": [
-        "เพราะ AWS จำกัดจำนวน VPC",
         "เพราะ routing จะ ambiguous ไม่สามารถระบุได้ว่า IP เป้าหมายอยู่ VPC ไหน",
+        "เพราะ AWS จำกัดจำนวน VPC",
         "เพราะ Security Group จะ conflict",
         "เพราะ NACL ไม่รองรับ"
       ],
-      "answerIndex": 1,
+      "answerIndex": 0,
       "explanation": "ถ้า CIDR ทับซ้อน routing จะกำกวม (ambiguous) เพราะ IP address เดียวกันอาจอยู่ได้ทั้งสอง VPC ทำให้ระบุปลายทางไม่ได้ AWS จึงไม่อนุญาตให้ peering VPC ที่มี CIDR ทับกัน"
     },
     {
       "q": "Route table มีหน้าที่อะไรใน VPC?",
       "options": [
         "กรอง traffic ที่ระดับ instance",
-        "กำหนดเส้นทางว่า traffic จาก subnet จะถูก route ไปที่ใด (เช่น IGW, NAT, peering, endpoint)",
         "capture metadata ของ traffic",
-        "ทำ NAT translation"
+        "ทำ NAT translation",
+        "กำหนดเส้นทางว่า traffic จาก subnet จะถูก route ไปที่ใด (เช่น IGW, NAT, peering, endpoint)"
       ],
-      "answerIndex": 1,
+      "answerIndex": 3,
       "explanation": "Route table กำหนด routing rules ว่า traffic ที่ออกจาก subnet (associated กับ route table นั้น) จะไปที่ไหน เช่น local (ภายใน VPC), IGW, NAT Gateway, VPC Peering, หรือ VPC Endpoint การ associate route table กับ subnet เป็นตัวกำหนดว่า subnet เป็น public หรือ private"
     }
   ]

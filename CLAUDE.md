@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## What this is
 
-A Thai-language study site for the **AWS Certified Developer – Associate (DVA-C02)** exam, ordered to follow Stephane Maarek's *Ultimate AWS Certified Developer Associate* course. 29 topics, ~690 interactive review questions. Coverage was audited against the course syllabus and the official DVA-C02 in-scope list in Oct 2026 — see [CONTENT-AUDIT.md](CONTENT-AUDIT.md) (what was missing and what was added) and [DVA-SERVICE-SCOPE.md](DVA-SERVICE-SCOPE.md) (official in/out-of-scope services). Built as a fully **static** Next.js site (no server, no API routes). Content (`src/content/`) and quizzes are bilingual; most prose is Thai.
+A Thai-language study site for the **AWS Certified Developer – Associate (DVA-C02)** exam, ordered to follow Stephane Maarek's *Ultimate AWS Certified Developer Associate* course. 29 topics, ~710 interactive review questions. Coverage was audited against the course syllabus and the official DVA-C02 in-scope list in Oct 2026 — see [CONTENT-AUDIT.md](CONTENT-AUDIT.md) (what was missing and what was added) and [DVA-SERVICE-SCOPE.md](DVA-SERVICE-SCOPE.md) (official in/out-of-scope services). Built as a fully **static** Next.js site (no server, no API routes). Content (`src/content/`) and quizzes are bilingual; most prose is Thai.
 
 ## Commands
 
@@ -53,6 +53,24 @@ The topic data files were originally **generated**, not hand-written. The pipeli
 - When AWS changes a limit or renames a service, state the **current** value and keep a note of the old one, because exam question pools lag behind (e.g. "SQS max 1 MiB — เดิม 256 KB", "Amazon Data Firehose (ชื่อเดิม Kinesis Data Firehose)"). Also check every quiz question whose correct answer depended on the old value.
 - Verify changed facts against docs.aws.amazon.com or the AWS What's New page before writing them; don't rely on memory.
 - Section `no` fields must stay sequential (`01`, `02`, …) within a file, section `id`s must be unique within a file, and topic `no` must match position in `topics[]`. Renumber when inserting.
+- **Follow the course document structure and order.** Sub-topics inside each topic file follow the order of Stephane Maarek's DVA-C02 course, using learner notes as the template. When the notes and the course disagree, follow the course order and note the difference in `CONTENT-AUDIT.md`.
+- **Validate new or changed facts against docs.aws.amazon.com** before writing them, and record in `CONTENT-AUDIT.md` what was checked. Learner notes are a guide to what to cover, not a source of truth; where they are older than AWS docs, the docs win.
+- Add a gap only when at least two independent note sets cover it **and** the topic file lacks it. Read both sides in full; keyword searches alone miss real gaps.
+
+### Reference notes used as the order/coverage template
+
+None of these is the official syllabus (Udemy's lecture list could not be retrieved), so they guide *what to cover and in what order*; AWS docs decide whether a fact is correct.
+
+| Notes | Link | Course version | Use |
+|---|---|---|---|
+| owehbeh | https://github.com/owehbeh/Ultimate-AWS-Certified-Developer-Associate-DVA-C02-Notes (`readme.md`) | DVA-C02 | **Primary** template: 31 chapters, in course order |
+| Asienwald | https://github.com/Asienwald/AWS-Developer-Associate-Notes/tree/main/AWS%20Developer%20Associate | DVA-C01 (2020–21) | Independent check of topic order and sub-topics |
+| peorth80 | https://github.com/peorth80/aws-developer-associate-notes-DVA-C02 | 2025 | Independent check (45 files) |
+| artshishkin | https://github.com/artshishkin/aws-certified-developer-associate | Course section numbers (`Section 17 - AWS Monitoring`, …) | Confirms top-level order only |
+
+`arnaudj/mooc-aws-certified-developer-associate-2020-notes` is a fork of the same lineage as peorth80 and does **not** count as an independent source.
+
+Other sources: the course page https://www.udemy.com/course/aws-certified-developer-associate-dva-c01 (summary only, returns 403 to fetchers), the exam guide https://d1.awsstatic.com/training-and-certification/docs-dev-associate/AWS-Certified-Developer-Associate_Exam-Guide.pdf, and the in-scope list https://docs.aws.amazon.com/aws-certification/latest/developer-associate-02/dva-02-in-scope-services.html.
 
 ## Conventions
 

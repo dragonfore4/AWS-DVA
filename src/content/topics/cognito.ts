@@ -69,6 +69,13 @@ const topic: Topic = {
           "type": "callout",
           "variant": "note",
           "body": "CUP integrate ได้กับ **API Gateway** และ **Application Load Balancer (ALB)** โดยตรง เพื่อ offload การ authenticate user ออกจาก backend"
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            "**Adaptive authentication**: Cognito ให้ **risk score** จาก IP, user agent, ระยะห่างทางภูมิศาสตร์ แล้วตอบสนองได้ 4 แบบ: **Allow, Optional MFA, Require MFA, Block**",
+            "รองรับ **compromised credentials check** (ตรวจรหัสผ่านที่รั่วไหลจากที่อื่นแล้วบล็อกหรือบังคับ MFA)"
+          ]
         }
       ]
     },
@@ -161,6 +168,12 @@ const topic: Topic = {
           "variant": "tip",
           "body": "ถ้าโจทย์ถามว่าจะ **เพิ่ม custom claims เข้าไปใน token** หรือ **validate ข้อมูลก่อน sign-up** คำตอบคือ **Lambda trigger** (Pre Token Generation / Pre Sign-up)",
           "title": "Tips สำหรับการสอบ"
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            "**Lambda triggers ถูกเรียกแบบ synchronous** (ยกเว้น custom sender) และต้องตอบ **ภายใน 5 วินาที** (ปรับไม่ได้) มิฉะนั้นจะ timeout/ถูก retry"
+          ]
         }
       ]
     },
@@ -221,6 +234,13 @@ const topic: Topic = {
           "type": "subCard",
           "title": "Token-based role mapping",
           "desc": "ใช้ claim cognito:roles และ cognito:preferred_role จาก token เพื่อกำหนด role"
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            "**IAM role ของ Identity Pool** ต้องมี **trust policy** ให้ **`cognito-identity.amazonaws.com`** assume ผ่าน `sts:AssumeRoleWithWebIdentity` พร้อมเงื่อนไข **`aud`** = identity pool ID (และ `amr` = authenticated/unauthenticated)",
+            "**Developer authenticated identities**: ใช้ระบบล็อกอินของเราเอง (custom login server) เป็น provider ของ Identity Pool"
+          ]
         }
       ]
     },
@@ -314,6 +334,12 @@ const topic: Topic = {
           "variant": "tip",
           "body": "ถ้าโจทย์ต้องการ validate Cognito JWT ที่ API Gateway แบบ **ไม่ต้องเขียน code** ให้เลือก **Cognito User Pools authorizer** ไม่ใช่ Lambda authorizer",
           "title": "Tips สำหรับการสอบ"
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            "**ALB + Cognito**: rule แบบ `authenticate-cognito` ต้องใช้ **HTTPS listener** และตั้ง **`OnUnauthenticatedRequest`** ได้ 3 แบบ: **authenticate** (default), **deny**, **allow**"
+          ]
         }
       ]
     },
@@ -418,11 +444,11 @@ const topic: Topic = {
       "q": "แอปพลิเคชันต้องการให้ผู้ใช้ลงทะเบียนและล็อกอินด้วย username/password โดยไม่ต้องดูแล server เอง และต้องการ JWT token เพื่อยืนยันตัวตน ควรใช้บริการใด?",
       "options": [
         "Cognito Identity Pools",
-        "Cognito User Pools",
         "AWS IAM Users",
+        "Cognito User Pools",
         "STS GetSessionToken"
       ],
-      "answerIndex": 1,
+      "answerIndex": 2,
       "explanation": "Cognito User Pools (CUP) คือ serverless user directory ที่จัดการ sign-up/sign-in และออก JWT tokens (ID/Access/Refresh) ส่วน Identity Pools มีหน้าที่แลก token เป็น temporary AWS credentials ไม่ใช่จัดการ login โดยตรง"
     },
     {
@@ -439,12 +465,12 @@ const topic: Topic = {
     {
       "q": "token ใดของ Cognito User Pool ที่มีอายุยาวที่สุดและใช้สำหรับขอ token ใหม่โดยไม่ต้อง login ซ้ำ?",
       "options": [
+        "Refresh token",
         "ID token",
         "Access token",
-        "Refresh token",
         "Session token"
       ],
-      "answerIndex": 2,
+      "answerIndex": 0,
       "explanation": "Refresh token มีอายุยาวที่สุด (ตั้งได้สูงสุดถึง 10 ปี ดีฟอลต์ 30 วัน) ใช้สำหรับขอ ID/Access token ใหม่ ส่วน ID และ Access token ดีฟอลต์มีอายุสั้น (1 ชั่วโมง)"
     },
     {
@@ -462,22 +488,22 @@ const topic: Topic = {
       "q": "ต้องการ validate JWT token จาก Cognito User Pool ที่ API Gateway โดยไม่ต้องเขียน custom code ควรใช้ authorizer แบบใด?",
       "options": [
         "Lambda authorizer (custom)",
-        "Cognito User Pools authorizer",
         "IAM authorizer",
-        "Resource policy"
+        "Resource policy",
+        "Cognito User Pools authorizer"
       ],
-      "answerIndex": 1,
+      "answerIndex": 3,
       "explanation": "API Gateway มี Cognito User Pools authorizer ในตัว ที่ validate JWT token (ID token) ให้อัตโนมัติโดยไม่ต้องเขียน Lambda เอง เป็นวิธีที่ง่ายที่สุดในการป้องกัน API ด้วย CUP"
     },
     {
       "q": "ต้องการรันโค้ดเพื่อ validate หรือแก้ไขข้อมูลผู้ใช้ก่อนยืนยันการสมัครสมาชิก (sign-up) ควรใช้ฟีเจอร์ใดของ CUP?",
       "options": [
         "Cognito Sync",
-        "Lambda triggers",
         "Identity Pool role mapping",
-        "Hosted UI"
+        "Hosted UI",
+        "Lambda triggers"
       ],
-      "answerIndex": 1,
+      "answerIndex": 3,
       "explanation": "Lambda triggers ของ CUP (เช่น Pre Sign-up, Pre Authentication, Post Confirmation, Custom Message, Pre Token Generation) ให้รันโค้ดในจังหวะต่างๆ ของ authentication flow เพื่อ customize หรือ validate ข้อมูล"
     },
     {
@@ -495,22 +521,22 @@ const topic: Topic = {
       "q": "แอปต้องการให้ผู้ใช้ที่ยังไม่ login (guest) เข้าถึงข้อมูลสาธารณะใน AWS ได้แบบจำกัด ควรตั้งค่าอะไรใน Identity Pool?",
       "options": [
         "Authenticated role เท่านั้น",
-        "Unauthenticated (guest) role",
         "ปิดการใช้งาน Identity Pool",
+        "Unauthenticated (guest) role",
         "ใช้ Refresh token"
       ],
-      "answerIndex": 1,
+      "answerIndex": 2,
       "explanation": "Identity Pool รองรับทั้ง authenticated และ unauthenticated (guest) identities โดยกำหนด IAM role แยกกัน guest role ให้สิทธิ์จำกัดสำหรับ user ที่ยังไม่ได้ login"
     },
     {
       "q": "ข้อใดอธิบายความแตกต่างหลักระหว่าง Cognito User Pools และ Identity Pools ได้ถูกต้องที่สุด?",
       "options": [
         "CUP ออก AWS credentials, CIP ออก JWT",
-        "CUP เป็น user directory + authentication, CIP แลก identity เป็น AWS credentials",
         "ทั้งสองทำงานเหมือนกัน",
+        "CUP เป็น user directory + authentication, CIP แลก identity เป็น AWS credentials",
         "CIP จัดการ password, CUP จัดการ federation เท่านั้น"
       ],
-      "answerIndex": 1,
+      "answerIndex": 2,
       "explanation": "CUP = authentication / user directory ออก JWT tokens. CIP = authorization สำหรับเข้า AWS resources โดยแลก identity (จาก CUP หรือ IdP อื่น) เป็น temporary AWS credentials ผ่าน STS มักใช้ร่วมกันเป็น chain"
     },
     {
@@ -518,43 +544,43 @@ const topic: Topic = {
       "options": [
         "Cognito User Pools",
         "Cognito Identity Pools",
-        "Cognito Sync",
-        "Cognito Hosted UI"
+        "Cognito Hosted UI",
+        "Cognito Sync"
       ],
-      "answerIndex": 2,
+      "answerIndex": 3,
       "explanation": "Cognito Sync (ใช้ sync ข้อมูล user preferences ข้ามอุปกรณ์) เป็น deprecated AWS แนะนำให้ใช้ AWS AppSync แทนสำหรับ data synchronization"
     },
     {
       "q": "ต้องการหน้า login/sign-up สำเร็จรูปที่ AWS host ให้โดยไม่ต้องสร้าง UI เอง ควรใช้อะไร?",
       "options": [
-        "Hosted UI ของ CUP",
         "Lambda trigger",
         "Identity Pool console",
+        "Hosted UI ของ CUP",
         "STS endpoint"
       ],
-      "answerIndex": 0,
+      "answerIndex": 2,
       "explanation": "CUP มี Hosted UI เป็นหน้าเว็บ login/sign-up สำเร็จรูปที่ปรับแต่ง logo/CSS และ custom domain ได้ รองรับ social/SAML/OIDC federation ในตัว ลดงานสร้าง frontend authentication"
     },
     {
       "q": "Application Load Balancer (ALB) ต้องการ authenticate user ก่อนส่ง request ไป target ควร integrate กับอะไร?",
       "options": [
         "Identity Pool โดยตรง",
-        "Cognito User Pool ผ่าน authenticate-cognito action",
         "STS",
+        "Cognito User Pool ผ่าน authenticate-cognito action",
         "Cognito Sync"
       ],
-      "answerIndex": 1,
+      "answerIndex": 2,
       "explanation": "ALB รองรับการ offload authentication ผ่าน listener rule action 'authenticate-cognito' ที่เชื่อมกับ CUP (หรือ OIDC IdP) โดยตรง user จะถูก redirect ไป login ก่อนเข้าถึง backend"
     },
     {
       "q": "token ใดของ CUP ที่ควรใช้ในการเรียก Resource Server / API ที่มี OAuth 2.0 scopes?",
       "options": [
         "ID token",
-        "Access token",
         "Refresh token",
-        "SAML assertion"
+        "SAML assertion",
+        "Access token"
       ],
-      "answerIndex": 1,
+      "answerIndex": 3,
       "explanation": "Access token ใช้สำหรับ authorize การเข้าถึง resources/scopes (OAuth 2.0) ส่วน ID token ใช้สำหรับ identity ของ user (มี claims เช่น email) แม้ API Gateway CUP authorizer มักรับ ID token แต่ในบริบท OAuth scopes จะใช้ Access token"
     },
     {
@@ -572,11 +598,11 @@ const topic: Topic = {
       "q": "องค์กรใช้ Active Directory และต้องการให้พนักงาน login เข้าแอปด้วย corporate credentials ผ่าน Cognito ควรตั้งค่า federation แบบใด?",
       "options": [
         "Social federation",
-        "SAML 2.0 federation",
         "Guest access",
+        "SAML 2.0 federation",
         "Cognito Sync"
       ],
-      "answerIndex": 1,
+      "answerIndex": 2,
       "explanation": "สำหรับ corporate directory (เช่น ADFS, Okta) ที่รองรับ SAML 2.0 ให้ตั้งค่า SAML federation ใน CUP เพื่อให้พนักงาน SSO ด้วย corporate credentials"
     },
     {
@@ -605,33 +631,33 @@ const topic: Topic = {
       "q": "flow การทำงานเมื่อใช้ CUP + CIP ร่วมกันเรียงลำดับอย่างไร?",
       "options": [
         "CIP ออก JWT → CUP แลกเป็น credentials",
-        "User login ที่ CUP ได้ JWT → ส่ง JWT ให้ CIP → CIP แลกเป็น AWS credentials ผ่าน STS",
         "CIP login → CUP authorize",
-        "STS → CUP → CIP"
+        "STS → CUP → CIP",
+        "User login ที่ CUP ได้ JWT → ส่ง JWT ให้ CIP → CIP แลกเป็น AWS credentials ผ่าน STS"
       ],
-      "answerIndex": 1,
+      "answerIndex": 3,
       "explanation": "flow มาตรฐาน: user authenticate ที่ CUP ได้ JWT token → แอปส่ง token นั้นเป็น login ให้ Identity Pool → CIP เรียก STS AssumeRoleWithWebIdentity → ได้ temporary AWS credentials เพื่อเข้าถึง AWS resources"
     },
     {
       "q": "ต้องการเพิ่มความปลอดภัยให้ login ของ CUP ด้วยรหัส OTP จาก SMS หรือ TOTP app ควรเปิดใช้อะไร?",
       "options": [
-        "Password policy",
         "MFA (Multi-Factor Authentication)",
+        "Password policy",
         "Refresh token rotation",
         "Guest access"
       ],
-      "answerIndex": 1,
+      "answerIndex": 0,
       "explanation": "CUP รองรับ MFA ทั้งแบบ SMS และ TOTP (software token) สามารถตั้งเป็น optional หรือ required เพื่อเพิ่ม security layer ในการ login"
     },
     {
       "q": "แอป mobile ต้องการ access DynamoDB table โดยให้แต่ละ user เห็นเฉพาะ items ของตัวเอง วิธีที่ปลอดภัยและ scalable ที่สุดคือ?",
       "options": [
-        "ฝัง IAM access key ในแอป",
         "ใช้ Identity Pool credentials + IAM policy ด้วย dynamodb LeadingKeys condition และ policy variable",
+        "ฝัง IAM access key ในแอป",
         "สร้าง IAM user ต่อ user",
         "ใช้ ID token เรียก DynamoDB โดยตรง"
       ],
-      "answerIndex": 1,
+      "answerIndex": 0,
       "explanation": "วิธีปลอดภัยคือใช้ temporary credentials จาก Identity Pool + IAM policy ที่ใช้ condition dynamodb:LeadingKeys ร่วมกับ policy variable ${cognito-identity.amazonaws.com:sub} เพื่อจำกัด row-level access ห้ามฝัง long-term key ในแอป"
     },
     {

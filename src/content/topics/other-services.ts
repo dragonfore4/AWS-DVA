@@ -89,6 +89,12 @@ const topic: Topic = {
               "fan-out notifications, SMS, mobile push"
             ]
           ]
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            "**SES รับอีเมลได้ด้วย**: ตั้ง **receipt rule** ให้ส่งเข้า **S3**, **SNS**, **Lambda** (แนะนำให้เขียนลง S3 ก่อน แล้วค่อยเรียก Lambda), เพิ่ม header หรือ bounce กลับ"
+          ]
         }
       ]
     },
@@ -254,6 +260,12 @@ const topic: Topic = {
               "public-facing endpoints (เว็บไซต์)",
               "internal services, IoT, microservices ภายใน"
             ]
+          ]
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            "**TLS termination ที่ ALB**: ใส่ certificate ที่ ALB แล้ว EC2 หลัง ALB รับเป็น **HTTP ธรรมดา** ได้ (ลดภาระ EC2)"
           ]
         }
       ]
@@ -545,45 +557,45 @@ const topic: Topic = {
     {
       "q": "บริษัทต้องการการส่งอีเมล transactional (เช่น order confirmation, password reset) จากแอปพลิเคชันด้วยปริมาณสูง และต้องการ deliverability ที่ดี ควรใช้บริการใด?",
       "options": [
-        "Amazon SNS",
         "Amazon SES (Simple Email Service)",
+        "Amazon SNS",
         "Amazon MQ",
         "Amazon SQS"
       ],
-      "answerIndex": 1,
+      "answerIndex": 0,
       "explanation": "Amazon SES คือบริการที่ออกแบบมาสำหรับส่งอีเมลโดยเฉพาะ ทั้ง transactional และ marketing emails รองรับทั้ง SMTP interface และ AWS SDK/API SNS เหมาะกับ pub/sub notifications ไม่ใช่ email engine เต็มรูปแบบที่มี deliverability reporting และ reputation management แบบ SES"
     },
     {
       "q": "ทีม Data ต้องการ query ไฟล์ log ที่เก็บอยู่ใน S3 ด้วย SQL โดยไม่ต้องตั้ง server หรือ load ข้อมูลเข้า database ก่อน ควรใช้บริการใด?",
       "options": [
         "Amazon RDS",
-        "Amazon Redshift",
         "Amazon Athena",
+        "Amazon Redshift",
         "Amazon DynamoDB"
       ],
-      "answerIndex": 2,
+      "answerIndex": 1,
       "explanation": "Amazon Athena เป็นบริการ serverless ที่ query ข้อมูลใน S3 โดยตรงด้วย standard SQL (ใช้ Presto engine) ไม่ต้อง provision server และจ่ายตามปริมาณข้อมูลที่ scan ($5 ต่อ TB) Redshift ต้อง provision cluster และต้อง load ข้อมูลเข้าก่อน"
     },
     {
       "q": "เพื่อลดค่าใช้จ่ายของ Amazon Athena ในการ query ข้อมูลขนาดใหญ่ ควรทำสิ่งใด?",
       "options": [
         "เก็บข้อมูลเป็น CSV ที่ไม่บีบอัด",
-        "แปลงข้อมูลเป็น columnar format เช่น Parquet/ORC และทำ partitioning",
         "เพิ่มขนาด instance ของ Athena",
-        "เปิด Multi-AZ ให้ Athena"
+        "เปิด Multi-AZ ให้ Athena",
+        "แปลงข้อมูลเป็น columnar format เช่น Parquet/ORC และทำ partitioning"
       ],
-      "answerIndex": 1,
+      "answerIndex": 3,
       "explanation": "Athena คิดเงินตามปริมาณข้อมูลที่ scan การใช้ columnar formats อย่าง Apache Parquet หรือ ORC และการทำ partitioning ลดปริมาณข้อมูลที่ scan จึงลดราคา Athena ไม่มี instance ให้ปรับขนาด (serverless)"
     },
     {
       "q": "แอปพลิเคชันต้องการ search & analytics engine สำหรับ full-text search และวิเคราะห์ log แบบ near real-time พร้อม dashboard ควรเลือกบริการใด?",
       "options": [
-        "Amazon OpenSearch Service",
         "Amazon Athena",
+        "Amazon OpenSearch Service",
         "Amazon QuickSight",
         "Amazon Neptune"
       ],
-      "answerIndex": 0,
+      "answerIndex": 1,
       "explanation": "Amazon OpenSearch Service (เดิมคือ Elasticsearch Service) เป็น managed search & analytics engine ใช้สำหรับ full-text search, log analytics และมี OpenSearch Dashboards (เดิม Kibana) สำหรับ visualization"
     },
     {
@@ -600,23 +612,23 @@ const topic: Topic = {
     {
       "q": "ข้อใดถูกต้องเกี่ยวกับขนาด message ของ Amazon MSK เทียบกับ Kinesis Data Streams?",
       "options": [
-        "MSK และ Kinesis รองรับ message ขนาดเท่ากันที่ 1 MB",
         "Kinesis มี record limit ที่ 1 MB ส่วน MSK สามารถปรับ config ให้รองรับ message ใหญ่กว่า 1 MB ได้ (default 1 MB)",
+        "MSK และ Kinesis รองรับ message ขนาดเท่ากันที่ 1 MB",
         "MSK จำกัดที่ 256 KB เท่านั้น",
         "Kinesis รองรับได้ถึง 10 MB โดย default"
       ],
-      "answerIndex": 1,
+      "answerIndex": 0,
       "explanation": "Kinesis Data Streams มี data record limit ที่ 1 MB ต่อ record (hard limit) ส่วน MSK มี default message size 1 MB แต่สามารถ configure ให้รองรับ message ที่ใหญ่กว่า 1 MB ได้"
     },
     {
       "q": "ต้องการ provision และ auto-renew TLS/SSL certificate ฟรีเพื่อใช้กับ Application Load Balancer ควรใช้บริการใด?",
       "options": [
+        "AWS Certificate Manager (ACM)",
         "AWS KMS",
         "AWS Secrets Manager",
-        "AWS Certificate Manager (ACM)",
         "AWS IAM"
       ],
-      "answerIndex": 2,
+      "answerIndex": 0,
       "explanation": "AWS Certificate Manager (ACM) ให้บริการ provision, manage และ auto-renew TLS/SSL certificates ได้ฟรี (public certs) ใช้ integrate กับ ALB, CloudFront, API Gateway KMS ใช้จัดการ encryption keys ส่วน Secrets Manager เก็บ secrets/credentials"
     },
     {
@@ -633,111 +645,111 @@ const topic: Topic = {
     {
       "q": "องค์กรต้องการค้นหาและปกป้องข้อมูล PII (เช่น เลขบัตรประชาชน, credit card) ที่อาจถูกเก็บไว้ใน S3 buckets โดยใช้ machine learning ควรใช้บริการใด?",
       "options": [
-        "Amazon Macie",
         "Amazon GuardDuty",
         "Amazon Inspector",
-        "AWS Config"
+        "AWS Config",
+        "Amazon Macie"
       ],
-      "answerIndex": 0,
+      "answerIndex": 3,
       "explanation": "Amazon Macie เป็น fully managed data security service ที่ใช้ machine learning และ pattern matching เพื่อค้นหา จัดประเภท และปกป้อง sensitive data เช่น PII ใน S3 GuardDuty เป็น threat detection, Inspector ตรวจ vulnerability, Config ตรวจ compliance ของ configuration"
     },
     {
       "q": "ทีม developer ต้องการจัดการ feature flags และ configuration แยกออกจากโค้ด เพื่อเปิด/ปิด feature และ rollout แบบค่อยเป็นค่อยไป พร้อม validation ก่อน deploy ควรใช้บริการใด?",
       "options": [
         "AWS Systems Manager Parameter Store เพียงอย่างเดียว",
-        "AWS AppConfig",
         "Amazon Cognito",
+        "AWS AppConfig",
         "AWS CodeDeploy"
       ],
-      "answerIndex": 1,
+      "answerIndex": 2,
       "explanation": "AWS AppConfig ออกแบบมาสำหรับจัดการ feature flags และ application configuration แยกจากโค้ด รองรับ validation (JSON Schema หรือ Lambda) ก่อน rollout และทำ gradual deployment พร้อม automatic rollback เมื่อ CloudWatch alarm trigger"
     },
     {
       "q": "AWS AppConfig มี mechanism ใดเพื่อยกเลิก (rollback) การ deploy configuration อัตโนมัติเมื่อเกิดปัญหา?",
       "options": [
-        "ใช้ S3 versioning",
         "Integration กับ Amazon CloudWatch Alarms เพื่อ trigger automatic rollback",
+        "ใช้ S3 versioning",
         "ใช้ DynamoDB stream",
         "ต้อง rollback ด้วยมือเสมอ"
       ],
-      "answerIndex": 1,
+      "answerIndex": 0,
       "explanation": "AWS AppConfig สามารถ integrate กับ Amazon CloudWatch Alarms ได้ ถ้าระหว่างหรือหลัง deployment alarm ถูก trigger AppConfig จะทำ automatic rollback กลับไปยัง configuration เดิม ช่วยลดความเสี่ยงในการ deploy config ที่มีปัญหา"
     },
     {
       "q": "ข้อใดอธิบาย Amazon Athena ร่วมกับ Amazon QuickSight ได้ถูกต้องที่สุด?",
       "options": [
         "QuickSight ใช้ query S3 แทน Athena ได้โดยตรง",
-        "Athena ใช้ query ข้อมูลใน S3 ด้วย SQL แล้วใช้ QuickSight สร้าง dashboards/visualizations จากผลลัพธ์",
         "QuickSight เป็น engine ของ Athena",
-        "ทั้งสองเป็นบริการเดียวกันแค่ชื่อต่างกัน"
+        "ทั้งสองเป็นบริการเดียวกันแค่ชื่อต่างกัน",
+        "Athena ใช้ query ข้อมูลใน S3 ด้วย SQL แล้วใช้ QuickSight สร้าง dashboards/visualizations จากผลลัพธ์"
       ],
-      "answerIndex": 1,
+      "answerIndex": 3,
       "explanation": "Athena เป็น serverless SQL query engine สำหรับ S3 ส่วน QuickSight เป็น BI service สำหรับสร้าง dashboards และ visualizations รูปแบบที่นิยมคือใช้ Athena query ข้อมูลแล้วต่อกับ QuickSight เพื่อทำ visualization"
     },
     {
       "q": "บริษัทต้องการออก private certificates สำหรับใช้ภายในองค์กร (internal services) ที่ไม่ต้องการ trust จาก public internet ควรใช้สิ่งใด?",
       "options": [
         "ACM Public Certificate",
-        "ACM Private CA (AWS Private Certificate Authority)",
         "AWS KMS",
+        "ACM Private CA (AWS Private Certificate Authority)",
         "Amazon Macie"
       ],
-      "answerIndex": 1,
+      "answerIndex": 2,
       "explanation": "AWS Private CA (ACM Private Certificate Authority) ใช้สร้าง private certificate authority hierarchy เพื่อออก private certificates สำหรับ internal resources เช่น internal services, IoT devices ที่ไม่จำเป็นต้อง publicly trusted ส่วน ACM public certs ใช้สำหรับ public-facing endpoints"
     },
     {
       "q": "ข้อใดถูกต้องเกี่ยวกับ Amazon SES sandbox?",
       "options": [
-        "บัญชี SES ใหม่อยู่ใน sandbox ส่งได้เฉพาะ verified email/domain เท่านั้น ต้องขอออกจาก sandbox เพื่อส่งให้ผู้รับใดก็ได้",
         "SES ไม่มี sandbox",
         "Sandbox อนุญาตส่งได้ไม่จำกัดทันที",
+        "บัญชี SES ใหม่อยู่ใน sandbox ส่งได้เฉพาะ verified email/domain เท่านั้น ต้องขอออกจาก sandbox เพื่อส่งให้ผู้รับใดก็ได้",
         "ต้องใช้ SNS ก่อนถึงจะออกจาก sandbox ได้"
       ],
-      "answerIndex": 0,
+      "answerIndex": 2,
       "explanation": "บัญชี Amazon SES ใหม่จะเริ่มใน sandbox mode ซึ่งส่งอีเมลได้เฉพาะ verified identities (email/domain) เท่านั้น และมี sending limit ต่ำ ต้องเปิด request เพื่อย้ายออกจาก sandbox (production access) จึงจะส่งให้ผู้รับใดก็ได้และมี quota สูงขึ้น"
     },
     {
       "q": "Amazon OpenSearch Service มักถูกใช้คู่กับบริการใดในรูปแบบ pattern การ index ข้อมูลจาก DynamoDB เพื่อให้ search ได้?",
       "options": [
-        "DynamoDB Streams + Lambda เพื่อ index ข้อมูลเข้า OpenSearch",
         "Athena query DynamoDB โดยตรง",
         "Macie scan DynamoDB",
-        "QuickSight เขียนตรงเข้า OpenSearch"
+        "QuickSight เขียนตรงเข้า OpenSearch",
+        "DynamoDB Streams + Lambda เพื่อ index ข้อมูลเข้า OpenSearch"
       ],
-      "answerIndex": 0,
+      "answerIndex": 3,
       "explanation": "Pattern ที่นิยมคือ DynamoDB จัดเก็บข้อมูลหลัก แต่ DynamoDB query ด้วย partition key เท่านั้น ถ้าต้องการ search แบบ full-text/partial ให้ใช้ DynamoDB Streams trigger Lambda เพื่อ index ข้อมูลเข้า OpenSearch แล้ว search ที่ OpenSearch เป็น architecture pattern ที่ออกสอบ"
     },
     {
       "q": "แอปพลิเคชันต้องส่ง SMS และ push notification แบบ pub/sub ไปยัง subscribers จำนวนมาก ไม่ใช่อีเมล marketing ที่มี template ซับซ้อน ควรเลือกบริการใด?",
       "options": [
         "Amazon SES",
-        "Amazon SNS",
         "Amazon Athena",
+        "Amazon SNS",
         "Amazon MSK"
       ],
-      "answerIndex": 1,
+      "answerIndex": 2,
       "explanation": "Amazon SNS เหมาะกับ pub/sub messaging รวมถึง SMS และ mobile push notifications ส่งไปยัง subscribers จำนวนมากแบบ fan-out ส่วน SES เน้นอีเมลโดยเฉพาะ (transactional/marketing email) นี่เป็นการแยกแยะ use case ระหว่าง SES กับ SNS ที่ออกสอบ"
     },
     {
       "q": "ข้อใดคือลักษณะการคิดราคาที่ถูกต้องของ AWS Certificate Manager สำหรับ public certificates?",
       "options": [
         "คิดเงินรายเดือนต่อ certificate",
-        "Public certificates ที่ provision ผ่าน ACM ใช้ฟรี (จ่ายเฉพาะ AWS resources ที่ใช้ cert)",
         "คิดตามจำนวน TLS handshake",
-        "ต้องซื้อ Reserved Capacity ก่อน"
+        "ต้องซื้อ Reserved Capacity ก่อน",
+        "Public certificates ที่ provision ผ่าน ACM ใช้ฟรี (จ่ายเฉพาะ AWS resources ที่ใช้ cert)"
       ],
-      "answerIndex": 1,
+      "answerIndex": 3,
       "explanation": "ACM public certificates ที่ provision และใช้กับ integrated services (ALB, CloudFront, API Gateway) นั้นฟรี ไม่มีค่าใช้จ่ายต่อ certificate คุณจ่ายเฉพาะ AWS resources ที่ run อยู่ ส่วน ACM Private CA จะมีค่าใช้จ่ายต่างหาก (รายเดือน + ต่อ cert)"
     },
     {
       "q": "นักพัฒนาต้องการให้ Lambda function อ่าน feature flag จาก AWS AppConfig อย่างมีประสิทธิภาพและลด latency/cost ควรใช้สิ่งใด?",
       "options": [
         "เรียก AppConfig API ทุกครั้งที่ invoke",
-        "ใช้ AWS AppConfig Agent Lambda extension (layer) เพื่อ cache configuration",
         "เก็บ config ใน environment variable แบบ hardcode",
+        "ใช้ AWS AppConfig Agent Lambda extension (layer) เพื่อ cache configuration",
         "Query DynamoDB แทน"
       ],
-      "answerIndex": 1,
+      "answerIndex": 2,
       "explanation": "AWS AppConfig มี Lambda extension (layer) ที่ทำหน้าที่เป็น local agent คอย poll และ cache configuration ทำให้ Lambda อ่าน config จาก local cache แทนการเรียก API ทุกครั้ง ลดทั้ง latency และจำนวน API calls (cost) เป็น best practice"
     },
     {
@@ -754,12 +766,12 @@ const topic: Topic = {
     {
       "q": "ทีมต้องการวิเคราะห์ CloudTrail logs และ VPC Flow Logs ที่เก็บใน S3 แบบ ad-hoc ด้วย SQL เป็นครั้งคราว โดยไม่อยากดูแล infrastructure ทางเลือกที่คุ้มค่าและเหมาะสมที่สุดคือ?",
       "options": [
-        "ตั้ง Redshift cluster ขนาดใหญ่ไว้ตลอด",
         "ใช้ Amazon Athena query logs ใน S3 โดยตรง",
+        "ตั้ง Redshift cluster ขนาดใหญ่ไว้ตลอด",
         "Load logs เข้า RDS",
         "ใช้ EC2 ติดตั้ง database เอง"
       ],
-      "answerIndex": 1,
+      "answerIndex": 0,
       "explanation": "สำหรับ ad-hoc query ที่เป็นครั้งคราวบน logs ใน S3 (CloudTrail, VPC Flow Logs, ALB logs) Athena เป็นทางเลือกที่คุ้มค่าที่สุดเพราะ serverless จ่ายตาม data ที่ scan ไม่ต้อง provision/ดูแล cluster ตลอดเวลาแบบ Redshift ซึ่งเหมาะกับ workload ที่ query บ่อยและต่อเนื่องมากกว่า"
     },
     {
@@ -778,10 +790,10 @@ const topic: Topic = {
       "options": [
         "ใช้ CodeGuru Profiler หา bottleneck แล้วแก้เอง",
         "ใช้ AWS CodeBuild เปลี่ยน runtime image เป็น Java 17",
-        "ใช้ Elastic Beanstalk platform update",
-        "ใช้ code transformation ของ Amazon Q Developer"
+        "ใช้ code transformation ของ Amazon Q Developer",
+        "ใช้ Elastic Beanstalk platform update"
       ],
-      "answerIndex": 3,
+      "answerIndex": 2,
       "explanation": "Amazon Q Developer มีความสามารถ code transformation ที่อัปเกรดแอป Java (เช่น 8/11 → 17/21) อัตโนมัติ วิเคราะห์โค้ดและ dependency แล้วเสนอการเปลี่ยนแปลงให้ review. CodeWhisperer ถูกรวมเข้าเป็น Q Developer ตั้งแต่ปี 2024. CodeGuru Profiler ดู performance ตอน runtime, การเปลี่ยน image ของ CodeBuild หรือ platform ของ Beanstalk ไม่ได้แก้ source code ให้ compatible"
     },
     {
@@ -799,78 +811,89 @@ const topic: Topic = {
       "q": "นักพัฒนาใช้เครื่องที่บริษัทล็อกไว้ ติดตั้งโปรแกรมไม่ได้ แต่ต้องรัน AWS CLI และ SAM CLI เพื่อทดสอบ resource ใน account โดยไม่ต้องสร้าง access key วิธีใดเหมาะสมที่สุด?",
       "options": [
         "สร้าง EC2 instance แล้ว SSH เข้าไปติดตั้ง CLI",
-        "สร้าง IAM access key แล้วฝากไว้ใน Parameter Store",
         "เปิด AWS CloudShell จาก console ซึ่ง authenticate ด้วย credentials ของ console user และมี CLI ติดตั้งไว้แล้ว",
+        "สร้าง IAM access key แล้วฝากไว้ใน Parameter Store",
         "ใช้ AWS Cloud9 environment ใหม่"
       ],
-      "answerIndex": 2,
+      "answerIndex": 1,
       "explanation": "AWS CloudShell เป็น shell บน browser ที่ pre-authenticated ด้วย credentials ของ user/role ที่ login console มี AWS CLI, SAM CLI, Python, Node.js ติดตั้งไว้แล้ว ใช้ได้ฟรี ไม่ต้องสร้าง access key. EC2 ต้องดูแล instance และจัดการ credentials เอง, การสร้าง access key ขัดกับโจทย์และไม่ปลอดภัย, Cloud9 เป็น IDE ที่ต้องมี EC2 environment อยู่เบื้องหลังและต้องสร้าง/ดูแล environment ก่อน จึงไม่ใช่ทางที่ง่ายและเร็วที่สุด"
     },
     {
       "q": "นักพัฒนาเก็บ script ไว้ใน home directory ของ AWS CloudShell ใน Region us-east-1 แล้วเปิด CloudShell ใน eu-west-1 แต่ไม่เห็นไฟล์ และต่อมาลองสร้าง CloudShell VPC environment ก็พบว่าไฟล์หายหลังจบเซสชัน ข้อใดอธิบายได้ถูกต้อง?",
       "options": [
-        "CloudShell ไม่มี persistent storage เลยในทุกกรณี",
         "Persistent storage 1 GB แยกต่อ Region (ไม่แชร์ข้าม Region) และ VPC environment ไม่มี persistent storage",
+        "CloudShell ไม่มี persistent storage เลยในทุกกรณี",
         "ไฟล์ถูกเก็บใน S3 bucket ของ account และต้อง sync เอง",
         "ต้องจ่ายเงินเพิ่มเพื่อเปิด persistent storage"
       ],
-      "answerIndex": 1,
+      "answerIndex": 0,
       "explanation": "CloudShell ให้ persistent storage ฟรี 1 GB ต่อ Region ใน $HOME ซึ่งแยกกันในแต่ละ Region จึงไม่เห็นไฟล์ข้าม Region. ส่วน CloudShell VPC environment ไม่มี persistent storage ($HOME ถูกลบเมื่อ timeout/ลบ environment). ไม่ต้องจ่ายเพิ่ม และไม่ได้เก็บใน S3 bucket ของเรา (ถ้าต้องการแชร์ข้าม Region ให้ copy ผ่าน S3 เอง)"
     },
     {
       "q": "ผู้ใช้รัน `aws s3 ls` ใน AWS CloudShell แล้วได้ AccessDenied ควรแก้ไขอย่างไร?",
       "options": [
-        "เพิ่ม IAM permission ที่จำเป็นให้กับ IAM user/role ที่ใช้ login console",
         "รัน aws configure ใส่ access key ของ root account",
+        "เพิ่ม IAM permission ที่จำเป็นให้กับ IAM user/role ที่ใช้ login console",
         "เปิด inbound port 443 ให้ CloudShell ใน security group",
         "เปลี่ยน Region ของ CloudShell เป็น us-east-1"
       ],
-      "answerIndex": 0,
+      "answerIndex": 1,
       "explanation": "CloudShell ใช้ credentials ของ principal ที่ login console อยู่ สิทธิ์จึงเท่ากับ IAM permission ของ user/role นั้น ต้องแก้ที่ IAM policy. การใช้ access key ของ root ผิด best practice อย่างร้ายแรง, CloudShell ไม่มี inbound port และไม่เกี่ยวกับ AccessDenied, การเปลี่ยน Region ไม่ได้เพิ่มสิทธิ์"
     },
     {
       "q": "API บน API Gateway REST API และเว็บที่อยู่หลัง ALB ถูกโจมตีด้วย SQL injection และมีบาง IP ยิง request หลายพันครั้งต่อนาที ทีมต้องการ block ทั้งสองแบบที่ Layer 7 โดยใช้ managed rules ให้ได้มากที่สุด ควรใช้วิธีใด?",
       "options": [
         "ปรับ Security Group ของ ALB ให้ block port 80",
-        "สร้าง AWS WAF Web ACL ที่มี AWS Managed Rules (SQL database rule set) และ rate-based rule แล้ว associate กับ REST API stage และ ALB",
         "subscribe AWS Shield Advanced อย่างเดียว",
-        "ใช้ Network ACL ปฏิเสธ IP ทีละรายการ"
+        "ใช้ Network ACL ปฏิเสธ IP ทีละรายการ",
+        "สร้าง AWS WAF Web ACL ที่มี AWS Managed Rules (SQL database rule set) และ rate-based rule แล้ว associate กับ REST API stage และ ALB"
       ],
-      "answerIndex": 1,
+      "answerIndex": 3,
       "explanation": "AWS WAF ตรวจ HTTP request ที่ Layer 7 ใช้ AWS Managed Rules ป้องกัน SQL injection และ rate-based rule block IP ที่ยิง request เกิน threshold อัตโนมัติ และ associate ได้ทั้ง API Gateway REST API และ ALB. Security Group/NACL ทำงานที่ L3/L4 ไม่เห็น payload และ NACL ไล่ block ทีละ IP ไม่ scale, Shield Advanced เน้น DDoS ไม่ได้ทดแทน SQLi rule ของ WAF"
     },
     {
       "q": "แอปทำงานบน EC2 หลัง Network Load Balancer (NLB) เพื่อต้องการ static IP ทีม security ต้องการเพิ่ม AWS WAF ข้อใดถูกต้อง?",
       "options": [
+        "WAF ไม่รองรับ NLB ต้องเปลี่ยนเป็น ALB (ติด WAF ที่ ALB) และถ้าต้องการ static IP ให้ใช้ Global Accelerator หน้า ALB",
         "Associate Web ACL กับ NLB ได้โดยตรง",
         "ติด WAF ที่ Security Group ของ EC2",
-        "เปิด AWS Shield Standard แล้ว WAF จะทำงานกับ NLB เอง",
-        "WAF ไม่รองรับ NLB ต้องเปลี่ยนเป็น ALB (ติด WAF ที่ ALB) และถ้าต้องการ static IP ให้ใช้ Global Accelerator หน้า ALB"
+        "เปิด AWS Shield Standard แล้ว WAF จะทำงานกับ NLB เอง"
       ],
-      "answerIndex": 3,
+      "answerIndex": 0,
       "explanation": "AWS WAF รองรับ CloudFront, ALB, API Gateway REST API, AppSync, Cognito User Pool, App Runner ฯลฯ แต่ไม่รองรับ NLB เพราะ NLB ทำงานที่ Layer 4. วิธีที่ถูกคือใช้ ALB + WAF และใช้ Global Accelerator เพื่อให้ได้ static IP. WAF ไม่ได้ติดกับ Security Group และ Shield Standard ไม่ได้ทำให้ WAF ใช้กับ NLB ได้"
     },
     {
       "q": "บริษัทต้องการจำกัดให้เฉพาะผู้ใช้จากบางประเทศเข้าถึงเว็บบน CloudFront ได้ และต้องการปกป้องจาก DDoS ขนาดใหญ่พร้อมความช่วยเหลือจากทีม DDoS Response ของ AWS ข้อใดจับคู่บริการได้ถูกต้อง?",
       "options": [
         "Geo restriction ด้วย Security Group และ DDoS ด้วย WAF",
-        "Geo match ด้วย NACL และ DDoS ด้วย Macie",
         "Geo match rule ด้วย AWS WAF (หรือ CloudFront geo restriction) และ DDoS ด้วย AWS Shield Advanced",
+        "Geo match ด้วย NACL และ DDoS ด้วย Macie",
         "Geo match ด้วย Shield Standard และ DDoS ด้วย GuardDuty"
       ],
-      "answerIndex": 2,
+      "answerIndex": 1,
       "explanation": "AWS WAF มี geo match rule เพื่อ allow/block ตามประเทศ (CloudFront ก็มี geo restriction ในตัว) ส่วนการป้องกัน DDoS ขนาดใหญ่พร้อม DDoS Response Team (DRT) และ cost protection คือ AWS Shield Advanced. Security Group/NACL ไม่รู้จักประเทศและใช้กับ CloudFront ไม่ได้, Macie/GuardDuty เป็นบริการตรวจจับข้อมูล/ภัยคุกคาม ไม่ได้ block DDoS"
     },
     {
       "q": "ต้องการ query ตาราง DynamoDB และไฟล์ใน S3 ด้วย SQL คำสั่งเดียว โดยไม่ต้อง export ข้อมูลก่อน ควรใช้อะไร?",
       "options": [
-        "Athena Federated Query ผ่าน DynamoDB connector",
         "Athena query S3 อย่างเดียว",
+        "Athena Federated Query ผ่าน DynamoDB connector",
         "Glue ETL export ทุกคืน",
         "RDS Proxy"
       ],
-      "answerIndex": 0,
+      "answerIndex": 1,
       "explanation": "**Athena Federated Query** ใช้ data source connector query ข้อมูลนอก S3 ได้ในที่เดิมด้วย SQL ส่วนการ query S3 อย่างเดียวไม่รวม DynamoDB และการ export ทุกคืนไม่ใช่ 'ไม่ต้อง export ก่อน'"
+    },
+    {
+      "q": "ต้องการประมวลผลอีเมลขาเข้าอัตโนมัติ เก็บไฟล์แนบลง S3 แล้วเรียก Lambda ต่อ ควรใช้อะไร?",
+      "options": [
+        "SES configuration set",
+        "SNS mobile push",
+        "SES receipt rule (S3 action แล้ว Lambda action)",
+        "CloudWatch Logs subscription"
+      ],
+      "answerIndex": 2,
+      "explanation": "**SES receipt rule** รับอีเมลและส่งต่อไป S3/SNS/Lambda ได้ ส่ง configuration set ใช้ติดตามการ **ส่ง** อีเมล"
     }
   ]
 };
