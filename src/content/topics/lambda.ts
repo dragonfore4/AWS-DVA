@@ -413,73 +413,8 @@ const topic: Topic = {
       ]
     },
     {
-      "id": "code-signing",
-      "no": "09",
-      "title": "Lambda Code Signing (AWS Signer)",
-      "blocks": [
-        {
-          "type": "paragraph",
-          "text": "**Lambda Code Signing** ช่วยให้มั่นใจว่ามีเฉพาะ **โค้ดที่ผ่านการ sign จาก publisher ที่เชื่อถือได้ และไม่ถูกแก้ไข** เท่านั้นที่ถูก deploy ขึ้น Lambda ได้ ใช้ร่วมกับ **AWS Signer** ซึ่งเป็นบริการ code signing แบบ fully managed"
-        },
-        {
-          "type": "bulletList",
-          "items": [
-            "**Signing Profile** (ใน AWS Signer): กำหนดตัวตนของ publisher และอายุ signature ใช้ sign ไฟล์ .zip (Signer อ่าน zip จาก S3 bucket ที่เปิด versioning แล้วเขียนไฟล์ที่ sign แล้วไป S3)",
-            "**Code Signing Configuration (CSC)**: resource ฝั่ง Lambda ที่ระบุ **allowed publishers** (signing profile ที่อนุญาต) และ **policy** เมื่อตรวจไม่ผ่าน แล้วนำ CSC ไป attach กับฟังก์ชัน",
-            "Lambda ตรวจ signature **ตอน deploy** (CreateFunction / UpdateFunctionCode) ไม่ใช่ตอน invoke",
-            "การตรวจ: **Integrity** (โค้ดไม่ถูกแก้หลัง sign), **Expiry** (signature ยังไม่หมดอายุ), **Mismatch** (sign โดย profile ที่อนุญาต), **Revocation** (signing profile/job ไม่ถูก revoke)",
-            "ถ้าฟังก์ชันมี CSC แล้ว **Layers** ที่ใช้ก็ต้องถูก sign โดย allowed publisher ด้วย",
-            "ใช้ได้กับ **.zip deployment package เท่านั้น** — **container image ไม่รองรับ** Lambda code signing (ต้อง sign image ฝั่ง ECR แทน)",
-            "บังคับใช้ทั้งองค์กรได้ด้วย IAM condition key `lambda:CodeSigningConfigArn` เพื่อบังคับให้ทุกฟังก์ชันต้องมี CSC"
-          ]
-        },
-        {
-          "type": "comparison",
-          "headers": [
-            "UntrustedArtifactOnDeployment",
-            "Warn",
-            "Enforce"
-          ],
-          "rows": [
-            [
-              "เมื่อ signature ตรวจไม่ผ่าน (expired / mismatch / revoked)",
-              "**ยัง deploy ได้** แต่บันทึก CloudWatch metric + CloudTrail log",
-              "**block การ deploy**"
-            ],
-            [
-              "เหมาะกับ",
-              "ช่วงทดลอง/ค่อย ๆ เริ่มใช้",
-              "production ที่ต้องการความปลอดภัยเต็มที่"
-            ],
-            [
-              "Integrity check fail (โค้ดถูกแก้)",
-              "block เสมอ",
-              "block เสมอ"
-            ]
-          ]
-        },
-        {
-          "type": "code",
-          "lang": "bash",
-          "text": "# 1) สร้าง signing profile ใน AWS Signer\naws signer put-signing-profile \\\n  --profile-name MyLambdaProfile \\\n  --platform-id AWSLambda-SHA384-ECDSA\n\n# 2) สร้าง code signing config (Enforce)\naws lambda create-code-signing-config \\\n  --allowed-publishers SigningProfileVersionArns=<profile-version-arn> \\\n  --code-signing-policies UntrustedArtifactOnDeployment=Enforce\n\n# 3) attach CSC กับฟังก์ชัน\naws lambda put-function-code-signing-config \\\n  --function-name my-function \\\n  --code-signing-config-arn <csc-arn>"
-        },
-        {
-          "type": "callout",
-          "variant": "warn",
-          "title": "กับดักข้อสอบ: Warn ไม่ได้ block",
-          "body": "ถ้าโจทย์ต้องการ **ป้องกันไม่ให้ deploy โค้ดที่ไม่ได้ sign หรือ sign โดยคนอื่น** ต้องตั้ง policy เป็น **Enforce** — **Warn** แค่ log/metric แต่ยัง deploy สำเร็จ และถ้าฟังก์ชันเป็น **container image** จะใช้ Lambda code signing ไม่ได้"
-        },
-        {
-          "type": "callout",
-          "variant": "tip",
-          "title": "Tips: คำสำคัญในโจทย์",
-          "body": "**trusted code**, **verify ว่าโค้ดไม่ถูกแก้ไข**, **เฉพาะ publisher ที่อนุมัติ** -> **AWS Signer + Code Signing Configuration** ไม่ใช่ KMS (KMS ใช้เข้ารหัส env vars) และไม่ใช่ resource-based policy (ควบคุมว่าใคร invoke ได้)"
-        }
-      ]
-    },
-    {
       "id": "configuration",
-      "no": "10",
+      "no": "09",
       "title": "Configuration: Memory, CPU, Timeout, /tmp, Env Vars",
       "blocks": [
         {
@@ -512,7 +447,7 @@ const topic: Topic = {
     },
     {
       "id": "lambda-monitoring-xray",
-      "no": "11",
+      "no": "10",
       "title": "Monitoring & X-Ray ของ Lambda",
       "blocks": [
         {
@@ -536,7 +471,7 @@ const topic: Topic = {
     },
     {
       "id": "vpc-edge-data",
-      "no": "12",
+      "no": "11",
       "title": "Lambda in VPC, RDS Proxy, EFS & Lambda@Edge",
       "blocks": [
         {
@@ -568,7 +503,7 @@ const topic: Topic = {
     },
     {
       "id": "cold-start-snapstart",
-      "no": "13",
+      "no": "12",
       "title": "Cold Start, SnapStart & Lambda Layers",
       "blocks": [
         {
@@ -606,7 +541,7 @@ const topic: Topic = {
     },
     {
       "id": "lambda-filesystems",
-      "no": "14",
+      "no": "13",
       "title": "Lambda File Systems Mounting (EFS)",
       "blocks": [
         {
@@ -664,7 +599,7 @@ const topic: Topic = {
     },
     {
       "id": "concurrency-throttling",
-      "no": "15",
+      "no": "14",
       "title": "Concurrency: Reserved, Provisioned & Throttling",
       "blocks": [
         {
@@ -697,7 +632,7 @@ const topic: Topic = {
     },
     {
       "id": "lambda-external-dependencies",
-      "no": "16",
+      "no": "15",
       "title": "External Dependencies & Packaging",
       "blocks": [
         {
@@ -724,7 +659,7 @@ const topic: Topic = {
     },
     {
       "id": "lambda-cloudformation",
-      "no": "17",
+      "no": "16",
       "title": "Lambda & CloudFormation",
       "blocks": [
         {
@@ -762,7 +697,7 @@ const topic: Topic = {
     },
     {
       "id": "runtimes-deployment",
-      "no": "18",
+      "no": "17",
       "title": "Runtimes, Container Images & Deployment Package",
       "blocks": [
         {
@@ -823,7 +758,7 @@ const topic: Topic = {
     },
     {
       "id": "versions-aliases",
-      "no": "19",
+      "no": "18",
       "title": "Versions & Aliases",
       "blocks": [
         {
@@ -846,7 +781,7 @@ const topic: Topic = {
     },
     {
       "id": "lambda-codedeploy",
-      "no": "20",
+      "no": "19",
       "title": "Lambda & CodeDeploy (Traffic Shifting)",
       "blocks": [
         {
@@ -906,7 +841,7 @@ const topic: Topic = {
     },
     {
       "id": "lambda-function-url",
-      "no": "21",
+      "no": "20",
       "title": "Lambda Function URL",
       "blocks": [
         {
@@ -953,7 +888,7 @@ const topic: Topic = {
     },
     {
       "id": "pricing",
-      "no": "22",
+      "no": "21",
       "title": "Limits & Pricing (ตัวเลขที่ต้องจำ)",
       "blocks": [
         {
@@ -1061,7 +996,7 @@ const topic: Topic = {
     },
     {
       "id": "lambda-best-practices",
-      "no": "23",
+      "no": "22",
       "title": "Lambda Best Practices",
       "blocks": [
         {
@@ -1411,39 +1346,6 @@ const topic: Topic = {
       ],
       "answerIndex": 3,
       "explanation": "Partial batch response ทำงานเมื่อฟังก์ชัน return object batchItemFailures ที่มี itemIdentifier (sequence number) เท่านั้น ถ้า throw exception Lambda จะไม่รู้ว่า record ใด fail จึงถือว่าทั้ง batch fail (ข้อ A และ C ผิด) DynamoDB table ไม่มี DLQ — ต้องใช้ on-failure destination ของ event source mapping (ข้อ D ผิด)"
-    },
-    {
-      "q": "ทีม security ต้องการให้มั่นใจว่าฟังก์ชัน Lambda (deploy เป็น .zip) จะ deploy ได้เฉพาะโค้ดที่ sign โดย publisher ที่อนุมัติ และต้อง **ปฏิเสธการ deploy** ถ้า signature ไม่ถูกต้อง ควรทำอย่างไร?",
-      "options": [
-        "สร้าง signing profile ใน AWS Signer แล้วสร้าง code signing configuration ที่ระบุ profile นั้นเป็น allowed publisher พร้อม policy Enforce และ attach กับฟังก์ชัน",
-        "เข้ารหัส deployment package ด้วย KMS customer managed key",
-        "เพิ่ม resource-based policy ที่อนุญาตเฉพาะ IAM role ของทีม CI/CD",
-        "สร้าง code signing configuration โดยตั้ง policy เป็น Warn"
-      ],
-      "answerIndex": 0,
-      "explanation": "AWS Signer + Code Signing Configuration ที่ตั้ง UntrustedArtifactOnDeployment = Enforce จะ block การ deploy โค้ดที่ไม่ได้ sign หรือ sign ไม่ตรง allowed publisher KMS ใช้เข้ารหัส ไม่ได้ verify ว่าใครเป็นผู้ publish (ข้อ A ผิด) resource-based policy ควบคุมว่าใคร invoke ฟังก์ชันได้ ไม่ใช่การตรวจโค้ด (ข้อ B ผิด) Warn แค่บันทึก log/metric แต่ยัง deploy สำเร็จ (ข้อ C ผิด)"
-    },
-    {
-      "q": "บริษัทตั้ง code signing configuration แบบ Warn บนฟังก์ชัน Lambda แล้ว developer deploy โค้ดที่ signature หมดอายุ จะเกิดอะไรขึ้น?",
-      "options": [
-        "Deploy ล้มเหลวทันที",
-        "Deploy สำเร็จ แต่ฟังก์ชันจะ invoke ไม่ได้จนกว่าจะ sign ใหม่",
-        "Lambda sign โค้ดใหม่ให้อัตโนมัติ",
-        "Deploy สำเร็จ แต่ Lambda บันทึก CloudWatch metric และ CloudTrail log แจ้งเตือน"
-      ],
-      "answerIndex": 3,
-      "explanation": "โหมด Warn อนุญาตให้ deploy โค้ดที่ signature หมดอายุ/ไม่ตรง/ถูก revoke ได้ แต่สร้าง CloudWatch metric และ CloudTrail log ไว้ตรวจสอบ ถ้าต้องการ block ต้องใช้ Enforce (ข้อ B ผิด สำหรับ Warn) การตรวจ signature เกิดตอน deploy ไม่ใช่ตอน invoke (ข้อ C ผิด) และ Lambda ไม่ sign โค้ดให้ — ต้อง sign ผ่าน AWS Signer เอง (ข้อ D ผิด)"
-    },
-    {
-      "q": "ทีมต้องการเปิด Lambda code signing ให้ทุกฟังก์ชันในบัญชี แต่มีบางฟังก์ชัน deploy เป็น container image จาก Amazon ECR ข้อใดถูกต้อง?",
-      "options": [
-        "Lambda code signing รองรับเฉพาะ .zip deployment package — ฟังก์ชันที่เป็น container image ไม่รองรับวิธีนี้",
-        "Code signing configuration ใช้ได้กับ container image เหมือน .zip ทุกประการ",
-        "ต้องแปลง container image เป็น Lambda Layer ก่อนจึงจะ sign ได้",
-        "Container image จะถูก sign อัตโนมัติเมื่อ push เข้า ECR"
-      ],
-      "answerIndex": 0,
-      "explanation": "Lambda code signing (AWS Signer + code signing configuration) รองรับเฉพาะฟังก์ชันและ layers ที่เป็น .zip archive ไม่รองรับ container image (ข้อ A ผิด) การแปลงเป็น Layer ไม่ใช่วิธีที่ถูกต้องและ layer ก็ไม่ใช่ container image (ข้อ B ผิด) ECR ไม่ได้ sign image ให้อัตโนมัติ — ต้องตั้ง image signing แยกเอง (ข้อ D ผิด)"
     },
     {
       "q": "ต้องการลด latency ของ Lambda ที่ต่อ database ทุกครั้งที่ถูกเรียก ควรสร้าง connection ที่ใด?",

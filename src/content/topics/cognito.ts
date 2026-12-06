@@ -453,37 +453,6 @@ const topic: Topic = {
           "body": "สรุปสั้น: **CUP จัดการว่า user เป็นใคร, CIP จัดการว่า user ทำอะไรกับ AWS ได้บ้าง** ทั้งสองทำงานต่อกันเป็น authentication-to-authorization pipeline"
         }
       ]
-    },
-    {
-      "id": "sync-exam-tips",
-      "no": "10",
-      "title": "Cognito Sync (Deprecated) & สรุปกับดักข้อสอบ",
-      "blocks": [
-        {
-          "type": "paragraph",
-          "text": "**Cognito Sync** เคยใช้ sync ข้อมูล user preferences/state ข้ามอุปกรณ์ ปัจจุบัน **deprecated** AWS แนะนำให้ใช้ **AWS AppSync** แทนสำหรับ data synchronization ในข้อสอบถ้าเห็น Cognito Sync เป็นตัวเลือกของ scenario สมัยใหม่ มักเป็นตัวลวง"
-        },
-        {
-          "type": "heading",
-          "text": "สรุปกับดักข้อสอบที่พบบ่อย"
-        },
-        {
-          "type": "bulletList",
-          "items": [
-            "สับสนหน้าที่ **CUP (JWT) vs CIP (AWS credentials)** — จำให้แม่น",
-            "คิดว่า JWT token เรียก AWS API ได้โดยตรง — **ไม่ได้** ต้องแลกผ่าน CIP/STS",
-            "เลือก Lambda authorizer ทั้งที่ Cognito User Pools authorizer ก็พอ",
-            "ฝัง long-term IAM key ใน mobile app แทนที่จะใช้ temporary credentials",
-            "เลือก Cognito Sync ในโจทย์ data sync สมัยใหม่ (ควรเป็น AppSync)"
-          ]
-        },
-        {
-          "type": "callout",
-          "variant": "tip",
-          "body": "keyword mapping เร็วๆ: 'sign-up/login/JWT' → **CUP**, 'temporary AWS credentials/เข้า S3 จาก client/guest access' → **CIP**, 'fine-grained per-user S3/DynamoDB' → **policy variables ${cognito-identity.amazonaws.com:sub}**, 'authenticate ที่ ALB' → **authenticate-cognito**",
-          "title": "Tips สำหรับการสอบ"
-        }
-      ]
     }
   ],
   "questions": [
@@ -585,17 +554,6 @@ const topic: Topic = {
       ],
       "answerIndex": 2,
       "explanation": "CUP = authentication / user directory ออก JWT tokens. CIP = authorization สำหรับเข้า AWS resources โดยแลก identity (จาก CUP หรือ IdP อื่น) เป็น temporary AWS credentials ผ่าน STS มักใช้ร่วมกันเป็น chain"
-    },
-    {
-      "q": "บริการ Cognito ใดที่ถูก deprecated และแนะนำให้ใช้ AWS AppSync แทน?",
-      "options": [
-        "Cognito User Pools",
-        "Cognito Identity Pools",
-        "Cognito Hosted UI",
-        "Cognito Sync"
-      ],
-      "answerIndex": 3,
-      "explanation": "Cognito Sync (ใช้ sync ข้อมูล user preferences ข้ามอุปกรณ์) เป็น deprecated AWS แนะนำให้ใช้ AWS AppSync แทนสำหรับ data synchronization"
     },
     {
       "q": "ต้องการหน้า login/sign-up สำเร็จรูปที่ AWS host ให้โดยไม่ต้องสร้าง UI เอง ควรใช้อะไร?",

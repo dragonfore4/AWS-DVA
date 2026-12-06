@@ -7,7 +7,7 @@ const topic: Topic = {
   "subtitle": "ECS, ECR, Fargate & EKS",
   "category": "compute",
   "icon": "Container",
-  "summary": "ECS task definition, Fargate vs EC2, task role, auto scaling, ECR, EKS, Copilot, App Runner",
+  "summary": "ECS task definition, Fargate vs EC2, task role, auto scaling, ECR, EKS, Copilot",
   "readMin": 11,
   "sections": [
     {
@@ -562,29 +562,24 @@ const topic: Topic = {
       ]
     },
     {
-      "id": "copilot-apprunner",
+      "id": "copilot",
       "no": "14",
-      "title": "AWS Copilot & App Runner",
+      "title": "AWS Copilot",
       "blocks": [
         {
           "type": "paragraph",
-          "text": "นอกจาก ECS/EKS โดยตรง AWS ยังมีเครื่องมือช่วยให้ deploy container ง่ายขึ้นที่อาจโผล่ในข้อสอบเป็นตัวเลือก"
+          "text": "AWS Copilot อยู่ในรายการ Containers ของ exam guide DVA-C02 และปรากฏในหัวข้อ deployment (เช่น Copilot environments สำหรับ integration testing)"
         },
         {
           "type": "subCard",
           "title": "AWS Copilot",
-          "desc": "**CLI tool** ที่ช่วย build, release, operate production-ready containerized applications บน **ECS, Fargate และ App Runner** ช่วยสร้าง infrastructure (ALB, ECR, ECS) ให้อัตโนมัติจาก config ง่าย ๆ โฟกัสที่ application ไม่ต้องเขียน infra เยอะ"
-        },
-        {
-          "type": "subCard",
-          "title": "AWS App Runner",
-          "desc": "**fully managed** service สำหรับ deploy web application และ API แบบ containerized ที่ scale ได้ โดย **ไม่ต้องมีความรู้ infrastructure หรือ container orchestration เลย** แค่ให้ source code หรือ container image แล้ว App Runner จัดการ build, deploy, load balancing, auto scaling, TLS ให้หมด"
+          "desc": "**CLI tool** ที่ช่วย build, release, operate production-ready containerized applications บน **ECS และ Fargate** ช่วยสร้าง infrastructure (ALB, ECR, ECS) ให้อัตโนมัติจาก config ง่าย ๆ โฟกัสที่ application ไม่ต้องเขียน infra เยอะ"
         },
         {
           "type": "callout",
           "variant": "tip",
-          "body": "โจทย์เน้น **deploy web app/API ให้เร็วที่สุด โดยไม่ต้องมีความรู้เรื่อง container/infrastructure** และ scale อัตโนมัติ -> เลือก **AWS App Runner** ส่วน Copilot คือ **CLI** ที่ช่วยทีม dev สร้าง/จัดการ ECS apps ให้สะดวกขึ้น",
-          "title": "Tips สำหรับการสอบ"
+          "title": "Tips สำหรับการสอบ",
+          "body": "**AWS Copilot** คือ **CLI** ที่ช่วยทีม dev สร้างและจัดการ containerized app บน **ECS / Fargate** (สร้าง ALB, ECR, ECS ให้จาก config ง่าย ๆ) ไม่ใช่ service ที่รัน container เอง"
         }
       ]
     },
@@ -713,28 +708,6 @@ const topic: Topic = {
       ],
       "answerIndex": 1,
       "explanation": "Amazon EKS เป็น managed Kubernetes ที่ใช้มาตรฐาน Kubernetes (cloud-agnostic) เหมาะกับ workload ที่ต้องการ portability ส่วน ECS เป็น proprietary ของ AWS"
-    },
-    {
-      "q": "ทีมต้องการ deploy web API แบบ containerized ขึ้น production ให้เร็วที่สุดโดยไม่มีความรู้เรื่อง container orchestration หรือ infrastructure และต้องการ auto scaling + load balancing + TLS อัตโนมัติ ควรใช้บริการใด",
-      "options": [
-        "Amazon EKS with managed node groups",
-        "ECS on EC2 launch type",
-        "Amazon EC2 with Docker",
-        "AWS App Runner"
-      ],
-      "answerIndex": 3,
-      "explanation": "AWS App Runner เป็น fully managed service ที่รับ source code/container image แล้วจัดการ build, deploy, scaling, load balancing และ TLS ให้เอง เหมาะกับทีมที่ไม่มีความรู้ infra ที่สุด"
-    },
-    {
-      "q": "ข้อใดอธิบาย AWS Copilot ได้ถูกต้องที่สุด",
-      "options": [
-        "บริการ serverless function สำหรับ run code",
-        "Managed Kubernetes control plane",
-        "CLI tool สำหรับ build, release, operate containerized apps บน ECS/Fargate/App Runner",
-        "บริการ database สำหรับ container"
-      ],
-      "answerIndex": 2,
-      "explanation": "AWS Copilot คือ CLI tool ที่ช่วยสร้าง/จัดการ infrastructure และ deploy containerized applications บน ECS, Fargate และ App Runner ได้ง่ายขึ้น"
     },
     {
       "q": "องค์กรต้องการ scan Docker images ใน ECR หา vulnerabilities ทั้งระดับ OS packages และ programming language dependencies แบบ continuous ควรเปิดใช้คุณสมบัติใด",
@@ -933,6 +906,17 @@ const topic: Topic = {
       ],
       "answerIndex": 1,
       "explanation": "ECR lifecycle policy กำหนดกฎ (เช่น ลบ untagged image ที่เก่ากว่า X วัน หรือเก็บแค่ N image ล่าสุด) ให้ลบ image อัตโนมัติ"
+    },
+    {
+      "q": "ข้อใดอธิบาย AWS Copilot ได้ถูกต้องที่สุด",
+      "options": [
+        "บริการ serverless function สำหรับ run code",
+        "Managed Kubernetes control plane",
+        "CLI tool สำหรับ build, release, operate containerized apps บน ECS/Fargate",
+        "บริการ database สำหรับ container"
+      ],
+      "answerIndex": 2,
+      "explanation": "AWS Copilot คือ CLI tool ที่ช่วยสร้าง/จัดการ infrastructure และ deploy containerized applications บน ECS และ Fargate ได้ง่ายขึ้น"
     }
   ]
 };

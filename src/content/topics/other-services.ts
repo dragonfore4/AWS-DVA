@@ -7,7 +7,7 @@ const topic: Topic = {
   "subtitle": "บริการเสริมที่ออกสอบ DVA-C02: SES, OpenSearch, Athena, MSK, ACM, WAF, Macie, AppConfig, Q Developer, CloudShell",
   "category": "other",
   "icon": "Puzzle",
-  "summary": "สรุปบริการเสริม (Other Services) ที่ออกสอบ AWS Certified Developer Associate (DVA-C02) ตามคอร์ส Stephane Maarek ครอบคลุม Amazon SES, OpenSearch Service, Athena, MSK, AWS Certificate Manager (ACM) และ Private CA, AWS WAF, Amazon Macie, AWS AppConfig, Amazon Q Developer และ AWS CloudShell พร้อมจุดที่ออกสอบบ่อย กับดักข้อสอบ และตารางเปรียบเทียบ เน้นจดจำว่า \"เมื่อไรเลือกใช้บริการใด\"",
+  "summary": "สรุปบริการเสริม (Other Services) ที่ออกสอบ AWS Certified Developer Associate (DVA-C02) ตามคอร์ส Stephane Maarek ครอบคลุม Amazon SES, OpenSearch Service, Athena, MSK, AWS Certificate Manager (ACM) และ Private CA, Amazon Macie, AWS AppConfig, AWS WAF, Amazon Q Developer และ AWS CloudShell พร้อมจุดที่ออกสอบบ่อย กับดักข้อสอบ และตารางเปรียบเทียบ เน้นจดจำว่า \"เมื่อไรเลือกใช้บริการใด\"",
   "readMin": 28,
   "sections": [
     {
@@ -791,6 +791,28 @@ const topic: Topic = {
       "explanation": "สำหรับ ad-hoc query ที่เป็นครั้งคราวบน logs ใน S3 (CloudTrail, VPC Flow Logs, ALB logs) Athena เป็นทางเลือกที่คุ้มค่าที่สุดเพราะ serverless จ่ายตาม data ที่ scan ไม่ต้อง provision/ดูแล cluster ตลอดเวลาแบบ Redshift ซึ่งเหมาะกับ workload ที่ query บ่อยและต่อเนื่องมากกว่า"
     },
     {
+      "q": "ต้องการ query ตาราง DynamoDB และไฟล์ใน S3 ด้วย SQL คำสั่งเดียว โดยไม่ต้อง export ข้อมูลก่อน ควรใช้อะไร?",
+      "options": [
+        "Athena query S3 อย่างเดียว",
+        "Athena Federated Query ผ่าน DynamoDB connector",
+        "Glue ETL export ทุกคืน",
+        "RDS Proxy"
+      ],
+      "answerIndex": 1,
+      "explanation": "**Athena Federated Query** ใช้ data source connector query ข้อมูลนอก S3 ได้ในที่เดิมด้วย SQL ส่วนการ query S3 อย่างเดียวไม่รวม DynamoDB และการ export ทุกคืนไม่ใช่ 'ไม่ต้อง export ก่อน'"
+    },
+    {
+      "q": "ต้องการประมวลผลอีเมลขาเข้าอัตโนมัติ เก็บไฟล์แนบลง S3 แล้วเรียก Lambda ต่อ ควรใช้อะไร?",
+      "options": [
+        "SES configuration set",
+        "SNS mobile push",
+        "SES receipt rule (S3 action แล้ว Lambda action)",
+        "CloudWatch Logs subscription"
+      ],
+      "answerIndex": 2,
+      "explanation": "**SES receipt rule** รับอีเมลและส่งต่อไป S3/SNS/Lambda ได้ ส่ง configuration set ใช้ติดตามการ **ส่ง** อีเมล"
+    },
+    {
       "q": "ทีมนักพัฒนาต้องการ AI coding assistant ที่เสนอโค้ดแบบ inline ใน VS Code และ JetBrains และต้องการให้แสดง repository URL พร้อม license เมื่อโค้ดที่แนะนำคล้ายกับ open-source code เพื่อให้ทีม legal ตรวจสอบได้ ควรใช้บริการและฟีเจอร์ใด?",
       "options": [
         "Amazon CodeGuru Reviewer พร้อม security detector",
@@ -888,28 +910,6 @@ const topic: Topic = {
       ],
       "answerIndex": 1,
       "explanation": "AWS WAF มี geo match rule เพื่อ allow/block ตามประเทศ (CloudFront ก็มี geo restriction ในตัว) ส่วนการป้องกัน DDoS ขนาดใหญ่พร้อม DDoS Response Team (DRT) และ cost protection คือ AWS Shield Advanced. Security Group/NACL ไม่รู้จักประเทศและใช้กับ CloudFront ไม่ได้, Macie/GuardDuty เป็นบริการตรวจจับข้อมูล/ภัยคุกคาม ไม่ได้ block DDoS"
-    },
-    {
-      "q": "ต้องการ query ตาราง DynamoDB และไฟล์ใน S3 ด้วย SQL คำสั่งเดียว โดยไม่ต้อง export ข้อมูลก่อน ควรใช้อะไร?",
-      "options": [
-        "Athena query S3 อย่างเดียว",
-        "Athena Federated Query ผ่าน DynamoDB connector",
-        "Glue ETL export ทุกคืน",
-        "RDS Proxy"
-      ],
-      "answerIndex": 1,
-      "explanation": "**Athena Federated Query** ใช้ data source connector query ข้อมูลนอก S3 ได้ในที่เดิมด้วย SQL ส่วนการ query S3 อย่างเดียวไม่รวม DynamoDB และการ export ทุกคืนไม่ใช่ 'ไม่ต้อง export ก่อน'"
-    },
-    {
-      "q": "ต้องการประมวลผลอีเมลขาเข้าอัตโนมัติ เก็บไฟล์แนบลง S3 แล้วเรียก Lambda ต่อ ควรใช้อะไร?",
-      "options": [
-        "SES configuration set",
-        "SNS mobile push",
-        "SES receipt rule (S3 action แล้ว Lambda action)",
-        "CloudWatch Logs subscription"
-      ],
-      "answerIndex": 2,
-      "explanation": "**SES receipt rule** รับอีเมลและส่งต่อไป S3/SNS/Lambda ได้ ส่ง configuration set ใช้ติดตามการ **ส่ง** อีเมล"
     }
   ]
 };

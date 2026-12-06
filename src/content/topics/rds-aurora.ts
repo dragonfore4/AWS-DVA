@@ -161,43 +161,8 @@ const topic: Topic = {
       ]
     },
     {
-      "id": "multi-az-cluster-blue-green",
-      "no": "04",
-      "title": "Multi-AZ DB Cluster & Blue/Green Deployments",
-      "blocks": [
-        {
-          "type": "paragraph",
-          "text": "นอกจาก Multi-AZ DB instance (1 standby ที่อ่านไม่ได้) แล้ว RDS ยังมี **Multi-AZ DB cluster** (รองรับ RDS MySQL และ PostgreSQL) ซึ่งมี **writer 1 ตัว + reader 2 ตัว กระจาย 3 AZ** ใน Region เดียวกัน ใช้ **semisynchronous replication** (ต้องได้ ack จาก reader อย่างน้อย 1 ตัวจึง commit) reader ทั้งสองเป็น failover target และ **อ่านข้อมูลได้** ด้วย จึงได้ทั้ง HA และเพิ่ม read capacity พร้อม write latency ต่ำกว่า Multi-AZ DB instance"
-        },
-        {
-          "type": "callout",
-          "variant": "warn",
-          "title": "อย่าสับสนกับ Aurora",
-          "body": "**Multi-AZ DB cluster ไม่เหมือน Aurora DB cluster** — Multi-AZ DB cluster ยังเป็น RDS engine ปกติ (MySQL/PostgreSQL) ที่ใช้ native replication ของ engine ส่วน Aurora ใช้ shared cluster storage 6 copies"
-        },
-        {
-          "type": "heading",
-          "text": "RDS Blue/Green Deployments"
-        },
-        {
-          "type": "paragraph",
-          "text": "ใช้ทำการเปลี่ยนแปลง DB (เช่น major/minor engine upgrade, เปลี่ยน parameter group) อย่างปลอดภัย โดย RDS สร้าง **green environment** (staging) คัดลอกจาก **blue environment** (production) และ sync ข้อมูลอัตโนมัติ"
-        },
-        {
-          "type": "bulletList",
-          "items": [
-            "รองรับ RDS for MariaDB, MySQL และ PostgreSQL (และ Aurora)",
-            "green เป็น **read-only โดย default** ระหว่างทดสอบ",
-            "**Switchover** ใช้เวลาโดยทั่วไป **ไม่ถึง 1 นาที** ไม่มี data loss และ **ไม่ต้องแก้ application** เพราะ endpoint/ชื่อของ blue ถูกย้ายไปที่ green",
-            "blue เดิมถูกเปลี่ยนชื่อเป็น `-old1` และไม่ถูกลบ ไว้ทำ regression test ได้",
-            "ใช้ร่วมกับ RDS Proxy ได้ เพื่อลด downtime ตอน switchover"
-          ]
-        }
-      ]
-    },
-    {
       "id": "aurora",
-      "no": "05",
+      "no": "04",
       "title": "Amazon Aurora",
       "blocks": [
         {
@@ -260,7 +225,7 @@ const topic: Topic = {
     },
     {
       "id": "rds-security",
-      "no": "06",
+      "no": "05",
       "title": "RDS Security",
       "blocks": [
         {
@@ -305,7 +270,7 @@ const topic: Topic = {
     },
     {
       "id": "backups-ssl",
-      "no": "07",
+      "no": "06",
       "title": "Backups, Restore & บังคับ SSL",
       "blocks": [
         {
@@ -339,11 +304,11 @@ const topic: Topic = {
             "ถ้าอยากให้ **read replica เป็น Multi-AZ ด้วย** เพื่อ DR ก็ทำได้ (replica เป็น Multi-AZ แยกจาก primary)"
           ]
         }
-      ],
+      ]
     },
     {
       "id": "rds-proxy",
-      "no": "08",
+      "no": "07",
       "title": "RDS Proxy",
       "blocks": [
         {
@@ -372,7 +337,7 @@ const topic: Topic = {
     },
     {
       "id": "elasticache-overview",
-      "no": "09",
+      "no": "08",
       "title": "Amazon ElastiCache Overview (Redis vs Memcached)",
       "blocks": [
         {
@@ -441,7 +406,7 @@ const topic: Topic = {
     },
     {
       "id": "caching-strategies",
-      "no": "10",
+      "no": "09",
       "title": "ElastiCache Caching Strategies",
       "blocks": [
         {
@@ -509,7 +474,7 @@ const topic: Topic = {
     },
     {
       "id": "elasticache-redis-features",
-      "no": "11",
+      "no": "10",
       "title": "Redis Replication, Auth & MemoryDB",
       "blocks": [
         {
@@ -814,28 +779,6 @@ const topic: Topic = {
       ],
       "answerIndex": 3,
       "explanation": "**Automated backups** เก็บ snapshot รายวันพร้อม transaction log จึง restore ไปเวลาใดก็ได้ภายใน retention period (1–35 วัน) ผลลัพธ์เป็น DB instance ตัวใหม่"
-    },
-    {
-      "q": "ทีมต้องการ upgrade major version ของ RDS for MySQL production โดยทดสอบบนสำเนาก่อน และสลับใช้งานโดยแทบไม่มี downtime และไม่ต้องแก้ connection string ควรใช้อะไร?",
-      "options": [
-        "สร้าง Read Replica แล้ว promote เอง แล้วแก้ endpoint ในแอป",
-        "RDS Blue/Green Deployments",
-        "เปิด Multi-AZ แล้ว reboot with failover",
-        "Restore snapshot เป็น instance ใหม่แล้วแก้ DNS เอง"
-      ],
-      "answerIndex": 1,
-      "explanation": "Blue/Green Deployments สร้าง green (staging) ที่ sync กับ blue ให้ ทดสอบ/upgrade ได้ แล้ว switchover โดยทั่วไปไม่ถึง 1 นาที ไม่มี data loss และไม่ต้องเปลี่ยน endpoint ในแอป"
-    },
-    {
-      "q": "ข้อใดอธิบาย RDS Multi-AZ DB cluster ได้ถูกต้อง?",
-      "options": [
-        "1 writer + 1 standby ที่อ่านไม่ได้ ใน 2 AZ",
-        "1 writer + 2 reader ใน 3 AZ ใช้ semisynchronous replication และ reader อ่านข้อมูลได้",
-        "เหมือน Aurora ใช้ shared storage 6 copies",
-        "มีเฉพาะ RDS Oracle และ SQL Server"
-      ],
-      "answerIndex": 1,
-      "explanation": "Multi-AZ DB cluster (RDS MySQL/PostgreSQL) มี writer 1 + reader 2 กระจาย 3 AZ, semisynchronous replication, reader เป็นทั้ง failover target และรับ read traffic ได้ ไม่ใช่ Aurora"
     }
   ]
 };

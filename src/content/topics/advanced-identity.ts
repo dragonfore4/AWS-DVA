@@ -477,31 +477,8 @@ const topic: Topic = {
       ]
     },
     {
-      "id": "iam-best-practices",
-      "no": "11",
-      "title": "IAM Security Best Practices",
-      "blocks": [
-        {
-          "type": "paragraph",
-          "text": "รวมหลักการที่ AWS แนะนำและมักเป็นคำตอบถูกในข้อสอบ"
-        },
-        {
-          "type": "bulletList",
-          "items": [
-            "ให้ **คน** ใช้ **federation + temporary credentials** และให้ **workload** ใช้ **IAM role** (ไม่ฝัง access key ในโค้ด/instance)",
-            "เปิด **MFA** (โดยเฉพาะ **root user**) และ **หลีกเลี่ยงการใช้ root** ในงานประจำวัน",
-            "ใช้ **least privilege**: เริ่มจาก AWS managed policy แล้วปรับให้แคบลง และห้ามให้ `\"*\"` กับ service โดยไม่จำเป็น",
-            "ใช้ **IAM Access Analyzer** สร้าง policy จาก access activity และตรวจ public/cross-account access",
-            "**ตรวจและลบ** user, role, permission, credential ที่ไม่ได้ใช้เป็นประจำ",
-            "ใช้ **condition** ใน policy เพื่อจำกัดเพิ่ม และตรวจ **denied calls ใน CloudTrail**",
-            "**หนึ่ง role ต่อหนึ่ง application/Lambda** ไม่ใช้ role ร่วมกัน"
-          ]
-        }
-      ]
-    },
-    {
       "id": "exam-tips",
-      "no": "12",
+      "no": "11",
       "title": "สรุป Exam Tips",
       "blocks": [
         {

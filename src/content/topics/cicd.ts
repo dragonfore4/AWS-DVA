@@ -465,57 +465,6 @@ const topic: Topic = {
           "title": "Tips สำหรับการสอบ"
         }
       ]
-    },
-    {
-      "id": "codeguru-codestar",
-      "no": "09",
-      "title": "CodeGuru & CodeStar (ยุติบริการแล้ว)",
-      "blocks": [
-        {
-          "type": "paragraph",
-          "text": "**Amazon CodeGuru** เป็นบริการ ML สองส่วน: **CodeGuru Reviewer** (วิเคราะห์โค้ดเชิงสถิติหา bug/ช่องโหว่/แนวทางที่ดี) และ **CodeGuru Profiler** (วิเคราะห์ runtime performance ของแอปที่กำลังรัน เพื่อหา bottleneck และลดต้นทุน CPU)"
-        },
-        {
-          "type": "comparison",
-          "headers": [
-            "บริการ",
-            "ทำงานช่วงไหน",
-            "หน้าที่"
-          ],
-          "rows": [
-            [
-              "CodeGuru Reviewer",
-              "ก่อน deploy (static analysis)",
-              "หา bug, security issue, resource leak, แนะนำปรับปรุงโค้ด"
-            ],
-            [
-              "CodeGuru Profiler",
-              "ขณะ runtime (production)",
-              "หา performance bottleneck, CPU/heap usage, ลดต้นทุน"
-            ]
-          ]
-        },
-        {
-          "type": "heading",
-          "text": "CodeStar (ยุติบริการ 31 ก.ค. 2024)"
-        },
-        {
-          "type": "paragraph",
-          "text": "**AWS CodeStar** เคยเป็น unified UI ที่รวมเครื่องมือ CI/CD (CodeCommit, CodeBuild, CodeDeploy, CodePipeline) ไว้ในที่เดียว ช่วยตั้ง project + CI/CD pipeline ได้เร็วผ่าน template แต่ **AWS ยุติบริการ (discontinued) CodeStar แล้วเมื่อวันที่ 31 กรกฎาคม 2024** — ไม่สามารถสร้างหรือใช้ CodeStar project ได้อีก ปัจจุบันให้ประกอบ pipeline เองจาก **CodePipeline + CodeBuild + CodeDeploy** (นิยาม pipeline เป็น IaC ด้วย CloudFormation/CDK) และเชื่อม source จาก GitHub/GitLab/Bitbucket ผ่าน **AWS CodeConnections**"
-        },
-        {
-          "type": "callout",
-          "variant": "warn",
-          "title": "ระวังชื่อ \"CodeStar\" ในข้อสอบ",
-          "body": "**AWS CodeStar** (บริการ project/dashboard) ยุติแล้ว อย่าเลือกเป็นคำตอบที่แนะนำสำหรับสร้างระบบใหม่ แต่ **CodeStar Connections** เป็นคนละเรื่อง — เปลี่ยนชื่อเป็น **AWS CodeConnections** และยังใช้งานอยู่ ข้อสอบ/แบบฝึกหัดเก่าอาจยังมีชื่อ CodeStar อยู่"
-        },
-        {
-          "type": "callout",
-          "variant": "tip",
-          "body": "คำใบ้: 'หา bug/ช่องโหว่ในโค้ด อัตโนมัติด้วย ML' = CodeGuru Reviewer. 'หา bottleneck/ลด CPU cost ตอน runtime' = CodeGuru Profiler. 'เชื่อม GitHub/Bitbucket เป็น source ของ CodePipeline' = CodeConnections (เดิม CodeStar Connections)",
-          "title": "Tips สำหรับการสอบ"
-        }
-      ]
     }
   ],
   "questions": [
@@ -674,28 +623,6 @@ const topic: Topic = {
       "explanation": "CodeArtifact เป็น managed artifact repository รองรับ npm, pip, Maven ฯลฯ และตั้ง upstream proxy ของ public registry เพื่อ cache ได้. ECR ใช้กับ container image, CodeCommit ใช้กับ source code."
     },
     {
-      "q": "ทีมต้องการให้มีการวิเคราะห์โค้ดอัตโนมัติด้วย ML เพื่อหา bug, resource leak, และช่องโหว่ด้านความปลอดภัย ก่อน merge ควรใช้บริการใด?",
-      "options": [
-        "CodeGuru Profiler",
-        "AWS X-Ray",
-        "Amazon Inspector",
-        "CodeGuru Reviewer"
-      ],
-      "answerIndex": 3,
-      "explanation": "CodeGuru Reviewer ทำ static analysis ด้วย ML หา bug, security issue, resource leak และแนะนำการปรับปรุงโค้ด. CodeGuru Profiler วิเคราะห์ performance ตอน runtime ต่างหาก."
-    },
-    {
-      "q": "แอปที่รันใน production ใช้ CPU สูงและมี cost มาก ทีมต้องการหา bottleneck ของ performance ขณะ runtime ควรใช้บริการใด?",
-      "options": [
-        "CodeGuru Profiler",
-        "CodeGuru Reviewer",
-        "CodeDeploy",
-        "CodeArtifact"
-      ],
-      "answerIndex": 0,
-      "explanation": "CodeGuru Profiler วิเคราะห์ runtime behavior ของแอปที่กำลังรัน หา performance bottleneck และ optimize CPU/heap เพื่อลดต้นทุน. Reviewer วิเคราะห์โค้ดเชิง static ก่อน deploy."
-    },
-    {
       "q": "ใน appspec.yml ของ deployment บน EC2 นักพัฒนาต้องการ backup ไฟล์เดิมก่อนที่ไฟล์ใหม่จะถูกติดตั้ง ควรใส่ script ใน hook ใด?",
       "options": [
         "AfterInstall",
@@ -771,17 +698,6 @@ const topic: Topic = {
       ],
       "answerIndex": 3,
       "explanation": "เมื่อ pipeline ไม่มีสิทธิ์เรียกบริการปลายทาง (เช่น CodeDeploy) สาเหตุหลักคือ service role ของ CodePipeline ขาด IAM permission. ต้องเพิ่ม policy ที่อนุญาต action ของ CodeDeploy ใน role นั้น."
-    },
-    {
-      "q": "บทความเก่าแนะนำให้ใช้ AWS CodeStar สร้างโปรเจกต์พร้อม CI/CD pipeline อัตโนมัติ แต่ทีมเริ่มโปรเจกต์ใหม่ในปัจจุบัน ควรทำอย่างไร?",
-      "options": [
-        "สร้าง CodeStar project ตามบทความได้เลย เพราะเป็นบริการที่ AWS แนะนำ",
-        "ใช้ AWS Service Catalog แทน CodeStar โดยตรงเพราะเป็นบริการเดียวกัน",
-        "ประกอบ pipeline เองด้วย CodePipeline + CodeBuild + CodeDeploy (นิยามเป็น IaC ด้วย CloudFormation/CDK) เพราะ CodeStar ยุติบริการแล้วเมื่อ 31 ก.ค. 2024",
-        "ใช้ AWS Systems Manager Automation แทน CodePipeline"
-      ],
-      "answerIndex": 2,
-      "explanation": "AWS CodeStar ถูกยุติบริการ (discontinued) เมื่อ 31 กรกฎาคม 2024 จึงไม่ใช่คำตอบสำหรับงานใหม่อีกต่อไป แนวทางปัจจุบันคือประกอบ CI/CD ด้วย CodePipeline + CodeBuild + CodeDeploy และนิยามเป็น IaC. Service Catalog ใช้แจกจ่าย product/template ที่อนุมัติแล้ว ไม่ใช่ตัวแทนของ CodeStar โดยตรง และ Systems Manager Automation ใช้ทำ operational runbook ไม่ใช่ CI/CD orchestration."
     },
     {
       "q": "ทีมเก็บโค้ดบน GitHub และต้องการให้ CodePipeline เริ่มทำงานอัตโนมัติเมื่อมีการ push เข้า branch main โดยไม่ต้องเก็บ GitHub personal access token ไว้เอง ควรใช้สิ่งใดเป็น source action?",

@@ -7,7 +7,7 @@ const topic: Topic = {
   "subtitle": "Serverless Application Model",
   "category": "devtools",
   "icon": "PackageCheck",
-  "summary": "SAM extension ของ CloudFormation: Transform, resource types, Globals, Policy Templates, SAM CLI, CodeDeploy canary/linear, SAM Accelerate, SAR, SAM vs CDK",
+  "summary": "SAM extension ของ CloudFormation: Transform, resource types, Globals, Policy Templates, SAM CLI, CodeDeploy canary/linear, SAM vs CDK",
   "readMin": 10,
   "sections": [
     {
@@ -355,55 +355,8 @@ const topic: Topic = {
       ]
     },
     {
-      "id": "accelerate-sar",
-      "no": "08",
-      "title": "SAM Accelerate & Serverless Application Repository (SAR)",
-      "blocks": [
-        {
-          "type": "heading",
-          "text": "SAM Accelerate (sam sync)"
-        },
-        {
-          "type": "paragraph",
-          "text": "**SAM Accelerate** ลดเวลา **inner dev loop** ด้วยคำสั่ง **sam sync --watch** ตรวจจับการเปลี่ยนแปลงและอัปเฉพาะส่วนที่เปลี่ยน เช่นถ้าแก้แค่ **โค้ด Lambda** จะอัปตรงไป Lambda service โดย **ข้าม full CloudFormation deployment** ทำให้เห็นผลเร็วขึ้นมากระหว่างพัฒนา"
-        },
-        {
-          "type": "code",
-          "text": "# sync การเปลี่ยนแปลงขึ้น cloud อัตโนมัติระหว่างพัฒนา\nsam sync --watch --stack-name dev-stack\n\n# sync เฉพาะ resource โค้ด (ข้าม infra) ให้เร็วสุด\nsam sync --code --watch --stack-name dev-stack",
-          "lang": "bash"
-        },
-        {
-          "type": "callout",
-          "variant": "warn",
-          "body": "sam sync --code เหมาะ **dev/test เท่านั้น** เพราะข้าม CloudFormation ทำให้ stack drift จากของจริง อย่าใช้กับ production deployment",
-          "title": "กับดักข้อสอบ"
-        },
-        {
-          "type": "heading",
-          "text": "Serverless Application Repository (SAR)"
-        },
-        {
-          "type": "paragraph",
-          "text": "**SAR** เป็น **managed repository** ให้ค้นหา/แชร์/นำเข้า serverless application ที่ packaged ด้วย SAM เพื่อ reuse ได้ทั้ง **public** และ **private** (จำกัดเฉพาะ AWS account หรือทั้ง AWS Organization) นำเข้ามาใน template ของเราผ่าน **AWS::Serverless::Application** โดยอ้าง **ApplicationId** จาก SAR"
-        },
-        {
-          "type": "code",
-          "text": "MyNestedApp:\n  Type: AWS::Serverless::Application\n  Properties:\n    Location:\n      ApplicationId: arn:aws:serverlessrepo:us-east-1:123456789012:applications/my-app\n      SemanticVersion: 1.0.0\n    Parameters:\n      TableName: my-table",
-          "lang": "yaml"
-        },
-        {
-          "type": "bulletList",
-          "items": [
-            "แชร์ **public** ให้ทุกคน หรือ **private** เฉพาะ account/Organization",
-            "นำเข้าเป็น **nested application** ใน stack ของเรา",
-            "ป้องกันการเขียน infra ซ้ำ (reuse best-practice apps)"
-          ]
-        }
-      ]
-    },
-    {
       "id": "sam-vs-cdk",
-      "no": "09",
+      "no": "08",
       "title": "SAM vs CDK & สรุปก่อนสอบ",
       "blocks": [
         {
@@ -564,17 +517,6 @@ const topic: Topic = {
       "explanation": "sam package zip โค้ด/dependencies แล้วอัปขึ้น S3 bucket จากนั้นเขียน template ใหม่ให้ CodeUri ชี้ไปที่ S3 object นั้น (สำหรับ container image จะใช้ ECR แทน) CloudFormation จึงดึง artifact จาก S3 ตอน deploy"
     },
     {
-      "q": "SAM Accelerate (sam sync) ออกแบบมาเพื่ออะไร?",
-      "options": [
-        "ลดเวลา feedback loop ระหว่าง dev โดย sync การเปลี่ยนแปลงโค้ดขึ้น cloud อย่างรวดเร็วโดยข้าม full CloudFormation deployment เมื่อเปลี่ยนแค่โค้ด",
-        "เพิ่มความเร็ว cold start ของ Lambda",
-        "เร่ง CloudFormation rollback",
-        "cache dependency ใน Lambda layer"
-      ],
-      "answerIndex": 0,
-      "explanation": "SAM Accelerate (คำสั่ง sam sync --watch) ช่วยลดเวลา deploy ระหว่างพัฒนา โดยตรวจจับการเปลี่ยนแปลงและอัปโหลดเฉพาะส่วนที่เปลี่ยน เช่นถ้าแก้แค่โค้ด Lambda จะอัปตรงไป Lambda service โดยไม่ทำ full stack update ทำให้ inner dev loop เร็วขึ้นมาก"
-    },
-    {
       "q": "Policy Templates ใน SAM (เช่น S3ReadPolicy, DynamoDBCrudPolicy) มีไว้เพื่ออะไร?",
       "options": [
         "ให้ชุด IAM permission สำเร็จรูปแบบ least-privilege แนบให้ Lambda execution role โดยระบุแค่ resource name",
@@ -606,17 +548,6 @@ const topic: Topic = {
       ],
       "answerIndex": 0,
       "explanation": "sam logs ดึง CloudWatch Logs ของ Lambda function ในstack มาแสดงผ่าน CLI ใส่ --tail เพื่อ stream แบบ real-time และระบุ --name / --stack-name ได้ ช่วย debug หลัง deploy โดยไม่ต้องเปิด console"
-    },
-    {
-      "q": "Serverless Application Repository (SAR) คืออะไร?",
-      "options": [
-        "S3 bucket ที่เก็บ artifact ของ SAM",
-        "Git repo ใน CodeCommit",
-        "registry ของ Lambda layer",
-        "managed repository สำหรับค้นหา/แชร์/นำเข้า serverless application ที่ packaged เป็น SAM ใช้ซ้ำได้ทั้ง public และ private"
-      ],
-      "answerIndex": 3,
-      "explanation": "SAR เป็น managed repository ให้ค้นหาและ deploy serverless application สำเร็จรูป (packaged ด้วย SAM) แชร์ได้แบบ public หรือ private ภายใน org และนำเข้ามาใน template ของเราได้ผ่าน AWS::Serverless::Application โดยอ้าง ApplicationId จาก SAR"
     },
     {
       "q": "ใน SAM template AWS::Serverless::HttpApi ต่างจาก AWS::Serverless::Api อย่างไร?",
@@ -705,17 +636,6 @@ const topic: Topic = {
       ],
       "answerIndex": 2,
       "explanation": "ในไฟล์ template ตอนพัฒนา CodeUri ชี้ไปยัง local path ของโค้ด เมื่อรัน sam package/sam deploy ระบบจะ zip และอัปขึ้น S3 แล้วเขียน CodeUri ใหม่ให้เป็น S3 URI ใน packaged template โดยอัตโนมัติ"
-    },
-    {
-      "q": "ต้องการแชร์ serverless application ให้ใช้ภายในองค์กรเท่านั้น (ไม่ public) ผ่าน SAR ทำได้อย่างไร?",
-      "options": [
-        "publish เป็น private และให้สิทธิ์เฉพาะ AWS account/Organization ที่กำหนด",
-        "ทำไม่ได้ SAR เป็น public อย่างเดียว",
-        "ต้องอัปโหลดเป็น Lambda layer แทน",
-        "ต้องใช้ S3 pre-signed URL เท่านั้น"
-      ],
-      "answerIndex": 0,
-      "explanation": "SAR รองรับทั้ง public และ private application ผู้เผยแพร่กำหนด sharing policy ให้เฉพาะ AWS account ที่ระบุหรือทั้ง AWS Organization เข้าถึงได้ จึงแชร์ภายในองค์กรได้โดยไม่ต้อง public"
     },
     {
       "q": "ต้อง deploy SAM application เดียวกันไปยัง environment prod โดยใช้ค่า config ต่างจาก default ควรใช้ option ใดของ sam deploy?",

@@ -309,83 +309,8 @@ const topic: Topic = {
       ]
     },
     {
-      "id": "object-lock-vault-lock",
-      "no": "10",
-      "title": "S3 Object Lock & Glacier Vault Lock (WORM)",
-      "blocks": [
-        {
-          "type": "paragraph",
-          "text": "**WORM (Write Once Read Many)** คือรูปแบบการเก็บข้อมูลที่เขียนครั้งเดียวแล้ว **ห้ามแก้ไข/ลบ** ภายในระยะเวลาที่กำหนด ใช้สำหรับงาน compliance และกันข้อมูลถูกลบโดยไม่ตั้งใจหรือโดย ransomware ใน S3 มี 2 กลไกหลักคือ **S3 Object Lock** และ **S3 Glacier Vault Lock**"
-        },
-        {
-          "type": "heading",
-          "text": "S3 Object Lock"
-        },
-        {
-          "type": "bulletList",
-          "items": [
-            "ต้อง **เปิด Versioning** ก่อนจึงจะใช้ Object Lock ได้ (lock ทำงานระดับ **object version**)",
-            "ป้องกันไม่ให้ **object version** ถูกลบหรือเขียนทับภายในช่วงเวลาที่กำหนด",
-            "**Retention mode: Compliance** — ไม่มีใครลบหรือเขียนทับ version ได้ **รวมถึง root user** ด้วย, เปลี่ยน retention mode ไม่ได้ และ **ลดระยะเวลา retention ไม่ได้**",
-            "**Retention mode: Governance** — user ทั่วไปลบ/เขียนทับ/เปลี่ยน lock ไม่ได้ แต่ user ที่มี IAM permission พิเศษ **`s3:BypassGovernanceRetention`** (และส่ง header `x-amz-bypass-governance-retention:true`) สามารถ override ได้",
-            "**Retention Period** — ป้องกัน object ตามระยะเวลาที่กำหนด (ขยายเวลาได้ แต่ใน Compliance mode ลดเวลาไม่ได้)",
-            "**Legal Hold** — ป้องกัน object **แบบไม่มีกำหนดเวลา (indefinite)** โดยไม่ขึ้นกับ retention period ใส่/ถอดได้โดย user ที่มี permission **`s3:PutObjectLegalHold`**"
-          ]
-        },
-        {
-          "type": "heading",
-          "text": "S3 Glacier Vault Lock"
-        },
-        {
-          "type": "paragraph",
-          "text": "**Glacier Vault Lock** ใช้กำหนด **Vault Lock Policy** (เช่น ห้ามลบ archive ที่อายุน้อยกว่า 365 วัน) บน Glacier vault เมื่อ **lock policy แล้ว policy จะไม่สามารถแก้ไขหรือลบได้อีก (immutable)** โดยใครก็ตาม เหมาะกับ compliance และการเก็บข้อมูลระยะยาว (data retention) ขั้นตอนคือ initiate lock (ได้ lock ID และมีเวลา 24 ชั่วโมงทดสอบ) แล้ว complete lock"
-        },
-        {
-          "type": "comparison",
-          "headers": [
-            "หัวข้อ",
-            "Compliance mode",
-            "Governance mode",
-            "Legal Hold"
-          ],
-          "rows": [
-            [
-              "ใครลบ/เขียนทับได้",
-              "ไม่มีใครเลย (รวม root)",
-              "เฉพาะผู้มี `s3:BypassGovernanceRetention`",
-              "ไม่มีใครจนกว่าจะถอด legal hold"
-            ],
-            [
-              "ระยะเวลา",
-              "ตาม retention period",
-              "ตาม retention period",
-              "ไม่มีกำหนด (indefinite)"
-            ],
-            [
-              "ลดเวลา/เปลี่ยน mode",
-              "ไม่ได้",
-              "ได้ (ถ้ามีสิทธิ์ bypass)",
-              "ถอดได้ด้วย `s3:PutObjectLegalHold`"
-            ],
-            [
-              "Use case",
-              "กฎหมาย/regulation เข้มงวด",
-              "ทดสอบ retention ก่อน หรือให้ admin ยกเว้นได้",
-              "คดีความ/การสอบสวนที่ไม่รู้วันจบ"
-            ]
-          ]
-        },
-        {
-          "type": "callout",
-          "variant": "warn",
-          "title": "กับดักข้อสอบ",
-          "body": "ถ้าโจทย์บอกว่า **\"ห้ามใครลบได้เลยแม้แต่ root\"** -> **Compliance mode**; ถ้า **\"admin บางคนต้อง override ได้\"** -> **Governance mode**; ถ้า **\"ไม่รู้ว่าต้องเก็บนานเท่าไร\"** -> **Legal Hold**; ถ้าเป็น **Glacier vault + policy ที่แก้ไม่ได้อีก** -> **Glacier Vault Lock** และอย่าลืมว่า Object Lock ต้อง **เปิด Versioning** เสมอ"
-        }
-      ]
-    },
-    {
       "id": "exam-summary",
-      "no": "11",
+      "no": "10",
       "title": "สรุปประเด็นออกสอบ (Exam Cram)",
       "blocks": [
         {
@@ -636,39 +561,6 @@ const topic: Topic = {
       ],
       "answerIndex": 2,
       "explanation": "S3 Object Lambda เหมาะกับการแปลงข้อมูลตอน GET เช่น resize/watermark รูปภาพ, redact PII, แปลงรูปแบบไฟล์ โดยใช้ object ต้นฉบับชุดเดียวไม่ต้องเก็บสำเนา derivative ส่วนตัวเลือกอื่นเป็นหน้าที่ของ Access Point VPC, DSSE-KMS, และ MFA Delete"
-    },
-    {
-      "q": "บริษัทการเงินต้องเก็บ statement ลูกค้าใน S3 เป็นเวลา 7 ปีตามกฎหมาย โดยกำหนดว่า ไม่มีใครลบหรือแก้ไขได้ระหว่างนั้น แม้แต่ root user ของบัญชี ควรตั้งค่าอย่างไร",
-      "options": [
-        "เปิด Versioning + S3 Object Lock แบบ Compliance mode retention 7 ปี",
-        "เปิด MFA Delete บน bucket",
-        "เปิด Versioning + S3 Object Lock แบบ Governance mode retention 7 ปี",
-        "ใช้ bucket policy Deny s3:DeleteObject ทุก principal"
-      ],
-      "answerIndex": 0,
-      "explanation": "**Compliance mode** ป้องกันไม่ให้ใครลบ/เขียนทับ object version ได้ **รวมถึง root** และลดเวลา retention ไม่ได้ จึงตรงโจทย์ (Object Lock ต้องเปิด Versioning ก่อน) Governance mode ยังให้ผู้ที่มี `s3:BypassGovernanceRetention` override ได้; MFA Delete แค่บังคับ MFA ซึ่ง root ยังลบได้; bucket policy สามารถถูกแก้ไขโดย admin/root ได้ภายหลังจึงไม่ใช่ WORM จริง"
-    },
-    {
-      "q": "ทีมกฎหมายแจ้งว่า object บางชิ้นใน S3 เกี่ยวข้องกับคดีความที่ยังไม่รู้ว่าจะจบเมื่อไร ต้องป้องกันไม่ให้ object เหล่านี้ถูกลบจนกว่าทีมกฎหมายจะแจ้งยกเลิก โดย bucket เปิด Object Lock ไว้แล้ว ควรทำอย่างไร",
-      "options": [
-        "ใส่ Legal Hold บน object version นั้น โดยผู้ใช้ที่มีสิทธิ์ s3:PutObjectLegalHold",
-        "ตั้ง retention period แบบ Compliance mode 100 ปี",
-        "ย้าย object ไป S3 Glacier Deep Archive",
-        "เปิด S3 Access Logs เพื่อติดตามการลบ"
-      ],
-      "answerIndex": 0,
-      "explanation": "**Legal Hold** ป้องกัน object แบบ **ไม่มีกำหนดเวลา** และไม่ขึ้นกับ retention period ถอดออกได้เมื่อคดีจบโดยผู้มีสิทธิ์ `s3:PutObjectLegalHold` การตั้ง Compliance 100 ปีจะลดเวลาลงไม่ได้เมื่อคดีจบ; Glacier Deep Archive เป็นแค่ storage class ไม่ได้กันการลบ; Access Logs แค่บันทึก ไม่ได้ป้องกัน"
-    },
-    {
-      "q": "องค์กรเก็บ archive ระยะยาวใน S3 Glacier vault และต้องการบังคับ policy 'ห้ามลบ archive ที่อายุน้อยกว่า 5 ปี' ที่ไม่มีใครแก้ไขหรือลบ policy นี้ได้ในอนาคตเพื่อผ่าน audit ควรใช้อะไร",
-      "options": [
-        "Glacier Vault Lock policy แล้ว complete lock",
-        "IAM policy ที่ Deny glacier:DeleteArchive",
-        "S3 Lifecycle rule",
-        "Glacier Vault Access Policy ทั่วไป"
-      ],
-      "answerIndex": 0,
-      "explanation": "**Glacier Vault Lock** เมื่อ lock policy แล้ว (initiate + complete ภายใน 24 ชม.) policy จะ **immutable** ไม่มีใครแก้ไขหรือลบได้ เหมาะกับ compliance IAM policy และ Vault Access Policy ทั่วไปยังถูก admin แก้ไขได้ภายหลัง; Lifecycle rule ใช้ย้าย/หมดอายุ object ไม่ได้ป้องกันการลบ"
     },
     {
       "q": "ทีมเปิด S3 Server Access Logging ให้ bucket ข้อมูลลูกค้า แล้วพบว่าบาง request ไม่ปรากฏใน log ที่ส่งไป target bucket ข้อใดอธิบายได้ถูกต้องที่สุด",

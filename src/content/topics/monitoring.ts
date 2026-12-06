@@ -266,39 +266,8 @@ const topic: Topic = {
       ]
     },
     {
-      "id": "cloudwatch-contributor-insights",
-      "no": "05",
-      "title": "CloudWatch Contributor Insights",
-      "blocks": [
-        {
-          "type": "paragraph",
-          "text": "**CloudWatch Contributor Insights** วิเคราะห์ **log data** เพื่อสร้าง time series ที่แสดง **Top-N contributors** — ใครหรืออะไรที่มีผลต่อ performance ของระบบมากที่สุด เช่น **top talkers** ใน network, **IP ที่ยิง request หนักที่สุด**, URL ที่ error บ่อยสุด หรือ **partition key ใน DynamoDB ที่ถูก throttle มากที่สุด**"
-        },
-        {
-          "type": "bulletList",
-          "items": [
-            "สร้าง **rule** (JSON) ระบุ log group, รูปแบบ log (JSON หรือ CLF), **Keys** ที่ใช้จัดกลุ่ม contributor และวิธี aggregate (**Count** หรือ **Sum**)",
-            "มี **built-in / sample rules** ให้ใช้ทันที เช่น DynamoDB (**most accessed keys**, **most throttled keys** — เปิดได้จาก DynamoDB console) และ **VPC Flow Logs** (top source/destination IP)",
-            "ใช้ได้กับ log ของ AWS services (เช่น VPC Flow Logs, API Gateway access logs) และ log ของแอปเราเองใน CloudWatch Logs",
-            "ผลลัพธ์แสดงใน dashboard และนำไปสร้าง **CloudWatch Alarm** ได้ (ผ่าน metric math `INSIGHT_RULE_METRIC`)"
-          ]
-        },
-        {
-          "type": "code",
-          "text": "{\n  \"Schema\": { \"Name\": \"CloudWatchLogRule\", \"Version\": 1 },\n  \"LogGroupNames\": [\"API-Gateway-Access-Logs*\"],\n  \"LogFormat\": \"JSON\",\n  \"Contribution\": {\n    \"Keys\": [\"$.ip\"],\n    \"Filters\": [{ \"Match\": \"$.status\", \"GreaterThan\": 499 }]\n  },\n  \"AggregateOn\": \"Count\"\n}",
-          "lang": "json"
-        },
-        {
-          "type": "callout",
-          "variant": "tip",
-          "body": "เจอคำว่า **top-N / top contributors / heaviest users / IP ที่ยิงหนักที่สุด / hot key ใน DynamoDB** → ตอบ **Contributor Insights** ไม่ใช่ Logs Insights (ซึ่งเป็น ad-hoc query) และไม่ใช่ X-Ray",
-          "title": "Tips สำหรับการสอบ"
-        }
-      ]
-    },
-    {
       "id": "cloudwatch-alarms-dashboards",
-      "no": "06",
+      "no": "05",
       "title": "CloudWatch Alarms & Dashboards",
       "blocks": [
         {
@@ -342,7 +311,7 @@ const topic: Topic = {
     },
     {
       "id": "cloudwatch-synthetics",
-      "no": "07",
+      "no": "06",
       "title": "CloudWatch Synthetics Canaries",
       "blocks": [
         {
@@ -405,7 +374,7 @@ const topic: Topic = {
     },
     {
       "id": "eventbridge",
-      "no": "08",
+      "no": "07",
       "title": "Amazon EventBridge (ครอบคลุมเน้น)",
       "blocks": [
         {
@@ -504,7 +473,7 @@ const topic: Topic = {
     },
     {
       "id": "eventbridge-multi-account",
-      "no": "09",
+      "no": "08",
       "title": "EventBridge: Multi-Account/Region Aggregation",
       "blocks": [
         {
@@ -531,75 +500,8 @@ const topic: Topic = {
       ]
     },
     {
-      "id": "eventbridge-pipes",
-      "no": "10",
-      "title": "Amazon EventBridge Pipes",
-      "blocks": [
-        {
-          "type": "paragraph",
-          "text": "**EventBridge Pipes** ใช้ทำ **point-to-point integration** ระหว่าง source หนึ่งกับ target หนึ่ง โดยไม่ต้องเขียน glue code (เช่น Lambda ที่แค่อ่าน SQS แล้วส่งต่อ) โครงสร้างของ pipe คือ **Source → Filter (optional) → Enrichment (optional) → Target**"
-        },
-        {
-          "type": "subCard",
-          "title": "Source",
-          "desc": "บริการที่ pipe **poll** ข้อมูลมาให้: **Amazon SQS**, **Kinesis Data Streams**, **DynamoDB Streams**, **Amazon MSK** / self-managed Apache Kafka และ **Amazon MQ** (ActiveMQ/RabbitMQ)"
-        },
-        {
-          "type": "subCard",
-          "title": "Filter",
-          "desc": "ใช้ event pattern แบบเดียวกับ EventBridge rule กรองเฉพาะ event ที่ต้องการ — **จ่ายเงินเฉพาะ event ที่ผ่าน filter** จึงช่วยลด cost ของ enrichment/target"
-        },
-        {
-          "type": "subCard",
-          "title": "Enrichment",
-          "desc": "เติมข้อมูลก่อนส่งต่อ ด้วย **Lambda**, **Step Functions** (Express workflow แบบ synchronous), **API Gateway** หรือ **API destination** (HTTP API ภายนอก) ถ้าเป็น batch จะรักษาลำดับ event ใน batch ไว้"
-        },
-        {
-          "type": "subCard",
-          "title": "Target",
-          "desc": "ส่งไปได้หลายบริการ เช่น Lambda, Step Functions, SQS, SNS, Kinesis Data Streams, Amazon Data Firehose, ECS task, API destination หรือ **EventBridge event bus** และแปลงรูปแบบ payload ด้วย **input transformer** ได้"
-        },
-        {
-          "type": "comparison",
-          "headers": [
-            "หัวข้อ",
-            "Event Bus + Rules",
-            "EventBridge Pipes"
-          ],
-          "rows": [
-            [
-              "รูปแบบ",
-              "many-to-many: หลาย publisher → หลาย rule → หลาย target",
-              "point-to-point: 1 source → 1 target"
-            ],
-            [
-              "การรับ event",
-              "publisher ส่งเข้า bus เอง (PutEvents / AWS services)",
-              "pipe **poll** จาก stream/queue ให้เอง"
-            ],
-            [
-              "Enrichment ในตัว",
-              "ไม่มี",
-              "มี (Lambda, Step Functions, API GW, API destination)"
-            ],
-            [
-              "Use case",
-              "routing event ไปหลายปลายทาง, SaaS, schedule",
-              "ต่อ SQS/Kinesis/DynamoDB Streams เข้ากับ service อื่นโดยไม่เขียน code"
-            ]
-          ]
-        },
-        {
-          "type": "callout",
-          "variant": "tip",
-          "body": "โจทย์: \"อ่าน event จาก DynamoDB Streams / SQS / Kinesis, กรองเฉพาะบางรายการ, เติมข้อมูลจาก API แล้วส่งไป Step Functions **โดยเขียน code น้อยที่สุด**\" → ตอบ **EventBridge Pipes** ถ้าต้องกระจาย event เดียวไปหลายปลายทางตาม rule → ใช้ **event bus + rules** (Pipes ต่อเข้า event bus เป็น target ได้)",
-          "title": "Tips สำหรับการสอบ"
-        }
-      ]
-    },
-    {
       "id": "xray-concepts",
-      "no": "11",
+      "no": "09",
       "title": "AWS X-Ray: Concepts & Tracing (เน้น)",
       "blocks": [
         {
@@ -664,7 +566,7 @@ const topic: Topic = {
     },
     {
       "id": "xray-instrumentation",
-      "no": "12",
+      "no": "10",
       "title": "X-Ray: Instrumentation, Sampling Rules & APIs",
       "blocks": [
         {
@@ -743,7 +645,7 @@ const topic: Topic = {
     },
     {
       "id": "xray-daemon-integration",
-      "no": "13",
+      "no": "11",
       "title": "X-Ray: Daemon, Sampling & Integrations",
       "blocks": [
         {
@@ -834,7 +736,7 @@ const topic: Topic = {
     },
     {
       "id": "xray-beanstalk-ecs",
-      "no": "14",
+      "no": "12",
       "title": "X-Ray บน Elastic Beanstalk & ECS",
       "blocks": [
         {
@@ -862,7 +764,7 @@ const topic: Topic = {
     },
     {
       "id": "cloudtrail",
-      "no": "15",
+      "no": "13",
       "title": "AWS CloudTrail (Audit & Governance)",
       "blocks": [
         {
@@ -939,7 +841,7 @@ const topic: Topic = {
     },
     {
       "id": "cloudtrail-eventbridge",
-      "no": "16",
+      "no": "14",
       "title": "CloudTrail + EventBridge Integration",
       "blocks": [
         {
@@ -975,7 +877,7 @@ const topic: Topic = {
     },
     {
       "id": "service-comparison",
-      "no": "17",
+      "no": "15",
       "title": "สรุปเปรียบเทียบ & เลือกบริการให้ถูก",
       "blocks": [
         {
@@ -1342,28 +1244,6 @@ const topic: Topic = {
       "explanation": "Event history ใน console เก็บแค่ 90 วัน ถ้าต้องการเก็บนานกว่านั้นต้องสร้าง Trail ส่งไป S3 (เก็บได้ไม่จำกัดและทำ lifecycle ไป Glacier ได้). Insights เป็นการตรวจ anomaly ไม่ใช่ retention. แนะนำให้ trail เป็น multi-region ด้วย."
     },
     {
-      "q": "ทีมมี Lambda function ที่อ่าน record จาก DynamoDB Streams แล้วกรองเฉพาะรายการ INSERT จากนั้นเรียก HTTP API ภายนอกเพื่อดึงข้อมูลลูกค้า และส่งผลต่อไปยัง Step Functions ทีมอยากลด glue code ให้มากที่สุด ควรใช้อะไร?",
-      "options": [
-        "EventBridge event bus พร้อม rule หลายตัว",
-        "SNS topic พร้อม filter policy",
-        "Amazon Data Firehose พร้อม Lambda transformation",
-        "EventBridge Pipes: source DynamoDB Streams → filter → enrichment ด้วย API destination → target Step Functions"
-      ],
-      "answerIndex": 3,
-      "explanation": "**EventBridge Pipes** ออกแบบมาสำหรับ point-to-point integration: poll จาก DynamoDB Streams ได้เอง, กรองด้วย event pattern, enrich ด้วย API destination/Lambda แล้วส่งไป Step Functions โดยไม่ต้องเขียน Lambda ตัวกลาง. Event bus ไม่ poll DynamoDB Streams เองและไม่มี enrichment ในตัว. SNS ไม่อ่าน DynamoDB Streams. Firehose เป็นการโหลดข้อมูลไป destination อย่าง S3 ไม่ใช่ Step Functions."
-    },
-    {
-      "q": "ข้อใดอธิบายความแตกต่างระหว่าง EventBridge Pipes กับ EventBridge event bus + rules ได้ถูกต้อง?",
-      "options": [
-        "Pipes ใช้แทน event bus ได้ทุกกรณีรวมถึงรับ event จาก SaaS partner",
-        "Event bus poll SQS ได้เอง ส่วน Pipes ต้องให้ producer เรียก PutEvents",
-        "Pipes เป็น point-to-point (1 source → 1 target) poll จาก source เช่น SQS/Kinesis ได้เอง และมี enrichment step ส่วน event bus เป็น many-to-many routing ที่ publisher ส่ง event เข้ามา",
-        "Pipes รองรับเฉพาะ Lambda เป็น target"
-      ],
-      "answerIndex": 2,
-      "explanation": "Pipes เชื่อม source หนึ่งไป target หนึ่ง โดย pipe เป็นฝ่าย poll source (SQS, Kinesis, DynamoDB Streams, MSK, MQ) มี filter และ enrichment ในตัว. Event bus รับ event ที่ถูกส่งเข้ามา (PutEvents/AWS services/partner) แล้ว route ด้วย rules ไปหลาย target. Pipes ไม่ได้แทน partner event bus, event bus ไม่ poll SQS เอง และ Pipes รองรับ target หลายชนิด (Step Functions, SQS, SNS, event bus ฯลฯ) ไม่ใช่แค่ Lambda."
-    },
-    {
       "q": "Lambda function ต้องส่ง custom metrics หลายตัวต่อ invocation แต่ทีมพบว่าการเรียก PutMetricData ทำให้ duration และ latency เพิ่มขึ้น ควรแก้อย่างไร?",
       "options": [
         "เขียน log เป็น CloudWatch Embedded Metric Format (EMF) แล้วให้ CloudWatch extract เป็น metrics แบบ asynchronous",
@@ -1406,28 +1286,6 @@ const topic: Topic = {
       ],
       "answerIndex": 1,
       "explanation": "Canary เขียนด้วย Node.js (Puppeteer/Playwright) หรือ Python (Selenium) รันเป็น Lambda ที่ AWS จัดการ มี blueprints หลายแบบ และส่ง metrics ไป CloudWatch เพื่อตั้ง alarm. canary ตั้งค่าให้รันใน VPC เพื่อตรวจ endpoint ภายในได้. ไม่ใช่ Java/EC2 และไม่ใช่เครื่องมือ audit แบบ CloudTrail."
-    },
-    {
-      "q": "DynamoDB table ถูก throttle เป็นระยะ ทีมสงสัยว่ามี partition key บางตัวเป็น hot key ต้องการดูว่า key ใดถูกเข้าถึงและถูก throttle มากที่สุด ควรใช้อะไร?",
-      "options": [
-        "CloudTrail Data Events ของ DynamoDB",
-        "X-Ray Service Map",
-        "เพิ่ม Read/Write Capacity ให้สูงขึ้นแล้วดูว่าหายไหม",
-        "CloudWatch Contributor Insights for DynamoDB (most accessed / most throttled keys)"
-      ],
-      "answerIndex": 3,
-      "explanation": "**Contributor Insights** มี built-in rules สำหรับ DynamoDB ที่แสดง top-N keys ที่ถูกเข้าถึงและถูก throttle มากที่สุด เปิดได้จาก DynamoDB console เหมาะกับการหา hot key. CloudTrail data events ให้ log ราย API call แต่ไม่สรุป top-N ให้. X-Ray เห็น latency ของ call แต่ไม่จัดอันดับ partition key. การเพิ่ม capacity ไม่ช่วยระบุต้นเหตุ และ hot partition อาจยังถูก throttle อยู่."
-    },
-    {
-      "q": "ทีมต้องการ dashboard ที่แสดงแบบต่อเนื่องว่า IP ใด 10 อันดับแรกที่ยิง request ไปยัง API Gateway มากที่สุดและได้ HTTP 5xx โดยใช้ access logs ใน CloudWatch Logs ควรใช้อะไร?",
-      "options": [
-        "CloudWatch Logs Insights query ที่รันด้วยมือทุกครั้ง",
-        "Metric Filter หนึ่งตัวต่อ IP",
-        "CloudTrail Insights",
-        "CloudWatch Contributor Insights rule ที่ใช้ key เป็น IP และ filter status ≥ 500"
-      ],
-      "answerIndex": 3,
-      "explanation": "Contributor Insights rule ระบุ log group, Keys (เช่น `$.ip`) และ Filters แล้วสร้าง time series ของ **top-N contributors** อย่างต่อเนื่อง แสดงใน dashboard และตั้ง alarm ได้. Logs Insights เป็น ad-hoc query ไม่ใช่การจัดอันดับต่อเนื่อง. Metric Filter ต่อ IP ทำไม่ได้จริงเพราะไม่รู้ IP ล่วงหน้า. CloudTrail Insights ตรวจ API call ผิดปกติของ AWS account ไม่ใช่ traffic ของแอป."
     },
     {
       "q": "บริษัทต้องการ instrument microservices ด้วยมาตรฐานเปิดที่ไม่ผูกกับ vendor และส่ง traces ไปทั้ง AWS X-Ray และระบบ observability ของ third-party พร้อมกัน ควรใช้อะไร?",

@@ -5,7 +5,7 @@ Which AWS services are **in scope**, **out of scope**, and which the course/this
 - **Source:** Official AWS Certified Developer – Associate exam guide, **Version 1.3 (DVA-C02)**.
   - In-scope: <https://docs.aws.amazon.com/aws-certification/latest/developer-associate-02/dva-02-in-scope-services.html>
   - Out-of-scope: <https://docs.aws.amazon.com/aws-certification/latest/developer-associate-02/dva-02-out-of-scope-services.html>
-- **Retrieved:** 2026-06-09; in-scope list re-checked 2026-10-04 (unchanged). The official lists are non-exhaustive and change over time — re-check before relying on this.
+- **Retrieved:** 2026-06-09; in-scope list re-checked 2026-10-04 (unchanged); exam guide PDF re-read in full 2026-12-06 (adds AWS Copilot to Containers). The official lists are non-exhaustive and change over time — re-check before relying on this.
 - This site follows Stephane Maarek's course ordering, which predates some of AWS's 2024 service deprecations. The **"Still taught here but deprecated"** section below is the gap that matters most.
 
 ---
@@ -19,7 +19,7 @@ Grouped exactly as AWS groups them.
 | **Analytics** | Amazon Athena, Amazon Kinesis, Amazon OpenSearch Service |
 | **Application Integration** | AWS AppSync, Amazon EventBridge, Amazon SNS, Amazon SQS, AWS Step Functions |
 | **Compute** | Amazon EC2, AWS Elastic Beanstalk, AWS Lambda |
-| **Containers** | Amazon ECR, Amazon ECS, Amazon EKS |
+| **Containers** | Amazon ECR, Amazon ECS, Amazon EKS, **AWS Copilot** (exam guide technology list only; not on the online in-scope page) |
 | **Database** | Amazon Aurora, Amazon DynamoDB, Amazon ElastiCache, Amazon RDS |
 | **Developer Tools** | AWS Amplify, AWS CloudShell, AWS CodeArtifact, AWS CodeBuild, AWS CodeDeploy, AWS CodePipeline, AWS X-Ray, **Amazon Q Developer** |
 | **Management & Governance** | AWS AppConfig, AWS CDK, AWS CloudFormation, AWS CloudTrail, Amazon CloudWatch, AWS CLI, AWS Systems Manager |

@@ -527,19 +527,6 @@ const topic: Topic = {
           ]
         }
       ]
-    },
-    {
-      "id": "eb-extras",
-      "no": "12",
-      "title": "Elastic Beanstalk: ข้อควรรู้เพิ่มเติม",
-      "blocks": [
-        {
-          "type": "bulletList",
-          "items": [
-            "เปิด X-Ray ด้วย option setting `aws:elasticbeanstalk:xray` -> `XRayEnabled: true`"
-          ]
-        }
-      ]
     }
   ],
   "questions": [

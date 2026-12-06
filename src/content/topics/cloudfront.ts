@@ -755,28 +755,6 @@ const topic: Topic = {
       "explanation": "CloudFront Invalidation บังคับให้ลบ cached object ออกจาก edge locations ทันที เช่น invalidate path /* หรือ /images/* ทำให้ครั้งต่อไป CloudFront ต้องดึงจาก origin ใหม่ การรอ TTL หมดอายุก็ได้แต่ช้า ส่วนการลบ distribution เป็นวิธีที่เกินจำเป็น"
     },
     {
-      "q": "AWS Global Accelerator ต่างจาก CloudFront อย่างไร?",
-      "options": [
-        "Global Accelerator ไม่ cache เหมาะกับ TCP/UDP non-HTTP ส่วน CloudFront cache เนื้อหา HTTP/HTTPS",
-        "Global Accelerator cache เนื้อหา ส่วน CloudFront ไม่ cache",
-        "ทั้งคู่ cache เนื้อหาเหมือนกัน",
-        "Global Accelerator ใช้ได้กับ HTTP เท่านั้น"
-      ],
-      "answerIndex": 0,
-      "explanation": "Global Accelerator ไม่ cache อะไรเลย แต่ proxy traffic ผ่าน AWS global network ไปยัง application เหมาะกับ non-HTTP เช่น TCP/UDP, gaming, IoT, VoIP หรือ HTTP ที่ต้องการ static IP ส่วน CloudFront เป็น CDN ที่ cache เนื้อหาที่ edge เหมาะกับ HTTP/HTTPS content delivery"
-    },
-    {
-      "q": "จุดเด่นของ AWS Global Accelerator ในเรื่อง IP address คืออะไร?",
-      "options": [
-        "ให้ dynamic IP เปลี่ยนทุกชั่วโมง",
-        "ไม่มี IP สาธารณะ",
-        "ให้ 2 static anycast IP addresses",
-        "ใช้ IP ของ origin โดยตรง"
-      ],
-      "answerIndex": 2,
-      "explanation": "Global Accelerator จัดเตรียม 2 static anycast IP addresses ให้ ซึ่งผู้ใช้จะถูก route ไปยัง edge location ที่ใกล้ที่สุดผ่าน AWS global network ทำให้ได้ stable entry point และ performance ที่ดีขึ้น ต่างจาก CloudFront ที่ใช้ DNS name"
-    },
-    {
       "q": "Cache Key ใน CloudFront คืออะไร?",
       "options": [
         "SSL certificate ที่ใช้เข้ารหัส",
@@ -843,17 +821,6 @@ const topic: Topic = {
       "explanation": "Lambda@Edge ทำงานได้ทั้ง 4 จุด: viewer request (หลัง CloudFront รับ request), origin request (ก่อนส่งไป origin), origin response (หลังได้จาก origin), viewer response (ก่อนส่งกลับ viewer) ทำให้ยืดหยุ่นกว่า CloudFront Functions ที่ทำได้แค่ viewer request/response"
     },
     {
-      "q": "Global Accelerator มี health check ที่ระดับใดและทำอะไรเมื่อ endpoint ไม่ healthy?",
-      "options": [
-        "มี health check ที่ส่ง traffic ไป healthy endpoint ที่ใกล้ที่สุดอัตโนมัติ",
-        "ไม่มี health check",
-        "แค่แจ้งเตือน admin",
-        "ปิด accelerator ทั้งหมด"
-      ],
-      "answerIndex": 0,
-      "explanation": "Global Accelerator มี health checks ต่อ endpoint และทำ automatic failover โดย route traffic ไปยัง healthy endpoint ที่ใกล้ที่สุดภายในเวลาไม่กี่วินาที (น้อยกว่า 1 นาที) ช่วยเพิ่ม availability ของ application โดยไม่ต้องพึ่ง DNS TTL"
-    },
-    {
       "q": "การเพิ่ม query strings และ headers จำนวนมากเข้าไปใน Cache Key มีผลอย่างไร?",
       "options": [
         "เพิ่ม cache hit ratio",
@@ -874,17 +841,6 @@ const topic: Topic = {
       ],
       "answerIndex": 1,
       "explanation": "CloudFront รองรับ origin หลายประเภท: S3 bucket (static content + OAC), custom origin ผ่าน HTTP เช่น Application Load Balancer, EC2 instance, S3 website endpoint, หรือ HTTP backend อื่นๆ ทำให้ยืดหยุ่นทั้ง static และ dynamic content"
-    },
-    {
-      "q": "เกมออนไลน์ต้องการ low latency global พร้อม UDP traffic และ static IP เพื่อ whitelist บน firewall ของลูกค้า ควรใช้บริการใด?",
-      "options": [
-        "AWS Global Accelerator",
-        "CloudFront",
-        "S3 Transfer Acceleration",
-        "Route 53"
-      ],
-      "answerIndex": 0,
-      "explanation": "Global Accelerator เหมาะกับ gaming ที่ใช้ UDP, ต้องการ static anycast IP สำหรับ whitelist บน firewall และให้ low latency ผ่าน AWS global network ส่วน CloudFront เป็น CDN สำหรับ HTTP/HTTPS caching ไม่รองรับ UDP gaming traffic"
     },
     {
       "q": "CloudFront Functions มีขีดจำกัด memory และ execution อย่างไรเมื่อเทียบกับ Lambda@Edge?",
@@ -1017,6 +973,50 @@ const topic: Topic = {
       ],
       "answerIndex": 3,
       "explanation": "ถ้า **Minimum TTL > 0** CloudFront จะ cache อย่างน้อยเท่า Minimum TTL **แม้ origin ส่ง no-cache / no-store / private** ถ้าต้องการให้เคารพ no-store ต้องตั้ง Minimum TTL = 0"
+    },
+    {
+      "q": "AWS Global Accelerator ต่างจาก CloudFront อย่างไร?",
+      "options": [
+        "Global Accelerator ไม่ cache เหมาะกับ TCP/UDP non-HTTP ส่วน CloudFront cache เนื้อหา HTTP/HTTPS",
+        "Global Accelerator cache เนื้อหา ส่วน CloudFront ไม่ cache",
+        "ทั้งคู่ cache เนื้อหาเหมือนกัน",
+        "Global Accelerator ใช้ได้กับ HTTP เท่านั้น"
+      ],
+      "answerIndex": 0,
+      "explanation": "Global Accelerator ไม่ cache อะไรเลย แต่ proxy traffic ผ่าน AWS global network ไปยัง application เหมาะกับ non-HTTP เช่น TCP/UDP, gaming, IoT, VoIP หรือ HTTP ที่ต้องการ static IP ส่วน CloudFront เป็น CDN ที่ cache เนื้อหาที่ edge เหมาะกับ HTTP/HTTPS content delivery"
+    },
+    {
+      "q": "จุดเด่นของ AWS Global Accelerator ในเรื่อง IP address คืออะไร?",
+      "options": [
+        "ให้ dynamic IP เปลี่ยนทุกชั่วโมง",
+        "ไม่มี IP สาธารณะ",
+        "ให้ 2 static anycast IP addresses",
+        "ใช้ IP ของ origin โดยตรง"
+      ],
+      "answerIndex": 2,
+      "explanation": "Global Accelerator จัดเตรียม 2 static anycast IP addresses ให้ ซึ่งผู้ใช้จะถูก route ไปยัง edge location ที่ใกล้ที่สุดผ่าน AWS global network ทำให้ได้ stable entry point และ performance ที่ดีขึ้น ต่างจาก CloudFront ที่ใช้ DNS name"
+    },
+    {
+      "q": "Global Accelerator มี health check ที่ระดับใดและทำอะไรเมื่อ endpoint ไม่ healthy?",
+      "options": [
+        "มี health check ที่ส่ง traffic ไป healthy endpoint ที่ใกล้ที่สุดอัตโนมัติ",
+        "ไม่มี health check",
+        "แค่แจ้งเตือน admin",
+        "ปิด accelerator ทั้งหมด"
+      ],
+      "answerIndex": 0,
+      "explanation": "Global Accelerator มี health checks ต่อ endpoint และทำ automatic failover โดย route traffic ไปยัง healthy endpoint ที่ใกล้ที่สุดภายในเวลาไม่กี่วินาที (น้อยกว่า 1 นาที) ช่วยเพิ่ม availability ของ application โดยไม่ต้องพึ่ง DNS TTL"
+    },
+    {
+      "q": "เกมออนไลน์ต้องการ low latency global พร้อม UDP traffic และ static IP เพื่อ whitelist บน firewall ของลูกค้า ควรใช้บริการใด?",
+      "options": [
+        "AWS Global Accelerator",
+        "CloudFront",
+        "S3 Transfer Acceleration",
+        "Route 53"
+      ],
+      "answerIndex": 0,
+      "explanation": "Global Accelerator เหมาะกับ gaming ที่ใช้ UDP, ต้องการ static anycast IP สำหรับ whitelist บน firewall และให้ low latency ผ่าน AWS global network ส่วน CloudFront เป็น CDN สำหรับ HTTP/HTTPS caching ไม่รองรับ UDP gaming traffic"
     }
   ]
 };

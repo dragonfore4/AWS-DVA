@@ -320,7 +320,7 @@ Checked for all 711 questions: stem and explanation unchanged, option set unchan
 
 ## Round 5 — Re-order to the lecture-by-lecture outline (Dec 2026)
 
-Every topic file was re-ordered to follow a full lecture outline of the course, and missing lectures were added. Result: 779 quiz questions; `npm run build` passes; structural check (topic/section numbering, unique ids, `answerIndex` in range) found 0 problems.
+Every topic file was re-ordered to follow a full lecture outline of the course, and missing lectures were added. Result (before pruning, see below): 779 quiz questions; `npm run build` passes; structural check (topic/section numbering, unique ids, `answerIndex` in range) found 0 problems.
 
 **Order change:** *Integration & Messaging* (16) now comes before *Monitoring* (17), as in the course.
 
@@ -343,3 +343,27 @@ Every topic file was re-ordered to follow a full lecture outline of the course, 
 - Monitoring/Lambda: X-Ray on ECS (sidecar, UDP 2000); legacy Logs agent; `CloudWatchAgentServerPolicy` / `CloudWatchAgentAdminPolicy` names.
 - Beanstalk/ECS/CFN: Beanstalk stack/logical names (`awseb-e-…-stack`, `AWSEBAutoScalingGroup`); cloning keeps the same load balancer type (inference); `ECS_ENABLE_TASK_IAM_ROLE`.
 - Other: ACM EventBridge expiry-warning event.
+
+### Round 5b — Pruning of out-of-outline content, then partial restore (Dec 2026)
+
+Sections not in the lecture outline were removed, then checked against two independent learner-note sets (owehbeh, peorth80) and the official exam guide PDF (v1.3, read in full, 16 pages) plus the live in-scope list. The exam guide was the deciding source for what to bring back. **Result: 29 topics, 733 quiz questions; build and structural check pass.**
+
+**Removed from `cloudformation.ts`** (on the user's instruction): Stacks & Nested Stacks, Change Sets, Drift Detection, Stack Notifications, cfn helper scripts (cfn-init/signal/hup, CreationPolicy, WaitCondition) and the 9 quiz questions about them.
+
+**Removed, not in the outline and not in the exam guide or in-scope list** (0 hits in both): App Runner, Contributor Insights, EventBridge Pipes, Image Builder (as its own item), Lambda Code Signing, S3 Object Lock / Glacier Vault Lock, DynamoDB Global Tables, EC2 Placement Groups, Elastic IP & ENI, SAM Accelerate & SAR, RDS Multi-AZ DB Cluster & Blue/Green, CodeGuru & CodeStar (discontinued), Cognito Sync (deprecated), IAM Permission Boundaries (duplicate of Advanced Identity), Advanced Identity "IAM Security Best Practices" (duplicate of IAM), EC2 IMDS and AMI summaries (duplicates of CLI/SDK and EC2 Data Management), and Beanstalk "extras" (its only content was the `aws:elasticbeanstalk:xray` / `XRayEnabled: true` option, which already exists in `monitoring.ts`, so nothing was lost).
+
+**Kept on purpose (user decisions):** EBS/AMI **Recycle Bin** (in `ec2-storage.ts`) and **Global Accelerator** (2 sections in `cloudfront.ts`, restored with its 4 quiz questions). Neither is in the outline, exam guide or in-scope list.
+
+**Restored because the exam guide or in-scope list names them:**
+
+| Item | Source that names it |
+|---|---|
+| AWS WAF | in-scope list + exam guide technology list |
+| Amazon Q Developer | in-scope list |
+| AWS CloudShell (in Other Services, alongside the IAM section) | in-scope list + exam guide |
+| **AWS Copilot** (restored without App Runner) | exam guide, Containers list, and twice in Domain 3 deployment task statements |
+| Common HTTP error codes (API Gateway 4XX/5XX) | exam guide Domain 4 |
+
+**Corrections to earlier statements in this audit:** Copilot was described as outside DVA scope. The exam guide lists it, so that was wrong, and `DVA-SERVICE-SCOPE.md` was missing it. Code Signing and Object Lock were assumed to be in the exam guide; a full-text search found neither. The in-scope list and exam guide are both marked non-exhaustive, so absence is not proof the exam never asks.
+
+**Facts from the learner-note comparison** (course coverage, not AWS truth): CodeStar, CodeGuru, Copilot, SAR and Cognito Sync *are* in the course notes, and the course was not checked for the rest. Those items were still removed or kept per the rules above.

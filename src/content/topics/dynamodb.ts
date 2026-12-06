@@ -809,76 +809,8 @@ const topic: Topic = {
       ]
     },
     {
-      "id": "global-tables",
-      "no": "19",
-      "title": "DynamoDB Global Tables (Multi-Region)",
-      "blocks": [
-        {
-          "type": "paragraph",
-          "text": "**DynamoDB Global Tables** คือ table ที่ถูก **replicate อัตโนมัติข้ามหลาย AWS Regions** โดยแต่ละ Region มี **replica table** ของตัวเอง และเป็นแบบ **multi-active (active-active)** — application สามารถ **อ่านและเขียน (read/write) ได้ใน Region ใดก็ได้** ไม่ต้องส่ง write ไปที่ primary Region เดียวเหมือน read replica ทั่วไป"
-        },
-        {
-          "type": "bulletList",
-          "items": [
-            "**Multi-Region, multi-active**: ทุก replica รับ write ได้ แล้ว DynamoDB replicate การเปลี่ยนแปลงไปยัง replica อื่นให้อัตโนมัติ",
-            "**Replication latency** โดยทั่วไป **ประมาณ 1 วินาที (sub-second ถึง ~1 s)** ระหว่าง Regions",
-            "ค่า default เป็นโหมด **MREC (Multi-Region Eventual Consistency)** — อ่านจาก Region อื่นทันทีหลังเขียนอาจยังไม่เห็นข้อมูลล่าสุด (strongly consistent read ใช้ได้เฉพาะข้อมูลใน Region เดียวกับที่เขียน)",
-            "**Conflict resolution: last writer wins** — ถ้ามีการเขียน item เดียวกันพร้อมกันในหลาย Region ค่าที่เขียน **ล่าสุด** จะชนะ (ไม่มี merge อัตโนมัติ)",
-            "**DynamoDB Transactions** เป็น ACID เฉพาะภายใน **Region ที่เรียก transaction** เท่านั้น ไม่ใช่ ACID ข้าม Regions",
-            "Use cases: **low-latency global applications** (ผู้ใช้ทั่วโลกอ่าน/เขียนที่ Region ใกล้ตัว) และ **Disaster Recovery (DR)** — ถ้า Region หนึ่งล่ม ให้ route traffic ไป Region อื่นได้ทันที"
-          ]
-        },
-        {
-          "type": "heading",
-          "text": "Replication ทำงานผ่าน DynamoDB Streams"
-        },
-        {
-          "type": "comparison",
-          "headers": [
-            "ประเด็น",
-            "Version 2019.11.21 (Current — แนะนำ)",
-            "Version 2017.11.29 (Legacy)"
-          ],
-          "rows": [
-            [
-              "การตั้งค่า Streams",
-              "DynamoDB จัดการ replication ให้เอง (ไม่ต้องตั้ง Streams/สร้าง table เองทุก Region)",
-              "ต้อง **เปิด DynamoDB Streams แบบ NEW_AND_OLD_IMAGES** เองก่อน"
-            ],
-            [
-              "การเพิ่ม replica",
-              "เพิ่ม Region เข้า table ที่มีอยู่และมีข้อมูลแล้วได้",
-              "ต้องสร้าง table ชื่อเดียวกันในทุก Region และ table ต้องว่าง"
-            ],
-            [
-              "คำแนะนำ",
-              "ใช้ version นี้สำหรับงานใหม่",
-              "AWS แนะนำให้ upgrade มา version ปัจจุบัน"
-            ]
-          ]
-        },
-        {
-          "type": "callout",
-          "variant": "warn",
-          "title": "กับดักข้อสอบ: Streams เป็น prerequisite",
-          "body": "เนื้อหาในคอร์ส/ข้อสอบมักสรุปว่า **Global Tables ต้องเปิด DynamoDB Streams ก่อน (NEW_AND_OLD_IMAGES)** เพราะ replication อาศัย Streams — ถ้าเจอตัวเลือกที่บอกว่า global tables ใช้ S3 Cross-Region Replication, DMS หรือต้องเขียน Lambda copy ข้อมูลเอง = **ผิด** และอย่าลืมว่า conflict ใช้ **last writer wins** ไม่ใช่ optimistic locking ข้าม Region"
-        },
-        {
-          "type": "subCard",
-          "title": "MRSC (Multi-Region Strong Consistency)",
-          "desc": "โหมดใหม่ (GA ปี 2025) ที่ให้ **strongly consistent read จาก replica ใดก็ได้** เห็นข้อมูลล่าสุดเสมอ (RPO = 0) ต้องใช้ **3 Regions** (3 replicas หรือ 2 replicas + 1 witness) แลกกับ write latency ที่สูงขึ้น — ข้อสอบ DVA-C02 ส่วนใหญ่ยังถามแบบ default (eventual + last writer wins)"
-        },
-        {
-          "type": "callout",
-          "variant": "tip",
-          "title": "Tips: เมื่อไหร่ตอบ Global Tables",
-          "body": "โจทย์ที่มีคำว่า **ผู้ใช้หลายทวีป ต้องการ low latency ทั้ง read และ write**, **active-active หลาย Region** หรือ **DR ข้าม Region สำหรับ DynamoDB ที่ RTO ต่ำ** -> ตอบ **DynamoDB Global Tables**. ถ้าต้องการแค่ cache อ่านเร็วใน Region เดียว -> **DAX** ไม่ใช่ Global Tables"
-        }
-      ]
-    },
-    {
       "id": "dynamodb-security",
-      "no": "20",
+      "no": "19",
       "title": "Security & Other",
       "blocks": [
         {
@@ -1156,39 +1088,6 @@ const topic: Topic = {
       ],
       "answerIndex": 2,
       "explanation": "DynamoDB อนุญาตให้สลับระหว่าง provisioned และ on-demand mode ได้ แต่จำกัดความถี่ที่ทุก ๆ 24 ชั่วโมง โดยไม่ต้องสร้าง table ใหม่หรือลบ GSI"
-    },
-    {
-      "q": "บริษัทเกมมีผู้เล่นใน US, Europe และ Asia ต้องการให้ผู้เล่นทุกภูมิภาคทั้ง **อ่านและเขียน** ข้อมูล profile ใน DynamoDB ได้ด้วย latency ต่ำ และถ้า Region ใดล่มต้องให้บริการต่อได้ทันที ควรใช้วิธีใด?",
-      "options": [
-        "ใช้ DAX cluster ในแต่ละ Region ชี้ไปที่ table เดียวใน us-east-1",
-        "ตั้ง scheduled export ไป S3 แล้วใช้ S3 Cross-Region Replication",
-        "เปิด DynamoDB Global Tables โดยเพิ่ม replica ในแต่ละ Region และให้ application อ่าน/เขียนที่ Region ใกล้ตัว",
-        "สร้าง GSI แยกสำหรับแต่ละ Region"
-      ],
-      "answerIndex": 2,
-      "explanation": "Global Tables เป็น multi-Region, multi-active จึงอ่าน/เขียนได้ทุก Region ด้วย latency ต่ำ และใช้ทำ DR ได้ DAX เป็น cache ใน Region เดียวและไม่ช่วยเรื่อง write latency ข้ามทวีป (ข้อ A ผิด) export + S3 CRR ไม่ใช่การ replicate แบบ near real-time และ replica ใช้เขียนไม่ได้ (ข้อ C ผิด) GSI อยู่ใน Region เดียวกับ table ไม่ได้กระจายข้าม Region (ข้อ D ผิด)"
-    },
-    {
-      "q": "ทีมใช้ DynamoDB Global Tables (default mode) ใน 2 Regions ผู้ใช้สองคนอัปเดต attribute เดียวกันของ item เดียวกันพร้อมกันคนละ Region DynamoDB จะจัดการ conflict อย่างไร?",
-      "options": [
-        "Write ที่สองจะ fail ด้วย ConditionalCheckFailedException อัตโนมัติ",
-        "DynamoDB merge ค่าทั้งสองเข้าด้วยกัน",
-        "ใช้ two-phase commit ข้าม Regions ทำให้ write ทั้งสองต้องรอกัน",
-        "ใช้ last writer wins — write ที่เกิดล่าสุดจะเป็นค่าสุดท้ายในทุก replica"
-      ],
-      "answerIndex": 3,
-      "explanation": "Global Tables (MREC) แก้ conflict ด้วย last writer wins ทุก replica จะ converge ไปที่ค่าที่เขียนล่าสุด ConditionalCheckFailedException เกิดเฉพาะเมื่อเราใส่ condition expression เองและตรวจภายใน Region นั้น ไม่ใช่กลไก conflict ข้าม Region (ข้อ A ผิด) DynamoDB ไม่ merge ค่า (ข้อ B ผิด) และ replication เป็นแบบ asynchronous ไม่มี two-phase commit ข้าม Region — transactions เป็น ACID เฉพาะใน Region ที่เรียก (ข้อ C ผิด)"
-    },
-    {
-      "q": "Developer ต้องตั้งค่า DynamoDB Global Tables แบบ legacy (version 2017.11.29) ขั้นตอนใดเป็น prerequisite ที่ต้องทำก่อนเพิ่ม replica Region?",
-      "options": [
-        "เปิด TTL บน table",
-        "เปลี่ยน table เป็น DAX-enabled",
-        "สร้าง LSI ให้ครบทุก attribute",
-        "เปิด DynamoDB Streams โดยใช้ StreamViewType = NEW_AND_OLD_IMAGES"
-      ],
-      "answerIndex": 3,
-      "explanation": "Global Tables replicate การเปลี่ยนแปลงผ่าน DynamoDB Streams และใน legacy version ต้องเปิด Streams แบบ NEW_AND_OLD_IMAGES ก่อน (version ปัจจุบัน 2019.11.21 DynamoDB จัดการให้) TTL ไม่เกี่ยวกับ replication (ข้อ B ผิด) DAX เป็น cache ไม่ใช่ prerequisite (ข้อ C ผิด) LSI ไม่เกี่ยวและต้องสร้างตอนสร้าง table เท่านั้น (ข้อ D ผิด)"
     },
     {
       "q": "ตาราง DynamoDB ใช้วันที่ปัจจุบันเป็น partition key และเกิด throttling จาก hot partition ควรแก้อย่างไร?",

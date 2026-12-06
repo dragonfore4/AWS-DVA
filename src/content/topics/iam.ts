@@ -255,37 +255,8 @@ const topic: Topic = {
       ]
     },
     {
-      "id": "permission-boundaries",
-      "no": "06",
-      "title": "Permission Boundaries",
-      "blocks": [
-        {
-          "type": "paragraph",
-          "text": "**Permission Boundary** คือ managed policy ที่ใช้เป็น **ขอบเขตสูงสุด (maximum permissions)** ที่ identity-based policy สามารถให้ได้กับ **IAM user หรือ IAM role** (ใช้ได้กับ user/role เท่านั้น **ไม่ใช้กับ group**)"
-        },
-        {
-          "type": "paragraph",
-          "text": "หลักสำคัญ: permission boundary **ไม่ได้ให้สิทธิ์ด้วยตัวเอง** แต่เป็นตัวจำกัด สิทธิ์ที่ใช้ได้จริง = **intersection (ส่วนที่ทับซ้อนกัน)** ระหว่าง identity-based policy กับ permission boundary"
-        },
-        {
-          "type": "bulletList",
-          "items": [
-            "ใช้จำกัดสิทธิ์ของ user/role ไม่ให้เกิน boundary แม้ identity policy จะ allow มากกว่า",
-            "use case: ให้ developer สร้าง user/role ได้เอง แต่จำกัดไม่ให้ escalate สิทธิ์เกินขอบเขต (delegation)",
-            "ทำงานร่วมกับ **AWS Organizations SCP** ได้ — สิทธิ์จริงต้องผ่านทั้ง SCP, boundary, และ identity policy"
-          ]
-        },
-        {
-          "type": "callout",
-          "variant": "tip",
-          "body": "จำสูตร: **Effective permissions = identity policy ∩ permission boundary** (ต้อง allow ทั้งสองฝั่ง) แต่ **explicit deny ในชั้นใดก็ตามก็ยัง override ได้เสมอ** ถ้าโจทย์พูดถึง 'จำกัดสิทธิ์สูงสุดที่ delegated admin จะมอบได้' ให้นึกถึง permission boundary",
-          "title": "Tips สำหรับการสอบ"
-        }
-      ]
-    },
-    {
       "id": "mfa",
-      "no": "07",
+      "no": "06",
       "title": "MFA (Multi-Factor Authentication)",
       "blocks": [
         {
@@ -315,7 +286,7 @@ const topic: Topic = {
     },
     {
       "id": "access-keys-cli-sdk",
-      "no": "08",
+      "no": "07",
       "title": "Access Keys, AWS CLI & SDK",
       "blocks": [
         {
@@ -381,7 +352,7 @@ const topic: Topic = {
     },
     {
       "id": "cloudshell",
-      "no": "09",
+      "no": "08",
       "title": "AWS CloudShell",
       "blocks": [
         {
@@ -409,7 +380,7 @@ const topic: Topic = {
     },
     {
       "id": "iam-roles",
-      "no": "10",
+      "no": "09",
       "title": "IAM Roles สำหรับ Services (EC2 & AWS Services)",
       "blocks": [
         {
@@ -460,7 +431,7 @@ const topic: Topic = {
     },
     {
       "id": "credentials-report-access-advisor",
-      "no": "11",
+      "no": "10",
       "title": "IAM Credentials Report & Access Advisor",
       "blocks": [
         {
@@ -507,7 +478,7 @@ const topic: Topic = {
     },
     {
       "id": "best-practices",
-      "no": "12",
+      "no": "11",
       "title": "IAM Best Practices & Least Privilege",
       "blocks": [
         {
@@ -546,7 +517,7 @@ const topic: Topic = {
     },
     {
       "id": "shared-responsibility",
-      "no": "13",
+      "no": "12",
       "title": "Shared Responsibility Model สำหรับ IAM & สรุป CLI ที่ควรรู้",
       "blocks": [
         {
@@ -615,17 +586,6 @@ const topic: Topic = {
       ],
       "answerIndex": 2,
       "explanation": "ตามหลัก policy evaluation: explicit Deny ชนะ explicit Allow เสมอ ดังนั้นทำได้ทุก action ที่ Allow ยกเว้น DeleteObject ที่ถูก Deny อย่างชัดเจน"
-    },
-    {
-      "q": "ข้อใดอธิบาย Permission Boundary ได้ถูกต้อง?",
-      "options": [
-        "เป็น policy ที่ให้สิทธิ์โดยตรงแก่ user/role",
-        "เป็น resource-based policy ที่ผูกกับ S3 bucket",
-        "เป็นขอบเขตสูงสุดของสิทธิ์ที่ identity-based policy จะให้ได้ ใช้กับ user/role",
-        "ใช้ได้กับ IAM groups เท่านั้น"
-      ],
-      "answerIndex": 2,
-      "explanation": "Permission boundary เป็น managed policy ที่กำหนด maximum permissions สำหรับ IAM user/role (ไม่ใช้กับ group) ไม่ได้ให้สิทธิ์เอง สิทธิ์จริงคือ intersection ของ identity policy กับ boundary"
     },
     {
       "q": "ต้องการลดสิทธิ์ที่ user คนหนึ่งไม่ได้ใช้งานออก เพื่อทำ least privilege ควรใช้เครื่องมือใด?",
@@ -813,17 +773,6 @@ const topic: Topic = {
       ],
       "answerIndex": 0,
       "explanation": "AWS Managed Policy สร้างและดูแลโดย AWS เราแก้เนื้อหาไม่ได้ แต่ AWS อาจอัปเดต permission ให้เมื่อมีบริการ/feature ใหม่ และนำมาใช้ซ้ำกับหลาย identity ได้"
-    },
-    {
-      "q": "องค์กรต้องการให้ developer สร้าง IAM role ได้เอง แต่ไม่ให้สร้าง role ที่มีสิทธิ์เกินขอบเขตที่กำหนด (ป้องกัน privilege escalation) ควรใช้อะไร?",
-      "options": [
-        "Inline policy บน group",
-        "MFA",
-        "Permission Boundary",
-        "Access keys rotation"
-      ],
-      "answerIndex": 2,
-      "explanation": "Permission Boundary กำหนดขอบเขตสูงสุดของสิทธิ์ที่ user/role จะมีได้ เหมาะกับการ delegate ให้ developer สร้าง role ได้แต่ไม่เกิน boundary ป้องกัน privilege escalation ได้ดี"
     },
     {
       "q": "Inline Policy แตกต่างจาก Managed Policy อย่างไรที่สำคัญที่สุด?",

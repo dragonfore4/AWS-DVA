@@ -7,7 +7,7 @@ const topic: Topic = {
   "subtitle": "Infrastructure as Code",
   "category": "devtools",
   "icon": "Layers",
-  "summary": "IaC ด้วย CloudFormation: template, intrinsic functions, stacks, drift, policies และ cfn helper scripts",
+  "summary": "IaC ด้วย CloudFormation: template, parameters, intrinsic functions, rollbacks, service role, policies, custom resources และ StackSets",
   "readMin": 11,
   "sections": [
     {
@@ -629,204 +629,6 @@ const topic: Topic = {
           "title": "Tips สำหรับการสอบ"
         }
       ]
-    },
-    {
-      "id": "stacks-nested-crossstack",
-      "no": "17",
-      "title": "Stacks & Nested Stacks",
-      "blocks": [
-        {
-          "type": "paragraph",
-          "text": "**Stack** คือกลุ่ม resources ที่ถูกจัดการเป็นหน่วยเดียวจาก template เดียว เมื่อลบ stack resources ทั้งหมดจะถูกลบตามไปด้วย (ยกเว้นที่ตั้ง DeletionPolicy ไว้)"
-        },
-        {
-          "type": "heading",
-          "text": "Nested Stacks"
-        },
-        {
-          "type": "paragraph",
-          "text": "**Nested Stacks** คือ stack ที่เป็นส่วนหนึ่งของ stack อื่น (parent) ใช้ resource type **AWS::CloudFormation::Stack** เหมาะกับการ reuse component ที่ใช้ซ้ำบ่อย เช่น Load Balancer config, security group มาตรฐาน"
-        },
-        {
-          "type": "comparison",
-          "headers": [
-            "ประเด็น",
-            "Cross-Stack (Export/Import)",
-            "Nested Stacks"
-          ],
-          "rows": [
-            [
-              "จุดประสงค์",
-              "แชร์ค่า/ทรัพยากรที่ stack อื่นต้องพึ่งพา (มี lifecycle แยก)",
-              "Reuse component ซ้ำ ๆ ที่เป็นของ stack หลัก"
-            ],
-            [
-              "ความเป็นเจ้าของ",
-              "แต่ละ stack มีเจ้าของ/ทีมต่างกันได้",
-              "parent เป็นเจ้าของ nested ทั้งหมด"
-            ],
-            [
-              "กลไก",
-              "Outputs Export + Fn::ImportValue",
-              "AWS::CloudFormation::Stack (TemplateURL ไป S3)"
-            ],
-            [
-              "เมื่อไรเลือก",
-              "ค่าที่ใช้ร่วมหลาย stack เช่น VPC ID กลาง",
-              "อยากแยก template ใหญ่เป็นชิ้น reusable"
-            ]
-          ]
-        }
-      ]
-    },
-    {
-      "id": "change-sets",
-      "no": "18",
-      "title": "Change Sets",
-      "blocks": [
-        {
-          "type": "heading",
-          "text": "Change Sets"
-        },
-        {
-          "type": "paragraph",
-          "text": "**Change Sets** ให้เรา preview ว่าการ update stack จะกระทบ resources อย่างไรก่อนลงมือจริง โดยเฉพาะบอกว่า resource ไหนจะถูก **replace (สร้างใหม่)** เพราะการ replace อาจทำให้ข้อมูลหาย/downtime แต่ change set **ไม่บอก** ว่า update จะสำเร็จหรือไม่"
-        },
-        {
-          "type": "bulletList",
-          "items": [
-            "ขั้นตอน: **สร้าง change set** -> **ดูรายการเปลี่ยนแปลง** -> **execute** (หรือลบทิ้ง)",
-            "ช่วยเห็นว่า resource ไหนจะ **ถูก replace** หรือถูกแก้ ก่อนกระทบ production"
-          ]
-        },
-        {
-          "type": "callout",
-          "variant": "warn",
-          "body": "Change Set บอกแค่ 'จะเกิดการเปลี่ยนแปลงอะไร' (รวมถึง replacement) แต่ **ไม่รับประกันว่า update จะสำเร็จ** อย่าเลือกตัวเลือกที่บอกว่า change set ตรวจสอบความสำเร็จล่วงหน้า",
-          "title": "กับดักข้อสอบ: Change Set ไม่รับประกันสำเร็จ"
-        }
-      ]
-    },
-    {
-      "id": "drift",
-      "no": "19",
-      "title": "Drift Detection",
-      "blocks": [
-        {
-          "type": "heading",
-          "text": "Drift Detection"
-        },
-        {
-          "type": "paragraph",
-          "text": "**Drift Detection** ตรวจว่า resource จริงถูกแก้ไข 'นอก CloudFormation' (เช่นกดแก้ใน Console / CLI) จนต่างจาก template หรือไม่ ถ้าต่างเรียกว่า **drift** ใช้หาว่าใครไปแก้ config มือเปล่า แต่ไม่ใช่ทุก resource ที่รองรับ drift detection"
-        },
-        {
-          "type": "bulletList",
-          "items": [
-            "ทำได้ทั้งทั้ง stack หรือรายละเอียดรายตัว resource ผลลัพธ์บอก **property ที่ต่างจาก template (expected vs actual)**",
-            "ไม่ใช่ทุก resource type รองรับ drift detection"
-          ]
-        }
-      ]
-    },
-    {
-      "id": "stack-notifications",
-      "no": "20",
-      "title": "Stack Notifications",
-      "blocks": [
-        {
-          "type": "paragraph",
-          "text": "**Stack Notifications** ส่ง **stack events** ไปยัง **SNS topic** (ต่อ Email, Lambda ฯลฯ ได้) เปิดผ่าน stack options ตอน create/update และตั้งแต่นั้นทุก event ของ stack จะถูกส่งไปที่ topic"
-        },
-        {
-          "type": "bulletList",
-          "items": [
-            "ถ้าต้องการ **กรองเฉพาะบาง event** ให้ **สร้าง Lambda subscribe topic** แล้วกรองใน Lambda ก่อนเรียก SNS หรือ service อื่นต่อ",
-            "ค่า **`AWS::NotificationARNs`** (pseudo parameter) คือรายการ SNS topic ที่ผูกกับ stack"
-          ]
-        }
-      ]
-    },
-    {
-      "id": "cfn-init-signal-custom",
-      "no": "21",
-      "title": "cfn-init, cfn-signal, cfn-hup, CreationPolicy และ WaitCondition (Helper Scripts)",
-      "blocks": [
-        {
-          "type": "paragraph",
-          "text": "กลุ่ม **cfn helper scripts** ใช้ตั้งค่า EC2 instance หลังบูตและรายงานสถานะกลับมายัง CloudFormation"
-        },
-        {
-          "type": "subCard",
-          "title": "cfn-init",
-          "desc": "อ่าน config จาก **AWS::CloudFormation::Init** (อยู่ใน Metadata ของ resource) เพื่อติดตั้ง package, เขียนไฟล์, start service บน EC2 — เป็นวิธีจัดการ config ที่ clean กว่าเขียนทุกอย่างใน UserData"
-        },
-        {
-          "type": "subCard",
-          "title": "cfn-signal + CreationPolicy",
-          "desc": "**cfn-signal** ส่งสัญญาณ success/fail กลับ CloudFormation ใช้คู่กับ **CreationPolicy** เพื่อให้ CloudFormation 'รอ' จนกว่า instance จะ signal สำเร็จ (เช่น app พร้อมแล้ว) ถ้าไม่ครบจำนวน signal ใน timeout -> ถือว่า fail และ rollback"
-        },
-        {
-          "type": "subCard",
-          "title": "cfn-hup",
-          "desc": "**cfn-hup** เป็น **daemon** ที่รันอยู่บน EC2 คอย **poll metadata ของ resource ใน stack** (default **ทุก 15 นาที** ปรับได้ด้วยค่า `interval` หน่วยนาที) เมื่อพบว่า **`AWS::CloudFormation::Init` metadata เปลี่ยน** (เช่น หลัง update stack) จะรัน **hooks** ที่กำหนด — ปกติคือเรียก **cfn-init** ซ้ำเพื่อ apply config ใหม่ **โดยไม่ต้อง replace instance** ตั้งค่าด้วยไฟล์ **`/etc/cfn/cfn-hup.conf`** (stack, region, interval) และ hook ใน **`/etc/cfn/hooks.d/*.conf`** (หรือ `/etc/cfn/hooks.conf`)"
-        },
-        {
-          "type": "subCard",
-          "title": "WaitCondition",
-          "desc": "อีกวิธีรอ signal โดยใช้ resource AWS::CloudFormation::WaitCondition + WaitConditionHandle — แต่ปัจจุบัน **CreationPolicy เป็นวิธีที่แนะนำ** สำหรับรอ EC2/ASG"
-        },
-        {
-          "type": "code",
-          "text": "Resources:\n  WebServer:\n    Type: AWS::EC2::Instance\n    CreationPolicy:\n      ResourceSignal:\n        Count: 1\n        Timeout: PT10M   # รอสูงสุด 10 นาที\n    Metadata:\n      AWS::CloudFormation::Init:\n        config:\n          packages:\n            yum:\n              httpd: []\n    Properties:\n      ImageId: ami-0abcdef1234567890\n      InstanceType: t2.micro\n      UserData:\n        Fn::Base64: !Sub |\n          #!/bin/bash\n          /opt/aws/bin/cfn-init -v --stack ${AWS::StackName} --resource WebServer --region ${AWS::Region}\n          /opt/aws/bin/cfn-signal -e $? --stack ${AWS::StackName} --resource WebServer --region ${AWS::Region}",
-          "lang": "yaml"
-        },
-        {
-          "type": "code",
-          "lang": "ini",
-          "text": "# /etc/cfn/cfn-hup.conf\n[main]\nstack=arn:aws:cloudformation:us-east-1:123456789012:stack/my-stack/abc123\nregion=us-east-1\ninterval=5          # poll ทุก 5 นาที (default 15)\n\n# /etc/cfn/hooks.d/cfn-auto-reloader.conf\n[cfn-auto-reloader-hook]\ntriggers=post.update\npath=Resources.WebServer.Metadata.AWS::CloudFormation::Init\naction=/opt/aws/bin/cfn-init -v --stack my-stack --resource WebServer --region us-east-1\nrunas=root"
-        },
-        {
-          "type": "heading",
-          "text": "สรุป 4 cfn helper scripts"
-        },
-        {
-          "type": "comparison",
-          "headers": [
-            "Script",
-            "หน้าที่",
-            "ใช้เมื่อ"
-          ],
-          "rows": [
-            [
-              "cfn-init",
-              "อ่าน `AWS::CloudFormation::Init` แล้วติดตั้ง packages, files, services, commands",
-              "ตั้งค่า instance ตอนบูต (เรียกจาก UserData)"
-            ],
-            [
-              "cfn-signal",
-              "ส่งสัญญาณ success/fail กลับ CloudFormation",
-              "ใช้คู่ CreationPolicy / WaitCondition ให้ stack รอจน app พร้อม"
-            ],
-            [
-              "cfn-get-metadata",
-              "ดึง metadata ของ resource (ทั้งหมดหรือเฉพาะ key) แสดงออก stdout",
-              "ต้องการอ่าน metadata ไปใช้ใน script เอง"
-            ],
-            [
-              "cfn-hup",
-              "daemon ตรวจการเปลี่ยนแปลง metadata ทุก `interval` (default 15 นาที) แล้วรัน hooks",
-              "อยากให้ update stack แล้ว config บน instance ที่รันอยู่ถูก apply อัตโนมัติ"
-            ]
-          ]
-        },
-        {
-          "type": "callout",
-          "variant": "tip",
-          "body": "จำ flow: **cfn-init** (ติดตั้ง config) -> **cfn-signal** (รายงานผล) -> **CreationPolicy** (รอ signal ก่อนถือว่าสำเร็จ) — ข้อมูลที่ cfn-signal ส่งได้สูงสุด 4,096 bytes",
-          "title": "Tips สำหรับการสอบ"
-        }
-      ]
     }
   ],
   "questions": [
@@ -886,28 +688,6 @@ const topic: Topic = {
       "explanation": "RDS DBInstance มี default DeletionPolicy เป็น Snapshot ดังนั้นจะถูกทำ snapshot ก่อนถูกลบ เป็นพฤติกรรมที่ต่างจาก resource ทั่วไปที่ default เป็น Delete จึงเป็นกับดักข้อสอบที่พบบ่อย"
     },
     {
-      "q": "Developer แก้ Security Group rule ผ่าน Console โดยตรง (นอก CloudFormation) ต้องการตรวจว่า resource ใน stack เบี่ยงเบนจาก template หรือไม่ ควรใช้ feature ใด?",
-      "options": [
-        "Change Sets",
-        "Stack Policy",
-        "Drift Detection",
-        "Rollback"
-      ],
-      "answerIndex": 2,
-      "explanation": "Drift Detection ตรวจหาความแตกต่างระหว่าง config จริงกับที่กำหนดใน template เมื่อมีการแก้ไขนอก CloudFormation ส่วน Change Sets ใช้ preview การ update ที่จะทำผ่าน CloudFormation"
-    },
-    {
-      "q": "EC2 instance ต้องรัน user data script ติดตั้งแอป และต้องการให้ CloudFormation 'รอ' จนแอปพร้อมจริงก่อนถือว่า stack สำเร็จ ควรใช้คู่ใด?",
-      "options": [
-        "DependsOn + Fn::Ref",
-        "Mappings + Fn::FindInMap",
-        "Custom Resource + SNS",
-        "cfn-signal + CreationPolicy"
-      ],
-      "answerIndex": 3,
-      "explanation": "cfn-signal ส่งสัญญาณกลับ และ CreationPolicy ทำให้ CloudFormation รอจนได้ signal ครบตาม Count ภายใน Timeout จึงถือว่า resource สร้างสำเร็จ ถ้าไม่ครบจะ fail และ rollback"
-    },
-    {
       "q": "ต้องการเขียน script ใน UserData ของ EC2 ใน template ต้อง encode อย่างไรให้ CloudFormation ส่งให้ถูกต้อง?",
       "options": [
         "Fn::Join",
@@ -950,17 +730,6 @@ const topic: Topic = {
       ],
       "answerIndex": 2,
       "explanation": "Custom Resource (Lambda-backed) ให้รัน logic เองตอน create/update/delete เหมาะกับงานที่ CloudFormation ไม่รองรับ เช่น empty bucket ก่อนลบ เพราะ S3 bucket ที่มี object อยู่จะลบไม่ได้"
-    },
-    {
-      "q": "Change Set ใน CloudFormation ให้ข้อมูลอะไรก่อนทำการ update จริง?",
-      "options": [
-        "รับประกันว่า update จะสำเร็จ 100%",
-        "Preview ว่า resource ใดจะถูกแก้ไข/สร้างใหม่ (replace)",
-        "ตรวจ drift ของ resource",
-        "Export ค่าไปยัง stack อื่น"
-      ],
-      "answerIndex": 1,
-      "explanation": "Change Set ให้ดูล่วงหน้าว่าการ update จะกระทบ resource อย่างไร โดยเฉพาะตัวที่จะถูก replace แต่ไม่รับประกันว่า update จะสำเร็จ การอ้างว่ามันการันตีความสำเร็จเป็นตัวลวงที่ผิด"
     },
     {
       "q": "ในตัวอย่าง !FindInMap [RegionMap, !Ref 'AWS::Region', AMI] ค่า AWS::Region คือสิ่งใด?",
@@ -1007,17 +776,6 @@ const topic: Topic = {
       "explanation": "NoEcho: true ใช้ซ่อนค่าที่อ่อนไหวไม่ให้แสดงใน Console/CLI/logs เช่น password ส่วน InstanceType, Region, EnvironmentName ไม่ใช่ข้อมูลลับจึงไม่จำเป็นต้องซ่อน"
     },
     {
-      "q": "ต้องการ reuse component (เช่น standard load balancer config) ที่ใช้ซ้ำในหลาย stack โดยให้ stack หลักเป็นเจ้าของและเรียกใช้ผ่าน TemplateURL ใน S3 ควรใช้อะไร?",
-      "options": [
-        "Nested Stacks (AWS::CloudFormation::Stack)",
-        "StackSets",
-        "Cross-Stack Export",
-        "Change Sets"
-      ],
-      "answerIndex": 0,
-      "explanation": "Nested Stacks ใช้ resource type AWS::CloudFormation::Stack ชี้ TemplateURL ไปยัง template ใน S3 เหมาะกับ reuse component ที่เป็นของ parent stack ต่างจาก cross-stack ที่ stack มีเจ้าของแยกและแชร์ค่ากัน"
-    },
-    {
       "q": "เมื่อมีการ apply Stack Policy ให้กับ stack พฤติกรรม default ต่อ resource ทั้งหมดเป็นอย่างไร?",
       "options": [
         "ทุก resource update ได้อิสระ",
@@ -1062,39 +820,6 @@ const topic: Topic = {
       "explanation": "Default behavior ของ create ที่ล้มเหลวคือ rollback ลบทุกอย่างที่สร้างไปแล้ว เพื่อให้กลับสู่สถานะสะอาด เราสามารถปิด rollback ได้เพื่อเก็บ resource ไว้ debug หาสาเหตุ"
     },
     {
-      "q": "cfn-init อ่าน configuration จากที่ใดใน template?",
-      "options": [
-        "Parameters section",
-        "Outputs section",
-        "Mappings section",
-        "Metadata key AWS::CloudFormation::Init ของ resource"
-      ],
-      "answerIndex": 3,
-      "explanation": "cfn-init อ่าน config จาก Metadata ของ resource ภายใต้ key AWS::CloudFormation::Init ซึ่งกำหนด packages, files, services ที่จะติดตั้ง/ตั้งค่าบน EC2 หลังบูต"
-    },
-    {
-      "q": "ทีมแก้ไข AWS::CloudFormation::Init ใน template เพื่อเปลี่ยนไฟล์ config ของ Apache แล้วทำ stack update แต่ EC2 instance ที่รันอยู่ไม่ได้รับ config ใหม่ ทีมต้องการให้ config ใหม่ถูก apply อัตโนมัติโดยไม่ต้อง replace instance ควรทำอย่างไร",
-      "options": [
-        "เพิ่มคำสั่งใน UserData เพราะ UserData รันใหม่ทุกครั้งที่ update stack",
-        "เพิ่ม CreationPolicy ให้ resource เพื่อให้ CloudFormation รอ signal",
-        "ติดตั้งและรัน cfn-hup daemon พร้อม hook ที่เรียก cfn-init เมื่อ metadata ของ resource เปลี่ยน",
-        "ใช้ cfn-get-metadata ใน UserData เพื่อดึง metadata ครั้งเดียวตอนบูต"
-      ],
-      "answerIndex": 2,
-      "explanation": "**cfn-hup** เป็น daemon ที่ poll metadata (default ทุก 15 นาที ปรับด้วย `interval`) เมื่อ `AWS::CloudFormation::Init` เปลี่ยนจะรัน hook ใน `/etc/cfn/hooks.d/` ซึ่งปกติเรียก cfn-init ซ้ำ จึง apply config ใหม่บน instance เดิมได้ UserData รันแค่ตอน first boot ไม่รันใหม่ตอน update; CreationPolicy ใช้รอ signal ตอนสร้าง ไม่ได้ apply config; cfn-get-metadata แค่อ่าน metadata ครั้งเดียวไม่ได้เฝ้าดูการเปลี่ยนแปลง"
-    },
-    {
-      "q": "หลังตั้งค่า cfn-hup แล้ว นักพัฒนาพบว่าการเปลี่ยน metadata ใช้เวลานานถึงราว 15 นาทีกว่าจะถูก apply บน instance ต้องการลดเวลาให้เหลือประมาณ 2 นาที ควรแก้ที่ใด",
-      "options": [
-        "ตั้ง Timeout: PT2M ใน CreationPolicy",
-        "เพิ่ม DependsOn ให้ EC2 instance",
-        "เรียก cfn-signal ทุก 2 นาทีผ่าน cron",
-        "ตั้งค่า interval=2 ในไฟล์ /etc/cfn/cfn-hup.conf"
-      ],
-      "answerIndex": 3,
-      "explanation": "cfn-hup ตรวจ metadata ตามค่า **`interval`** (หน่วยนาที, default **15**) ใน section `[main]` ของ **`/etc/cfn/cfn-hup.conf`** การตั้ง `interval=2` จึงลดเวลาตรวจจับ Timeout ของ CreationPolicy คือเวลารอ signal ตอนสร้าง resource; DependsOn กำหนดลำดับการสร้าง resource; cfn-signal ใช้รายงานสถานะ ไม่ได้ทำให้ config ถูก apply"
-    },
-    {
       "q": "Stack update ค้างที่สถานะ UPDATE_ROLLBACK_FAILED เพราะ resource ถูกลบนอก CloudFormation ควรทำอย่างไร?",
       "options": [
         "สั่ง update stack ซ้ำทันที",
@@ -1128,17 +853,6 @@ const topic: Topic = {
       "explanation": "**Termination protection** กัน **การลบ stack** ส่ง **stack policy** กัน **การ update** resource ภายใน stack"
     },
     {
-      "q": "ต้องการให้ทีมได้รับอีเมลทุกครั้งที่ event ของ CloudFormation stack เกิดขึ้น ควรใช้อะไร?",
-      "options": [
-        "Drift detection",
-        "Change set",
-        "Stack policy",
-        "Stack Notifications ไปยัง SNS topic"
-      ],
-      "answerIndex": 3,
-      "explanation": "**Stack Notifications** ส่ง stack events ไปยัง **SNS topic** (ต่ออีเมล/Lambda ได้) ถ้าต้องกรองบาง event ให้ใช้ Lambda subscribe topic"
-    },
-    {
       "q": "ตั้ง stack policy ให้ stack แล้ว ถ้าไม่ได้ระบุ Allow ให้ resource ใดเลย การ update resource เหล่านั้นจะเป็นอย่างไร?",
       "options": [
         "อนุญาตทั้งหมด",
@@ -1170,17 +884,6 @@ const topic: Topic = {
       ],
       "answerIndex": 0,
       "explanation": "CloudFormation ส่ง request พร้อม ResponseURL (pre-signed S3 URL) และรอ response ถ้าไม่ได้รับจะรอจน timeout (default 1 ชั่วโมง) แล้ว fail จึงต้องตอบกลับให้ครบทั้ง Create/Update/Delete (ใน Lambda ใช้ cfn-response)"
-    },
-    {
-      "q": "คำสั่ง aws cloudformation deploy ทำงานอย่างไร",
-      "options": [
-        "สร้าง change set แล้ว execute ให้ (ใช้ได้ทั้ง create และ update stack)",
-        "อัปโหลด template ไป S3 เท่านั้น ไม่สร้าง stack",
-        "ลบ stack เดิมแล้วสร้างใหม่ทุกครั้ง",
-        "ทำ drift detection แล้วแก้ resource ให้ตรง template"
-      ],
-      "answerIndex": 0,
-      "explanation": "deploy เป็นคำสั่งระดับสูงที่สร้าง change set และ execute (ใส่ --no-execute-changeset เพื่อดูก่อน) ถ้าชื่อ stack ไม่มีอยู่จะสร้างใหม่ ถ้ามีอยู่จะ update"
     }
   ]
 };
