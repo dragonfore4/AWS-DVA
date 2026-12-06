@@ -203,6 +203,13 @@ const topic: Topic = {
           "variant": "tip",
           "body": "จำว่า buildspec.yml ต้องอยู่ที่ root ของ source. ถ้า build ช้าเพราะ download dependencies ทุกครั้ง คำตอบคือเพิ่ม cache (S3/local). ถ้า build ต้องเข้าถึง RDS ภายใน VPC ต้อง configure ให้ CodeBuild รันใน VPC",
           "title": "Tips สำหรับการสอบ"
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            "**CodeBuild ใน VPC**: default build รัน **นอก VPC** ถ้าต้องเข้าถึง RDS/ElastiCache ใน private subnet ต้องตั้ง VPC config และเลือก **private subnet** + **NAT gateway** (เพื่อออก internet) ห้ามใช้ internet gateway แทน NAT",
+            "**Logs**: ส่งไป **CloudWatch Logs** และ/หรือ **S3**  |  **Artifacts** ใน S3 เข้ารหัสด้วย **KMS**  |  ความล้มเหลวแจ้งผ่าน **EventBridge/alarm**"
+          ]
         }
       ]
     },
@@ -308,6 +315,20 @@ const topic: Topic = {
           "variant": "tip",
           "body": "Canary/Linear ใช้กับ Lambda และ ECS (traffic shifting). HalfAtATime/OneAtATime/AllAtOnce ใช้กับ EC2/On-prem. ถ้าโจทย์ถามว่า script ตรวจ health หลัง deploy ใส่ที่ hook ไหน = ValidateService. ถ้า backup ก่อนติดตั้ง = BeforeInstall",
           "title": "Tips สำหรับการสอบ"
+        },
+        {
+          "type": "heading",
+          "text": "CodeDeploy บน EC2 / ASG"
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            "**องค์ประกอบ**: application, **deployment group** (เลือก instance ด้วย tag หรือ ASG), **deployment configuration**, **revision** (appspec + code), **IAM service role** (ให้ CodeDeploy เรียก API) และ **instance profile** (ให้ agent อ่าน S3)",
+            "**CodeDeploy agent** บน instance เป็นฝ่าย **poll** หา deployment และดึง revision จาก S3/GitHub",
+            "**Custom config** เช่น `minimum healthy hosts = 75%` และถ้า instance ล้มเหลว deploy ครั้งถัดไปจะทำ **instance ที่ล้มเหลวก่อน**",
+            "**ผูกกับ ASG**: instance ใหม่ที่ ASG เปิดจะถูก deploy อัตโนมัติ  |  **blue/green** จะสร้าง **ASG ใหม่** และ **ต้องมี Load Balancer**",
+            "ใน hook script ใช้ตัวแปร **`DEPLOYMENT_GROUP_NAME`** ได้"
+          ]
         }
       ]
     },
@@ -348,8 +369,48 @@ const topic: Topic = {
       ]
     },
     {
+      "id": "codepipeline-triggers-actions",
+      "title": "CodePipeline: Triggers, Action Types & Troubleshooting",
+      "blocks": [
+        {
+          "type": "heading",
+          "text": "วิธี trigger pipeline"
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            "**Events (EventBridge / connection)**: **แนะนำ** ตรวจจับการเปลี่ยนแปลงทันที  |  **Webhooks**: สำหรับ GitHub/Bitbucket/GitLab ผ่าน connection  |  **Polling**: ไม่แนะนำ (ใช้กับ S3/CodeCommit แบบเดิม)"
+          ]
+        },
+        {
+          "type": "heading",
+          "text": "Action types"
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            "**Source**: CodeCommit, S3, ECR, GitHub/Bitbucket  |  **Build**: CodeBuild, Jenkins  |  **Test**: CodeBuild, Device Farm",
+            "**Deploy**: CloudFormation, CodeDeploy, ECS, Elastic Beanstalk, S3  |  **Invoke**: Lambda, Step Functions",
+            "**Manual approval**: ผู้อนุมัติต้องมี `codepipeline:GetPipeline` และ `codepipeline:PutApprovalResult` (ใส่ที่ **source stage ไม่ได้**)",
+            "**CloudFormation action**: `CREATE_UPDATE`, `DELETE_ONLY` ฯลฯ ใช้ deploy stack จาก pipeline"
+          ]
+        },
+        {
+          "type": "heading",
+          "text": "Troubleshooting"
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            "pipeline/stage/action fail จะส่ง **EventBridge event** ให้ตั้ง alarm/notification ได้  |  **CloudTrail** บันทึก API call ของ pipeline เพื่อ audit"
+          ]
+        }
+      ],
+      "no": "06"
+    },
+    {
       "id": "codeartifact",
-      "no": "06",
+      "no": "07",
       "title": "CodeArtifact (Package Management)",
       "blocks": [
         {
@@ -375,7 +436,7 @@ const topic: Topic = {
     },
     {
       "id": "codeguru-codestar",
-      "no": "07",
+      "no": "08",
       "title": "CodeGuru & CodeStar (ยุติบริการแล้ว)",
       "blocks": [
         {
@@ -439,7 +500,7 @@ const topic: Topic = {
           ]
         }
       ],
-      "no": "08"
+      "no": "09"
     }
   ],
   "questions": [
@@ -447,33 +508,33 @@ const topic: Topic = {
       "q": "ทีมพัฒนาต้องการให้ทุก commit ที่ผ่าน automated test ถูก deploy ขึ้น production โดยอัตโนมัติ ไม่มีการกดอนุมัติโดยมนุษย์ แนวทางนี้เรียกว่าอะไร?",
       "options": [
         "Continuous Integration",
-        "Continuous Delivery",
         "Continuous Deployment",
+        "Continuous Delivery",
         "Continuous Monitoring"
       ],
-      "answerIndex": 2,
+      "answerIndex": 1,
       "explanation": "Continuous Deployment คือการ deploy ถึง production อัตโนมัติเต็มรูปแบบโดยไม่มี manual approval. ถ้ามี manual approval ก่อนขึ้น prod จะเป็น Continuous Delivery. CI เน้นแค่ build/test เมื่อ push code."
     },
     {
       "q": "นักพัฒนาต้องการ clone repository ใน CodeCommit ผ่าน HTTPS อย่างปลอดภัยโดยผูกกับ IAM user วิธีใดเหมาะสมที่สุด?",
       "options": [
-        "ใช้ AWS root account username/password",
         "สร้าง Git credentials (HTTPS) สำหรับ IAM user",
+        "ใช้ AWS root account username/password",
         "ฝัง access key/secret key ใน URL ของ git clone",
         "ใช้ EC2 instance metadata token"
       ],
-      "answerIndex": 1,
+      "answerIndex": 0,
       "explanation": "CodeCommit รองรับ HTTPS Git credentials ที่ generate ให้กับ IAM user (หรือ SSH keys). ไม่ควรใช้ root account และไม่ฝัง access key/secret ใน URL โดยตรง ซึ่งไม่ปลอดภัยและไม่ใช่กลไกที่ออกแบบไว้."
     },
     {
       "q": "ใน buildspec.yml นักพัฒนาต้องการ login เข้า Amazon ECR ก่อน build Docker image ควรวางคำสั่งนี้ใน phase ใด?",
       "options": [
+        "pre_build",
         "post_build",
         "build",
-        "pre_build",
         "install"
       ],
-      "answerIndex": 2,
+      "answerIndex": 0,
       "explanation": "pre_build เป็น phase สำหรับคำสั่งก่อน build เช่น login ECR, npm install. ตัว build จริง (docker build) อยู่ใน build, และ docker push มักอยู่ post_build."
     },
     {
@@ -481,65 +542,65 @@ const topic: Topic = {
       "options": [
         "env/variables (plaintext)",
         "env/parameter-store",
-        "env/secrets-manager",
-        "artifacts/files"
+        "artifacts/files",
+        "env/secrets-manager"
       ],
-      "answerIndex": 2,
+      "answerIndex": 3,
       "explanation": "Secrets Manager เหมาะกับ credential ที่ต้อง rotate อัตโนมัติ และอ้างอิงผ่าน env/secrets-manager ใน buildspec. SSM Parameter Store ใช้ได้แต่ไม่ทำ native rotation แบบ Secrets Manager. ห้ามเก็บใน plaintext variables."
     },
     {
       "q": "การ build ใน CodeBuild ช้ามากเพราะต้อง download Maven dependencies ใหม่ทุกครั้ง ควรทำอย่างไรเพื่อลดเวลา build?",
       "options": [
-        "เพิ่มขนาด instance ของ CodeBuild เป็นสองเท่า",
         "กำหนด cache (เช่น S3) สำหรับโฟลเดอร์ .m2 ใน buildspec",
+        "เพิ่มขนาด instance ของ CodeBuild เป็นสองเท่า",
         "เปลี่ยนไปใช้ AllAtOnce deployment config",
         "ย้าย source ไปไว้ใน CodeArtifact"
       ],
-      "answerIndex": 1,
+      "answerIndex": 0,
       "explanation": "การกำหนด cache ใน buildspec (เช่น path /root/.m2) ให้เก็บ dependencies ไว้บน S3/local ช่วยให้ build ครั้งถัดไปไม่ต้อง download ใหม่. การเพิ่ม instance ไม่ได้แก้สาเหตุ download ซ้ำ และ deployment config ไม่เกี่ยวกับ build."
     },
     {
       "q": "build ของ CodeBuild ต้องเชื่อมต่อกับ RDS database ที่อยู่ใน private subnet ของ VPC จะ configure อย่างไร?",
       "options": [
-        "ตั้งค่าให้ CodeBuild project รันภายใน VPC โดยระบุ subnets และ security groups",
         "ใช้ buildspec phase install เพื่อเปิด public IP ให้ RDS",
         "ใช้ CodeDeploy agent เชื่อมต่อ RDS แทน",
+        "ตั้งค่าให้ CodeBuild project รันภายใน VPC โดยระบุ subnets และ security groups",
         "ตั้ง RDS เป็น publicly accessible เท่านั้น"
       ],
-      "answerIndex": 0,
+      "answerIndex": 2,
       "explanation": "CodeBuild สามารถ configure ให้รันภายใน VPC โดยระบุ VPC ID, subnets, และ security groups เพื่อเข้าถึง resource ส่วนตัวเช่น RDS, ElastiCache ได้. ไม่ควรเปิด RDS เป็น public เพื่อความปลอดภัย."
     },
     {
       "q": "ใน appspec.yml สำหรับ EC2 นักพัฒนาต้องการรัน script ตรวจ health check หลังจากแอปเริ่มทำงานแล้ว เพื่อยืนยันว่า deploy สำเร็จ ควรใส่ใน lifecycle hook ใด?",
       "options": [
+        "ValidateService",
         "BeforeInstall",
         "AfterInstall",
-        "ApplicationStart",
-        "ValidateService"
+        "ApplicationStart"
       ],
-      "answerIndex": 3,
+      "answerIndex": 0,
       "explanation": "ValidateService เป็น hook สุดท้ายสำหรับตรวจสอบว่า deployment สำเร็จ/แอปทำงานถูกต้อง. ApplicationStart ใช้สั่งเริ่ม service, AfterInstall ใช้ config หลังไฟล์ลง, BeforeInstall ใช้ backup ก่อนติดตั้ง."
     },
     {
       "q": "บริษัทต้องการ deploy แอปบน EC2 โดยลดความเสี่ยง downtime และสามารถ rollback ได้ทันทีโดยสลับ traffic กลับ deployment type ใดเหมาะสม?",
       "options": [
         "In-place deployment",
-        "Blue/Green deployment",
         "Rolling with additional batch บน Elastic Beanstalk",
+        "Blue/Green deployment",
         "AllAtOnce in-place"
       ],
-      "answerIndex": 1,
+      "answerIndex": 2,
       "explanation": "Blue/Green deployment สร้าง environment ใหม่ (green) แล้วสลับ traffic ทำให้ลด downtime และ rollback ง่ายโดยสลับกลับไป blue. In-place deploy ทับ instance เดิมจึงเสี่ยง downtime และ rollback ช้ากว่า."
     },
     {
       "q": "ทีมต้องการ deploy Lambda function เวอร์ชันใหม่โดยปล่อย traffic 10% ก่อน รอ 5 นาที แล้วค่อยปล่อยที่เหลือทั้งหมด ควรใช้ deployment configuration ใด?",
       "options": [
         "Linear10PercentEvery3Minutes",
-        "Canary10Percent5Minutes",
         "HalfAtATime",
+        "Canary10Percent5Minutes",
         "AllAtOnce"
       ],
-      "answerIndex": 1,
+      "answerIndex": 2,
       "explanation": "Canary แบ่งการปล่อย traffic เป็น 2 ก้อน คือปล่อยเปอร์เซ็นต์แรก รอช่วงเวลาหนึ่ง แล้วปล่อยที่เหลือทั้งหมด เช่น Canary10Percent5Minutes. Linear ปล่อยเพิ่มเท่าๆ กันหลายรอบ. HalfAtATime/AllAtOnce เป็น config ของ EC2."
     },
     {
@@ -556,122 +617,122 @@ const topic: Topic = {
     {
       "q": "ใน CodePipeline artifacts ที่ส่งต่อระหว่าง stage ถูกจัดเก็บที่ใด?",
       "options": [
-        "Amazon S3 bucket (artifact store)",
         "Amazon EFS",
+        "Amazon S3 bucket (artifact store)",
         "CodeArtifact repository",
         "Instance store ของ build server"
       ],
-      "answerIndex": 0,
+      "answerIndex": 1,
       "explanation": "CodePipeline เก็บ output artifacts ของแต่ละ stage ใน Amazon S3 bucket (artifact store) แล้วส่งต่อเป็น input ให้ stage ถัดไป. CodeArtifact ใช้สำหรับ package dependencies ไม่ใช่ pipeline artifacts."
     },
     {
       "q": "ต้องการให้ CodePipeline เริ่มทำงานทันทีเมื่อมีการ push code เข้า CodeCommit แทนการ poll เป็นระยะ ควรใช้บริการใด?",
       "options": [
-        "AWS Config rule",
         "Amazon EventBridge rule",
+        "AWS Config rule",
         "AWS CloudTrail digest",
         "S3 lifecycle policy"
       ],
-      "answerIndex": 1,
+      "answerIndex": 0,
       "explanation": "วิธีที่แนะนำคือใช้ Amazon EventBridge (CloudWatch Events) rule ตรวจจับ event การ push แล้ว trigger pipeline แบบ event-driven ซึ่งเร็วและมีประสิทธิภาพกว่า polling."
     },
     {
       "q": "บริษัทใช้ Continuous Delivery และต้องการให้มีคนตรวจสอบก่อน deploy ขึ้น production จะเพิ่มอะไรใน CodePipeline?",
       "options": [
         "Source action เพิ่มอีกตัว",
-        "Manual approval action",
         "Canary deployment config",
+        "Manual approval action",
         "Cross-region replication"
       ],
-      "answerIndex": 1,
+      "answerIndex": 2,
       "explanation": "Manual approval action ใน CodePipeline ทำให้ pipeline หยุดรอให้คนกดอนุมัติก่อนไป stage ถัดไป ซึ่งเป็นหัวใจของ Continuous Delivery."
     },
     {
       "q": "องค์กรต้องการ host private npm และ pip packages ภายในและตั้งเป็น proxy ของ public registry เพื่อ cache dependencies ควรใช้บริการใด?",
       "options": [
         "Amazon ECR",
-        "AWS CodeArtifact",
         "Amazon S3 static hosting",
+        "AWS CodeArtifact",
         "AWS CodeCommit"
       ],
-      "answerIndex": 1,
+      "answerIndex": 2,
       "explanation": "CodeArtifact เป็น managed artifact repository รองรับ npm, pip, Maven ฯลฯ และตั้ง upstream proxy ของ public registry เพื่อ cache ได้. ECR ใช้กับ container image, CodeCommit ใช้กับ source code."
     },
     {
       "q": "ทีมต้องการให้มีการวิเคราะห์โค้ดอัตโนมัติด้วย ML เพื่อหา bug, resource leak, และช่องโหว่ด้านความปลอดภัย ก่อน merge ควรใช้บริการใด?",
       "options": [
         "CodeGuru Profiler",
-        "CodeGuru Reviewer",
         "AWS X-Ray",
-        "Amazon Inspector"
+        "Amazon Inspector",
+        "CodeGuru Reviewer"
       ],
-      "answerIndex": 1,
+      "answerIndex": 3,
       "explanation": "CodeGuru Reviewer ทำ static analysis ด้วย ML หา bug, security issue, resource leak และแนะนำการปรับปรุงโค้ด. CodeGuru Profiler วิเคราะห์ performance ตอน runtime ต่างหาก."
     },
     {
       "q": "แอปที่รันใน production ใช้ CPU สูงและมี cost มาก ทีมต้องการหา bottleneck ของ performance ขณะ runtime ควรใช้บริการใด?",
       "options": [
-        "CodeGuru Reviewer",
         "CodeGuru Profiler",
+        "CodeGuru Reviewer",
         "CodeDeploy",
         "CodeArtifact"
       ],
-      "answerIndex": 1,
+      "answerIndex": 0,
       "explanation": "CodeGuru Profiler วิเคราะห์ runtime behavior ของแอปที่กำลังรัน หา performance bottleneck และ optimize CPU/heap เพื่อลดต้นทุน. Reviewer วิเคราะห์โค้ดเชิง static ก่อน deploy."
     },
     {
       "q": "ใน appspec.yml ของ deployment บน EC2 นักพัฒนาต้องการ backup ไฟล์เดิมก่อนที่ไฟล์ใหม่จะถูกติดตั้ง ควรใส่ script ใน hook ใด?",
       "options": [
-        "BeforeInstall",
         "AfterInstall",
+        "BeforeInstall",
         "ValidateService",
         "ApplicationStart"
       ],
-      "answerIndex": 0,
+      "answerIndex": 1,
       "explanation": "BeforeInstall ทำงานก่อน step Install (ก่อนคัดลอกไฟล์ใหม่) จึงเหมาะกับการ backup ไฟล์เดิมหรือ decrypt. AfterInstall ทำงานหลังไฟล์ลงแล้ว."
     },
     {
       "q": "CodeDeploy ทำ deployment ไปยัง EC2 fleet แล้วล้มเหลว ระบบควรกลับสู่เวอร์ชันที่ทำงานได้ก่อนหน้าโดยอัตโนมัติ กลไก rollback ของ CodeDeploy ทำงานอย่างไร?",
       "options": [
         "Restore EBS snapshot ของ instance",
-        "Re-deploy revision ที่ดีล่าสุด (last known good) ใหม่",
         "Rollback transaction ของ database",
+        "Re-deploy revision ที่ดีล่าสุด (last known good) ใหม่",
         "ลบ deployment group ทั้งหมด"
       ],
-      "answerIndex": 1,
+      "answerIndex": 2,
       "explanation": "CodeDeploy rollback คือการ deploy revision เก่าที่ทำงานได้ (last known good) ขึ้นใหม่อีกครั้ง ไม่ใช่การ restore snapshot. สามารถตั้งให้ rollback อัตโนมัติเมื่อ deployment fail หรือ CloudWatch Alarm trigger."
     },
     {
       "q": "ก่อน push buildspec.yml ขึ้นจริง นักพัฒนาต้องการ debug และทดสอบ build steps บนเครื่อง local จะทำอย่างไร?",
       "options": [
-        "ใช้ CodeBuild local agent (รันใน Docker)",
         "ต้อง deploy ขึ้น CodePipeline เท่านั้น",
         "ใช้ CodeDeploy agent บนเครื่อง local",
+        "ใช้ CodeBuild local agent (รันใน Docker)",
         "ใช้ SAM CLI sam local invoke"
       ],
-      "answerIndex": 0,
+      "answerIndex": 2,
       "explanation": "AWS มี CodeBuild agent ที่รันใน Docker บนเครื่อง local เพื่อทดสอบ buildspec ก่อนใช้งานจริง ช่วย debug ได้เร็วโดยไม่ต้องรันบน cloud ทุกครั้ง."
     },
     {
       "q": "deployment บน ECS แบบ Blue/Green ต้องการรัน script ทดสอบกับ task ใหม่ (green) ผ่าน test listener ก่อนสลับ production traffic ควรใช้ hook ใดใน appspec.yml ของ ECS?",
       "options": [
         "BeforeInstall",
-        "AfterAllowTestTraffic",
         "ValidateService",
-        "ApplicationStart"
+        "ApplicationStart",
+        "AfterAllowTestTraffic"
       ],
-      "answerIndex": 1,
+      "answerIndex": 3,
       "explanation": "สำหรับ ECS Blue/Green, hook AfterAllowTestTraffic ทำงานหลังจาก traffic ถูก route ไปยัง test listener ใช้สำหรับ run validation ก่อน production traffic. ส่วน ValidateService/ApplicationStart เป็น hook ของ EC2/On-prem."
     },
     {
       "q": "ทีมต้องการ trigger CodePipeline ให้ build ใหม่อัตโนมัติเมื่อมี package version ใหม่ถูก publish ใน CodeArtifact จะทำอย่างไร?",
       "options": [
         "ตั้ง S3 event notification บน CodeArtifact",
-        "ใช้ EventBridge rule จับ event ของ CodeArtifact แล้ว trigger pipeline",
         "เปิด CodeCommit trigger",
+        "ใช้ EventBridge rule จับ event ของ CodeArtifact แล้ว trigger pipeline",
         "ตั้ง CloudWatch Logs subscription filter"
       ],
-      "answerIndex": 1,
+      "answerIndex": 2,
       "explanation": "CodeArtifact ส่ง event ไปยัง EventBridge เมื่อมี package version ใหม่ถูก publish เราจึงสร้าง EventBridge rule เพื่อ trigger CodePipeline ได้ตรงตามต้องการ."
     },
     {
@@ -689,11 +750,11 @@ const topic: Topic = {
       "q": "CodePipeline ทำงานล้มเหลวที่ Deploy stage โดยขึ้น error ว่าไม่มีสิทธิ์เรียก CodeDeploy สาเหตุที่เป็นไปได้มากที่สุดคืออะไร?",
       "options": [
         "buildspec.yml ผิด syntax",
-        "CodePipeline service role ขาด IAM permission ที่จำเป็น",
         "S3 bucket ของ artifact ถูกลบ",
-        "Lambda function timeout"
+        "Lambda function timeout",
+        "CodePipeline service role ขาด IAM permission ที่จำเป็น"
       ],
-      "answerIndex": 1,
+      "answerIndex": 3,
       "explanation": "เมื่อ pipeline ไม่มีสิทธิ์เรียกบริการปลายทาง (เช่น CodeDeploy) สาเหตุหลักคือ service role ของ CodePipeline ขาด IAM permission. ต้องเพิ่ม policy ที่อนุญาต action ของ CodeDeploy ใน role นั้น."
     },
     {
@@ -710,23 +771,23 @@ const topic: Topic = {
     {
       "q": "ทีมเก็บโค้ดบน GitHub และต้องการให้ CodePipeline เริ่มทำงานอัตโนมัติเมื่อมีการ push เข้า branch main โดยไม่ต้องเก็บ GitHub personal access token ไว้เอง ควรใช้สิ่งใดเป็น source action?",
       "options": [
-        "AWS CodeConnections (เดิมชื่อ CodeStar Connections) connection ไปยัง GitHub",
         "AWS CodeStar project ที่ผูกกับ GitHub",
+        "AWS CodeConnections (เดิมชื่อ CodeStar Connections) connection ไปยัง GitHub",
         "Mirror repo ไปยัง S3 แล้วให้ pipeline poll ทุก 1 นาที",
         "เก็บ IAM access key ของ pipeline ไว้ใน GitHub Secrets"
       ],
-      "answerIndex": 0,
+      "answerIndex": 1,
       "explanation": "AWS CodeConnections (เปลี่ยนชื่อจาก CodeStar Connections) สร้าง connection resource ที่มี ARN ใช้เป็น source ของ CodePipeline สำหรับ GitHub/GitLab/Bitbucket และ trigger เมื่อมี code change ได้โดยไม่ต้องจัดการ token เอง. CodeStar project ยุติบริการแล้ว (คนละอย่างกับ CodeStar Connections), การ mirror ไป S3 แล้ว poll ซับซ้อนและช้ากว่า, และการเอา IAM access key ไปเก็บใน GitHub ไม่ได้ทำให้ CodePipeline trigger และเสี่ยงด้านความปลอดภัย."
     },
     {
       "q": "ต้องการ deploy Lambda ที่ย้าย traffic 10% ทุก 3 นาทีจนครบ 100% ควรเลือก deployment config อะไร?",
       "options": [
-        "LambdaLinear10PercentEvery3Minutes",
         "LambdaCanary10Percent5Minutes",
         "LambdaAllAtOnce",
-        "ECSLinear10PercentEvery3Minutes"
+        "ECSLinear10PercentEvery3Minutes",
+        "LambdaLinear10PercentEvery3Minutes"
       ],
-      "answerIndex": 0,
+      "answerIndex": 3,
       "explanation": "**Linear** เพิ่ม traffic ทีละเท่า ๆ กันตามช่วงเวลา (10% ทุก 3 นาที) ส่วน **Canary** ส่งเปอร์เซ็นต์เล็กน้อยก่อน แล้วย้ายที่เหลือทีเดียว และชื่อที่ขึ้นต้น ECS ใช้กับ ECS"
     }
   ]

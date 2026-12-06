@@ -88,6 +88,18 @@ const topic: Topic = {
           "variant": "warn",
           "body": "ข้อสอบชอบถามแยก **50 MB (zip ที่ upload ตรง)** กับ **250 MB (รวม unzipped + layers)** อย่าสับสน ถ้าเจอ deployment package โตเกิน 50 MB คำตอบที่ถูกมักเป็น 'upload ผ่าน S3' หรือใช้ **container image (10 GB)** ถ้าโตมาก",
           "title": "กับดักข้อสอบ: 50 vs 250 MB"
+        },
+        {
+          "type": "heading",
+          "text": "Deploy ผ่าน CloudFormation"
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            "**Inline**: `Code.ZipFile` ใช้ได้เฉพาะโค้ดสั้น **ไม่มี dependency**",
+            "**จาก S3**: `S3Bucket`, `S3Key`, `S3ObjectVersion` — ถ้า **ค่าเหล่านี้ไม่เปลี่ยน CloudFormation จะไม่ update function** (ให้เปิด **versioning** ของ bucket แล้วเปลี่ยน `S3ObjectVersion`)",
+            "**Function URL**: `AuthType = NONE` (public) หรือ `AWS_IAM` (ต้อง sign ด้วย SigV4) และตั้ง **CORS** ได้"
+          ]
         }
       ]
     },
@@ -114,6 +126,20 @@ const topic: Topic = {
           "type": "subCard",
           "title": "3) Event Source Mapping (Poll-based)",
           "desc": "Lambda **poll** record จาก stream/queue เอง แล้วเรียกฟังก์ชันแบบ synchronous (เป็น batch) ใช้กับ **Kinesis Data Streams, DynamoDB Streams, SQS (standard & FIFO), Amazon MQ, Kafka/MSK** การ retry ขึ้นกับชนิด source"
+        },
+        {
+          "type": "heading",
+          "text": "Async invocation: Retry, Event Age & S3 events"
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            "**Async**: ถ้า function error จะ **retry อีก 2 ครั้ง** (รอ **1 นาที** แล้ว **2 นาที**) ตั้ง **`MaximumRetryAttempts` (0–2)** และ **`MaximumEventAgeInSeconds` (สูงสุด 6 ชม.)** ได้ — event ที่หมดอายุ/ล้มเหลวจะถูกทิ้ง เว้นแต่ตั้ง **DLQ หรือ on-failure destination**",
+            "กรณี **throttle (429) หรือ 5xx** Lambda จะ retry ต่อได้ถึง **6 ชม.** โดยเพิ่มช่วงเวลา (สูงสุด 5 นาที)",
+            "เพราะอาจถูกเรียกซ้ำ ต้องออกแบบให้ **idempotent**",
+            "**S3 -> Lambda**: ถ้า bucket **ไม่เปิด versioning** การเขียน key เดียวกันพร้อมกันอาจได้ event เพียงครั้งเดียว",
+            "**Schedule**: **EventBridge (CloudWatch Events) rule แบบ cron/rate** ทำ serverless cron ได้"
+          ]
         }
       ]
     },
@@ -167,6 +193,13 @@ const topic: Topic = {
           "variant": "tip",
           "body": "Stream-based (Kinesis/DynamoDB) ถ้า record poison pill จะ **block ทั้ง shard** จน record หมดอายุ แก้ด้วย **Bisect Batch on Function Error**, **Maximum Retry Attempts**, **Maximum Record Age** และส่งของเสียไป **on-failure destination (SQS/SNS)**",
           "title": "Tips สำหรับการสอบ"
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            "**Stream (Kinesis/DynamoDB Streams)**: ตั้ง **`MaximumBatchingWindowInSeconds`** รอสะสม record เมื่อ traffic ต่ำ และ **`ParallelizationFactor`** (สูงสุด 10 batch ต่อ shard) ลำดับยังคงต่อ partition key",
+            "**Monitoring ที่ควรรู้**: `Invocations`, `Duration`, `Errors`, `Throttles`, `ConcurrentExecutions`, `AsyncDeliveryFailures`, **`IteratorAge`** (stream ช้ากว่าความจริงเท่าไร)"
+          ]
         }
       ]
     },
@@ -600,45 +633,45 @@ const topic: Topic = {
     {
       "q": "บริษัทมีฟังก์ชัน Lambda ที่ทำงานหนักด้าน CPU (image processing) และทำงานช้า ทีมต้องการให้เร็วขึ้น วิธีใดเหมาะสมที่สุด?",
       "options": [
-        "เพิ่มค่า timeout ของฟังก์ชัน",
         "เพิ่ม memory ที่จัดสรรให้ฟังก์ชัน",
+        "เพิ่มค่า timeout ของฟังก์ชัน",
         "เปิดใช้ X-Ray tracing",
         "ย้ายฟังก์ชันไปอยู่ใน VPC"
       ],
-      "answerIndex": 1,
+      "answerIndex": 0,
       "explanation": "Lambda จัดสรร CPU/Network แปรผันตาม memory การเพิ่ม memory จึงเพิ่ม CPU ทำให้งาน CPU-bound เสร็จเร็วขึ้น (และบางครั้งค่าใช้จ่ายรวมลดลง) การเพิ่ม timeout แค่ยอมให้รันนานขึ้นไม่ได้ทำให้เร็วขึ้น; X-Ray ใช้ trace ไม่ได้เพิ่มประสิทธิภาพ; VPC ไม่เกี่ยวกับ CPU."
     },
     {
       "q": "ฟังก์ชัน Lambda ถูก trigger โดย Amazon S3 (asynchronous) บางครั้งประมวลผลล้มเหลว ทีมต้องการเก็บ event ที่ fail ไว้ตรวจสอบภายหลัง ควรตั้งค่าอะไร?",
       "options": [
+        "กำหนด Dead Letter Queue (DLQ) หรือ on-failure Destination บน Lambda",
         "ตั้ง redrive policy บน S3 bucket",
         "เพิ่ม reserved concurrency",
-        "กำหนด Dead Letter Queue (DLQ) หรือ on-failure Destination บน Lambda",
         "เปิด Provisioned Concurrency"
       ],
-      "answerIndex": 2,
+      "answerIndex": 0,
       "explanation": "S3 invoke Lambda แบบ asynchronous ซึ่งรองรับ DLQ และ Destinations (onFailure) สำหรับเก็บ event ที่ fail หลัง retry; S3 ไม่มี redrive policy; reserved concurrency และ provisioned concurrency ไม่เกี่ยวกับการเก็บ event ที่ fail."
     },
     {
       "q": "ระบบใช้ SQS standard queue เป็น event source mapping ของ Lambda ต้องการให้ message ที่ประมวลผลไม่สำเร็จหลายครั้งไปเก็บที่อื่น ควรทำอย่างไร?",
       "options": [
         "ตั้ง Lambda Destinations แบบ onFailure",
-        "ตั้ง DLQ และ redrive policy ที่ SQS queue เอง",
         "เพิ่ม maximum retry attempts ที่ Lambda",
+        "ตั้ง DLQ และ redrive policy ที่ SQS queue เอง",
         "ตั้ง Lambda DLQ"
       ],
-      "answerIndex": 1,
+      "answerIndex": 2,
       "explanation": "เมื่อใช้ SQS + Lambda (event source mapping) การจัดการ message ที่ fail ต้องตั้ง DLQ + redrive policy บน SQS queue เอง ส่วน Lambda DLQ/Destinations ใช้กับ asynchronous invocation ไม่ใช่ SQS event source mapping จึงเป็นตัวลวงที่พบบ่อย."
     },
     {
       "q": "ฟังก์ชัน Lambda เขียนด้วย Java มี cold start สูงเพราะ framework โหลดนาน ทีมต้องการลด latency โดยไม่เพิ่มค่าใช้จ่ายมาก ควรใช้อะไร?",
       "options": [
-        "Lambda SnapStart",
         "Provisioned Concurrency เต็มทุก instance",
         "เพิ่ม timeout เป็น 15 นาที",
+        "Lambda SnapStart",
         "เปลี่ยนไปใช้ container image"
       ],
-      "answerIndex": 0,
+      "answerIndex": 2,
       "explanation": "SnapStart รองรับ Java 11+ (รวม Python 3.12+, .NET 8+) ลด cold start โดยถ่าย snapshot ของ environment ที่ init แล้ว และสำหรับ Java ไม่มีค่าใช้จ่าย runtime เพิ่ม; Provisioned Concurrency ลด cold start ได้แต่มีค่าใช้จ่ายต่อเนื่องสูง; timeout ไม่เกี่ยวกับ cold start; container image ไม่ได้แก้ cold start และ SnapStart ใช้กับ container ไม่ได้."
     },
     {
@@ -655,12 +688,12 @@ const topic: Topic = {
     {
       "q": "deployment package ของ Lambda (zip) มีขนาด 120 MB ทีมพยายาม upload ผ่าน console โดยตรงแต่ล้มเหลว ควรทำอย่างไร?",
       "options": [
-        "ลดขนาดให้ต่ำกว่า 250 MB แล้ว upload ตรง",
         "Upload package ไปยัง Amazon S3 แล้วชี้ Lambda ไปที่ S3 object",
+        "ลดขนาดให้ต่ำกว่า 250 MB แล้ว upload ตรง",
         "เปิด Lambda Layers เพื่อขยายลิมิตเป็น 500 MB",
         "เปลี่ยน region ที่มีลิมิตสูงกว่า"
       ],
-      "answerIndex": 1,
+      "answerIndex": 0,
       "explanation": "การ upload zip โดยตรงจำกัดที่ 50 MB ถ้าใหญ่กว่านั้นต้อง upload ผ่าน S3 (รองรับถึง 250 MB unzipped); 250 MB เป็นลิมิตหลัง unzip ไม่ใช่ zip ที่ upload ตรง; Layers ไม่ขยายลิมิตรวม; ลิมิตเท่ากันทุก region."
     },
     {
@@ -678,11 +711,11 @@ const topic: Topic = {
       "q": "หลังจากวาง Lambda ใน VPC แล้ว ฟังก์ชันไม่สามารถเรียก external API บน internet ได้ ควรแก้อย่างไร?",
       "options": [
         "วาง Lambda ใน public subnet พร้อม Internet Gateway",
-        "วาง Lambda ใน private subnet และ route ออกผ่าน NAT Gateway",
         "เพิ่ม Elastic IP ให้ ENI ของ Lambda",
-        "ปิดการใช้งาน VPC"
+        "ปิดการใช้งาน VPC",
+        "วาง Lambda ใน private subnet และ route ออกผ่าน NAT Gateway"
       ],
-      "answerIndex": 1,
+      "answerIndex": 3,
       "explanation": "Lambda ใน VPC ไม่มี public IP บน ENI การวางใน public subnet + IGW จึงไม่ช่วย ต้องวางใน private subnet แล้ว route traffic ออก internet ผ่าน NAT Gateway; Elastic IP ผูกกับ ENI ของ Lambda ไม่ได้; การปิด VPC จะเสียการเข้าถึง private resource."
     },
     {
@@ -700,99 +733,99 @@ const topic: Topic = {
       "q": "ระบบ web API ที่ใช้ Lambda ต้องการ latency ที่คงที่ ไม่มี cold start ในช่วง traffic peak ที่คาดการณ์ได้ ควรใช้อะไร?",
       "options": [
         "Reserved Concurrency",
-        "Provisioned Concurrency",
         "เพิ่ม /tmp storage",
+        "Provisioned Concurrency",
         "ใช้ Lambda Layers"
       ],
-      "answerIndex": 1,
+      "answerIndex": 2,
       "explanation": "Provisioned Concurrency เตรียม execution environment ไว้ warm ล่วงหน้า ทำให้ไม่มี cold start และ latency คงที่ระดับ double-digit ms เหมาะกับ traffic ที่คาดการณ์ได้; Reserved Concurrency แค่จองโควต้าแต่ยังเกิด cold start; /tmp และ Layers ไม่เกี่ยว."
     },
     {
       "q": "ทีมต้องการ deploy เวอร์ชันใหม่ของ Lambda โดยค่อย ๆ ส่ง traffic ไปเวอร์ชันใหม่ 10% และที่เหลือไปเวอร์ชันเก่า เพื่อทดสอบก่อน rollout เต็ม ควรใช้อะไร?",
       "options": [
-        "สร้าง alias แบบ weighted (routing config) ชี้ไปสองเวอร์ชัน",
         "แก้โค้ดใน $LATEST โดยตรง",
+        "สร้าง alias แบบ weighted (routing config) ชี้ไปสองเวอร์ชัน",
         "ใช้ Lambda Layers",
         "สร้างฟังก์ชันใหม่แยกกัน"
       ],
-      "answerIndex": 0,
+      "answerIndex": 1,
       "explanation": "Alias รองรับ weighted routing (canary/linear) ส่ง traffic ตามสัดส่วนไปยังสอง version ได้ เช่น 90/10 มักใช้คู่ CodeDeploy เพื่อ shift อัตโนมัติ; $LATEST แก้ได้แต่ไม่รองรับ traffic splitting; Layers และฟังก์ชันแยกไม่ตอบโจทย์ canary."
     },
     {
       "q": "ข้อใดอธิบาย Execution Role ของ Lambda ได้ถูกต้อง?",
       "options": [
         "นโยบายที่กำหนดว่าใครสามารถ invoke ฟังก์ชันได้",
-        "IAM Role ที่ Lambda assume เพื่อเข้าถึงบริการ AWS อื่น เช่น เขียน log หรืออ่าน DynamoDB Stream",
         "Key ที่ใช้เข้ารหัส environment variables",
+        "IAM Role ที่ Lambda assume เพื่อเข้าถึงบริการ AWS อื่น เช่น เขียน log หรืออ่าน DynamoDB Stream",
         "นโยบายที่ผูกกับ S3 bucket"
       ],
-      "answerIndex": 1,
+      "answerIndex": 2,
       "explanation": "Execution Role เป็น IAM Role ที่ Lambda assume เพื่อทำ outbound action กับบริการอื่น (เช่น CloudWatch Logs, DynamoDB Streams); นโยบายว่าใคร invoke ได้คือ resource-based policy; การเข้ารหัส env var ใช้ KMS key."
     },
     {
       "q": "Lambda ประมวลผล record จาก Kinesis Data Stream แต่มี record เสีย (poison pill) ทำให้ batch fail ซ้ำ ๆ และ block การประมวลผล shard ทั้งหมด ควรแก้อย่างไร?",
       "options": [
         "เพิ่ม account concurrency limit",
-        "ตั้ง Bisect Batch on Function Error และ on-failure destination",
         "ตั้ง reserved concurrency = 0",
+        "ตั้ง Bisect Batch on Function Error และ on-failure destination",
         "เปลี่ยนไปใช้ resource-based policy"
       ],
-      "answerIndex": 1,
+      "answerIndex": 2,
       "explanation": "สำหรับ stream-based ESM record เสียจะ block ทั้ง shard จน record หมดอายุ แก้ด้วย Bisect Batch on Function Error (แบ่ง batch เพื่อแยก record เสีย), Maximum Retry Attempts/Record Age และส่งของเสียไป on-failure destination (SQS/SNS/S3/Kafka); concurrency ไม่ใช่สาเหตุ; reserved=0 จะหยุดทั้งฟังก์ชัน."
     },
     {
       "q": "ทีมสงสัยว่าฟังก์ชัน Lambda มี bug ร้ายแรงและต้องการหยุดการ invoke ทันทีโดยไม่ลบฟังก์ชัน ควรทำอย่างไร?",
       "options": [
-        "ตั้ง reserved concurrency เป็น 0",
         "ลบ execution role",
+        "ตั้ง reserved concurrency เป็น 0",
         "ตั้ง timeout เป็น 0",
         "ลด memory เป็น 128 MB"
       ],
-      "answerIndex": 0,
+      "answerIndex": 1,
       "explanation": "การตั้ง reserved concurrency = 0 จะ throttle ทุก invocation ทันที เป็น kill switch ที่ปลอดภัยและกลับคืนได้ง่าย; ลบ execution role อาจทำให้ config พังและไม่ใช่วิธีมาตรฐาน; timeout ตั้ง 0 ไม่ได้; ลด memory ไม่หยุด invocation."
     },
     {
       "q": "ฟังก์ชัน Lambda จำนวนมาก scale พร้อมกันจนเปิด connection ไปยัง RDS มากเกินไป (connection exhaustion) ควรใช้บริการใด?",
       "options": [
         "Amazon ElastiCache",
-        "RDS Proxy",
         "DynamoDB Accelerator (DAX)",
+        "RDS Proxy",
         "EFS Access Point"
       ],
-      "answerIndex": 1,
+      "answerIndex": 2,
       "explanation": "RDS Proxy pool และ reuse database connection ลดปัญหา connection storm จาก Lambda ที่ scale เร็ว รองรับ IAM auth และ failover เร็วขึ้น; ElastiCache เป็น cache layer ไม่จัดการ connection pool ของ RDS; DAX ใช้กับ DynamoDB; EFS เป็น file system."
     },
     {
       "q": "ข้อใดคือลิมิตที่ถูกต้องของ Lambda?",
       "options": [
         "Timeout สูงสุด 5 นาที, memory สูงสุด 3 GB",
-        "Timeout สูงสุด 15 นาที, memory สูงสุด 10 GB (10,240 MB)",
         "Timeout สูงสุด 30 นาที, memory สูงสุด 10 GB",
-        "Timeout สูงสุด 15 นาที, memory สูงสุด 3,008 MB"
+        "Timeout สูงสุด 15 นาที, memory สูงสุด 3,008 MB",
+        "Timeout สูงสุด 15 นาที, memory สูงสุด 10 GB (10,240 MB)"
       ],
-      "answerIndex": 1,
+      "answerIndex": 3,
       "explanation": "Lambda timeout สูงสุด 900 วินาที (15 นาที) และ memory สูงสุด 10,240 MB (10 GB) ตัวเลือกอื่นใช้ค่าที่ผิด (5/30 นาที หรือ 3 GB/3,008 MB เป็นค่าเก่า) เป็นกับดักตัวเลขที่ออกบ่อย."
     },
     {
       "q": "ทีมต้องการ share library code (เช่น utility, SDK เวอร์ชันเฉพาะ) ระหว่างหลายฟังก์ชัน Lambda เพื่อลดขนาด package และ reuse ควรใช้อะไร?",
       "options": [
         "Container image",
-        "Lambda Layers",
         "Environment variables",
-        "EFS"
+        "EFS",
+        "Lambda Layers"
       ],
-      "answerIndex": 1,
+      "answerIndex": 3,
       "explanation": "Lambda Layers ออกแบบมาเพื่อ package dependencies/libraries แยกจากโค้ดและ reuse ข้ามหลายฟังก์ชัน (สูงสุด 5 layers ต่อฟังก์ชัน นับรวมลิมิต 250 MB); container image ก็ทำได้แต่ไม่ใช่วิธี reuse แบบ layer; env var เก็บ config; EFS สำหรับไฟล์ runtime."
     },
     {
       "q": "ฟังก์ชัน Lambda ถูก invoke แบบ asynchronous ผ่าน SNS และเกิด throttle ชั่วคราว ข้อใดเกิดขึ้น?",
       "options": [
-        "Event ถูกทิ้งทันทีและ caller ได้ error 429",
         "Lambda retry event ให้อัตโนมัติและเก็บในคิวภายใน (สูงสุดราว 6 ชั่วโมง) ก่อนจะทิ้ง",
+        "Event ถูกทิ้งทันทีและ caller ได้ error 429",
         "Event ถูกส่งไป $LATEST โดยตรง",
         "Lambda เพิ่ม account concurrency limit ให้อัตโนมัติ"
       ],
-      "answerIndex": 1,
+      "answerIndex": 0,
       "explanation": "Asynchronous invocation มี internal queue และ retry: เมื่อ throttle Lambda จะ retry และเก็บ event ไว้ (สูงสุดราว 6 ชั่วโมง) ก่อนทิ้งหรือส่งไป DLQ/Destination; ส่วน synchronous ต่างหากที่คืน 429 ให้ caller ทันที; Lambda ไม่เพิ่ม limit เอง."
     },
     {
@@ -821,11 +854,11 @@ const topic: Topic = {
       "q": "เมื่อ S3 ต้อง trigger Lambda function ระบบต้องมีการตั้งค่าด้าน permission อย่างไรจึงจะทำงานได้?",
       "options": [
         "Lambda execution role ต้องมี s3:PutObject",
-        "ต้องมี resource-based policy บน Lambda อนุญาตให้ principal s3.amazonaws.com invoke ฟังก์ชัน",
         "S3 bucket policy ต้องอนุญาต lambda:InvokeFunction",
-        "ต้องเปิด VPC endpoint สำหรับ S3"
+        "ต้องเปิด VPC endpoint สำหรับ S3",
+        "ต้องมี resource-based policy บน Lambda อนุญาตให้ principal s3.amazonaws.com invoke ฟังก์ชัน"
       ],
-      "answerIndex": 1,
+      "answerIndex": 3,
       "explanation": "S3 invoke Lambda แบบ push (asynchronous) จึงต้องมี resource-based policy บน Lambda อนุญาต principal ของ S3 (s3.amazonaws.com) ให้ lambda:InvokeFunction; execution role เป็นสิ่งที่ Lambda ทำกับบริการอื่น ไม่ใช่การให้ S3 เรียก; การตั้งสิทธิ์อยู่ฝั่ง Lambda ไม่ใช่ bucket policy สำหรับ invoke."
     },
     {
@@ -833,10 +866,10 @@ const topic: Topic = {
       "options": [
         "Zip upload ผ่าน S3",
         "Lambda Layers หลายชั้น",
-        "Container image (สูงสุด 10 GB) เก็บใน Amazon ECR",
-        "เพิ่ม /tmp เป็น 10 GB"
+        "เพิ่ม /tmp เป็น 10 GB",
+        "Container image (สูงสุด 10 GB) เก็บใน Amazon ECR"
       ],
-      "answerIndex": 2,
+      "answerIndex": 3,
       "explanation": "Container image รองรับขนาดสูงสุด 10 GB เหมาะกับ dependency ใหญ่อย่าง ML libraries เก็บใน ECR; zip ผ่าน S3 จำกัด 250 MB unzipped; Layers รวมก็ยังอยู่ใน 250 MB; /tmp เป็น runtime storage ไม่ใช่ที่เก็บ deployment package."
     },
     {
@@ -853,100 +886,100 @@ const topic: Topic = {
     {
       "q": "ฟังก์ชัน Lambda เก็บข้อมูล secret ใน environment variables ทีม security ต้องการให้มั่นใจว่าเข้ารหัสและควบคุมการเข้าถึง key ได้เอง ควรทำอย่างไร?",
       "options": [
-        "ไม่ต้องทำอะไร เพราะ env var ไม่เคยถูกเข้ารหัส",
         "ใช้ KMS เข้ารหัส environment variables (เลือก customer managed key เพื่อควบคุมเอง)",
+        "ไม่ต้องทำอะไร เพราะ env var ไม่เคยถูกเข้ารหัส",
         "เก็บ secret ใน /tmp แทน",
         "ใส่ secret ใน Lambda Layers"
       ],
-      "answerIndex": 1,
+      "answerIndex": 0,
       "explanation": "Lambda เข้ารหัส environment variables at rest ด้วย KMS อยู่แล้ว (default key) และเลือกใช้ customer managed CMK เพื่อควบคุม key policy และ encryption helper ฝั่ง client ได้ สำหรับ secret ที่ sensitive แนะนำ Secrets Manager/Parameter Store ร่วมด้วย; /tmp และ Layers ไม่ใช่ที่เก็บ secret ที่ปลอดภัย."
     },
     {
       "q": "API Gateway เรียก Lambda แบบ synchronous และฟังก์ชันเกิด throttle เพราะ concurrency เต็ม ผู้ใช้จะได้รับอะไร และควรเข้าใจอย่างไร?",
       "options": [
         "Lambda retry ให้อัตโนมัติและผู้ใช้ไม่เห็น error",
-        "ผู้ใช้ได้ error (เช่น 429/502) เพราะ synchronous ไม่มี retry queue ภายในของ Lambda — caller ต้องจัดการ retry เอง",
         "Event ถูกส่งไป DLQ อัตโนมัติ",
+        "ผู้ใช้ได้ error (เช่น 429/502) เพราะ synchronous ไม่มี retry queue ภายในของ Lambda — caller ต้องจัดการ retry เอง",
         "Lambda เพิ่ม concurrency limit ให้อัตโนมัติ"
       ],
-      "answerIndex": 1,
+      "answerIndex": 2,
       "explanation": "Synchronous invocation (API Gateway) เมื่อ throttle จะคืน error ให้ caller ทันที (เช่น 429 TooManyRequestsException ที่ API GW อาจ map เป็น 502/429) ไม่มี internal retry queue เหมือน asynchronous; caller/client ต้องจัดการ retry เอง; DLQ ใช้กับ async; Lambda ไม่เพิ่ม limit เอง."
     },
     {
       "q": "ฟังก์ชัน Lambda ประมวลผล SQS standard queue ด้วย batch size 10 เมื่อมี 1 message ใน batch ประมวลผลไม่สำเร็จ ทีมพบว่าอีก 9 message ที่สำเร็จแล้วถูกประมวลผลซ้ำ วิธีแก้ที่เหมาะสมที่สุดคือข้อใด?",
       "options": [
         "เพิ่ม visibility timeout ของ queue ให้ยาวขึ้น",
-        "ตั้ง DLQ บน Lambda function สำหรับ asynchronous invocation",
         "เปิด ReportBatchItemFailures ใน event source mapping และให้ฟังก์ชัน return batchItemFailures ที่มี messageId ของ message ที่ fail",
+        "ตั้ง DLQ บน Lambda function สำหรับ asynchronous invocation",
         "เปลี่ยนเป็น FIFO queue"
       ],
-      "answerIndex": 2,
+      "answerIndex": 1,
       "explanation": "Partial batch response (ReportBatchItemFailures) ทำให้ Lambda ลบเฉพาะ message ที่สำเร็จ และคืนเฉพาะ message ที่ fail กลับเข้า queue การเพิ่ม visibility timeout แค่ยืดเวลาก่อน retry แต่ทั้ง batch ยังถูกประมวลผลซ้ำ (ข้อ A ผิด) Lambda DLQ ใช้กับ asynchronous invocation ไม่ใช่ SQS event source mapping (ข้อ B ผิด) FIFO รักษาลำดับแต่ไม่แก้ปัญหา whole-batch retry (ข้อ D ผิด)"
     },
     {
       "q": "Lambda อ่าน Kinesis Data Stream และมี record ผิดรูปแบบ (poison pill) ทำให้ shard ติดอยู่และ retry วนซ้ำนานหลายชั่วโมง ทีมต้องการแยก record เสียออก ไม่ให้ block record อื่น และเก็บข้อมูล batch ที่ถูกทิ้งไว้ตรวจสอบ ควรตั้งค่าอย่างไร?",
       "options": [
-        "เปิด BisectBatchOnFunctionError, กำหนด MaximumRetryAttempts และตั้ง on-failure destination เป็น SQS queue",
         "ตั้ง redrive policy (DLQ) บน Kinesis stream",
         "เพิ่ม Reserved Concurrency ของฟังก์ชัน",
-        "เพิ่ม retention ของ Kinesis stream เป็น 7 วัน"
+        "เพิ่ม retention ของ Kinesis stream เป็น 7 วัน",
+        "เปิด BisectBatchOnFunctionError, กำหนด MaximumRetryAttempts และตั้ง on-failure destination เป็น SQS queue"
       ],
-      "answerIndex": 0,
+      "answerIndex": 3,
       "explanation": "BisectBatchOnFunctionError แบ่ง batch เพื่อแยก poison record, MaximumRetryAttempts จำกัดการ retry ไม่ให้ block shard นานเกินไป และ on-failure destination (SQS/SNS/S3/Kafka) เก็บข้อมูลของ batch ที่ถูกทิ้ง Kinesis ไม่มี redrive policy/DLQ แบบ SQS (ข้อ B ผิด) Reserved Concurrency ไม่ช่วยเพราะ record เดิมยัง fail ซ้ำ (ข้อ C ผิด) การเพิ่ม retention ยิ่งทำให้ retry วนนานขึ้น (ข้อ D ผิด)"
     },
     {
       "q": "Developer เปิด ReportBatchItemFailures บน DynamoDB Streams event source mapping แล้ว ในโค้ดเมื่อเจอ record ที่ fail ฟังก์ชันกลับ throw exception ออกมา ผลลัพธ์จะเป็นอย่างไร?",
       "options": [
         "Lambda retry เฉพาะ record ที่ทำให้เกิด exception",
-        "Lambda ถือว่าทั้ง batch fail และ retry ทั้ง batch",
         "Lambda ข้าม record นั้นไปและ checkpoint ต่อ",
-        "Record ถูกส่งไป DLQ ของ DynamoDB table อัตโนมัติ"
+        "Record ถูกส่งไป DLQ ของ DynamoDB table อัตโนมัติ",
+        "Lambda ถือว่าทั้ง batch fail และ retry ทั้ง batch"
       ],
-      "answerIndex": 1,
+      "answerIndex": 3,
       "explanation": "Partial batch response ทำงานเมื่อฟังก์ชัน return object batchItemFailures ที่มี itemIdentifier (sequence number) เท่านั้น ถ้า throw exception Lambda จะไม่รู้ว่า record ใด fail จึงถือว่าทั้ง batch fail (ข้อ A และ C ผิด) DynamoDB table ไม่มี DLQ — ต้องใช้ on-failure destination ของ event source mapping (ข้อ D ผิด)"
     },
     {
       "q": "ทีม security ต้องการให้มั่นใจว่าฟังก์ชัน Lambda (deploy เป็น .zip) จะ deploy ได้เฉพาะโค้ดที่ sign โดย publisher ที่อนุมัติ และต้อง **ปฏิเสธการ deploy** ถ้า signature ไม่ถูกต้อง ควรทำอย่างไร?",
       "options": [
+        "สร้าง signing profile ใน AWS Signer แล้วสร้าง code signing configuration ที่ระบุ profile นั้นเป็น allowed publisher พร้อม policy Enforce และ attach กับฟังก์ชัน",
         "เข้ารหัส deployment package ด้วย KMS customer managed key",
         "เพิ่ม resource-based policy ที่อนุญาตเฉพาะ IAM role ของทีม CI/CD",
-        "สร้าง code signing configuration โดยตั้ง policy เป็น Warn",
-        "สร้าง signing profile ใน AWS Signer แล้วสร้าง code signing configuration ที่ระบุ profile นั้นเป็น allowed publisher พร้อม policy Enforce และ attach กับฟังก์ชัน"
+        "สร้าง code signing configuration โดยตั้ง policy เป็น Warn"
       ],
-      "answerIndex": 3,
+      "answerIndex": 0,
       "explanation": "AWS Signer + Code Signing Configuration ที่ตั้ง UntrustedArtifactOnDeployment = Enforce จะ block การ deploy โค้ดที่ไม่ได้ sign หรือ sign ไม่ตรง allowed publisher KMS ใช้เข้ารหัส ไม่ได้ verify ว่าใครเป็นผู้ publish (ข้อ A ผิด) resource-based policy ควบคุมว่าใคร invoke ฟังก์ชันได้ ไม่ใช่การตรวจโค้ด (ข้อ B ผิด) Warn แค่บันทึก log/metric แต่ยัง deploy สำเร็จ (ข้อ C ผิด)"
     },
     {
       "q": "บริษัทตั้ง code signing configuration แบบ Warn บนฟังก์ชัน Lambda แล้ว developer deploy โค้ดที่ signature หมดอายุ จะเกิดอะไรขึ้น?",
       "options": [
-        "Deploy สำเร็จ แต่ Lambda บันทึก CloudWatch metric และ CloudTrail log แจ้งเตือน",
         "Deploy ล้มเหลวทันที",
         "Deploy สำเร็จ แต่ฟังก์ชันจะ invoke ไม่ได้จนกว่าจะ sign ใหม่",
-        "Lambda sign โค้ดใหม่ให้อัตโนมัติ"
+        "Lambda sign โค้ดใหม่ให้อัตโนมัติ",
+        "Deploy สำเร็จ แต่ Lambda บันทึก CloudWatch metric และ CloudTrail log แจ้งเตือน"
       ],
-      "answerIndex": 0,
+      "answerIndex": 3,
       "explanation": "โหมด Warn อนุญาตให้ deploy โค้ดที่ signature หมดอายุ/ไม่ตรง/ถูก revoke ได้ แต่สร้าง CloudWatch metric และ CloudTrail log ไว้ตรวจสอบ ถ้าต้องการ block ต้องใช้ Enforce (ข้อ B ผิด สำหรับ Warn) การตรวจ signature เกิดตอน deploy ไม่ใช่ตอน invoke (ข้อ C ผิด) และ Lambda ไม่ sign โค้ดให้ — ต้อง sign ผ่าน AWS Signer เอง (ข้อ D ผิด)"
     },
     {
       "q": "ทีมต้องการเปิด Lambda code signing ให้ทุกฟังก์ชันในบัญชี แต่มีบางฟังก์ชัน deploy เป็น container image จาก Amazon ECR ข้อใดถูกต้อง?",
       "options": [
+        "Lambda code signing รองรับเฉพาะ .zip deployment package — ฟังก์ชันที่เป็น container image ไม่รองรับวิธีนี้",
         "Code signing configuration ใช้ได้กับ container image เหมือน .zip ทุกประการ",
         "ต้องแปลง container image เป็น Lambda Layer ก่อนจึงจะ sign ได้",
-        "Lambda code signing รองรับเฉพาะ .zip deployment package — ฟังก์ชันที่เป็น container image ไม่รองรับวิธีนี้",
         "Container image จะถูก sign อัตโนมัติเมื่อ push เข้า ECR"
       ],
-      "answerIndex": 2,
+      "answerIndex": 0,
       "explanation": "Lambda code signing (AWS Signer + code signing configuration) รองรับเฉพาะฟังก์ชันและ layers ที่เป็น .zip archive ไม่รองรับ container image (ข้อ A ผิด) การแปลงเป็น Layer ไม่ใช่วิธีที่ถูกต้องและ layer ก็ไม่ใช่ container image (ข้อ B ผิด) ECR ไม่ได้ sign image ให้อัตโนมัติ — ต้องตั้ง image signing แยกเอง (ข้อ D ผิด)"
     },
     {
       "q": "ต้องการลด latency ของ Lambda ที่ต่อ database ทุกครั้งที่ถูกเรียก ควรสร้าง connection ที่ใด?",
       "options": [
-        "นอก handler function",
         "ภายใน handler ทุกครั้ง",
         "ใน /tmp ทุก invocation",
+        "นอก handler function",
         "ไม่ต้อง connect"
       ],
-      "answerIndex": 0,
+      "answerIndex": 2,
       "explanation": "ตัวแปรนอก handler ถูก **reuse ใน execution context เดิม** จึงไม่ต้องสร้าง connection ใหม่ทุก invocation (ถ้า environment ยังอุ่นอยู่)"
     }
   ]

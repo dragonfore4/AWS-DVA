@@ -366,23 +366,23 @@ const topic: Topic = {
     {
       "q": "ข้อสอบ DVA-C02 มีคำถามทั้งหมด 65 ข้อ แต่มีกี่ข้อที่ถูกนำมาคิดคะแนนจริง?",
       "options": [
-        "65 ข้อทั้งหมด",
         "50 ข้อ (อีก 15 ข้อเป็น unscored)",
+        "65 ข้อทั้งหมด",
         "40 ข้อ",
         "60 ข้อ"
       ],
-      "answerIndex": 1,
+      "answerIndex": 0,
       "explanation": "ข้อสอบ 65 ข้อ มี 50 ข้อที่คิดคะแนน (scored) และ 15 ข้อที่เป็น unscored/pretest questions ซึ่ง AWS ใช้ทดสอบคุณภาพคำถามในอนาคต ผู้สอบจะไม่รู้ว่าข้อไหนคิดคะแนน จึงต้องตั้งใจทำทุกข้อ"
     },
     {
       "q": "คะแนนผ่าน (passing score) ของ DVA-C02 คือเท่าไรจากสเกล 100-1000?",
       "options": [
         "700",
-        "720",
         "750",
+        "720",
         "800"
       ],
-      "answerIndex": 1,
+      "answerIndex": 2,
       "explanation": "คะแนนผ่านคือ 720 จากสเกล 100-1000 โดยใช้ scaled scoring ไม่ใช่เปอร์เซ็นต์ตรงๆ เพราะคำถามแต่ละชุดมีความยากต่างกัน AWS จึงปรับ (scaled) ให้ยุติธรรม"
     },
     {
@@ -390,10 +390,10 @@ const topic: Topic = {
       "options": [
         "Domain 2: Security (26%)",
         "Domain 3: Deployment (24%)",
-        "Domain 1: Development with AWS Services (32%)",
-        "Domain 4: Troubleshooting and Optimization (18%)"
+        "Domain 4: Troubleshooting and Optimization (18%)",
+        "Domain 1: Development with AWS Services (32%)"
       ],
-      "answerIndex": 2,
+      "answerIndex": 3,
       "explanation": "Domain 1 Development with AWS Services มีน้ำหนัก 32% มากที่สุด ครอบคลุม Lambda, DynamoDB, API Gateway, SQS/SNS การพัฒนา application โดยตรง รองลงมาคือ Security 26%, Deployment 24% และ Troubleshooting 18%"
     },
     {
@@ -401,10 +401,10 @@ const topic: Topic = {
       "options": [
         "90 นาที",
         "120 นาที",
-        "130 นาที",
-        "180 นาที"
+        "180 นาที",
+        "130 นาที"
       ],
-      "answerIndex": 2,
+      "answerIndex": 3,
       "explanation": "เวลาสอบคือ 130 นาที สำหรับ 65 ข้อ เฉลี่ยประมาณ 2 นาทีต่อข้อ จึงควรบริหารเวลาให้ดี ไม่ติดอยู่กับข้อยากนานเกินไป ให้ flag for review ไว้ก่อน"
     },
     {
@@ -433,33 +433,33 @@ const topic: Topic = {
       "q": "ผู้สมัครต้องการ deploy Lambda function โดยมี dependencies ขนาดใหญ่ (เช่น library 200MB) วิธีที่เหมาะสมที่สุดคือ?",
       "options": [
         "เพิ่ม memory ของ Lambda เป็น 10GB",
-        "ใช้ Lambda Layers เพื่อแยก dependencies ออกจาก function code",
         "Hardcode library ลงใน environment variables",
+        "ใช้ Lambda Layers เพื่อแยก dependencies ออกจาก function code",
         "ใช้ EC2 แทน Lambda"
       ],
-      "answerIndex": 1,
+      "answerIndex": 2,
       "explanation": "Lambda Layers ใช้แยก dependencies/libraries ออกจาก code หลัก ทำให้ deployment package เล็กลง และแชร์ layer ข้าม function ได้ ส่วน memory ไม่เกี่ยวกับขนาด dependencies และ environment variables มีลิมิตขนาดเล็ก (4KB)"
     },
     {
       "q": "ใน DynamoDB ความแตกต่างหลักระหว่าง LSI และ GSI คืออะไร?",
       "options": [
         "LSI สร้างได้หลังตารางถูกสร้าง ส่วน GSI ต้องสร้างพร้อมตาราง",
-        "LSI ใช้ partition key เดิมแต่เปลี่ยน sort key และต้องสร้างพร้อมตาราง ส่วน GSI ใช้ key ใหม่และสร้างได้ทุกเมื่อ",
         "ทั้งคู่เหมือนกันทุกประการ",
-        "GSI รองรับเฉพาะ strong consistency"
+        "GSI รองรับเฉพาะ strong consistency",
+        "LSI ใช้ partition key เดิมแต่เปลี่ยน sort key และต้องสร้างพร้อมตาราง ส่วน GSI ใช้ key ใหม่และสร้างได้ทุกเมื่อ"
       ],
-      "answerIndex": 1,
+      "answerIndex": 3,
       "explanation": "LSI (Local Secondary Index) ใช้ partition key เดียวกับตารางหลักแต่เปลี่ยน sort key และต้องสร้างพร้อมตอนสร้างตารางเท่านั้น แชร์ capacity กับตารางหลัก ส่วน GSI (Global Secondary Index) มี partition/sort key ใหม่ได้ สร้าง/ลบได้ทุกเมื่อ มี capacity แยกของตัวเอง และรองรับเฉพาะ eventual consistency"
     },
     {
       "q": "Application ต้องการ decouple components และรับประกันว่า message ถูกประมวลผลตามลำดับ (ordering) แบบ exactly-once ควรใช้บริการใด?",
       "options": [
-        "SQS Standard Queue",
         "SQS FIFO Queue",
+        "SQS Standard Queue",
         "SNS Standard Topic",
         "Amazon Data Firehose"
       ],
-      "answerIndex": 1,
+      "answerIndex": 0,
       "explanation": "SQS FIFO Queue รับประกัน ordering (First-In-First-Out) และ exactly-once processing ส่วน SQS Standard เป็น best-effort ordering และ at-least-once delivery (อาจมี duplicate) SNS เป็น pub/sub ไม่ใช่ queue สำหรับ ordered processing"
     },
     {
@@ -467,21 +467,21 @@ const topic: Topic = {
       "options": [
         "Hardcode access key และ secret key ลงในโค้ด",
         "เก็บ credentials ใน environment variables",
-        "ใช้ IAM Role attached กับ EC2 instance",
-        "สร้าง IAM user และแชร์ credentials ผ่าน S3"
+        "สร้าง IAM user และแชร์ credentials ผ่าน S3",
+        "ใช้ IAM Role attached กับ EC2 instance"
       ],
-      "answerIndex": 2,
+      "answerIndex": 3,
       "explanation": "แนวปฏิบัติที่ดีที่สุดคือใช้ IAM Role ผูกกับ EC2 instance ซึ่งให้ temporary credentials ผ่าน instance metadata และ rotate อัตโนมัติ ไม่ต้อง hardcode key ใดๆ การ hardcode หรือเก็บ key ในโค้ด/env เป็นกับดักข้อสอบที่ผิดด้านความปลอดภัยเสมอ"
     },
     {
       "q": "ใน CodeDeploy ไฟล์ใดใช้กำหนด lifecycle hooks และวิธี deploy application?",
       "options": [
         "buildspec.yml",
-        "appspec.yml",
         "template.yaml",
-        "Dockerfile"
+        "Dockerfile",
+        "appspec.yml"
       ],
-      "answerIndex": 1,
+      "answerIndex": 3,
       "explanation": "appspec.yml (หรือ appspec.json) เป็นไฟล์ของ CodeDeploy ที่กำหนดว่า deploy ไฟล์ไปที่ไหน และ lifecycle event hooks เช่น BeforeInstall, AfterInstall, ApplicationStart ส่วน buildspec.yml เป็นของ CodeBuild และ template.yaml เป็นของ SAM/CloudFormation"
     },
     {
@@ -499,33 +499,33 @@ const topic: Topic = {
       "q": "ต้องการเข้ารหัส (encrypt) ข้อมูลที่อ่อนไหวและจัดการ key อย่างปลอดภัยพร้อม audit ผ่าน CloudTrail ควรใช้บริการใด?",
       "options": [
         "S3 bucket policy",
-        "AWS KMS",
         "IAM policy",
+        "AWS KMS",
         "AWS WAF"
       ],
-      "answerIndex": 1,
+      "answerIndex": 2,
       "explanation": "AWS KMS (Key Management Service) จัดการ encryption keys แบบ centralized รองรับ envelope encryption, key rotation และทุกการเรียกใช้ key ถูก log ผ่าน CloudTrail เพื่อ audit ได้ ส่วน IAM/bucket policy ควบคุม access ไม่ใช่ encryption โดยตรง"
     },
     {
       "q": "AWS STS ใช้สำหรับอะไรในบริบทของ IAM?",
       "options": [
-        "ออก temporary security credentials เช่นผ่าน AssumeRole",
         "จัดเก็บไฟล์แบบ object storage",
+        "ออก temporary security credentials เช่นผ่าน AssumeRole",
         "Monitor metrics ของ application",
         "Build container images"
       ],
-      "answerIndex": 0,
+      "answerIndex": 1,
       "explanation": "AWS STS (Security Token Service) ออก temporary, limited-privilege credentials ผ่าน operations เช่น AssumeRole, AssumeRoleWithWebIdentity (สำหรับ federated/Cognito), GetSessionToken ใช้สำหรับ cross-account access และ identity federation"
     },
     {
       "q": "ใน SAM template ค่า Transform ที่ต้องระบุที่ส่วนบนสุดคืออะไร?",
       "options": [
         "AWS::Serverless::Function",
-        "AWS::Serverless-2016-10-31",
         "AWS::CloudFormation::Stack",
+        "AWS::Serverless-2016-10-31",
         "SAM::2020"
       ],
-      "answerIndex": 1,
+      "answerIndex": 2,
       "explanation": "SAM template ต้องมีบรรทัด Transform: AWS::Serverless-2016-10-31 เพื่อบอก CloudFormation ว่าให้ expand SAM shorthand resources (เช่น AWS::Serverless::Function) เป็น CloudFormation resources เต็มรูปแบบ หากขาดบรรทัดนี้ template จะไม่ทำงานเป็น SAM"
     },
     {
@@ -553,67 +553,67 @@ const topic: Topic = {
     {
       "q": "หลังจากทำข้อสอบเสร็จและกด submit ผู้สอบจะได้รับผลอย่างไร?",
       "options": [
-        "เห็นคะแนนละเอียดทุกข้อทันทีว่าข้อไหนถูกผิด",
         "เห็นผล pass/fail เบื้องต้น แต่ score report อย่างเป็นทางการมาทีหลังผ่าน AWS Certification account",
+        "เห็นคะแนนละเอียดทุกข้อทันทีว่าข้อไหนถูกผิด",
         "ต้องรอ 30 วันถึงจะรู้ผล",
         "ต้องสอบใหม่เพื่อดูคะแนน"
       ],
-      "answerIndex": 1,
+      "answerIndex": 0,
       "explanation": "โดยทั่วไปหลัง submit จะเห็นสถานะ pass/fail เบื้องต้น และ AWS จะส่งผลอย่างเป็นทางการ (พร้อม score และ section feedback ว่า domain ไหนแข็ง/อ่อน) ผ่าน AWS Certification account ภายในไม่กี่วัน ไม่มีการเฉลยรายข้อว่าตอบผิดข้อไหน"
     },
     {
       "q": "ผู้สมัครสอบ DVA-C02 ปัจจุบันลงทะเบียนสอบผ่านผู้ให้บริการ delivery รายใด?",
       "options": [
         "เฉพาะที่ AWS office",
-        "Pearson VUE (รวม online proctored และ test center)",
         "Coursera",
-        "เฉพาะ PSI เท่านั้น"
+        "เฉพาะ PSI เท่านั้น",
+        "Pearson VUE (รวม online proctored และ test center)"
       ],
-      "answerIndex": 1,
+      "answerIndex": 3,
       "explanation": "ปัจจุบัน AWS Certification ลงทะเบียนผ่าน AWS Certification account ซึ่งใช้ Pearson VUE เป็น delivery provider รองรับทั้ง online proctored exam (สอบที่บ้าน) และ test center (เดิม PSI เคยเป็นอีกตัวเลือก แต่ AWS ได้รวมไปใช้ Pearson VUE)"
     },
     {
       "q": "เมื่อไม่แน่ใจคำตอบและใกล้หมดเวลา กลยุทธ์ใดเหมาะสมที่สุด?",
       "options": [
+        "ใช้ flag for review และต้องตอบทุกข้อก่อนหมดเวลาเพราะไม่มีการหักคะแนนผิด",
         "ปล่อยข้อนั้นว่างไว้",
         "ตอบ A ทุกข้อที่ไม่รู้",
-        "ใช้ flag for review และต้องตอบทุกข้อก่อนหมดเวลาเพราะไม่มีการหักคะแนนผิด",
         "ออกจากห้องสอบ"
       ],
-      "answerIndex": 2,
+      "answerIndex": 0,
       "explanation": "ข้อสอบ AWS ไม่มี penalty สำหรับการตอบผิด (no negative marking) จึงควรตอบทุกข้อแม้เดา และใช้ feature flag for review เพื่อ mark ข้อที่ไม่แน่ใจไว้กลับมาดูภายหลัง การปล่อยว่างคือเสียโอกาสได้คะแนนฟรี"
     },
     {
       "q": "Domain ที่เกี่ยวกับการ debug error, วิเคราะห์ logs ด้วย CloudWatch และ X-Ray จัดอยู่ใน domain ใด?",
       "options": [
+        "Domain 4: Troubleshooting and Optimization",
         "Domain 1: Development",
         "Domain 2: Security",
-        "Domain 3: Deployment",
-        "Domain 4: Troubleshooting and Optimization"
+        "Domain 3: Deployment"
       ],
-      "answerIndex": 3,
+      "answerIndex": 0,
       "explanation": "Domain 4 Troubleshooting and Optimization (18%) ครอบคลุมการ debug, root cause analysis, การใช้ CloudWatch Logs/Metrics, X-Ray สำหรับ tracing และการ optimize performance ของ application"
     },
     {
       "q": "ใน Lambda การลด cold start สำหรับ function ที่ต้องการ latency ต่ำคงที่ ควรใช้ feature ใด?",
       "options": [
         "Reserved Concurrency",
-        "Provisioned Concurrency",
         "Lambda Layers",
-        "Dead Letter Queue"
+        "Dead Letter Queue",
+        "Provisioned Concurrency"
       ],
-      "answerIndex": 1,
+      "answerIndex": 3,
       "explanation": "Provisioned Concurrency เตรียม execution environment ไว้ล่วงหน้า (pre-warmed) ทำให้ไม่มี cold start เหมาะกับ latency-sensitive application ส่วน Reserved Concurrency เป็นการ จำกัด/การันตีจำนวน concurrent executions ไม่ได้แก้ cold start โดยตรง"
     },
     {
       "q": "ต้องการเก็บ database credentials อย่างปลอดภัยและ rotate อัตโนมัติ ควรใช้บริการใด?",
       "options": [
-        "Systems Manager Parameter Store (Standard)",
         "AWS Secrets Manager",
+        "Systems Manager Parameter Store (Standard)",
         "S3 bucket แบบ encrypted",
         "DynamoDB table"
       ],
-      "answerIndex": 1,
+      "answerIndex": 0,
       "explanation": "AWS Secrets Manager ออกแบบมาเก็บ secrets เช่น DB credentials โดยเฉพาะ และรองรับ automatic rotation ผ่าน Lambda ในตัว ส่วน Parameter Store เก็บ config/secret ได้แต่ไม่มี built-in rotation (ต้องทำเอง) เป็นจุดที่ข้อสอบชอบถามแยกความต่าง"
     }
   ]

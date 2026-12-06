@@ -563,11 +563,11 @@ const topic: Topic = {
       "q": "แอปต้องเข้ารหัสไฟล์ขนาด 500 MB ก่อนเก็บลง S3 โดยใช้ KMS key. วิธีใดถูกต้องที่สุด?",
       "options": [
         "เรียก KMS Encrypt API ส่งทั้งไฟล์เข้าไปเข้ารหัสโดยตรง",
-        "ใช้ GenerateDataKey เพื่อรับ data key แล้วเข้ารหัสไฟล์ฝั่ง client (envelope encryption)",
         "เก็บ KMS key ไว้ใน Parameter Store แล้วใช้เข้ารหัสฝั่ง client",
-        "Disable automatic rotation แล้วเรียก Encrypt หลายครั้ง"
+        "Disable automatic rotation แล้วเรียก Encrypt หลายครั้ง",
+        "ใช้ GenerateDataKey เพื่อรับ data key แล้วเข้ารหัสไฟล์ฝั่ง client (envelope encryption)"
       ],
-      "answerIndex": 1,
+      "answerIndex": 3,
       "explanation": "KMS Encrypt API จำกัดที่ 4 KB ต่อ call ไฟล์ 500 MB จึงต้องใช้ envelope encryption ผ่าน GenerateDataKey: รับ plaintext data key มาเข้ารหัสไฟล์ฝั่ง client แล้วเก็บ encrypted data key คู่กับ ciphertext. ตัวเลือก A ผิดเพราะเกิน 4 KB. C ผิดเพราะ KMS key ไม่เคย export ออกมาได้. D ไม่เกี่ยวกับการแก้ปัญหาขนาด."
     },
     {
@@ -586,54 +586,54 @@ const topic: Topic = {
       "options": [
         "Schedule key deletion ด้วย waiting period 7 วัน",
         "ลบ key ทันทีผ่าน DeleteKey API",
-        "Disable the key",
-        "ลบ alias ที่ชี้ไปยัง key"
+        "ลบ alias ที่ชี้ไปยัง key",
+        "Disable the key"
       ],
-      "answerIndex": 2,
+      "answerIndex": 3,
       "explanation": "Disable key หยุดใช้งานได้ทันทีและ enable กลับมาได้ภายหลัง. KMS ไม่อนุญาตลบทันที (ต้อง schedule 7-30 วัน) ดังนั้น A ช้าและ B เป็นไปไม่ได้. การลบ alias ไม่ได้หยุดการใช้ key เพราะยังเรียกผ่าน key ID/ARN ได้."
     },
     {
       "q": "Application เรียก KMS Decrypt ถี่มากภายใต้โหลดสูงจนได้ ThrottlingException บ่อย ทางเลือกใดช่วยลดปัญหาได้ดีที่สุดเชิงสถาปัตยกรรม?",
       "options": [
         "เปลี่ยนไปใช้ asymmetric key แทน symmetric key",
-        "ใช้ Data Key Caching ใน AWS Encryption SDK เพื่อลดจำนวน KMS API calls",
         "เปลี่ยน key เป็น Multi-Region Key",
+        "ใช้ Data Key Caching ใน AWS Encryption SDK เพื่อลดจำนวน KMS API calls",
         "ตั้ง automatic key rotation ให้ถี่ขึ้น"
       ],
-      "answerIndex": 1,
+      "answerIndex": 2,
       "explanation": "Data Key Caching reuse data key เดิม ลดจำนวน call ไปที่ KMS โดยตรง จึงลด throttling และต้นทุน (อาจรวมกับ exponential backoff และขอเพิ่ม quota). A/C/D ไม่เกี่ยวกับการลด request rate ไปที่ KMS."
     },
     {
       "q": "ต้องการ automatic rotation ของ RDS database credentials ทุก 30 วัน โดยไม่ต้องเขียน rotation logic เอง ควรใช้บริการใด?",
       "options": [
         "SSM Parameter Store SecureString",
-        "AWS Secrets Manager",
         "KMS Customer Managed Key rotation",
-        "ACM Private CA"
+        "ACM Private CA",
+        "AWS Secrets Manager"
       ],
-      "answerIndex": 1,
+      "answerIndex": 3,
       "explanation": "Secrets Manager มี automatic rotation ผ่าน Lambda และมี native integration กับ RDS พร้อม rotation template ให้ จึงไม่ต้องเขียน logic เอง. Parameter Store ไม่มี rotation ในตัว. KMS rotation หมุน encryption key ไม่ใช่ DB credential. ACM เป็นเรื่อง TLS certificate."
     },
     {
       "q": "โจทย์: ต้องเก็บ application config และ secret จำนวนมาก เน้น cost-effective ที่สุด และ 'ไม่ต้องการ' automatic rotation. ควรใช้อะไร?",
       "options": [
-        "AWS Secrets Manager เพราะปลอดภัยที่สุด",
         "SSM Parameter Store (SecureString) เพราะถูกกว่าและไม่ต้องการ rotation",
+        "AWS Secrets Manager เพราะปลอดภัยที่สุด",
         "CloudHSM",
         "เก็บใน environment variable ของ Lambda แบบ plaintext"
       ],
-      "answerIndex": 1,
+      "answerIndex": 0,
       "explanation": "เมื่อเน้นต้นทุนและไม่ต้องการ rotation, Parameter Store SecureString ถูกกว่า Secrets Manager มาก (Standard tier ฟรี) และเข้ารหัสด้วย KMS. A เป็นกับดัก cost. C แพงและ overkill. D ไม่ปลอดภัย."
     },
     {
       "q": "การดึงค่า SecureString จาก Parameter Store แล้วได้ค่าที่ยังเป็น ciphertext เกิดจากสาเหตุใด?",
       "options": [
-        "ไม่ได้ใส่ flag --with-decryption ตอน get-parameter",
         "Parameter อยู่ใน Advanced tier",
         "Parameter ถูกเก็บเป็น StringList",
+        "ไม่ได้ใส่ flag --with-decryption ตอน get-parameter",
         "KMS key ถูก disable เกิน 30 วัน"
       ],
-      "answerIndex": 0,
+      "answerIndex": 2,
       "explanation": "การอ่าน SecureString ต้องระบุ --with-decryption และ caller ต้องมีสิทธิ์ kms:Decrypt มิฉะนั้นจะได้ ciphertext กลับมา (หรือ AccessDenied). tier และชนิด parameter อื่นไม่เกี่ยว."
     },
     {
@@ -650,34 +650,34 @@ const topic: Topic = {
     {
       "q": "องค์กรมีข้อกำหนด compliance ที่ AWS 'ห้ามเข้าถึง encryption key เลย' และต้องการ FIPS 140-2 Level 3 ควรเลือกบริการใด?",
       "options": [
+        "AWS CloudHSM",
         "AWS KMS AWS Managed Key",
         "AWS KMS Customer Managed Key",
-        "AWS CloudHSM",
         "SSM Parameter Store Advanced tier"
       ],
-      "answerIndex": 2,
+      "answerIndex": 0,
       "explanation": "CloudHSM เป็น single-tenant dedicated HSM (FIPS 140-2 Level 3) ที่ลูกค้า control key เองทั้งหมด AWS เข้าไม่ถึง. KMS เป็น multi-tenant managed (AWS ดูแล infrastructure). Parameter Store ไม่ใช่ HSM."
     },
     {
       "q": "ต้องการให้ CloudFront ใช้ HTTPS ด้วย custom domain certificate ที่ออกโดย ACM ต้องสร้าง certificate ใน region ใด?",
       "options": [
         "region เดียวกับ S3 origin",
-        "us-east-1 (N. Virginia)",
         "region ใดก็ได้ที่ใกล้ผู้ใช้ที่สุด",
+        "us-east-1 (N. Virginia)",
         "ap-southeast-1 เท่านั้น"
       ],
-      "answerIndex": 1,
+      "answerIndex": 2,
       "explanation": "ACM certificate ที่จะใช้กับ CloudFront ต้องอยู่ใน us-east-1 เสมอ (เป็นกับดักข้อสอบที่พบบ่อย) เพราะ CloudFront เป็น global service ที่ดึง cert จาก us-east-1. region อื่นใช้ไม่ได้กับ CloudFront."
     },
     {
       "q": "ข้อใดอธิบาย Key Policy ของ KMS ได้ถูกต้องที่สุด?",
       "options": [
-        "IAM policy เพียงอย่างเดียวสามารถให้สิทธิ์ใช้ key ได้แม้ key policy จะปฏิเสธ",
         "ถ้าไม่มี key policy ที่อนุญาต จะไม่มีใครเข้าถึง key ได้เลย",
+        "IAM policy เพียงอย่างเดียวสามารถให้สิทธิ์ใช้ key ได้แม้ key policy จะปฏิเสธ",
         "Key policy ใช้ได้เฉพาะ symmetric key เท่านั้น",
         "Key policy เป็น identity-based policy ที่ติดกับ user"
       ],
-      "answerIndex": 1,
+      "answerIndex": 0,
       "explanation": "Key policy เป็น resource-based policy ที่เป็น gatekeeper หลักของ KMS หากไม่อนุญาตจะไม่มีใครเข้าถึง key ได้ (default policy เปิดให้ root/IAM ของ account ใช้ได้). A ผิดเพราะ IAM อย่างเดียวไม่พอถ้า key policy ไม่เปิดทางให้ใช้ IAM. C/D อธิบายผิด."
     },
     {
@@ -694,23 +694,23 @@ const topic: Topic = {
     {
       "q": "ต้องการ delegate สิทธิ์ใช้ KMS key ให้ AWS service ใช้แทนแบบชั่วคราว/programmatic โดยไม่อยากแก้ key policy ทุกครั้ง ควรใช้อะไร?",
       "options": [
-        "เพิ่ม IAM inline policy ให้ root",
         "ใช้ KMS Grants",
+        "เพิ่ม IAM inline policy ให้ root",
         "เปลี่ยนเป็น asymmetric key",
         "Schedule key deletion"
       ],
-      "answerIndex": 1,
+      "answerIndex": 0,
       "explanation": "KMS Grants ให้ delegate การใช้ key แบบ temporary/programmatic ได้โดยไม่ต้องแก้ key policy และ revoke/retire ได้เมื่อเลิกใช้ เหมาะกับ AWS services ที่ต้อง encrypt/decrypt แทนเรา."
     },
     {
       "q": "เมื่อ Customer Managed Key ถูกหมุน (automatic rotation) ข้อใดถูกต้อง?",
       "options": [
+        "Key ID และ ARN เดิมไม่เปลี่ยน และ ciphertext เก่ายังถอดได้",
         "Key ID และ ARN เปลี่ยนใหม่ ต้องอัปเดต reference ทุกที่",
         "ciphertext เก่าถอดไม่ได้อีกต่อไป",
-        "Key ID และ ARN เดิมไม่เปลี่ยน และ ciphertext เก่ายังถอดได้",
         "ต้อง re-encrypt ข้อมูลทั้งหมดด้วยตนเองทันที"
       ],
-      "answerIndex": 2,
+      "answerIndex": 0,
       "explanation": "Automatic rotation สร้าง backing key ใหม่แต่ key ID/ARN เดิมไม่เปลี่ยน และ KMS เก็บ backing key เก่าไว้เพื่อถอด ciphertext เดิม จึงไม่ต้อง re-encrypt และ reference ไม่ต้องแก้."
     },
     {
@@ -761,11 +761,11 @@ const topic: Topic = {
       "q": "อยากลดจำนวน KMS API calls ขณะ encrypt ข้อความจำนวนมหาศาล แต่ยอมรับ trade-off ด้าน security เล็กน้อยได้ ควรใช้อะไร?",
       "options": [
         "GenerateDataKeyWithoutPlaintext ทุกครั้ง",
-        "Data Key Caching ของ AWS Encryption SDK พร้อมตั้ง max age/max messages/max bytes",
         "Disable automatic rotation",
+        "Data Key Caching ของ AWS Encryption SDK พร้อมตั้ง max age/max messages/max bytes",
         "เพิ่มขนาด key เป็น AES-512"
       ],
-      "answerIndex": 1,
+      "answerIndex": 2,
       "explanation": "Data Key Caching ใน Encryption SDK reuse data key ผ่าน LocalCryptoMaterialsCache (ตั้ง max age, max messages, max bytes ได้) ลดจำนวน GenerateDataKey calls แลกกับ security ที่ลดลงเล็กน้อย. AES-512 ไม่มีใน KMS (เป็น AES-256). ตัวเลือกอื่นไม่ลด call."
     },
     {
@@ -783,11 +783,11 @@ const topic: Topic = {
       "q": "Encryption SDK GenerateDataKey คืนค่าอะไรกลับมาบ้าง?",
       "options": [
         "เฉพาะ encrypted data key",
-        "Plaintext data key และ encrypted data key",
         "เฉพาะ plaintext data key",
+        "Plaintext data key และ encrypted data key",
         "Public key และ private key"
       ],
-      "answerIndex": 1,
+      "answerIndex": 2,
       "explanation": "GenerateDataKey คืน plaintext data key (ใช้ encrypt ฝั่ง client ทันที) และ encrypted data key (เก็บคู่ ciphertext). หากต้องการเฉพาะ encrypted ให้ใช้ GenerateDataKeyWithoutPlaintext. ตัวเลือก public/private เป็นเรื่อง asymmetric key ไม่ใช่ data key."
     },
     {
@@ -815,12 +815,12 @@ const topic: Topic = {
     {
       "q": "ต้องการให้ S3 bucket ปฏิเสธทุก request ที่ไม่ใช้ HTTPS ควรตั้งอะไรใน bucket policy?",
       "options": [
-        "Deny เมื่อ aws:SecureTransport เป็น false",
         "Allow เมื่อ aws:MultiFactorAuthPresent",
+        "Deny เมื่อ aws:SecureTransport เป็น false",
         "เปิด Versioning",
         "เปิด Transfer Acceleration"
       ],
-      "answerIndex": 0,
+      "answerIndex": 1,
       "explanation": "Condition **aws:SecureTransport** = false ใช้ตรวจว่า request ไม่ได้ผ่าน TLS ใช้คู่กับ Deny เพื่อบังคับ HTTPS"
     }
   ]

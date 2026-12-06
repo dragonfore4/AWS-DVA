@@ -116,6 +116,18 @@ const topic: Topic = {
           "variant": "tip",
           "body": "ต้องดู memory/disk บน EC2 -> Unified Agent; ต้องนับ pattern แล้ว alarm -> Metric Filter; ต้อง query log สืบสวน -> Logs Insights; ต้อง stream real-time -> Subscription Filter",
           "title": "Tips สำหรับการสอบ"
+        },
+        {
+          "type": "heading",
+          "text": "Encryption, Agent & Retention"
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            "**เข้ารหัส log group ด้วย KMS**: ตั้งตอนสร้าง (`create-log-group --kms-key-id`) หรือกับ group เดิมด้วย **`associate-kms-key`** เท่านั้น (**ตั้งผ่าน Console กับ group ที่มีอยู่แล้วไม่ได้**) และ CloudWatch Logs ต้องมีสิทธิ์ใช้ key",
+            "**Unified CloudWatch Agent** เก็บ metric ระดับ OS เช่น **CPU, disk, disk IO, RAM, netstat, process, swap** และเก็บ config ไว้ส่วนกลางใน **SSM Parameter Store** ได้",
+            "**EC2 basic monitoring** ส่ง metric ทุก 5 นาที  |  **detailed monitoring** ทุก 1 นาที"
+          ]
         }
       ]
     },
@@ -600,6 +612,20 @@ const topic: Topic = {
           "variant": "note",
           "title": "OpenTelemetry vs X-Ray SDK",
           "body": "ปัจจุบัน AWS **แนะนำ OpenTelemetry (ADOT)** สำหรับการ instrument ใหม่ แต่เนื้อหา X-Ray SDK / daemon ข้างบนยังออกข้อสอบอยู่ ถ้าโจทย์ต้องการ **open standard / ไม่ผูกกับ vendor / ส่ง trace ไปทั้ง X-Ray และระบบอื่น** → ตอบ **ADOT**"
+        },
+        {
+          "type": "heading",
+          "text": "X-Ray APIs, Environment Variables & Integrations"
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            "**เขียนข้อมูล**: `PutTraceSegments` (ส่ง segment) และ `PutTelemetryRecords` (ส่ง telemetry) — policy **`AWSXRayDaemonWriteAccess`** รวมสิทธิ์เหล่านี้ให้",
+            "**อ่านข้อมูล**: `GetServiceGraph`, `BatchGetTraces`, `GetTraceSummaries`, `GetTraceGraph`, `GetSamplingRules` — policy **`AWSXrayReadOnlyAccess`**",
+            "**Annotations**: ใช้ทำ filter ได้ **สูงสุด 50 ต่อ trace**",
+            "**Environment variables**: `AWS_XRAY_DAEMON_ADDRESS` (ที่อยู่ daemon, UDP 2000) และ `AWS_XRAY_CONTEXT_MISSING` (พฤติกรรมเมื่อไม่มี context)",
+            "**บน ECS**: รัน X-Ray daemon เป็น **daemon container** (บน EC2) หรือ **sidecar container** (EC2 หรือ Fargate)  |  **บน Beanstalk**: เปิดด้วย option `XRayEnabled: true`"
+          ]
         }
       ]
     },
@@ -670,6 +696,13 @@ const topic: Topic = {
           "variant": "tip",
           "body": "แยกให้ออก: **CloudTrail = ใครทำอะไร (API audit)**, **CloudWatch = performance/metrics/logs (สุขภาพระบบ)**, **X-Ray = tracing request ข้าม service**, **Config = resource compliance/config history**",
           "title": "Tips สำหรับการสอบ"
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            "เก็บ event ใน console ได้ **90 วัน** ถ้าต้องการนานกว่านั้นให้ส่งไป **S3** แล้วใช้ **Athena** query",
+            "**Management events** แยกเป็น **Read** และ **Write** ได้ ส่วน **data events** (เช่น S3 object-level, Lambda invoke) ต้อง **เปิดเอง**"
+          ]
         }
       ]
     },
@@ -757,33 +790,33 @@ const topic: Topic = {
       "q": "บริษัทต้องการ stream application logs จาก CloudWatch Logs ไปยัง Amazon OpenSearch แบบ near-real-time ควรใช้อะไร?",
       "options": [
         "Export logs to S3 ด้วย CreateExportTask แล้ว load เข้า OpenSearch",
-        "ใช้ CloudWatch Logs Insights query แล้ว export",
         "สร้าง Subscription Filter ส่งไป Amazon Data Firehose ที่ deliver เข้า OpenSearch",
+        "ใช้ CloudWatch Logs Insights query แล้ว export",
         "ใช้ Metric Filter แปลงเป็น metric แล้วส่งเข้า OpenSearch"
       ],
-      "answerIndex": 2,
+      "answerIndex": 1,
       "explanation": "Subscription Filter ทำ real-time streaming ของ log ไป Kinesis Data Streams/Firehose/Lambda ได้ เหมาะกับ near-real-time. Export to S3 เป็น batch ที่อาจช้าถึง 12 ชั่วโมง. Logs Insights ไว้ query ไม่ใช่ streaming. Metric Filter แปลงเป็น metric ไม่ใช่ส่ง raw log."
     },
     {
       "q": "Developer ต้องการกรอง X-Ray traces ตามค่า customerId เพื่อหา request ของลูกค้ารายหนึ่ง ควรเก็บ customerId แบบใด?",
       "options": [
         "เก็บเป็น Metadata เพราะ search ได้",
-        "เก็บเป็น Annotation เพราะ indexed และ filter/search ได้",
         "เก็บใน subsegment name",
+        "เก็บเป็น Annotation เพราะ indexed และ filter/search ได้",
         "เก็บใน CloudWatch Logs แทน"
       ],
-      "answerIndex": 1,
+      "answerIndex": 2,
       "explanation": "Annotations เป็น key-value ที่ indexed ใช้ filter/search trace ใน X-Ray console ได้. Metadata ไม่ถูก index จึง search ไม่ได้ ใช้เก็บข้อมูลเพิ่มเติมเท่านั้น. นี่คือกับดักข้อสอบยอดฮิต."
     },
     {
       "q": "ต้องการลดอัตราการ sampling ของ X-Ray ใน production โดยไม่หยุด service ควรทำอย่างไร?",
       "options": [
         "แก้ sampling logic ในโค้ดแล้ว redeploy แอป",
-        "ปิด X-Ray daemon ชั่วคราว",
         "แก้ sampling rule ผ่าน X-Ray console/API โดยไม่ต้อง redeploy",
+        "ปิด X-Ray daemon ชั่วคราว",
         "ลด IAM permission ของ X-Ray"
       ],
-      "answerIndex": 2,
+      "answerIndex": 1,
       "explanation": "Sampling rules ของ X-Ray ปรับได้ผ่าน console/API แบบ centralized ไม่ต้องแก้โค้ดหรือ redeploy — แอปจะ poll rule ใหม่อัตโนมัติ. การ redeploy ไม่จำเป็นและเป็นตัวลวง."
     },
     {
@@ -802,65 +835,65 @@ const topic: Topic = {
       "options": [
         "Management Events (เปิด default อยู่แล้ว)",
         "CloudTrail Insights",
-        "Data Events สำหรับ S3 (object-level)",
-        "Log File Integrity Validation"
+        "Log File Integrity Validation",
+        "Data Events สำหรับ S3 (object-level)"
       ],
-      "answerIndex": 2,
+      "answerIndex": 3,
       "explanation": "S3 object-level operations เช่น GetObject/PutObject เป็น Data Events ซึ่งปิดโดย default ต้องเปิดเอง (เสียเงินเพิ่มเพราะปริมาณสูง). Management Events ไม่บันทึก object-level access. Insights ตรวจ anomaly. Integrity Validation พิสูจน์ว่า log ไม่ถูกแก้."
     },
     {
       "q": "ต้องการรัน Lambda function ทุกวันเวลา 8 โมงเช้าแบบ serverless ควรใช้อะไร?",
       "options": [
         "ตั้ง cron job บน EC2 instance ที่เปิดทิ้งไว้",
-        "EventBridge Schedule Rule (cron expression) ที่ trigger Lambda",
         "CloudWatch Alarm ที่ trigger Lambda",
+        "EventBridge Schedule Rule (cron expression) ที่ trigger Lambda",
         "SQS delay queue"
       ],
-      "answerIndex": 1,
+      "answerIndex": 2,
       "explanation": "EventBridge (CloudWatch Events) Schedule Rule รองรับ cron/rate expression เพื่อ trigger Lambda เป็นรอบแบบ serverless. การตั้ง cron บน EC2 ไม่ serverless และต้องดูแล instance. Alarm ใช้กับ metric threshold ไม่ใช่ตารางเวลา. SQS delay ไม่ใช่ scheduler."
     },
     {
       "q": "องค์กรต้องการรับ events จาก SaaS provider (เช่น Datadog) เข้ามาประมวลผลใน AWS ควรใช้ฟีเจอร์ใด?",
       "options": [
         "CloudWatch Events default bus",
-        "EventBridge Partner Event Bus",
         "SNS topic subscription",
+        "EventBridge Partner Event Bus",
         "CloudTrail Insights"
       ],
-      "answerIndex": 1,
+      "answerIndex": 2,
       "explanation": "EventBridge รองรับ Partner Event Bus เพื่อรับ event จาก SaaS partners โดยตรง ซึ่ง CloudWatch Events (ชื่อเดิม) ทำไม่ได้ — มีแค่ default bus. นี่คือเหตุผลหลักที่ต้องตอบ EventBridge แทน CloudWatch Events."
     },
     {
       "q": "single EC2 instance เกิด system status check failure (ปัญหา hardware ฝั่ง AWS) ต้องการกู้คืนอัตโนมัติโดยคง private/public IP เดิม ควรทำอย่างไร?",
       "options": [
-        "ใช้ Auto Scaling Group เพื่อ replace instance",
         "สร้าง CloudWatch Alarm บน StatusCheckFailed_System ที่มี EC2 recover action",
+        "ใช้ Auto Scaling Group เพื่อ replace instance",
         "ใช้ CloudTrail trigger Lambda ให้ reboot",
         "ตั้ง X-Ray ตรวจจับแล้ว restart"
       ],
-      "answerIndex": 1,
+      "answerIndex": 0,
       "explanation": "CloudWatch Alarm + EC2 recover action กู้ instance เมื่อ system check fail โดยคง instance ID, private/public IP, Elastic IP, metadata, placement group. ASG จะ replace ด้วย instance ใหม่ (IP/ID เปลี่ยน) จึงไม่ตรงเงื่อนไขคง IP เดิม."
     },
     {
       "q": "ทีมต้องการ alert เฉพาะเมื่อ CPU สูง และ network สูงพร้อมกัน เพื่อลด false alarm ควรใช้อะไร?",
       "options": [
         "สร้าง alarm สองตัวแยกกันและส่ง SNS แยก",
-        "Composite Alarm ที่รวมสอง alarm ด้วย logic AND",
         "Metric Filter",
+        "Composite Alarm ที่รวมสอง alarm ด้วย logic AND",
         "Alarm ที่ period สั้นลง"
       ],
-      "answerIndex": 1,
+      "answerIndex": 2,
       "explanation": "Composite Alarm รวมหลาย alarm ด้วย AND/OR เพื่อ trigger เมื่อเงื่อนไขรวมเป็นจริง ช่วยลด alarm noise. การมี alarm แยกจะยิง notification ทุกตัวไม่กรองตามที่ต้องการ."
     },
     {
       "q": "ต้องการนับจำนวน log entry ที่มีคำว่า ERROR แล้วสร้าง alarm เมื่อเกิน threshold ควรใช้อะไร?",
       "options": [
         "CloudWatch Logs Insights query แล้วตั้ง alarm บนผลลัพธ์",
-        "Metric Filter แปลง pattern เป็น metric แล้วสร้าง CloudWatch Alarm",
         "Subscription Filter ส่งไป Lambda นับเอง",
-        "Export to S3 แล้วใช้ Athena"
+        "Export to S3 แล้วใช้ Athena",
+        "Metric Filter แปลง pattern เป็น metric แล้วสร้าง CloudWatch Alarm"
       ],
-      "answerIndex": 1,
+      "answerIndex": 3,
       "explanation": "Metric Filter จับ pattern (ERROR) ใน log แล้วแปลงเป็น CloudWatch metric ซึ่งผูก alarm ได้โดยตรง — เป็นวิธีมาตรฐาน. Logs Insights ไม่สามารถตั้ง alarm บนผลลัพธ์ query โดยตรง. ตัวเลือกอื่นซับซ้อนเกินจำเป็น."
     },
     {
@@ -888,12 +921,12 @@ const topic: Topic = {
     {
       "q": "บริษัทต้องการพิสูจน์ในการ audit ว่า CloudTrail log files ไม่ถูกแก้ไขหรือลบหลังจากบันทึก ควรใช้ฟีเจอร์ใด?",
       "options": [
-        "CloudTrail Insights",
         "Log File Integrity Validation (SHA-256 + signing)",
+        "CloudTrail Insights",
         "S3 versioning เพียงอย่างเดียว",
         "Multi-region trail"
       ],
-      "answerIndex": 1,
+      "answerIndex": 0,
       "explanation": "Log File Integrity Validation ใช้ SHA-256 hashing และ digital signing สร้าง digest file ที่ใช้พิสูจน์ว่า log ไม่ถูก tamper. Insights ตรวจ anomaly ของ API. S3 versioning ช่วยกู้คืนแต่ไม่ใช่กลไกพิสูจน์ integrity ที่ออกแบบมาเฉพาะ. Multi-region คือ scope การเก็บ."
     },
     {
@@ -911,66 +944,66 @@ const topic: Topic = {
       "q": "ทีมต้องการ visualize health, latency และ error ของ microservices หลายตัวพร้อม metrics และ logs ในที่เดียว ควรใช้อะไร?",
       "options": [
         "CloudWatch Dashboard เปล่า",
-        "CloudWatch ServiceLens (รวม X-Ray traces + metrics + logs)",
         "CloudTrail Insights",
-        "VPC Flow Logs"
+        "VPC Flow Logs",
+        "CloudWatch ServiceLens (รวม X-Ray traces + metrics + logs)"
       ],
-      "answerIndex": 1,
+      "answerIndex": 3,
       "explanation": "ServiceLens รวม X-Ray traces, CloudWatch metrics และ logs เข้าด้วยกัน เห็น health/performance ของ service ครบในมุมเดียว. Dashboard เปล่าไม่ได้รวม trace อัตโนมัติ. CloudTrail/Flow Logs เป็นคนละจุดประสงค์."
     },
     {
       "q": "ข้อใดอธิบายความสัมพันธ์ระหว่าง trace, segment, subsegment ใน X-Ray ได้ถูกต้อง?",
       "options": [
-        "Trace อยู่ภายใน segment และ segment อยู่ภายใน subsegment",
         "Trace = end-to-end request ประกอบด้วยหลาย segment และ segment มี subsegment ย่อย (เช่น call DynamoDB)",
+        "Trace อยู่ภายใน segment และ segment อยู่ภายใน subsegment",
         "Segment และ subsegment เป็นสิ่งเดียวกัน",
         "Subsegment คือ request ทั้งหมด ส่วน trace คือรายละเอียดย่อย"
       ],
-      "answerIndex": 1,
+      "answerIndex": 0,
       "explanation": "Trace แทน end-to-end ของ request เดียวที่ประกอบจากหลาย segment (จากแต่ละ service/resource) และภายใน segment มี subsegment เป็นรายละเอียด downstream call เช่น DynamoDB หรือ HTTP. ลำดับชั้นคือ Trace > Segment > Subsegment."
     },
     {
       "q": "Default X-Ray sampling rule กำหนดค่าเริ่มต้นไว้อย่างไร?",
       "options": [
         "เก็บทุก request 100%",
-        "Reservoir 1 request ต่อวินาที บวก 5% ของ request ที่เหลือ",
         "เก็บ 50% ของทุก request",
+        "Reservoir 1 request ต่อวินาที บวก 5% ของ request ที่เหลือ",
         "ไม่เก็บเลยจนกว่าจะตั้ง rule เอง"
       ],
-      "answerIndex": 1,
+      "answerIndex": 2,
       "explanation": "Default sampling rule ของ X-Ray คือ reservoir 1 req/วินาที (เก็บ request แรกในแต่ละวินาที) บวกกับ 5% ของ request ที่เหลือ เพื่อลด cost และ performance overhead ขณะยังเก็บตัวอย่างได้ครบทุกช่วงเวลา."
     },
     {
       "q": "ข้อใดคือเหตุผลหลักที่ควรเลือก EventBridge แทน CloudWatch Events (ชื่อเดิม)?",
       "options": [
         "EventBridge ถูกกว่ามากต่อ event",
-        "EventBridge มี Schema Registry, custom/partner event bus และ Archive & Replay",
         "CloudWatch Events ไม่รองรับ Lambda เป็น target",
+        "EventBridge มี Schema Registry, custom/partner event bus และ Archive & Replay",
         "EventBridge ใช้ API คนละชุดที่ไม่เข้ากันกับของเดิม"
       ],
-      "answerIndex": 1,
+      "answerIndex": 2,
       "explanation": "EventBridge เป็น superset ของ CloudWatch Events เพิ่ม Schema Registry, custom/partner event bus และ Archive & Replay. ทั้งสองใช้ API พื้นฐานเดียวกัน (เข้ากันได้) ราคา event มาตรฐานใกล้เคียงกัน และ CloudWatch Events ก็รองรับ Lambda target อยู่แล้ว."
     },
     {
       "q": "ต้องการ export CloudWatch Logs ไป S3 เพื่อเก็บ archive ระยะยาว ข้อใดถูกต้องเกี่ยวกับ CreateExportTask?",
       "options": [
-        "เป็น real-time streaming ใช้ได้ทันที",
         "เป็น batch process อาจใช้เวลาถึง 12 ชั่วโมงก่อนข้อมูลพร้อมใน S3 จึงไม่เหมาะกับ near-real-time",
+        "เป็น real-time streaming ใช้ได้ทันที",
         "ส่งข้อมูลเร็วกว่า Subscription Filter เสมอ",
         "ทำได้เฉพาะ log ที่ retention never expire"
       ],
-      "answerIndex": 1,
+      "answerIndex": 0,
       "explanation": "Export to S3 ผ่าน CreateExportTask เป็น batch ที่อาจดีเลย์ได้ถึง 12 ชั่วโมง จึงเหมาะกับ archive ไม่เหมาะกับ near-real-time (กรณีนั้นต้องใช้ Subscription Filter + Firehose). ไม่ได้จำกัดเฉพาะ log ที่ never expire."
     },
     {
       "q": "Developer สงสัยว่า request ที่ช้าเกิดจาก downstream service ใดในสถาปัตยกรรม microservices ควรใช้อะไร?",
       "options": [
         "CloudTrail เพื่อดู API call ทั้งหมด",
-        "X-Ray Service Map เพื่อดู latency และ bottleneck ของแต่ละ service",
         "CloudWatch billing alarm",
-        "Config rules"
+        "Config rules",
+        "X-Ray Service Map เพื่อดู latency และ bottleneck ของแต่ละ service"
       ],
-      "answerIndex": 1,
+      "answerIndex": 3,
       "explanation": "X-Ray Service Map แสดงภาพรวมของ service และความสัมพันธ์ พร้อม latency/error ของแต่ละ node ทำให้เห็น bottleneck ในระบบ distributed. CloudTrail ดู audit ไม่ใช่ performance tracing. Config ดู resource compliance."
     },
     {
@@ -999,11 +1032,11 @@ const topic: Topic = {
       "q": "ต้องการเก็บ CloudTrail event history นานกว่า 90 วันเพื่อ compliance ควรทำอย่างไร?",
       "options": [
         "ขยาย event history เป็น 1 ปีในหน้า console",
-        "สร้าง Trail ที่ส่ง log ไปเก็บใน S3 bucket (และตั้ง lifecycle/Glacier ตามต้องการ)",
         "เปิด CloudTrail Insights",
+        "สร้าง Trail ที่ส่ง log ไปเก็บใน S3 bucket (และตั้ง lifecycle/Glacier ตามต้องการ)",
         "ใช้ CloudWatch Logs retention อย่างเดียว"
       ],
-      "answerIndex": 1,
+      "answerIndex": 2,
       "explanation": "Event history ใน console เก็บแค่ 90 วัน ถ้าต้องการเก็บนานกว่านั้นต้องสร้าง Trail ส่งไป S3 (เก็บได้ไม่จำกัดและทำ lifecycle ไป Glacier ได้). Insights เป็นการตรวจ anomaly ไม่ใช่ retention. แนะนำให้ trail เป็น multi-region ด้วย."
     },
     {
@@ -1011,43 +1044,43 @@ const topic: Topic = {
       "options": [
         "EventBridge event bus พร้อม rule หลายตัว",
         "SNS topic พร้อม filter policy",
-        "EventBridge Pipes: source DynamoDB Streams → filter → enrichment ด้วย API destination → target Step Functions",
-        "Amazon Data Firehose พร้อม Lambda transformation"
+        "Amazon Data Firehose พร้อม Lambda transformation",
+        "EventBridge Pipes: source DynamoDB Streams → filter → enrichment ด้วย API destination → target Step Functions"
       ],
-      "answerIndex": 2,
+      "answerIndex": 3,
       "explanation": "**EventBridge Pipes** ออกแบบมาสำหรับ point-to-point integration: poll จาก DynamoDB Streams ได้เอง, กรองด้วย event pattern, enrich ด้วย API destination/Lambda แล้วส่งไป Step Functions โดยไม่ต้องเขียน Lambda ตัวกลาง. Event bus ไม่ poll DynamoDB Streams เองและไม่มี enrichment ในตัว. SNS ไม่อ่าน DynamoDB Streams. Firehose เป็นการโหลดข้อมูลไป destination อย่าง S3 ไม่ใช่ Step Functions."
     },
     {
       "q": "ข้อใดอธิบายความแตกต่างระหว่าง EventBridge Pipes กับ EventBridge event bus + rules ได้ถูกต้อง?",
       "options": [
-        "Pipes เป็น point-to-point (1 source → 1 target) poll จาก source เช่น SQS/Kinesis ได้เอง และมี enrichment step ส่วน event bus เป็น many-to-many routing ที่ publisher ส่ง event เข้ามา",
         "Pipes ใช้แทน event bus ได้ทุกกรณีรวมถึงรับ event จาก SaaS partner",
         "Event bus poll SQS ได้เอง ส่วน Pipes ต้องให้ producer เรียก PutEvents",
+        "Pipes เป็น point-to-point (1 source → 1 target) poll จาก source เช่น SQS/Kinesis ได้เอง และมี enrichment step ส่วน event bus เป็น many-to-many routing ที่ publisher ส่ง event เข้ามา",
         "Pipes รองรับเฉพาะ Lambda เป็น target"
       ],
-      "answerIndex": 0,
+      "answerIndex": 2,
       "explanation": "Pipes เชื่อม source หนึ่งไป target หนึ่ง โดย pipe เป็นฝ่าย poll source (SQS, Kinesis, DynamoDB Streams, MSK, MQ) มี filter และ enrichment ในตัว. Event bus รับ event ที่ถูกส่งเข้ามา (PutEvents/AWS services/partner) แล้ว route ด้วย rules ไปหลาย target. Pipes ไม่ได้แทน partner event bus, event bus ไม่ poll SQS เอง และ Pipes รองรับ target หลายชนิด (Step Functions, SQS, SNS, event bus ฯลฯ) ไม่ใช่แค่ Lambda."
     },
     {
       "q": "Lambda function ต้องส่ง custom metrics หลายตัวต่อ invocation แต่ทีมพบว่าการเรียก PutMetricData ทำให้ duration และ latency เพิ่มขึ้น ควรแก้อย่างไร?",
       "options": [
-        "รวม metric แล้วเรียก PutMetricData แบบ batch ทุก invocation",
         "เขียน log เป็น CloudWatch Embedded Metric Format (EMF) แล้วให้ CloudWatch extract เป็น metrics แบบ asynchronous",
+        "รวม metric แล้วเรียก PutMetricData แบบ batch ทุก invocation",
         "เปิด X-Ray Active Tracing แทน custom metrics",
         "สร้าง CloudWatch Alarm บน Lambda Duration"
       ],
-      "answerIndex": 1,
+      "answerIndex": 0,
       "explanation": "**EMF** ให้ function แค่ print structured JSON (มี `_aws.CloudWatchMetrics`) ลง CloudWatch Logs แล้ว CloudWatch สร้าง custom metrics ให้แบบ asynchronous จึงไม่มี API call ใน code path. การ batch PutMetricData ยังเป็น synchronous call อยู่ดี. X-Ray เป็น tracing ไม่ใช่ custom business metric. Alarm แค่แจ้งเตือนไม่ได้แก้ latency."
     },
     {
       "q": "Developer เห็น log บรรทัดหนึ่งเป็น JSON ที่มี key `_aws` และ `CloudWatchMetrics` ระบุ Namespace, Dimensions และ Metrics ข้อใดถูกต้องเกี่ยวกับ log นี้?",
       "options": [
         "เป็นรูปแบบของ X-Ray segment document ที่ส่งไป daemon",
+        "เป็น Embedded Metric Format — CloudWatch จะ extract metrics ตามที่ประกาศไว้ให้อัตโนมัติ และ field อื่นยัง query ได้ด้วย Logs Insights",
         "ต้องสร้าง Metric Filter ก่อน CloudWatch จึงจะสร้าง metric จาก log นี้ได้",
-        "เป็น CloudTrail event ที่บันทึก API call PutMetricData",
-        "เป็น Embedded Metric Format — CloudWatch จะ extract metrics ตามที่ประกาศไว้ให้อัตโนมัติ และ field อื่นยัง query ได้ด้วย Logs Insights"
+        "เป็น CloudTrail event ที่บันทึก API call PutMetricData"
       ],
-      "answerIndex": 3,
+      "answerIndex": 1,
       "explanation": "Key `_aws` → `CloudWatchMetrics` คือ metadata ของ **EMF** ซึ่ง CloudWatch ใช้ extract metric ออกมาเองโดยไม่ต้องสร้าง Metric Filter และ field อื่น (เช่น requestId) ยังอยู่ใน log ให้ค้นด้วย Logs Insights. X-Ray segment มีโครงสร้างคนละแบบ (trace_id, segment id) และส่งผ่าน UDP ไม่ใช่ log. CloudTrail ไม่เกี่ยว."
     },
     {
@@ -1065,22 +1098,22 @@ const topic: Topic = {
       "q": "ข้อใดถูกต้องเกี่ยวกับ CloudWatch Synthetics canaries?",
       "options": [
         "เขียนได้เฉพาะ Java และรันบน EC2 ที่ต้องดูแลเอง",
-        "ตรวจได้เฉพาะ endpoint สาธารณะ เข้า VPC ไม่ได้",
         "เขียนด้วย Node.js (Puppeteer) หรือ Python (Selenium) มี blueprint เช่น heartbeat, API canary, broken link checker, visual monitoring และผูก CloudWatch Alarm ได้",
+        "ตรวจได้เฉพาะ endpoint สาธารณะ เข้า VPC ไม่ได้",
         "ใช้แทน CloudTrail เพื่อดูว่าใครเรียก API"
       ],
-      "answerIndex": 2,
+      "answerIndex": 1,
       "explanation": "Canary เขียนด้วย Node.js (Puppeteer/Playwright) หรือ Python (Selenium) รันเป็น Lambda ที่ AWS จัดการ มี blueprints หลายแบบ และส่ง metrics ไป CloudWatch เพื่อตั้ง alarm. canary ตั้งค่าให้รันใน VPC เพื่อตรวจ endpoint ภายในได้. ไม่ใช่ Java/EC2 และไม่ใช่เครื่องมือ audit แบบ CloudTrail."
     },
     {
       "q": "DynamoDB table ถูก throttle เป็นระยะ ทีมสงสัยว่ามี partition key บางตัวเป็น hot key ต้องการดูว่า key ใดถูกเข้าถึงและถูก throttle มากที่สุด ควรใช้อะไร?",
       "options": [
-        "CloudWatch Contributor Insights for DynamoDB (most accessed / most throttled keys)",
         "CloudTrail Data Events ของ DynamoDB",
         "X-Ray Service Map",
-        "เพิ่ม Read/Write Capacity ให้สูงขึ้นแล้วดูว่าหายไหม"
+        "เพิ่ม Read/Write Capacity ให้สูงขึ้นแล้วดูว่าหายไหม",
+        "CloudWatch Contributor Insights for DynamoDB (most accessed / most throttled keys)"
       ],
-      "answerIndex": 0,
+      "answerIndex": 3,
       "explanation": "**Contributor Insights** มี built-in rules สำหรับ DynamoDB ที่แสดง top-N keys ที่ถูกเข้าถึงและถูก throttle มากที่สุด เปิดได้จาก DynamoDB console เหมาะกับการหา hot key. CloudTrail data events ให้ log ราย API call แต่ไม่สรุป top-N ให้. X-Ray เห็น latency ของ call แต่ไม่จัดอันดับ partition key. การเพิ่ม capacity ไม่ช่วยระบุต้นเหตุ และ hot partition อาจยังถูก throttle อยู่."
     },
     {
@@ -1099,11 +1132,33 @@ const topic: Topic = {
       "options": [
         "X-Ray SDK พร้อม X-Ray daemon เท่านั้น",
         "CloudWatch Unified Agent",
-        "AWS Distro for OpenTelemetry (ADOT)",
-        "CloudTrail organization trail"
+        "CloudTrail organization trail",
+        "AWS Distro for OpenTelemetry (ADOT)"
+      ],
+      "answerIndex": 3,
+      "explanation": "**ADOT** เป็น distribution ของ OpenTelemetry (open standard) ที่ AWS รองรับ instrument ครั้งเดียวแล้วส่ง traces/metrics ไปได้หลาย backend รวมถึง X-Ray และ AWS แนะนำ OpenTelemetry สำหรับการ instrument ใหม่. X-Ray SDK เป็น proprietary ของ AWS ส่งไปได้แค่ X-Ray. Unified Agent เน้น logs/system metrics. CloudTrail เป็น audit API ไม่ใช่ tracing."
+    },
+    {
+      "q": "ต้องการเข้ารหัส CloudWatch Logs log group ที่มีอยู่แล้วด้วย KMS key ทำอย่างไร?",
+      "options": [
+        "เปิด encryption ใน Console ของ log group เดิม",
+        "เข้ารหัสด้วย S3 SSE",
+        "ใช้ aws logs associate-kms-key (CLI/API) และให้ CloudWatch Logs ใช้ key ได้",
+        "ตั้งค่า retention ให้เป็น never expire"
       ],
       "answerIndex": 2,
-      "explanation": "**ADOT** เป็น distribution ของ OpenTelemetry (open standard) ที่ AWS รองรับ instrument ครั้งเดียวแล้วส่ง traces/metrics ไปได้หลาย backend รวมถึง X-Ray และ AWS แนะนำ OpenTelemetry สำหรับการ instrument ใหม่. X-Ray SDK เป็น proprietary ของ AWS ส่งไปได้แค่ X-Ray. Unified Agent เน้น logs/system metrics. CloudTrail เป็น audit API ไม่ใช่ tracing."
+      "explanation": "กับ log group เดิมต้องใช้ **`associate-kms-key`** ผ่าน CLI/API (Console ทำไม่ได้) ส่ง log group ใหม่ใช้ `--kms-key-id` ตอนสร้างได้"
+    },
+    {
+      "q": "ต้องการให้ Lambda ส่ง trace ไป X-Ray ต้องให้สิทธิ์ผ่าน policy ใดเป็นหลัก?",
+      "options": [
+        "AWSXRayDaemonWriteAccess (PutTraceSegments, PutTelemetryRecords)",
+        "AWSXrayReadOnlyAccess",
+        "AmazonS3FullAccess",
+        "CloudWatchReadOnlyAccess"
+      ],
+      "answerIndex": 0,
+      "explanation": "การ **เขียน** trace ใช้ `PutTraceSegments`/`PutTelemetryRecords` ซึ่งอยู่ใน **AWSXRayDaemonWriteAccess** ส่ง ReadOnly ใช้ดู trace"
     }
   ]
 };

@@ -412,22 +412,22 @@ const topic: Topic = {
       "q": "ใน AWS CDK construct ที่มีชื่อ class ขึ้นต้นด้วย 'Cfn' (เช่น CfnBucket) จัดเป็นระดับใด?",
       "options": [
         "L3 (Patterns)",
-        "L2 (Curated)",
         "L1 (CFN Resources)",
+        "L2 (Curated)",
         "L0 (Base)"
       ],
-      "answerIndex": 2,
+      "answerIndex": 1,
       "explanation": "Construct ที่ขึ้นต้นด้วย Cfn คือ L1 (CFN Resources) ระดับต่ำสุด แมป 1:1 กับ CloudFormation resource และไม่มี default ต้องระบุ property เองครบ"
     },
     {
       "q": "นักพัฒนา deploy CDK stack เป็นครั้งแรกใน account/region ใหม่ แล้วได้ error ว่า environment ยังไม่ได้ bootstrapped ต้องทำอย่างไร?",
       "options": [
         "รัน cdk synth ใหม่อีกครั้ง",
-        "เพิ่ม IAM permission ให้ผู้ใช้",
         "รัน cdk bootstrap ใน account/region นั้น",
+        "เพิ่ม IAM permission ให้ผู้ใช้",
         "รัน cdk diff ก่อน deploy"
       ],
-      "answerIndex": 2,
+      "answerIndex": 1,
       "explanation": "ต้องรัน cdk bootstrap ก่อน deploy ครั้งแรกในแต่ละ account/region เพื่อสร้าง resource ที่จำเป็น (S3, ECR, IAM roles) ผ่าน CDKToolkit stack"
     },
     {
@@ -456,44 +456,44 @@ const topic: Topic = {
       "q": "เมื่อใช้ lambda.Code.fromAsset() เพื่อ bundle โค้ด Lambda ใน CDK โค้ดนั้นจะถูกอัปโหลดไปเก็บที่ใด?",
       "options": [
         "ECR repository ของ CDKToolkit",
-        "S3 bucket ของ CDKToolkit",
         "DynamoDB table",
-        "Systems Manager Parameter Store"
+        "Systems Manager Parameter Store",
+        "S3 bucket ของ CDKToolkit"
       ],
-      "answerIndex": 1,
+      "answerIndex": 3,
       "explanation": "Asset ประเภทไฟล์/โค้ด Lambda จะถูกอัปโหลดไปที่ S3 bucket ที่สร้างตอน bootstrap ส่วน Docker image จะถูก push ไปที่ ECR repository"
     },
     {
       "q": "ทีมต้องการ deploy เฉพาะ serverless application (Lambda + API Gateway + DynamoDB) ด้วย YAML ที่กระชับ และสามารถ test Lambda function บนเครื่อง local ได้ ควรใช้เครื่องมือใด?",
       "options": [
         "AWS CDK",
-        "AWS SAM",
         "AWS CodeDeploy",
+        "AWS SAM",
         "Raw CloudFormation"
       ],
-      "answerIndex": 1,
+      "answerIndex": 2,
       "explanation": "AWS SAM เน้น serverless เขียนเป็น YAML กระชับ และมี SAM CLI (sam local) สำหรับ run/test Lambda และ API บนเครื่อง local ได้"
     },
     {
       "q": "ลำดับชั้นใน CDK app ที่ถูกต้องคือข้อใด และอะไรแมปเป็น 1 CloudFormation stack?",
       "options": [
-        "Construct -> Stack -> App; Construct = 1 CFN stack",
         "App -> Stack -> Construct; Stack = 1 CFN stack",
+        "Construct -> Stack -> App; Construct = 1 CFN stack",
         "App -> Construct -> Stack; App = 1 CFN stack",
         "Stack -> App -> Construct; App = 1 CFN stack"
       ],
-      "answerIndex": 1,
+      "answerIndex": 0,
       "explanation": "ลำดับคือ App (root) -> Stack -> Construct โดย 1 Stack แมปเป็น 1 CloudFormation stack การ synth สร้าง 1 template ต่อ 1 Stack"
     },
     {
       "q": "นักพัฒนาต้องการเขียน unit test เพื่อยืนยันว่า CDK stack สร้าง S3 bucket ที่เปิด versioning จริง ควรใช้สิ่งใด?",
       "options": [
         "cdk diff เทียบ template",
-        "module assertions ทำ fine-grained assertions",
         "cdk doctor ตรวจสอบ",
-        "CloudWatch Logs Insights"
+        "CloudWatch Logs Insights",
+        "module assertions ทำ fine-grained assertions"
       ],
-      "answerIndex": 1,
+      "answerIndex": 3,
       "explanation": "CDK มี module assertions (aws-cdk-lib/assertions) สำหรับเขียน unit test ใช้ fine-grained assertions เช่น hasResourceProperties เพื่อตรวจ property เฉพาะจุดของ template"
     },
     {
@@ -510,67 +510,67 @@ const topic: Topic = {
     {
       "q": "cdk bootstrap สร้าง CloudFormation stack ชื่ออะไร และมี resource หลักใดบ้าง?",
       "options": [
-        "CDKToolkit; S3 bucket, ECR repo, IAM roles",
         "CDKAssets; DynamoDB และ Lambda",
         "AWSCloudFormationStack; เฉพาะ IAM role",
-        "CDKBootstrap; เฉพาะ S3 bucket"
+        "CDKBootstrap; เฉพาะ S3 bucket",
+        "CDKToolkit; S3 bucket, ECR repo, IAM roles"
       ],
-      "answerIndex": 0,
+      "answerIndex": 3,
       "explanation": "cdk bootstrap สร้าง stack ชื่อ CDKToolkit ซึ่งประกอบด้วย S3 bucket (เก็บ file/Lambda assets), ECR repository (เก็บ Docker image) และ IAM roles สำหรับ deploy"
     },
     {
       "q": "ก่อน deploy นักพัฒนาต้องการดูว่ามี resource อะไรเปลี่ยนแปลงบ้างเทียบกับที่ deploy ไปแล้ว ควรใช้คำสั่งใด?",
       "options": [
         "cdk synth",
-        "cdk diff",
         "cdk destroy",
+        "cdk diff",
         "cdk ls"
       ],
-      "answerIndex": 1,
+      "answerIndex": 2,
       "explanation": "cdk diff เปรียบเทียบ stack ปัจจุบันในโค้ดกับเวอร์ชันที่ deploy ไปแล้ว แล้วแสดงรายการความเปลี่ยนแปลง (รวมถึง IAM/security changes)"
     },
     {
       "q": "ข้อใดอธิบายความสัมพันธ์ระหว่าง CDK และ CloudFormation ได้ถูกต้องที่สุด?",
       "options": [
         "CDK เป็น deployment engine ใหม่ที่แทนที่ CloudFormation",
-        "CDK synthesize โค้ดเป็น CloudFormation template แล้ว deploy ผ่าน CloudFormation",
         "CDK และ CloudFormation ไม่เกี่ยวข้องกันเลย",
+        "CDK synthesize โค้ดเป็น CloudFormation template แล้ว deploy ผ่าน CloudFormation",
         "CDK ใช้ได้เฉพาะกับ serverless เท่านั้น"
       ],
-      "answerIndex": 1,
+      "answerIndex": 2,
       "explanation": "CDK ไม่ได้แทนที่ CloudFormation แต่ synthesize โค้ดออกมาเป็น CloudFormation template แล้ว deploy ผ่าน CloudFormation ทำให้ได้ rollback/drift detection ตามปกติ"
     },
     {
       "q": "นักพัฒนาต้องการ test ว่า template ที่ CDK synth ออกมาไม่เปลี่ยนแปลงโดยไม่ตั้งใจระหว่างการแก้โค้ด ควรใช้เทคนิคใด?",
       "options": [
         "Fine-grained assertions เท่านั้น",
-        "Snapshot tests",
         "Integration test กับ AWS จริง",
-        "cdk diff อย่างเดียว"
+        "cdk diff อย่างเดียว",
+        "Snapshot tests"
       ],
-      "answerIndex": 1,
+      "answerIndex": 3,
       "explanation": "Snapshot tests เก็บภาพ template ทั้งก้อนไว้แล้วเทียบกับการ run ครั้งถัดไป ถ้าต่างจากเดิม test จะ fail เหมาะกับจับ regression / การเปลี่ยนแปลงที่ไม่ตั้งใจ"
     },
     {
       "q": "องค์กรจะ deploy CDK stack เดียวกันไปยัง 2 account และ 3 region ต้อง bootstrap อย่างไร?",
       "options": [
         "bootstrap ครั้งเดียวพอสำหรับทุก account/region",
-        "bootstrap แยกแต่ละ combination ของ account + region",
         "bootstrap แยกตาม account เท่านั้น ไม่สนใจ region",
-        "ไม่ต้อง bootstrap เลยถ้าใช้ CDK v2"
+        "ไม่ต้อง bootstrap เลยถ้าใช้ CDK v2",
+        "bootstrap แยกแต่ละ combination ของ account + region"
       ],
-      "answerIndex": 1,
+      "answerIndex": 3,
       "explanation": "ต้อง bootstrap แยกแต่ละ environment ซึ่งคือ combination ของ account + region ทุกชุดที่จะ deploy ต้อง bootstrap ของตัวเอง (2 account x 3 region = 6 ครั้ง)"
     },
     {
       "q": "ภาษาใดต่อไปนี้ที่ AWS CDK รองรับสำหรับเขียน infrastructure?",
       "options": [
         "เฉพาะ TypeScript เท่านั้น",
-        "TypeScript, Python, Java, C#, Go",
         "เฉพาะ YAML และ JSON",
+        "TypeScript, Python, Java, C#, Go",
         "เฉพาะ Python และ Ruby"
       ],
-      "answerIndex": 1,
+      "answerIndex": 2,
       "explanation": "CDK รองรับหลายภาษาได้แก่ TypeScript, JavaScript, Python, Java, C#/.NET และ Go ส่วน YAML/JSON เป็นรูปแบบของ CloudFormation/SAM"
     },
     {
@@ -588,11 +588,11 @@ const topic: Topic = {
       "q": "คำสั่งใดใช้สร้างโปรเจกต์ CDK ใหม่พร้อมระบุภาษา?",
       "options": [
         "cdk new --lang python",
-        "cdk init app --language python",
         "cdk create --python",
-        "cdk bootstrap --language python"
+        "cdk bootstrap --language python",
+        "cdk init app --language python"
       ],
-      "answerIndex": 1,
+      "answerIndex": 3,
       "explanation": "cdk init <template> --language <lang> ใช้สร้างโปรเจกต์ใหม่ เช่น cdk init app --language python โดย template default คือ app"
     }
   ]

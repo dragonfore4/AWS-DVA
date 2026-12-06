@@ -11,29 +11,19 @@ const topic: Topic = {
   "readMin": 22,
   "sections": [
     {
-      "id": "sdk-overview",
-      "no": "01",
-      "title": "AWS SDK Overview - เรียก API แบบ Programmatic",
+      "id": "cli-dry-run",
+      "title": "CLI: --dry-run & ตรวจสอบสิทธิ์",
       "blocks": [
-        {
-          "type": "paragraph",
-          "text": "**AWS SDK (Software Development Kit)** คือชุดเครื่องมือสำหรับเรียก **AWS API** จากภายในโค้ดแอปพลิเคชันแบบ **programmatic** แทนการคลิกใน Console หรือพิมพ์คำสั่ง CLI ทำให้แอปสามารถสร้าง, อ่าน, จัดการ resource บน AWS ได้โดยตรง"
-        },
         {
           "type": "bulletList",
           "items": [
-            "มีให้ใช้**หลายภาษา**: Java, Python (**boto3**), JavaScript/Node.js, .NET, Go, Ruby, PHP, C++",
-            "ต้องระบุ **default region** เสมอ (ถ้าไม่ระบุบางภาษาจะ default เป็น us-east-1)",
-            "ต้องจัดการ **credentials** เพื่อให้ SDK รู้ว่าใครเป็นผู้เรียก (มักผ่าน credentials provider chain)",
-            "**AWS CLI สร้างขึ้นบน AWS SDK for Python (boto3)** - นี่คือเกร็ดที่ออกสอบได้"
+            "**`--dry-run`** (เช่น `aws ec2 run-instances --dry-run`): ทดสอบว่า **มีสิทธิ์** ทำคำสั่งนั้นหรือไม่ **โดยไม่ลงมือทำจริง** — ถ้ามีสิทธิ์จะได้ error **`DryRunOperation`**, ถ้าไม่มีสิทธิ์ได้ **`UnauthorizedOperation`**",
+            "**`aws sts decode-authorization-message --encoded-message <msg>`**: ถอดรหัสข้อความ error ที่ถูกเข้ารหัส เพื่อดูว่าถูกปฏิเสธเพราะ policy ใด (ต้องมีสิทธิ์ `sts:DecodeAuthorizationMessage`)",
+            "**IAM Policy Simulator**: ทดสอบผลของ policy ก่อนนำไปใช้จริง"
           ]
-        },
-        {
-          "type": "callout",
-          "variant": "note",
-          "body": "ใช้ SDK เมื่อต้องการฝังการเรียก AWS API ลงในแอปพลิเคชันของคุณ ส่วน CLI เหมาะกับงาน scripting/automation บน command line"
         }
-      ]
+      ],
+      "no": "01"
     },
     {
       "id": "imds",
@@ -178,33 +168,27 @@ const topic: Topic = {
       ]
     },
     {
-      "id": "credentials-chain",
+      "id": "sdk-overview",
       "no": "06",
-      "title": "Default Credentials Provider Chain",
+      "title": "AWS SDK Overview - เรียก API แบบ Programmatic",
       "blocks": [
         {
           "type": "paragraph",
-          "text": "เมื่อ SDK/CLI ต้องการ credentials มันจะค้นหาตาม **ลำดับ (chain)** ที่กำหนดไว้ และ**ใช้ชุดแรกที่เจอ** การเข้าใจลำดับนี้สำคัญมากเพราะเป็นกับดักข้อสอบยอดนิยม"
+          "text": "**AWS SDK (Software Development Kit)** คือชุดเครื่องมือสำหรับเรียก **AWS API** จากภายในโค้ดแอปพลิเคชันแบบ **programmatic** แทนการคลิกใน Console หรือพิมพ์คำสั่ง CLI ทำให้แอปสามารถสร้าง, อ่าน, จัดการ resource บน AWS ได้โดยตรง"
         },
         {
           "type": "bulletList",
           "items": [
-            "1. **Command line options** (เช่น --region, --profile) [สำหรับ CLI]",
-            "2. **Environment variables** - AWS_ACCESS_KEY_ID, AWS_SECRET_ACCESS_KEY, AWS_SESSION_TOKEN",
-            "3. **CLI credentials/config file** - ~/.aws/credentials และ ~/.aws/config",
-            "4. **Container credentials** - สำหรับ ECS tasks (task role)",
-            "5. **EC2 Instance Profile credentials** - ผ่าน IMDS (ลำดับสุดท้าย)"
+            "มีให้ใช้**หลายภาษา**: Java, Python (**boto3**), JavaScript/Node.js, .NET, Go, Ruby, PHP, C++",
+            "ต้องระบุ **default region** เสมอ (ถ้าไม่ระบุบางภาษาจะ default เป็น us-east-1)",
+            "ต้องจัดการ **credentials** เพื่อให้ SDK รู้ว่าใครเป็นผู้เรียก (มักผ่าน credentials provider chain)",
+            "**AWS CLI สร้างขึ้นบน AWS SDK for Python (boto3)** - นี่คือเกร็ดที่ออกสอบได้"
           ]
         },
         {
           "type": "callout",
-          "variant": "warn",
-          "body": "กับดักข้อสอบสุดคลาสสิก: ถ้า EC2 instance มี IAM Role attached แต่มี **environment variables** ตั้ง credentials ของ IAM user ไว้ด้วย -> SDK จะใช้ **environment variables ก่อน** (ลำดับสูงกว่า) ไม่ใช่ instance role! ถ้า env vars สิทธิ์ไม่พอจะเจอ AccessDenied ทั้งที่ role มีสิทธิ์"
-        },
-        {
-          "type": "callout",
-          "variant": "tip",
-          "body": "แนวทางที่ปลอดภัยที่สุดบน EC2/ECS/Lambda คือ **ใช้ IAM Roles** อย่าใส่ access key ใน env vars หรือไฟล์ เพราะ role ให้ temporary credentials ที่ rotate อัตโนมัติและไม่มี secret ค้างในระบบ"
+          "variant": "note",
+          "body": "ใช้ SDK เมื่อต้องการฝังการเรียก AWS API ลงในแอปพลิเคชันของคุณ ส่วน CLI เหมาะกับงาน scripting/automation บน command line"
         }
       ]
     },
@@ -260,8 +244,39 @@ const topic: Topic = {
       ]
     },
     {
-      "id": "sigv4",
+      "id": "credentials-chain",
       "no": "08",
+      "title": "Default Credentials Provider Chain",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "text": "เมื่อ SDK/CLI ต้องการ credentials มันจะค้นหาตาม **ลำดับ (chain)** ที่กำหนดไว้ และ**ใช้ชุดแรกที่เจอ** การเข้าใจลำดับนี้สำคัญมากเพราะเป็นกับดักข้อสอบยอดนิยม"
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            "1. **Command line options** (เช่น --region, --profile) [สำหรับ CLI]",
+            "2. **Environment variables** - AWS_ACCESS_KEY_ID, AWS_SECRET_ACCESS_KEY, AWS_SESSION_TOKEN",
+            "3. **CLI credentials/config file** - ~/.aws/credentials และ ~/.aws/config",
+            "4. **Container credentials** - สำหรับ ECS tasks (task role)",
+            "5. **EC2 Instance Profile credentials** - ผ่าน IMDS (ลำดับสุดท้าย)"
+          ]
+        },
+        {
+          "type": "callout",
+          "variant": "warn",
+          "body": "กับดักข้อสอบสุดคลาสสิก: ถ้า EC2 instance มี IAM Role attached แต่มี **environment variables** ตั้ง credentials ของ IAM user ไว้ด้วย -> SDK จะใช้ **environment variables ก่อน** (ลำดับสูงกว่า) ไม่ใช่ instance role! ถ้า env vars สิทธิ์ไม่พอจะเจอ AccessDenied ทั้งที่ role มีสิทธิ์"
+        },
+        {
+          "type": "callout",
+          "variant": "tip",
+          "body": "แนวทางที่ปลอดภัยที่สุดบน EC2/ECS/Lambda คือ **ใช้ IAM Roles** อย่าใส่ access key ใน env vars หรือไฟล์ เพราะ role ให้ temporary credentials ที่ rotate อัตโนมัติและไม่มี secret ค้างในระบบ"
+        }
+      ]
+    },
+    {
+      "id": "sigv4",
+      "no": "09",
       "title": "AWS Signature Version 4 (SigV4)",
       "blocks": [
         {
@@ -305,23 +320,23 @@ const topic: Topic = {
     {
       "q": "URL ที่ใช้สำหรับเข้าถึง EC2 Instance Metadata Service (IMDS) คือข้อใด?",
       "options": [
-        "http://169.254.169.254/latest/meta-data",
         "http://127.0.0.1/latest/meta-data",
         "https://metadata.aws.amazon.com/latest",
-        "http://10.0.0.1/latest/meta-data"
+        "http://10.0.0.1/latest/meta-data",
+        "http://169.254.169.254/latest/meta-data"
       ],
-      "answerIndex": 0,
+      "answerIndex": 3,
       "explanation": "IMDS เข้าถึงได้ที่ link-local address http://169.254.169.254/latest/meta-data เป็น IP พิเศษที่เข้าถึงได้จากภายใน instance เท่านั้น ไม่สามารถเข้าถึงจากภายนอกได้ ส่วน /latest/user-data ใช้ดึง user data"
     },
     {
       "q": "ความแตกต่างหลักระหว่าง IMDSv1 และ IMDSv2 คืออะไร?",
       "options": [
         "IMDSv2 ใช้ HTTPS ส่วน IMDSv1 ใช้ HTTP",
-        "IMDSv2 เป็น token-based (ต้อง PUT เพื่อขอ session token ก่อน แล้วใช้ token ใน GET request) เพื่อป้องกัน SSRF",
         "IMDSv1 รองรับ IPv6 ส่วน IMDSv2 ไม่รองรับ",
+        "IMDSv2 เป็น token-based (ต้อง PUT เพื่อขอ session token ก่อน แล้วใช้ token ใน GET request) เพื่อป้องกัน SSRF",
         "IMDSv2 ใช้ URL ต่างกันคือ http://169.254.169.253"
       ],
-      "answerIndex": 1,
+      "answerIndex": 2,
       "explanation": "IMDSv2 มีความปลอดภัยมากกว่าโดยใช้ token-based approach ต้องเรียก PUT request เพื่อขอ session token ก่อน (พร้อมระบุ TTL ผ่าน header X-aws-ec2-metadata-token-ttl-seconds) แล้วจึงใช้ token นั้นใน GET request ทุกครั้ง ช่วยป้องกันการโจมตีแบบ SSRF (Server-Side Request Forgery) ทั้งสองเวอร์ชันใช้ HTTP และ URL เดียวกัน"
     },
     {
@@ -329,21 +344,21 @@ const topic: Topic = {
       "options": [
         "IAM Role ของ EC2 instance ผ่าน IMDS",
         "Java system properties (aws.accessKeyId)",
-        "Environment variables (AWS_ACCESS_KEY_ID)",
-        "ไฟล์ ~/.aws/credentials (default profile)"
+        "ไฟล์ ~/.aws/credentials (default profile)",
+        "Environment variables (AWS_ACCESS_KEY_ID)"
       ],
-      "answerIndex": 2,
+      "answerIndex": 3,
       "explanation": "ใน AWS SDK for Java ลำดับ credentials provider chain คือ: 1) Java system properties, 2) Environment variables (AWS_ACCESS_KEY_ID / AWS_SECRET_ACCESS_KEY), 3) ไฟล์ credentials profile, 4) Amazon ECS container credentials, 5) EC2 Instance Profile (IMDS) อย่างไรก็ตาม ในบริบทกว้างของ CLI/SDK environment variables มาก่อน profile และ instance role เสมอ (ในตัวเลือกที่ให้มา env vars มาก่อน)"
     },
     {
       "q": "Developer รันแอปบน EC2 ที่มี IAM Role attached แต่ก็ตั้งค่า environment variables AWS_ACCESS_KEY_ID และ AWS_SECRET_ACCESS_KEY ของ IAM user ที่มีสิทธิ์น้อยไว้ด้วย แอปจะใช้ credentials ชุดใด?",
       "options": [
         "IAM Role ของ EC2 instance เพราะปลอดภัยกว่า",
-        "Environment variables เพราะอยู่ลำดับสูงกว่าใน credentials provider chain",
         "ผสมสิทธิ์ทั้งสองชุดเข้าด้วยกัน",
-        "แอปจะ error เพราะมี credentials ขัดแย้งกัน"
+        "แอปจะ error เพราะมี credentials ขัดแย้งกัน",
+        "Environment variables เพราะอยู่ลำดับสูงกว่าใน credentials provider chain"
       ],
-      "answerIndex": 1,
+      "answerIndex": 3,
       "explanation": "ตาม Default Credentials Provider Chain, environment variables มีลำดับความสำคัญสูงกว่า EC2 Instance Role (IMDS) ดังนั้นแอปจะใช้ credentials จาก environment variables เป็นกับดักข้อสอบยอดนิยม คำตอบคือมันใช้ env vars ไม่ใช่ instance role และอาจทำให้เกิด AccessDenied ถ้า env vars นั้นสิทธิ์ไม่พอ"
     },
     {
@@ -351,10 +366,10 @@ const topic: Topic = {
       "options": [
         "Retry ทันทีติดต่อกันให้เร็วที่สุดจนกว่าจะสำเร็จ",
         "หยุดส่ง request ทั้งหมดและ fail แอปทันที",
-        "ใช้ Exponential Backoff พร้อม jitter ในการ retry",
-        "เปลี่ยนไปใช้ access key อื่นแล้ว retry"
+        "เปลี่ยนไปใช้ access key อื่นแล้ว retry",
+        "ใช้ Exponential Backoff พร้อม jitter ในการ retry"
       ],
-      "answerIndex": 2,
+      "answerIndex": 3,
       "explanation": "เมื่อเจอ throttling เช่น ProvisionedThroughputExceededException ควรใช้ Exponential Backoff (เพิ่มเวลา wait แบบทวีคูณระหว่างการ retry แต่ละครั้ง) พร้อมเพิ่ม jitter (random) เพื่อกระจาย load การ retry ทันทีรัวๆ จะยิ่งทำให้ throttling หนักขึ้น SDK ส่วนใหญ่ทำ exponential backoff ให้อัตโนมัติสำหรับ throttling errors"
     },
     {
@@ -382,100 +397,100 @@ const topic: Topic = {
     {
       "q": "องค์กรบังคับใช้ MFA สำหรับการเรียก API ผ่าน CLI Developer ต้องทำอย่างไรเพื่อรับ temporary credentials ที่ผ่าน MFA?",
       "options": [
-        "เรียก aws sts get-session-token พร้อมระบุ --serial-number (MFA ARN) และ --token-code",
         "เพิ่ม MFA code ลงในไฟล์ ~/.aws/credentials โดยตรง",
         "ใช้ aws configure แล้วใส่ MFA code แทน secret key",
+        "เรียก aws sts get-session-token พร้อมระบุ --serial-number (MFA ARN) และ --token-code",
         "MFA ใช้ได้เฉพาะ Console ไม่รองรับ CLI"
       ],
-      "answerIndex": 0,
+      "answerIndex": 2,
       "explanation": "ใช้คำสั่ง aws sts get-session-token โดยระบุ --serial-number (ARN ของ MFA device) และ --token-code (รหัส 6 หลักจาก MFA) STS จะคืน temporary credentials (AccessKeyId, SecretAccessKey, SessionToken) ที่ผ่าน MFA แล้ว นำไปใช้เรียก API ต่อได้"
     },
     {
       "q": "AWS Signature Version 4 (SigV4) ทำหน้าที่อะไรในการเรียก AWS API?",
       "options": [
         "เข้ารหัส request body ทั้งหมดด้วย AES-256",
-        "ลงนาม (sign) request ด้วย credentials เพื่อพิสูจน์ตัวตนและความถูกต้องของ request",
         "บีบอัด request เพื่อลด bandwidth",
+        "ลงนาม (sign) request ด้วย credentials เพื่อพิสูจน์ตัวตนและความถูกต้องของ request",
         "แปลง request เป็น GraphQL format"
       ],
-      "answerIndex": 1,
+      "answerIndex": 2,
       "explanation": "SigV4 เป็นกระบวนการลงนาม (signing) HTTP request ด้วย AWS credentials เพื่อให้ AWS ตรวจสอบได้ว่า request มาจากผู้ที่มีสิทธิ์จริง (authentication) และ request ไม่ถูกแก้ไขระหว่างทาง (integrity) เมื่อใช้ AWS CLI หรือ SDK การ sign นี้จะทำให้อัตโนมัติ"
     },
     {
       "q": "เมื่อใช้ AWS CLI หรือ SDK การลงนาม SigV4 ถูกดำเนินการอย่างไร?",
       "options": [
         "Developer ต้องคำนวณ signature ด้วยมือทุกครั้ง",
-        "CLI/SDK ทำการ sign request ด้วย SigV4 ให้โดยอัตโนมัติ",
         "ต้องเรียก API endpoint แยกเพื่อขอ signature ก่อน",
-        "SigV4 ทำเฉพาะตอนใช้ Console เท่านั้น"
+        "SigV4 ทำเฉพาะตอนใช้ Console เท่านั้น",
+        "CLI/SDK ทำการ sign request ด้วย SigV4 ให้โดยอัตโนมัติ"
       ],
-      "answerIndex": 1,
+      "answerIndex": 3,
       "explanation": "เมื่อใช้ AWS CLI หรือ AWS SDK กระบวนการ SigV4 signing ถูกทำให้อัตโนมัติ (transparent) Developer ไม่ต้องคำนวณ signature เอง การ sign ด้วยมือจำเป็นเฉพาะกรณีเรียก HTTP request โดยตรงโดยไม่ผ่าน SDK/CLI"
     },
     {
       "q": "การส่ง SigV4 signature ไปกับ HTTP request ทำได้ผ่านช่องทางใด?",
       "options": [
-        "ผ่าน Authorization HTTP header หรือ query string parameters เท่านั้น",
         "ผ่าน request body เป็น JSON เท่านั้น",
+        "ผ่าน Authorization HTTP header หรือ query string parameters เท่านั้น",
         "ผ่าน cookie เท่านั้น",
         "ผ่าน DNS TXT record"
       ],
-      "answerIndex": 0,
+      "answerIndex": 1,
       "explanation": "SigV4 signature สามารถส่งได้ 2 ทางคือ ผ่าน Authorization HTTP header (วิธีที่ใช้บ่อย) หรือผ่าน query string parameters (เช่น X-Amz-Signature ในกรณี S3 pre-signed URL) ทั้งสองวิธีระบุ credentials, signature และ signed headers"
     },
     {
       "q": "แอปเรียก API บ่อยมากจนชน Service Quota (เช่น API rate limit) ทำให้เกิด throttling อย่างต่อเนื่อง วิธีแก้ระยะยาวที่ถูกต้องคือ?",
       "options": [
         "สร้าง AWS account ใหม่หลายๆ บัญชีเพื่อกระจาย request",
-        "ขอ Service Limit Increase (Service Quota increase) ผ่าน Service Quotas console/API",
         "เปลี่ยนไปใช้ region ที่ไม่มี limit",
-        "ปิด throttling ใน IAM policy"
+        "ปิด throttling ใน IAM policy",
+        "ขอ Service Limit Increase (Service Quota increase) ผ่าน Service Quotas console/API"
       ],
-      "answerIndex": 1,
+      "answerIndex": 3,
       "explanation": "หากชน Service Quota จริงๆ และ exponential backoff ไม่พอ ควรขอ Service Limit Increase ผ่าน Service Quotas console หรือ API เพื่อเพิ่ม quota ที่ต้องการ AWS มี default quotas สำหรับแต่ละ service ที่สามารถร้องขอเพิ่มได้"
     },
     {
       "q": "ข้อใดอธิบาย AWS SDK ได้ถูกต้องที่สุด?",
       "options": [
-        "SDK มีให้ใช้เฉพาะภาษา Python (boto3) เท่านั้น",
         "SDK ใช้สำหรับเรียก AWS API แบบ programmatic มีหลายภาษา (Java, Python, JS, .NET ฯลฯ) และต้องจัดการ credentials + default region",
+        "SDK มีให้ใช้เฉพาะภาษา Python (boto3) เท่านั้น",
         "SDK เป็นเครื่องมือ command-line เหมือน CLI ทุกประการ",
         "SDK ไม่จำเป็นต้องตั้ง region เพราะใช้ region เดียวทั่วโลก"
       ],
-      "answerIndex": 1,
+      "answerIndex": 0,
       "explanation": "AWS SDK (Software Development Kit) ใช้สำหรับเรียก AWS API แบบ programmatic ภายในโค้ดแอปพลิเคชัน มีให้หลายภาษา เช่น Java, Python (boto3), JavaScript, .NET, Go, Ruby ฯลฯ Developer ต้องจัดการ credentials (มักผ่าน credentials chain) และต้องระบุ default region (AWS CLI เองก็สร้างบน SDK)"
     },
     {
       "q": "Developer ต้องการดึง IAM Role credentials ที่ attach กับ EC2 ผ่าน IMDS path ใด?",
       "options": [
-        "/latest/meta-data/iam/security-credentials/<role-name>",
         "/latest/meta-data/credentials/iam",
+        "/latest/meta-data/iam/security-credentials/<role-name>",
         "/latest/user-data/iam-role",
         "/latest/meta-data/role/access-key"
       ],
-      "answerIndex": 0,
+      "answerIndex": 1,
       "explanation": "credentials ของ IAM Role ที่ attach กับ EC2 ดึงได้ที่ path http://169.254.169.254/latest/meta-data/iam/security-credentials/<role-name> ซึ่งจะคืน temporary credentials (AccessKeyId, SecretAccessKey, Token) แบบ JSON ที่หมุนเวียนอัตโนมัติ"
     },
     {
       "q": "การเพิ่ม jitter (random delay) ในกลยุทธ์ Exponential Backoff มีประโยชน์อย่างไร?",
       "options": [
         "ทำให้ request เร็วขึ้น",
-        "ป้องกันไม่ให้ client หลายตัว retry พร้อมกัน (thundering herd) ซึ่งจะกระจาย load ออกไป",
         "ลดขนาด payload ของ request",
+        "ป้องกันไม่ให้ client หลายตัว retry พร้อมกัน (thundering herd) ซึ่งจะกระจาย load ออกไป",
         "ทำให้ signature ปลอดภัยขึ้น"
       ],
-      "answerIndex": 1,
+      "answerIndex": 2,
       "explanation": "jitter คือการเพิ่มค่า random เข้าไปในช่วงเวลา backoff เพื่อป้องกันปัญหา thundering herd ที่ client จำนวนมาก retry พร้อมกันในจังหวะเดียวกันหลังจากถูก throttle ทำให้ load กระจายตัวออกไปและไม่ทำให้ service ถูกถล่มซ้ำ"
     },
     {
       "q": "กรณีใดที่ Developer จำเป็นต้องทำ SigV4 signing เองด้วยมือ (manually)?",
       "options": [
+        "เมื่อเรียก AWS API ผ่าน HTTP request โดยตรง (เช่น curl/Postman) โดยไม่ผ่าน SDK/CLI",
         "เมื่อใช้ AWS CLI เรียก S3",
         "เมื่อใช้ boto3 SDK เรียก DynamoDB",
-        "เมื่อเรียก AWS API ผ่าน HTTP request โดยตรง (เช่น curl/Postman) โดยไม่ผ่าน SDK/CLI",
         "ทุกครั้งที่เรียก API ไม่ว่าวิธีใด"
       ],
-      "answerIndex": 2,
+      "answerIndex": 0,
       "explanation": "การ sign ด้วย SigV4 เองจำเป็นเฉพาะเมื่อเรียก AWS API ผ่าน raw HTTP request เช่น curl หรือ Postman โดยไม่ใช้ SDK/CLI เพราะ SDK/CLI ทำ signing ให้อัตโนมัติอยู่แล้ว"
     },
     {
@@ -493,11 +508,11 @@ const topic: Topic = {
       "q": "แอปบน EC2 ใช้ IMDSv2 ต้องทำขั้นตอนใดก่อนจะ GET ดึง metadata?",
       "options": [
         "ส่ง GET request พร้อม access key ใน header",
-        "ส่ง PUT request เพื่อขอ session token (ระบุ TTL) ก่อน แล้วใช้ token นั้นใน GET request ผ่าน header X-aws-ec2-metadata-token",
         "Login ผ่าน Console ก่อน",
-        "เรียก STS get-session-token ก่อน"
+        "เรียก STS get-session-token ก่อน",
+        "ส่ง PUT request เพื่อขอ session token (ระบุ TTL) ก่อน แล้วใช้ token นั้นใน GET request ผ่าน header X-aws-ec2-metadata-token"
       ],
-      "answerIndex": 1,
+      "answerIndex": 3,
       "explanation": "IMDSv2 เป็น token-based: ขั้นแรกต้องส่ง PUT request ไปที่ /latest/api/token พร้อม header X-aws-ec2-metadata-token-ttl-seconds เพื่อขอ session token จากนั้นนำ token ที่ได้ใส่ใน header X-aws-ec2-metadata-token ของ GET request ทุกครั้งที่ดึง metadata"
     },
     {
@@ -510,6 +525,17 @@ const topic: Topic = {
       ],
       "answerIndex": 1,
       "explanation": "AWS SDK ส่วนใหญ่มี exponential backoff และ retry logic built-in สำหรับ throttling errors และ 5xx server errors อยู่แล้ว Developer สามารถปรับ max retry attempts ได้ แต่สำหรับการเรียก API ทั่วไป retry จะถูกจัดการให้อัตโนมัติในระดับหนึ่ง"
+    },
+    {
+      "q": "รัน aws ec2 run-instances --dry-run แล้วได้ error DryRunOperation หมายความว่าอย่างไร?",
+      "options": [
+        "ผู้ใช้ไม่มีสิทธิ์ทำคำสั่งนั้น",
+        "instance ถูกสร้างขึ้นแล้ว",
+        "คำสั่งผิดรูปแบบ",
+        "ผู้ใช้มีสิทธิ์ทำคำสั่งนั้น และคำสั่งจะสำเร็จถ้ารันจริง"
+      ],
+      "answerIndex": 3,
+      "explanation": "`--dry-run` ตรวจสิทธิ์โดยไม่ทำจริง **DryRunOperation** = มีสิทธิ์ (คำขอจะสำเร็จ) ส่ง **UnauthorizedOperation** = ไม่มีสิทธิ์"
     }
   ]
 };

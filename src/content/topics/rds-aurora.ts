@@ -503,6 +503,13 @@ const topic: Topic = {
             "**RDS for MySQL**: ใช้ `GRANT ... REQUIRE SSL` กับ user",
             "**TDE (Transparent Data Encryption)** ใช้ได้กับ **Oracle และ SQL Server**"
           ]
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            "RDS อัปโหลด **transaction log ไป S3 ทุก 5 นาที** จึง restore ได้ถึงเวลาล่าสุดที่ `LatestRestorableTime` (ต่างจาก snapshot รายวันอย่างเดียว)",
+            "ถ้าอยากให้ **read replica เป็น Multi-AZ ด้วย** เพื่อ DR ก็ทำได้ (replica เป็น Multi-AZ แยกจาก primary)"
+          ]
         }
       ],
       "no": "10"
@@ -513,66 +520,66 @@ const topic: Topic = {
       "q": "Application ใช้ RDS MySQL และมี read traffic หนักมากจน CPU ของ primary instance สูง ทีม developer ต้องการ scale การอ่านโดยกระทบ write performance ให้น้อยที่สุด ควรทำอย่างไร?",
       "options": [
         "เปิดใช้ RDS Multi-AZ deployment",
-        "สร้าง RDS Read Replicas และให้ application ส่ง read queries ไปยัง replica",
         "เพิ่มขนาด storage ด้วย Storage Auto Scaling",
-        "เปลี่ยนไปใช้ Memcached"
+        "เปลี่ยนไปใช้ Memcached",
+        "สร้าง RDS Read Replicas และให้ application ส่ง read queries ไปยัง replica"
       ],
-      "answerIndex": 1,
+      "answerIndex": 3,
       "explanation": "Read Replicas ออกแบบมาเพื่อ scale การอ่านโดยเฉพาะ ใช้ async replication รองรับสูงสุด 15 ตัว แล้ว application ส่ง read queries ไปที่ replicas Multi-AZ ใช้เพื่อ HA/DR และ standby อ่านไม่ได้ ส่วน Storage Auto Scaling แก้เรื่อง disk เต็มไม่ใช่ read scaling"
     },
     {
       "q": "ทีมต้องการเพิ่ม high availability ให้ RDS database โดยให้ failover เป็นอัตโนมัติเมื่อ AZ ล่ม และ application ไม่ต้องแก้ connection string ควรใช้อะไร?",
       "options": [
-        "Multi-AZ deployment",
         "Cross-Region Read Replica",
         "RDS Proxy",
-        "เพิ่ม Read Replicas 15 ตัว"
+        "เพิ่ม Read Replicas 15 ตัว",
+        "Multi-AZ deployment"
       ],
-      "answerIndex": 0,
+      "answerIndex": 3,
       "explanation": "Multi-AZ ใช้ synchronous replication ไปยัง standby ในอีก AZ มี DNS เดียว และทำ automatic failover โดย application ไม่ต้องแก้ connection string Read Replica ต้องแก้ connection string เองและเป็น async"
     },
     {
       "q": "AWS Lambda functions ของระบบ scale ขึ้นพร้อมกันจำนวนมาก ทำให้ RDS เกิด error \"too many connections\" เป็นประจำ วิธีแก้ที่เหมาะสมที่สุดคือ?",
       "options": [
         "เพิ่ม instance size ของ RDS ให้ใหญ่ขึ้น",
-        "ใช้ RDS Proxy ทำ connection pooling",
         "เปลี่ยนไปใช้ Multi-AZ",
-        "เปิด Storage Auto Scaling"
+        "เปิด Storage Auto Scaling",
+        "ใช้ RDS Proxy ทำ connection pooling"
       ],
-      "answerIndex": 1,
+      "answerIndex": 3,
       "explanation": "RDS Proxy ทำ connection pooling รวมและ reuse connections ระหว่าง Lambda invocations จำนวนมาก ลดจำนวน open connections ที่กระแทก DB และยังลด failover time ได้ถึง 66% เหมาะกับ serverless workload โดยเฉพาะ"
     },
     {
       "q": "บริษัทมี RDS database ที่ตอนสร้างไม่ได้เปิด encryption ตอนนี้ต้องการให้ข้อมูล at-rest ถูกเข้ารหัส วิธีที่ถูกต้องคือ?",
       "options": [
         "กด Modify บน RDS แล้วเปิด encryption ได้ทันที",
-        "สร้าง Read Replica แบบเข้ารหัสจาก master ที่ไม่เข้ารหัส",
         "ทำ snapshot ของ DB, copy snapshot โดยเปิด encryption, แล้ว restore จาก encrypted snapshot",
+        "สร้าง Read Replica แบบเข้ารหัสจาก master ที่ไม่เข้ารหัส",
         "เปิด SSL/TLS แล้วข้อมูล at-rest จะถูกเข้ารหัสอัตโนมัติ"
       ],
-      "answerIndex": 2,
+      "answerIndex": 1,
       "explanation": "ไม่สามารถเปิด encryption บน DB ที่มีอยู่ได้โดยตรง และ unencrypted master จะสร้าง encrypted replica ไม่ได้ ต้องทำ snapshot แล้ว copy snapshot พร้อมเปิด encryption จากนั้น restore จาก snapshot ที่เข้ารหัสนั้น SSL/TLS เป็น in-transit ไม่เกี่ยวกับ at-rest"
     },
     {
       "q": "Aurora cluster มี writer และ reader instances หลายตัว application ส่วน reporting ต้องการ query แบบ read-only และอยากได้ load balancing ข้าม read replicas อัตโนมัติ ควรเชื่อมต่อ endpoint ใด?",
       "options": [
         "Writer (Cluster) Endpoint",
-        "Reader Endpoint",
         "Instance Endpoint ของ replica แต่ละตัว",
-        "Custom Endpoint ที่ชี้ไป writer"
+        "Custom Endpoint ที่ชี้ไป writer",
+        "Reader Endpoint"
       ],
-      "answerIndex": 1,
+      "answerIndex": 3,
       "explanation": "Reader Endpoint ทำ connection load balancing กระจาย read queries ไปยัง read replicas ทั้งหมดอัตโนมัติ และรองรับ replica auto scaling การใช้ instance endpoint ตรง ๆ จะไม่ได้ load balancing และไม่ปลอดภัยเมื่อ topology เปลี่ยน"
     },
     {
       "q": "Developer ต้องการ caching strategy ที่ cache เฉพาะข้อมูลที่ถูกร้องขอจริง เพื่อประหยัด memory และยอมรับได้ว่าครั้งแรกที่ขอข้อมูลจะช้าหน่อย ควรใช้กลยุทธ์ใด?",
       "options": [
         "Write-Through",
-        "Lazy Loading (Cache-Aside)",
         "Write-Behind",
+        "Lazy Loading (Cache-Aside)",
         "Full table preload"
       ],
-      "answerIndex": 1,
+      "answerIndex": 2,
       "explanation": "Lazy Loading (Cache-Aside) จะเขียน cache เฉพาะตอนเกิด cache miss จึง cache เฉพาะข้อมูลที่ถูกร้องขอจริง ประหยัด memory แต่มี read penalty ในครั้งแรกที่ miss (3 trips) Write-Through จะ cache ทุกอย่างที่ถูกเขียนรวมถึงของที่อาจไม่ถูกอ่าน"
     },
     {
@@ -589,12 +596,12 @@ const topic: Topic = {
     {
       "q": "Application ต้องการ cache แบบ multi-threaded ที่ scale แบบ horizontal ด้วย sharding กระจายข้อมูลข้ามหลาย nodes และไม่ต้องการ persistence หรือ HA ควรเลือกอะไร?",
       "options": [
-        "ElastiCache for Memcached",
         "ElastiCache for Redis with cluster mode",
         "Amazon MemoryDB for Redis",
-        "Aurora Serverless"
+        "Aurora Serverless",
+        "ElastiCache for Memcached"
       ],
-      "answerIndex": 0,
+      "answerIndex": 3,
       "explanation": "Memcached เป็น multi-threaded รองrับ multi-node sharding เพื่อ partition ข้อมูล เหมาะกับการ scale แบบ horizontal โดยยอมให้ข้อมูลหายได้ (no persistence, no replication) ตรงกับ requirement ที่ไม่ต้องการ persistence/HA"
     },
     {
@@ -612,44 +619,44 @@ const topic: Topic = {
       "q": "บริษัทต้องการ disaster recovery แบบ cross-region สำหรับ database ที่มี read/write ใน region หลัก และมี read-only ในหลาย region โดย replication lag ต่ำกว่า 1 วินาที และ promote secondary เป็น primary ได้เร็ว ควรใช้อะไร?",
       "options": [
         "RDS Multi-AZ",
-        "Aurora Global Database",
         "ElastiCache Global Datastore",
-        "RDS Cross-AZ Read Replica"
+        "RDS Cross-AZ Read Replica",
+        "Aurora Global Database"
       ],
-      "answerIndex": 1,
+      "answerIndex": 3,
       "explanation": "Aurora Global Database มี 1 primary region (read/write) และมากสุด 5 secondary regions (read-only) replication lag ต่ำกว่า 1 วินาที และ promote secondary เป็น primary ได้ภายใน RTO < 1 นาที เหมาะกับ cross-region DR Multi-AZ อยู่ภายใน region เดียว"
     },
     {
       "q": "Workload ของ database ไม่สม่ำเสมอและคาดเดายาก (intermittent) ทีมไม่อยากจ่ายค่า capacity ตลอดเวลาและไม่อยากบริหาร capacity เอง ควรใช้อะไร?",
       "options": [
-        "Aurora Serverless",
         "RDS with reserved instances",
         "Aurora Global Database",
+        "Aurora Serverless",
         "Multi-AZ RDS"
       ],
-      "answerIndex": 0,
+      "answerIndex": 2,
       "explanation": "Aurora Serverless ทำ automated database instantiation และ auto-scaling capacity ตาม load จริง จ่ายตามที่ใช้ เหมาะกับ workload ที่ไม่สม่ำเสมอ ไม่ต่อเนื่อง หรือคาดเดายาก โดยไม่ต้อง provision capacity ล่วงหน้า"
     },
     {
       "q": "Developer เผลอรัน DELETE ผิดทำให้ข้อมูลใน Aurora MySQL หายบางส่วน ต้องการย้อนข้อมูลกลับไปยังจุดเวลาก่อนเกิดเหตุอย่างรวดเร็วโดยไม่ต้อง restore จาก backup ควรใช้อะไร?",
       "options": [
-        "Point-in-Time Restore จาก snapshot",
         "Aurora Backtrack",
+        "Point-in-Time Restore จาก snapshot",
         "Read Replica promotion",
         "Multi-AZ failover"
       ],
-      "answerIndex": 1,
+      "answerIndex": 0,
       "explanation": "Aurora Backtrack ช่วย rewind ฐานข้อมูล Aurora MySQL กลับไปยังจุดเวลาใด ๆ ได้โดยไม่ต้อง restore จาก backup เหมาะกับการกู้คืนจากความผิดพลาดเช่นการลบข้อมูลโดยไม่ตั้งใจ ทำได้เร็วกว่าการ restore snapshot"
     },
     {
       "q": "RDS database ของระบบมี free storage เหลือน้อยลงเรื่อย ๆ จาก unpredictable growth ทีมไม่อยากเฝ้าปรับขนาด storage เอง ควรทำอย่างไร?",
       "options": [
-        "เปิด RDS Storage Auto Scaling และตั้ง Maximum Storage Threshold",
         "เปลี่ยนเป็น Multi-AZ",
         "สร้าง Read Replica เพิ่ม",
-        "เปิด RDS Proxy"
+        "เปิด RDS Proxy",
+        "เปิด RDS Storage Auto Scaling และตั้ง Maximum Storage Threshold"
       ],
-      "answerIndex": 0,
+      "answerIndex": 3,
       "explanation": "RDS Storage Auto Scaling เพิ่ม storage อัตโนมัติเมื่อ free storage เหลือน้อย (น้อยกว่า 10% นานเกิน 5 นาที และห่างจาก modify ครั้งก่อนอย่างน้อย 6 ชั่วโมง) โดยไม่ต้องแทรกแซงด้วยมือ เราตั้ง Maximum Storage Threshold เป็นเพดาน"
     },
     {
@@ -666,12 +673,12 @@ const topic: Topic = {
     {
       "q": "ระบบต้องการ Redis ที่เป็น primary database ในตัว มีความ durable (ข้อมูลไม่หายแม้ node ล่ม) ไม่ใช่แค่ cache วางหน้า DB ควรเลือกบริการใด?",
       "options": [
+        "Amazon MemoryDB for Redis",
         "ElastiCache for Redis",
         "ElastiCache for Memcached",
-        "Amazon MemoryDB for Redis",
         "Aurora PostgreSQL"
       ],
-      "answerIndex": 2,
+      "answerIndex": 0,
       "explanation": "Amazon MemoryDB for Redis เป็น Redis-compatible, durable, in-memory database ที่ใช้เป็น primary database ได้ มี durability ผ่าน Multi-AZ transaction log ต่างจาก ElastiCache ที่เป็นแค่ cache (ข้อมูลหายได้)"
     },
     {
@@ -689,33 +696,33 @@ const topic: Topic = {
       "q": "Application แบบ stateless ต้องการให้ user session คงอยู่แม้ request จะถูก route ไปยัง EC2 instance ตัวใดก็ได้หลัง load balancer ควรเก็บ session ไว้ที่ไหน?",
       "options": [
         "เก็บไว้ใน local disk ของแต่ละ EC2",
-        "เก็บไว้ใน ElastiCache (เช่น Redis)",
         "เก็บไว้ใน CloudWatch Logs",
-        "เก็บไว้ใน EBS volume ของ instance แรก"
+        "เก็บไว้ใน EBS volume ของ instance แรก",
+        "เก็บไว้ใน ElastiCache (เช่น Redis)"
       ],
-      "answerIndex": 1,
+      "answerIndex": 3,
       "explanation": "การเก็บ session state ไว้ใน ElastiCache (in-memory store) ทำให้ application เป็น stateless ทุก instance เห็น session เดียวกัน latency ระดับ sub-millisecond การเก็บใน local disk/EBS ของแต่ละ instance จะทำให้ session ไม่ sync กัน"
     },
     {
       "q": "เกี่ยวกับ RDS Read Replicas ข้อใดถูกต้องเรื่อง consistency และ connection?",
       "options": [
         "ใช้ synchronous replication และ application ไม่ต้องแก้ connection string",
-        "ใช้ asynchronous replication อาจ eventually consistent และ application ต้องอัปเดต connection string ให้ชี้ไป replica",
         "Replica ใช้ทั้ง read และ write ได้",
-        "รองรับสูงสุด 5 replicas เท่านั้น"
+        "รองรับสูงสุด 5 replicas เท่านั้น",
+        "ใช้ asynchronous replication อาจ eventually consistent และ application ต้องอัปเดต connection string ให้ชี้ไป replica"
       ],
-      "answerIndex": 1,
+      "answerIndex": 3,
       "explanation": "Read Replicas ใช้ asynchronous replication การอ่านจาก replica จึงอาจ eventually consistent และ application ต้องอัปเดต connection string เองเพื่อกระจาย read ไปยัง replicas Replica เป็น read-only และรองรับสูงสุด 15 ตัว"
     },
     {
       "q": "ข้อใดเป็นข้อจำกัดด้านความปลอดภัยของ RDS ในฐานะ managed service?",
       "options": [
-        "ไม่สามารถใช้ KMS encryption ได้",
         "ไม่สามารถ SSH เข้าไปยัง underlying instance ได้",
+        "ไม่สามารถใช้ KMS encryption ได้",
         "ไม่รองรับ Security Groups",
         "ไม่สามารถใช้ SSL/TLS in-transit ได้"
       ],
-      "answerIndex": 1,
+      "answerIndex": 0,
       "explanation": "เพราะ RDS เป็น managed service จึงไม่สามารถ SSH เข้า underlying instance ได้ (ยกเว้น RDS Custom) RDS รองรับทั้ง KMS at-rest encryption, Security Groups และ SSL/TLS in-transit ตามปกติ"
     },
     {
@@ -732,45 +739,45 @@ const topic: Topic = {
     {
       "q": "ข้อใดถูกต้องเกี่ยวกับ Aurora Writer (Cluster) Endpoint เมื่อเกิด failover?",
       "options": [
-        "Writer Endpoint จะหยุดทำงานและต้องสร้างใหม่",
         "Writer Endpoint จะชี้ไปยัง master instance ใหม่โดยอัตโนมัติ ทำให้ไม่ต้องแก้ connection string",
+        "Writer Endpoint จะหยุดทำงานและต้องสร้างใหม่",
         "application ต้องเปลี่ยนไปใช้ instance endpoint แทน",
         "Writer Endpoint จะกลายเป็น read-only"
       ],
-      "answerIndex": 1,
+      "answerIndex": 0,
       "explanation": "Writer (Cluster) Endpoint ชี้ไปยัง master เสมอ เมื่อเกิด failover Aurora จะ promote replica เป็น master ใหม่และ Writer Endpoint จะชี้ไปยัง master ใหม่โดยอัตโนมัติ application จึงไม่ต้องแก้ connection string"
     },
     {
       "q": "IAM Database Authentication ของ RDS รองรับ engine ใดบ้าง?",
       "options": [
         "เฉพาะ Oracle และ SQL Server",
-        "MySQL, PostgreSQL และ MariaDB",
         "เฉพาะ Aurora เท่านั้น",
+        "MySQL, PostgreSQL และ MariaDB",
         "ทุก engine รวมถึง Memcached"
       ],
-      "answerIndex": 1,
+      "answerIndex": 2,
       "explanation": "IAM Database Authentication รองรับ MySQL, PostgreSQL และ MariaDB โดยใช้ auth token อายุ 15 นาทีแทน password Memcached ไม่ใช่ relational DB และไม่เกี่ยวกับ RDS IAM auth"
     },
     {
       "q": "ต้องการให้ RDS for PostgreSQL (เวอร์ชัน 14) ปฏิเสธการเชื่อมต่อที่ไม่ใช้ SSL ควรทำอย่างไร?",
       "options": [
-        "ตั้ง rds.force_ssl = 1 ใน custom parameter group แล้ว reboot",
         "เปิด Multi-AZ",
         "แก้ Security Group ให้เปิดพอร์ต 443",
+        "ตั้ง rds.force_ssl = 1 ใน custom parameter group แล้ว reboot",
         "เปิด automated backups"
       ],
-      "answerIndex": 0,
+      "answerIndex": 2,
       "explanation": "parameter **rds.force_ssl** ต้องตั้งเป็น 1 ใน **custom parameter group** (ค่าเริ่มต้น 0 ในเวอร์ชัน 14 ลงไป) แล้ว reboot ให้ instance ใช้ parameter group นั้น"
     },
     {
       "q": "ทีมต้องการกู้ข้อมูล RDS ไปยังเวลา 14:32 เมื่อวานโดยไม่มี manual snapshot ที่ตรงเวลา ควรใช้อะไร?",
       "options": [
-        "Point-in-Time Restore จาก automated backups",
         "Read Replica",
         "Multi-AZ failover",
-        "Export ไป S3"
+        "Export ไป S3",
+        "Point-in-Time Restore จาก automated backups"
       ],
-      "answerIndex": 0,
+      "answerIndex": 3,
       "explanation": "**Automated backups** เก็บ snapshot รายวันพร้อม transaction log จึง restore ไปเวลาใดก็ได้ภายใน retention period (1–35 วัน) ผลลัพธ์เป็น DB instance ตัวใหม่"
     }
   ]

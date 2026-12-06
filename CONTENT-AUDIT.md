@@ -223,3 +223,95 @@ All four were checked against docs.aws.amazon.com first.
 ### Docs
 
 `AGENTS.md` was a copy of `CLAUDE.md` that differed only in the title, so it was **removed**; `CLAUDE.md` is the single agent-guidance file. `README.md` and `CLAUDE.md` counts were updated.
+
+---
+
+## 7. Round 3 — CloudFormation reorder and gaps (Dec 2026)
+
+A manual review found CloudFormation's order and coverage did not match the course. The first two audit rounds had only keyword-searched this topic and never compared its internal order.
+
+- **Template used for the order:** chapter 18 of [owehbeh's notes](https://github.com/owehbeh/Ultimate-AWS-Certified-Developer-Associate-DVA-C02-Notes) — one learner's notes, not the official syllabus (Udemy's lecture list is not retrievable).
+- **Result:** `cloudformation.ts` 11 → **16** sections, 24 → **29** questions; whole site 697 questions. Build and structure check pass.
+
+**New order:** Overview → Template → Parameters/Mappings → Intrinsic functions → Pseudo parameters → Conditions → **Rollbacks** → **Stack Notifications** → **Change Sets** → Nested/Cross stacks → StackSets → **Drift** → **Stack Policies & Termination Protection** → **Capabilities** → DeletionPolicy → cfn-init/signal.
+
+| Added | Detail |
+|---|---|
+| IaC benefits | cost, productivity, separation of concerns, manual vs automated deployment |
+| Rollbacks | preserve resources, `UPDATE_ROLLBACK_FAILED` + `continue-update-rollback`, rollback triggers |
+| Stack Notifications | SNS topic, filtering with Lambda |
+| Stack Policies | default deny once set, one per stack, vs termination protection vs DeletionPolicy |
+| Capabilities | `CAPABILITY_IAM`, `CAPABILITY_NAMED_IAM`, `CAPABILITY_AUTO_EXPAND` |
+
+Checked against docs.aws.amazon.com: capabilities, termination protection, stack failure options, `continue-update-rollback`, stack policy behaviour. **Not checked:** the `--resources-to-skip` flag name and the `CAPABILITY_AUTO_EXPAND` description.
+
+**Lesson:** keyword hits do not prove a topic follows the course. The other topics' internal order has not been compared in the same way — only CloudFront and CloudFormation have.
+
+---
+
+## 8. Round 4 — validation against four independent note sets (Dec 2026)
+
+Prompted by a manual review that found gaps and ordering problems. This round **read both sides in full** instead of keyword-searching.
+
+**Sources (4 independent learners):** [owehbeh](https://github.com/owehbeh/Ultimate-AWS-Certified-Developer-Associate-DVA-C02-Notes) (DVA-C02), [Asienwald](https://github.com/Asienwald/AWS-Developer-Associate-Notes/tree/main/AWS%20Developer%20Associate) (DVA-C01 order), [peorth80](https://github.com/peorth80/aws-developer-associate-notes-DVA-C02) (2025), and [artshishkin](https://github.com/artshishkin/aws-certified-developer-associate) (course section numbers). `arnaudj` shares peorth80's lineage and was not counted. None is the official syllabus; Udemy's lecture list is not retrievable.
+
+**Rule used:** a gap was added only if ≥2 note sets cover it **and** our file lacks it. Where the notes were older than AWS docs, the docs won.
+
+**Result:** 711 questions, 29 topics, 25 files changed. Build and structure check pass.
+
+### Added (checked against docs.aws.amazon.com first)
+
+| Topic | Added |
+|---|---|
+| `cloudformation` | Round 3 (see §7) |
+| `cli-sdk` | `--dry-run` (`DryRunOperation` vs `UnauthorizedOperation`), `decode-authorization-message`; sections reordered CLI → SDK → backoff → credentials chain → SigV4 |
+| `ec2` | common ports, billing (per-second, 1-min minimum), burstable T-family and Unlimited mode |
+| `elb-asg` | ALB dynamic port mapping, 502/503/504, custom-metric scaling flow |
+| `rds-aurora` | PITR transaction logs every 5 min; read replica can be Multi-AZ |
+| `route53` | health-check intervals (30 s / 10 s fast, extra cost), Traffic Flow |
+| `s3` | strong read-after-write consistency (notes were outdated) |
+| `s3-security` | `presign` default 3600 s, `--expires-in`, max 7 days |
+| `advanced-s3` | SSE-KMS request quota, S3 Select closed to new customers, versioning for one event per write |
+| `cloudfront` | S3 website endpoint is HTTP-only as an origin |
+| `containers` | network modes, service vs standalone task, `ECS_ENABLE_TASK_IAM_ROLE`, Fargate ephemeral storage (20–200 GiB) |
+| `elastic-beanstalk` | environment architectures, HTTPS (`securelistener-*.config`, ACM, 200 health check), packaging, custom platform vs image |
+| `cicd` | CodePipeline triggers and action types, CodeDeploy components / ASG / custom config, CodeBuild in a VPC (NAT), logs |
+| `monitoring` | Logs KMS (`associate-kms-key`), Unified Agent, X-Ray read/write APIs, env vars, ECS/Beanstalk integration, annotations (50/trace), CloudTrail Athena |
+| `messaging` | SQS/SNS/Kinesis security, SQS + ASG, SNS publishers, **Lambda + SQS scaling numbers** (visibility ≥ 6× timeout, +300/min up to 1,250) |
+| `lambda` | async retries (1 min, 2 min; 6 h), `MaximumRetryAttempts`/`MaximumEventAgeInSeconds`, stream batching window, key metrics, CloudFormation `ZipFile` vs S3 |
+| `dynamodb` | security (`LeadingKeys`, KMS), backup and PITR (35 days), session-state comparison, CLI pagination |
+| `api-gateway` | resource policy, Lambda authorizer TOKEN vs REQUEST (cache TTL), custom domain, stage variables in `context`, canary |
+| `sam` | `sam package/deploy` = `aws cloudformation package/deploy`, `CAPABILITY_IAM`, `sam publish` |
+| `cognito` | Identity Pool role trust policy (`cognito-identity.amazonaws.com`, `aud`), Lambda triggers synchronous (5 s), adaptive authentication, ALB `OnUnauthenticatedRequest` |
+| `other-serverless` | AppSync MQTT over WebSocket and custom domain (ACM certificate in `us-east-1`) |
+| `other-services` | SES receiving (receipt rules), ACM TLS termination at the ALB |
+
+### Corrections to earlier claims
+
+- **AppSync custom domain:** the notes say "put CloudFront in front". AWS now creates the CloudFront distribution itself; what must be in `us-east-1` is the ACM certificate.
+- **S3 consistency:** all three note sets describe the old eventual-consistency model; S3 has been strongly consistent since Dec 2020.
+- **Earlier round:** the "SQS adds 60 instances/min up to 1,000" figure from one agent report was **not** used; the docs say 300/min up to 1,250.
+
+### Deliberately not added
+
+LAMP stack, Cognito Sync detail (deprecated), SWF (out of scope), CodeStar and CodeCommit statements in the notes (older than our current, doc-verified text), VPN/Direct Connect "cannot reach VPC endpoints" (conflicts with our file; **needs a docs check before any change**).
+
+### Verified after the round (docs.aws.amazon.com)
+
+- **VPC endpoints:** interface endpoints **are** reachable from on-premises over Direct Connect and Site-to-Site VPN (S3, DynamoDB and the multi-VPC whitepaper docs say so); gateway endpoints are not. Our `vpc.ts` was right and the notes' "VPN/DX cannot access VPC endpoints" is wrong. **No change made.**
+- **Lambda authorizer cache TTL:** default 300 s, maximum 3600 s, 0 disables caching. Matches `api-gateway.ts`.
+- **`dynamodb:LeadingKeys`:** confirmed. The docs require the `ForAllValues` modifier and the key name is plural; **added to `dynamodb.ts`**.
+- **CodeDeploy:** the "deploy to the previously failed instances first" behaviour is confirmed (CodeDeploy starts with the group's unhealthy instances).
+- **X-Ray on ECS:** the docs show the daemon as a container in the task definition (UDP 2000, `AWS_XRAY_DAEMON_ADDRESS`), consistent with our text.
+
+### Quiz answer positions rebalanced
+
+Before: `answerIndex` 0/1/2/3 = 108 / **460** / 123 / 20 (65% of old questions had the correct answer in position 2).
+After: 173 / 183 / 177 / 178. The option order was permuted deterministically per question (hash of file + stem).
+Checked for all 711 questions: stem and explanation unchanged, option set unchanged, the correct option text is still the one marked correct, no other topic content changed. Three questions in `exam-tips.ts` mention "ทุกข้อ" / "A" in their wording, but none refers to option positions, so none was broken by the shuffle.
+
+### Still open / unverified
+
+- **Order not compared inside:** only CloudFront, CloudFormation and `cli-sdk` were reordered. Other topics matched the majority or deviated slightly (CI/CD puts CodePipeline after CodeDeploy; the notes put it first). Left as is.
+- **EC2 unlimited defaults:** confirmed (T3, T3a, T4g launch as `unlimited`; T2 does not). Not checked: the exact CodeDeploy custom-config wording.
+- Everything here still rests on one-learner notes plus AWS docs, not on Udemy's real lecture list.

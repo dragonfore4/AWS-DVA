@@ -660,6 +660,56 @@ const topic: Topic = {
       ]
     },
     {
+      "id": "dynamodb-security-backup",
+      "title": "Security, Backup & Session State",
+      "blocks": [
+        {
+          "type": "heading",
+          "text": "Security"
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            "**IAM fine-grained access**: ใช้ condition **`dynamodb:LeadingKeys`** จำกัดให้ผู้ใช้เข้าถึงเฉพาะ item ที่ partition key ตรงกับตัวเอง (ชื่อ key เป็นพหูพจน์ และต้องใช้ร่วมกับตัวปรับ **`ForAllValues`** เช่น `ForAllValues:StringEquals`)",
+            "**Encryption at rest** ด้วย **KMS** (เปิดตลอด) และ **TLS** ระหว่างทาง  |  **VPC endpoint (gateway)** เพื่อเข้าถึงโดยไม่ออก internet"
+          ]
+        },
+        {
+          "type": "heading",
+          "text": "Backup & Copy"
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            "**On-demand backup**: เก็บตามต้องการ ไม่กระทบ performance  |  **PITR (Point-in-Time Recovery)**: กู้คืนได้ถึง **35 วัน** ระดับวินาที ตั้งช่วงได้ 1–35 วัน (restore ได้ข้าม Region)",
+            "restore สร้าง **table ใหม่** เสมอ  |  คัดลอก table: ใช้ **backup/restore** (ปัจจุบัน) หรือ export ไป S3"
+          ]
+        },
+        {
+          "type": "heading",
+          "text": "Session state: เก็บที่ไหนดี"
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            "**DynamoDB**: serverless, TTL ลบอัตโนมัติ, ทนทาน (เหมาะ session ที่ต้องอยู่รอด)  |  **ElastiCache**: เร็วที่สุด แต่เป็น in-memory (ต้องจัดการ cluster)",
+            "**EBS/Instance Store**: ผูกกับ instance เดียว จึงไม่เหมาะกับ session ที่ต้องแชร์  |  **EFS**: แชร์ได้แต่ช้ากว่า  |  **S3**: ช้า ไม่เหมาะกับ session ที่เปลี่ยนบ่อย"
+          ]
+        },
+        {
+          "type": "heading",
+          "text": "CLI Pagination"
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            "`--page-size`, `--max-items`, `--starting-token` (ใช้ `NextToken`) ควบคุมการแบ่งหน้าผลลัพธ์ ส่วน `--projection-expression` เลือก attribute และ `--filter-expression` กรองผลลัพธ์"
+          ]
+        }
+      ],
+      "no": "13"
+    },
+    {
       "id": "write-sharding-patterns",
       "title": "Write Sharding & Patterns ที่ออกสอบ",
       "blocks": [
@@ -688,7 +738,7 @@ const topic: Topic = {
           ]
         }
       ],
-      "no": "13"
+      "no": "14"
     }
   ],
   "questions": [
@@ -707,11 +757,11 @@ const topic: Topic = {
       "q": "Table ต้องการ Strongly Consistent Reads 10 ครั้งต่อวินาที โดย item แต่ละตัวมีขนาด 6 KB ต้อง provision RCU เท่าใด?",
       "options": [
         "10 RCU",
-        "15 RCU",
         "20 RCU",
+        "15 RCU",
         "30 RCU"
       ],
-      "answerIndex": 2,
+      "answerIndex": 1,
       "explanation": "1 RCU = 1 strongly consistent read สำหรับ item สูงสุด 4 KB. item 6 KB ปัดขึ้นเป็น ceil(6/4) = 2 ดังนั้น 10 reads x 2 = 20 RCU. ถ้าเป็น eventually consistent จะใช้ครึ่งหนึ่งคือ 10 RCU"
     },
     {
@@ -730,54 +780,54 @@ const topic: Topic = {
       "options": [
         "Provisioned mode พร้อมตั้ง RCU/WCU สูงสุด",
         "Provisioned mode พร้อม Auto Scaling",
-        "On-Demand mode",
-        "Reserved Capacity"
+        "Reserved Capacity",
+        "On-Demand mode"
       ],
-      "answerIndex": 2,
+      "answerIndex": 3,
       "explanation": "On-Demand mode scale ขึ้นลงอัตโนมัติเต็มที่ตาม workload จ่ายตามที่ใช้จริง ไม่ต้องวางแผน capacity เหมาะกับ traffic ที่ unpredictable/spiky. Provisioned + Auto Scaling เหมาะกับ traffic ที่คาดการณ์ได้ (ข้อ B). Reserved Capacity เป็นเรื่อง billing ของ provisioned ไม่ใช่ mode"
     },
     {
       "q": "นักพัฒนาต้องการ query items โดยใช้ partition key เดิม แต่ต้องการ sort key ที่แตกต่างจาก base table และ table ยังไม่ได้สร้าง ควรใช้อะไร?",
       "options": [
         "Global Secondary Index (GSI)",
-        "Local Secondary Index (LSI)",
         "DynamoDB Streams",
-        "Scan พร้อม FilterExpression"
+        "Scan พร้อม FilterExpression",
+        "Local Secondary Index (LSI)"
       ],
-      "answerIndex": 1,
+      "answerIndex": 3,
       "explanation": "LSI ใช้ partition key เดียวกับ base table แต่มี alternative sort key ได้ และต้องสร้างตอน create table เท่านั้น ซึ่งตรงกับโจทย์ที่ table ยังไม่ได้สร้าง. GSI ใช้ partition key ใหม่ (ข้อ A ไม่ตรงเงื่อนไข partition key เดิม). Streams และ Scan ไม่เกี่ยวกับ alternative sort key"
     },
     {
       "q": "เมื่อเขียนข้อมูลผ่าน GSI ถูก throttle แต่ WCU ของ main table ยังเหลือ จะเกิดอะไรขึ้น?",
       "options": [
         "เฉพาะ GSI ถูก throttle main table ไม่ได้รับผลกระทบ",
-        "writes ไปยัง main table จะถูก throttle ตามไปด้วย",
         "DynamoDB ย้าย write ไป LSI โดยอัตโนมัติ",
+        "writes ไปยัง main table จะถูก throttle ตามไปด้วย",
         "ระบบเปลี่ยนไปใช้ On-Demand mode อัตโนมัติ"
       ],
-      "answerIndex": 1,
+      "answerIndex": 2,
       "explanation": "ถ้า writes บน GSI ถูก throttle main table ก็จะถูก throttle ตามไปด้วย แม้ WCU ของ main table จะเหลือ เพราะการเขียน item ต้อง propagate ไป GSI ด้วย จึงต้อง provision WCU ของ GSI ให้เพียงพอและเลือก partition key ของ GSI ให้ดี"
     },
     {
       "q": "ต้องการ trigger Lambda function ทุกครั้งที่มี item ใหม่ถูกเพิ่มเข้า DynamoDB table เพื่อส่ง welcome email ควรทำอย่างไร?",
       "options": [
         "ตั้ง CloudWatch alarm บน WCU แล้ว trigger Lambda",
-        "เปิด DynamoDB Streams แล้วผูก Lambda trigger (Event Source Mapping)",
         "ใช้ DAX เพื่อ cache item ใหม่",
+        "เปิด DynamoDB Streams แล้วผูก Lambda trigger (Event Source Mapping)",
         "ใช้ Scan แบบ scheduled ทุกนาทีเพื่อหา item ใหม่"
       ],
-      "answerIndex": 1,
+      "answerIndex": 2,
       "explanation": "DynamoDB Streams จับ item-level changes (insert/update/delete) แล้วใช้ Lambda trigger ประมวลผลแบบ real-time เหมาะกับการส่ง welcome email เมื่อมี user ใหม่. CloudWatch alarm บน WCU (ข้อ A) ไม่ได้บอกว่ามี item ไหนใหม่. DAX เป็น cache (ข้อ C). Scheduled Scan สิ้นเปลืองและช้า (ข้อ D)"
     },
     {
       "q": "แอปอ่าน item เดิมซ้ำ ๆ จำนวนมาก (hot key) ทำให้ latency สูงและเปลือง RCU ต้องการลด latency เหลือ microseconds โดยแก้โค้ดน้อยที่สุด ควรใช้อะไร?",
       "options": [
         "Amazon ElastiCache for Redis",
-        "DynamoDB Accelerator (DAX)",
         "เพิ่ม Strongly Consistent Reads",
-        "สร้าง GSI เพิ่ม"
+        "สร้าง GSI เพิ่ม",
+        "DynamoDB Accelerator (DAX)"
       ],
-      "answerIndex": 1,
+      "answerIndex": 3,
       "explanation": "DAX เป็น in-memory cache สำหรับ DynamoDB โดยเฉพาะ ลด latency เหลือ microseconds, แก้ปัญหา hot key ได้ดี และใช้ API ที่ compatible กับ DynamoDB จึงแก้โค้ดน้อยมาก. ElastiCache ต้องเขียน cache logic เอง (ข้อ A). Strongly consistent reads ยิ่งเปลือง RCU (ข้อ C). GSI ไม่ใช่ cache (ข้อ D)"
     },
     {
@@ -794,34 +844,34 @@ const topic: Topic = {
     {
       "q": "Transactional write 5 items ต่อวินาที โดยแต่ละ item ขนาด 1 KB ต้องใช้ WCU เท่าใด?",
       "options": [
-        "5 WCU",
         "10 WCU",
+        "5 WCU",
         "15 WCU",
         "20 WCU"
       ],
-      "answerIndex": 1,
+      "answerIndex": 0,
       "explanation": "Transactional write ใช้ capacity 2 เท่าของ write ปกติ. ปกติ 1 WCU = 1 write 1 KB ดังนั้น 5 writes = 5 WCU แต่ transaction คูณ 2 = 10 WCU"
     },
     {
       "q": "นักพัฒนาพบว่า query ทำงานช้าและเปลือง RCU มากเพราะอ่านข้อมูลทั้ง table แล้วค่อยกรอง สาเหตุและวิธีแก้ที่ดีที่สุดคือ?",
       "options": [
         "ใช้ Scan อยู่ ควรเพิ่ม RCU ให้สูงขึ้นเป็นทางแก้หลัก",
-        "ใช้ Scan อยู่ ควรเปลี่ยนเป็น Query หรือออกแบบ index (GSI/LSI) ให้ query ตรง key",
         "ใช้ Query อยู่ ควรเพิ่ม FilterExpression",
+        "ใช้ Scan อยู่ ควรเปลี่ยนเป็น Query หรือออกแบบ index (GSI/LSI) ให้ query ตรง key",
         "ใช้ Query อยู่ ควรเปิด Strongly Consistent Reads"
       ],
-      "answerIndex": 1,
+      "answerIndex": 2,
       "explanation": "อาการอ่านทั้ง table แล้วค่อยกรองคือลักษณะของ Scan ซึ่งไม่มีประสิทธิภาพ. วิธีแก้ที่ดีคือเปลี่ยนไปใช้ Query (อ่านเฉพาะ partition ที่ต้องการ) หรือสร้าง GSI/LSI ให้ query ได้ตาม attribute ที่ต้องการ. การเพิ่ม RCU เป็นการแก้ปลายเหตุและเปลืองเงิน (ข้อ A)"
     },
     {
       "q": "ต้องการให้ session data ถูกลบอัตโนมัติเมื่อหมดอายุโดยไม่ต้องเขียน job ลบเอง และไม่ต้องการเสีย WCU ควรใช้อะไร?",
       "options": [
-        "DynamoDB Streams + Lambda ลบ item",
         "Time To Live (TTL)",
+        "DynamoDB Streams + Lambda ลบ item",
         "Scheduled Scan แล้ว DeleteItem",
         "Conditional Delete"
       ],
-      "answerIndex": 1,
+      "answerIndex": 0,
       "explanation": "TTL ลบ item อัตโนมัติตาม expiry timestamp โดยไม่ใช้ WCU เหมาะกับ session data/expire ข้อมูลเก่า. Streams+Lambda หรือ Scan+Delete ต้องเขียน logic เองและเสีย capacity (ข้อ A, C). Conditional Delete ยังต้องสั่งลบเอง (ข้อ D)"
     },
     {
@@ -838,12 +888,12 @@ const topic: Topic = {
     {
       "q": "นักพัฒนาต้องการป้องกันไม่ให้สอง process update item เดียวกันทับกันจนเกิด lost update ควรใช้เทคนิคใด?",
       "options": [
-        "Atomic Counter",
         "Optimistic Locking ด้วย version attribute + ConditionExpression",
+        "Atomic Counter",
         "DAX caching",
         "Parallel Scan"
       ],
-      "answerIndex": 1,
+      "answerIndex": 0,
       "explanation": "Optimistic Locking ใช้ version number attribute ร่วมกับ ConditionExpression เพื่อตรวจว่า item ไม่ถูกแก้โดยคนอื่นก่อน update/delete ป้องกัน lost update. Atomic Counter เหมาะกับ increment ตัวเลข ไม่ใช่ป้องกัน concurrent overwrite ทั่วไป (ข้อ A). DAX และ Parallel Scan ไม่เกี่ยวกับ concurrency control"
     },
     {
@@ -860,12 +910,12 @@ const topic: Topic = {
     {
       "q": "ต้องการเลือกเฉพาะบาง attribute ที่จะส่งกลับมาในผลลัพธ์ Query เพื่อลดข้อมูลที่ส่ง ควรใช้ parameter ใด?",
       "options": [
-        "FilterExpression",
         "ProjectionExpression",
+        "FilterExpression",
         "ConditionExpression",
         "KeyConditionExpression"
       ],
-      "answerIndex": 1,
+      "answerIndex": 0,
       "explanation": "ProjectionExpression ระบุ attribute ที่จะ return กลับมา (เหมือน SELECT columns). FilterExpression ใช้กรอง item หลังอ่าน (ไม่ลด RCU). KeyConditionExpression ใช้ระบุ key ในการ query. ConditionExpression ใช้กับ conditional writes"
     },
     {
@@ -884,21 +934,21 @@ const topic: Topic = {
       "options": [
         "64 KB",
         "256 KB",
-        "400 KB",
-        "1 MB"
+        "1 MB",
+        "400 KB"
       ],
-      "answerIndex": 2,
+      "answerIndex": 3,
       "explanation": "ขนาด item สูงสุดใน DynamoDB คือ 400 KB รวมทั้ง attribute names และ values. ส่วน 1 MB คือขนาดสูงสุดของผลลัพธ์ Query/Scan ต่อครั้ง ไม่ใช่ขนาด item"
     },
     {
       "q": "นักพัฒนาต้องการ query DynamoDB ด้วย syntax คล้าย SQL (SELECT/INSERT/UPDATE/DELETE) ควรใช้อะไร?",
       "options": [
-        "PartiQL",
         "Amazon Athena",
         "JDBC driver",
+        "PartiQL",
         "DynamoDB Streams"
       ],
-      "answerIndex": 0,
+      "answerIndex": 2,
       "explanation": "PartiQL เป็น SQL-compatible query language สำหรับ DynamoDB รองรับ SELECT/INSERT/UPDATE/DELETE ผ่าน console/CLI/API. Athena ใช้ query S3 (ข้อ B). Streams ใช้จับ change events (ข้อ D)"
     },
     {
@@ -916,11 +966,11 @@ const topic: Topic = {
       "q": "ข้อใดคือความแตกต่างหลักระหว่าง DAX และ ElastiCache เมื่อใช้กับ DynamoDB?",
       "options": [
         "DAX ต้องเขียน cache logic เองมากกว่า ElastiCache",
-        "DAX ออกแบบมาสำหรับ DynamoDB โดยเฉพาะและใช้ API compatible ไม่ต้องแก้ logic ส่วน ElastiCache ต้องเขียน cache logic เอง",
         "ElastiCache มี latency microseconds ส่วน DAX มี latency milliseconds",
-        "DAX ใช้ได้กับ RDS เท่านั้น"
+        "DAX ใช้ได้กับ RDS เท่านั้น",
+        "DAX ออกแบบมาสำหรับ DynamoDB โดยเฉพาะและใช้ API compatible ไม่ต้องแก้ logic ส่วน ElastiCache ต้องเขียน cache logic เอง"
       ],
-      "answerIndex": 1,
+      "answerIndex": 3,
       "explanation": "DAX ออกแบบมาเฉพาะ DynamoDB ใช้ API ที่ compatible จึงไม่ต้องแก้ application logic มาก เหมาะกับ cache individual objects/query results. ElastiCache เป็น general cache ต้องเขียน logic เอง เหมาะกับเก็บ aggregation/cross-source results. DAX ให้ latency microseconds (ข้อ C สลับผิด)"
     },
     {
@@ -938,22 +988,22 @@ const topic: Topic = {
       "q": "เมื่อต้องการ migrate จาก provisioned mode ไป on-demand mode ข้อจำกัดที่ต้องทราบคือข้อใด?",
       "options": [
         "ต้องสร้าง table ใหม่และ migrate ข้อมูลด้วยตนเอง",
-        "สามารถสลับ capacity mode ได้ แต่จำกัดที่ทุก ๆ 24 ชั่วโมง",
         "เปลี่ยนได้เฉพาะตอนสร้าง table เท่านั้น",
+        "สามารถสลับ capacity mode ได้ แต่จำกัดที่ทุก ๆ 24 ชั่วโมง",
         "ต้องลบ GSI ทั้งหมดก่อนถึงจะเปลี่ยน mode ได้"
       ],
-      "answerIndex": 1,
+      "answerIndex": 2,
       "explanation": "DynamoDB อนุญาตให้สลับระหว่าง provisioned และ on-demand mode ได้ แต่จำกัดความถี่ที่ทุก ๆ 24 ชั่วโมง โดยไม่ต้องสร้าง table ใหม่หรือลบ GSI"
     },
     {
       "q": "บริษัทเกมมีผู้เล่นใน US, Europe และ Asia ต้องการให้ผู้เล่นทุกภูมิภาคทั้ง **อ่านและเขียน** ข้อมูล profile ใน DynamoDB ได้ด้วย latency ต่ำ และถ้า Region ใดล่มต้องให้บริการต่อได้ทันที ควรใช้วิธีใด?",
       "options": [
         "ใช้ DAX cluster ในแต่ละ Region ชี้ไปที่ table เดียวใน us-east-1",
-        "เปิด DynamoDB Global Tables โดยเพิ่ม replica ในแต่ละ Region และให้ application อ่าน/เขียนที่ Region ใกล้ตัว",
         "ตั้ง scheduled export ไป S3 แล้วใช้ S3 Cross-Region Replication",
+        "เปิด DynamoDB Global Tables โดยเพิ่ม replica ในแต่ละ Region และให้ application อ่าน/เขียนที่ Region ใกล้ตัว",
         "สร้าง GSI แยกสำหรับแต่ละ Region"
       ],
-      "answerIndex": 1,
+      "answerIndex": 2,
       "explanation": "Global Tables เป็น multi-Region, multi-active จึงอ่าน/เขียนได้ทุก Region ด้วย latency ต่ำ และใช้ทำ DR ได้ DAX เป็น cache ใน Region เดียวและไม่ช่วยเรื่อง write latency ข้ามทวีป (ข้อ A ผิด) export + S3 CRR ไม่ใช่การ replicate แบบ near real-time และ replica ใช้เขียนไม่ได้ (ข้อ C ผิด) GSI อยู่ใน Region เดียวกับ table ไม่ได้กระจายข้าม Region (ข้อ D ผิด)"
     },
     {
@@ -970,23 +1020,23 @@ const topic: Topic = {
     {
       "q": "Developer ต้องตั้งค่า DynamoDB Global Tables แบบ legacy (version 2017.11.29) ขั้นตอนใดเป็น prerequisite ที่ต้องทำก่อนเพิ่ม replica Region?",
       "options": [
-        "เปิด DynamoDB Streams โดยใช้ StreamViewType = NEW_AND_OLD_IMAGES",
         "เปิด TTL บน table",
         "เปลี่ยน table เป็น DAX-enabled",
-        "สร้าง LSI ให้ครบทุก attribute"
+        "สร้าง LSI ให้ครบทุก attribute",
+        "เปิด DynamoDB Streams โดยใช้ StreamViewType = NEW_AND_OLD_IMAGES"
       ],
-      "answerIndex": 0,
+      "answerIndex": 3,
       "explanation": "Global Tables replicate การเปลี่ยนแปลงผ่าน DynamoDB Streams และใน legacy version ต้องเปิด Streams แบบ NEW_AND_OLD_IMAGES ก่อน (version ปัจจุบัน 2019.11.21 DynamoDB จัดการให้) TTL ไม่เกี่ยวกับ replication (ข้อ B ผิด) DAX เป็น cache ไม่ใช่ prerequisite (ข้อ C ผิด) LSI ไม่เกี่ยวและต้องสร้างตอนสร้าง table เท่านั้น (ข้อ D ผิด)"
     },
     {
       "q": "ตาราง DynamoDB ใช้วันที่ปัจจุบันเป็น partition key และเกิด throttling จาก hot partition ควรแก้อย่างไร?",
       "options": [
-        "เพิ่ม suffix สุ่มให้ partition key (write sharding)",
         "เพิ่ม RCU อย่างเดียว",
         "เปลี่ยนเป็น Scan",
-        "เปิด DAX"
+        "เปิด DAX",
+        "เพิ่ม suffix สุ่มให้ partition key (write sharding)"
       ],
-      "answerIndex": 0,
+      "answerIndex": 3,
       "explanation": "**Write sharding** เพิ่ม suffix (เช่น 1–200) เพื่อกระจายการเขียนไปหลาย partition ส่วนการเพิ่ม capacity รวมไม่ช่วยถ้าเขียนกระจุกที่ partition เดียว และ DAX ช่วยเฉพาะการอ่าน"
     },
     {
@@ -999,6 +1049,17 @@ const topic: Topic = {
       ],
       "answerIndex": 0,
       "explanation": "การ **Scan + DeleteItem** ใช้ RCU/WCU มากและช้า ส่วน **DeleteTable แล้วสร้างใหม่** เร็วและถูกที่สุด (ถ้าไม่ต้องการเก็บ schema/config ให้ทำสำเนาไว้)"
+    },
+    {
+      "q": "แอปต้องการเก็บ session state ที่ต้องอยู่รอดแม้ instance ล้ม และลบอัตโนมัติเมื่อหมดอายุ ควรเลือกอะไรที่ serverless ที่สุด?",
+      "options": [
+        "DynamoDB พร้อม TTL",
+        "EBS volume ที่ติดกับ EC2",
+        "Instance Store",
+        "EC2 memory ใน instance"
+      ],
+      "answerIndex": 0,
+      "explanation": "**DynamoDB + TTL** ทนทาน ไม่ผูก instance และลบ item หมดอายุอัตโนมัติ ส่ง EBS/Instance Store ผูกกับ instance เดียว"
     }
   ]
 };

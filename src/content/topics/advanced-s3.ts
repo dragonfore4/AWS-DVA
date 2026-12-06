@@ -203,6 +203,14 @@ const topic: Topic = {
           "variant": "warn",
           "body": "ตัวเลข 3,500/5,500 เป็น **ต่อ prefix ต่อวินาที** ไม่ใช่ต่อ bucket ถ้าต้องการ throughput สูงขึ้น ให้กระจาย object ข้ามหลาย prefix อย่าจำสลับ PUT กับ GET (PUT = 3,500, GET = 5,500)",
           "title": "กับดักข้อสอบ"
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            "**SSE-KMS กับ throughput**: ทุกครั้งที่ upload เรียก **`GenerateDataKey`** และ download เรียก **`Decrypt`** ซึ่ง **นับเข้า KMS request quota ต่อ Region** — ถ้าทราฟฟิกสูงอาจโดน throttle (แก้ด้วย **S3 Bucket Keys** หรือขอเพิ่ม quota)",
+            "**S3 Select / Glacier Select**: ใช้ SQL กรองแถว/คอลัมน์ฝั่ง server ลดข้อมูลที่ส่ง **หมายเหตุ: ปิดรับลูกค้าใหม่แล้ว** (ลูกค้าเดิมยังใช้ได้) ปัจจุบันแนะนำ Athena หรือดึงข้อมูลทั้ง object",
+            "**เปิด versioning** ถ้าต้องการให้ **ทุกการเขียนสร้าง event** (การเขียน key เดียวกันพร้อมกันบน bucket ที่ไม่ได้เปิด versioning อาจได้ event เพียงครั้งเดียว)"
+          ]
         }
       ]
     },
@@ -334,12 +342,12 @@ const topic: Topic = {
     {
       "q": "ต้องการ trigger Lambda function ทุกครั้งที่มี object ใหม่ถูกสร้างใน S3 bucket ต้องตั้งค่าอะไรเพิ่มเพื่อให้ทำงาน?",
       "options": [
-        "สร้าง IAM role ให้ Lambda เรียก S3",
         "ตั้ง resource-based policy บน Lambda ให้ S3 principal มีสิทธิ invoke",
+        "สร้าง IAM role ให้ Lambda เรียก S3",
         "เปิด S3 Versioning",
         "สร้าง VPC Endpoint สำหรับ Lambda"
       ],
-      "answerIndex": 1,
+      "answerIndex": 0,
       "explanation": "S3 Event Notifications ที่ส่งไป Lambda ต้องให้ Lambda มี resource policy อนุญาตให้ service principal s3.amazonaws.com เรียก lambda:InvokeFunction ได้ เช่นเดียวกับ SNS/SQS ต้องมี resource policy ให้ S3 ส่งข้อความได้"
     },
     {
@@ -356,67 +364,67 @@ const topic: Topic = {
     {
       "q": "ต้องการเร่งความเร็วการ upload ไฟล์จากผู้ใช้ทั่วโลกไปยัง S3 bucket ในภูมิภาคเดียว ควรใช้อะไร?",
       "options": [
-        "S3 Transfer Acceleration",
         "S3 Multipart upload เท่านั้น",
         "Byte-range fetches",
-        "S3 Cross-Region Replication"
+        "S3 Cross-Region Replication",
+        "S3 Transfer Acceleration"
       ],
-      "answerIndex": 0,
+      "answerIndex": 3,
       "explanation": "S3 Transfer Acceleration ส่งข้อมูลผ่าน AWS edge location ที่ใกล้ผู้ใช้ที่สุด แล้ววิ่งผ่าน AWS private network ไปยัง bucket region ช่วยเร่งการ transfer ข้ามทวีป สามารถใช้ร่วมกับ multipart upload ได้"
     },
     {
       "q": "S3 object tags ใช้ทำอะไรได้บ้าง และจำกัดจำนวนเท่าใด?",
       "options": [
-        "สูงสุด 50 tags ใช้ได้เฉพาะ billing",
         "สูงสุด 10 tags ใช้ filter ใน lifecycle, IAM policy และ analytics",
+        "สูงสุด 50 tags ใช้ได้เฉพาะ billing",
         "ไม่จำกัดจำนวน ใช้ได้เฉพาะ search",
         "สูงสุด 5 tags ใช้เฉพาะ encryption"
       ],
-      "answerIndex": 1,
+      "answerIndex": 0,
       "explanation": "S3 object สามารถมี tags ได้สูงสุด 10 tags (key-value) ใช้สำหรับ fine-grained access control ใน IAM/bucket policy, filter ใน Lifecycle Rules และ Storage Class Analysis"
     },
     {
       "q": "user-defined metadata ใน S3 ต้องขึ้นต้นด้วย prefix ใด?",
       "options": [
         "x-amz-system-",
-        "x-amz-meta-",
         "x-s3-user-",
+        "x-amz-meta-",
         "meta-data-"
       ],
-      "answerIndex": 1,
+      "answerIndex": 2,
       "explanation": "User-defined metadata ต้องขึ้นต้นด้วย x-amz-meta- (ตามด้วยชื่อ key) S3 จะเก็บ key เป็น lowercase ส่วน system metadata เช่น Content-Length, Content-Type จัดการโดย S3"
     },
     {
       "q": "ต้องการดาวน์โหลดไฟล์ขนาดใหญ่ให้เร็วขึ้นโดยดึงข้อมูลแบบขนาน ควรใช้เทคนิคใด?",
       "options": [
         "Multipart upload",
-        "Byte-range fetches",
         "S3 Transfer Acceleration",
+        "Byte-range fetches",
         "S3 Select"
       ],
-      "answerIndex": 1,
+      "answerIndex": 2,
       "explanation": "Byte-range fetches ใช้ HTTP Range header ดึงเฉพาะช่วง byte ของ object ทำให้ดาวน์โหลดหลายส่วนแบบขนานได้ เพิ่มความเร็ว และยังใช้ retry เฉพาะส่วนที่ fail หรือดึงเฉพาะส่วนหัวของไฟล์ได้"
     },
     {
       "q": "Lifecycle Rule ข้อใดเกี่ยวกับ S3 Versioning ที่ถูกต้อง?",
       "options": [
         "Lifecycle ใช้ได้กับ current version เท่านั้น",
-        "สามารถตั้ง transition/expiration แยกสำหรับ noncurrent (previous) versions ได้",
         "Versioning ต้องปิดก่อนใช้ Lifecycle",
+        "สามารถตั้ง transition/expiration แยกสำหรับ noncurrent (previous) versions ได้",
         "Lifecycle จะลบทุก version พร้อมกันเสมอ"
       ],
-      "answerIndex": 1,
+      "answerIndex": 2,
       "explanation": "Lifecycle Rules แยกการตั้งค่าระหว่าง current version และ noncurrent versions ได้ เช่น move noncurrent versions ไป Glacier หลัง N วัน หรือ permanently delete noncurrent versions หลัง N วัน เพื่อประหยัดพื้นที่"
     },
     {
       "q": "ต้องการให้ S3 ทำความสะอาด multipart upload ที่ค้างไม่สมบูรณ์เพื่อลดค่าใช้จ่ายอัตโนมัติ ควรใช้อะไร?",
       "options": [
         "S3 Event Notifications",
-        "Lifecycle Rule ที่มี abort incomplete multipart upload action",
         "S3 Storage Class Analysis",
+        "Lifecycle Rule ที่มี abort incomplete multipart upload action",
         "S3 Transfer Acceleration"
       ],
-      "answerIndex": 1,
+      "answerIndex": 2,
       "explanation": "Lifecycle Rules มี action สำหรับ abort/delete incomplete multipart uploads หลังจากผ่านไปจำนวนวันที่กำหนด ช่วยลบ part ที่ค้างซึ่งยังเสียค่า storage อยู่"
     },
     {
@@ -434,55 +442,55 @@ const topic: Topic = {
       "q": "ต้องการให้ Lifecycle Rule มีผลเฉพาะ object ที่อยู่ใน path 'logs/' และมี tag 'archive=true' เท่านั้น ทำได้อย่างไร?",
       "options": [
         "ใช้ได้เฉพาะ scope ทั้ง bucket เท่านั้น",
-        "กำหนด filter ด้วย prefix และ object tags ในกฎเดียว",
         "ต้องสร้าง bucket แยกสำหรับแต่ละกฎ",
-        "ต้องใช้ S3 Select กรองก่อน"
+        "ต้องใช้ S3 Select กรองก่อน",
+        "กำหนด filter ด้วย prefix และ object tags ในกฎเดียว"
       ],
-      "answerIndex": 1,
+      "answerIndex": 3,
       "explanation": "Lifecycle Rule สามารถกำหนด scope ได้ด้วย prefix (เช่น logs/), ด้วย object tags หรือทั้ง bucket ทั้งหมด และสามารถรวม prefix กับ tags เข้าด้วยกันในกฎเดียวได้ (AND filter)"
     },
     {
       "q": "event type ใดใน S3 ที่ใช้ตรวจจับการสร้าง object ทุกรูปแบบ (PUT, POST, COPY, multipart complete)?",
       "options": [
         "s3:ObjectRemoved:*",
-        "s3:ObjectCreated:*",
         "s3:ObjectRestore:*",
-        "s3:Replication:*"
+        "s3:Replication:*",
+        "s3:ObjectCreated:*"
       ],
-      "answerIndex": 1,
+      "answerIndex": 3,
       "explanation": "s3:ObjectCreated:* ครอบคลุม event การสร้าง object ทุกชนิด รวมถึง Put, Post, Copy และ CompleteMultipartUpload ส่วน s3:ObjectRemoved:* ใช้สำหรับการลบ"
     },
     {
       "q": "แอปต้องการ upload ไฟล์ 150MB ให้เสถียรและเร็วขึ้น คำแนะนำที่ถูกต้องที่สุดคือ?",
       "options": [
-        "จำเป็นต้องใช้ multipart upload เพราะเกิน 5GB",
         "แนะนำให้ใช้ multipart upload เพราะเกิน 100MB",
+        "จำเป็นต้องใช้ multipart upload เพราะเกิน 5GB",
         "ต้องใช้ byte-range fetches",
         "upload ไม่ได้เพราะเกิน limit"
       ],
-      "answerIndex": 1,
+      "answerIndex": 0,
       "explanation": "AWS แนะนำให้ใช้ multipart upload เมื่อไฟล์เกิน 100MB (ไม่บังคับ) เพื่อ parallelize และเพิ่มความเสถียร ส่วนการบังคับใช้จะเกิดเมื่อไฟล์เกิน 5GB ดังนั้น 150MB อยู่ในช่วงแนะนำ"
     },
     {
       "q": "ต้องการ fan-out ส่ง S3 event เดียวกันไปยังหลาย SQS queue ควรออกแบบอย่างไร?",
       "options": [
         "ตั้ง S3 ส่งตรงไปหลาย queue พร้อมกันในการตั้งค่าเดียว",
-        "ส่ง S3 event ไป SNS topic แล้ว subscribe SQS หลายตัวเข้า topic",
         "ใช้ Lifecycle Rule กระจาย event",
+        "ส่ง S3 event ไป SNS topic แล้ว subscribe SQS หลายตัวเข้า topic",
         "ใช้ byte-range fetch"
       ],
-      "answerIndex": 1,
+      "answerIndex": 2,
       "explanation": "S3 ส่ง event ไป SNS topic ได้ จากนั้นใช้ SNS fan-out subscribe หลาย SQS queues (หรือ Lambda) เข้า topic เดียว ทำให้ event เดียวกระจายไปหลาย destination หรือใช้ EventBridge ก็ได้"
     },
     {
       "q": "ข้อใดเกี่ยวกับ S3 Storage Class Analysis ที่ถูกต้อง?",
       "options": [
         "แนะนำการย้ายไปทุก storage class รวม Glacier",
-        "แนะนำเฉพาะการย้ายจาก Standard ไป Standard-IA ไม่ครอบคลุม One-Zone-IA และ Glacier",
         "ทำการย้าย object ให้อัตโนมัติ",
-        "ใช้ได้เฉพาะกับ object ที่มี tag"
+        "ใช้ได้เฉพาะกับ object ที่มี tag",
+        "แนะนำเฉพาะการย้ายจาก Standard ไป Standard-IA ไม่ครอบคลุม One-Zone-IA และ Glacier"
       ],
-      "answerIndex": 1,
+      "answerIndex": 3,
       "explanation": "S3 Storage Class Analysis ให้คำแนะนำสำหรับการ transition ระหว่าง Standard และ Standard-IA เท่านั้น ไม่ครอบคลุม One-Zone-IA หรือ Glacier และเป็นเพียงการแนะนำ ไม่ได้ย้ายให้เอง (ต้องใช้ Lifecycle Rules ทำจริง)"
     }
   ]

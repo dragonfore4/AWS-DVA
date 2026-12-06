@@ -552,56 +552,56 @@ const topic: Topic = {
     {
       "q": "Developer รันคำสั่ง `aws ec2 run-instances` แล้วได้ error `UnauthorizedOperation` พร้อมข้อความ encoded ยาวๆ ที่อ่านไม่ออก ควรทำอย่างไรเพื่อดูสาเหตุ?",
       "options": [
+        "ใช้ aws sts decode-authorization-message โดยผู้เรียกต้องมีสิทธิ์ sts:DecodeAuthorizationMessage",
         "ใช้ aws kms decrypt ถอดรหัสข้อความ",
         "ใช้ base64 decode",
-        "ใช้ aws sts decode-authorization-message โดยผู้เรียกต้องมีสิทธิ์ sts:DecodeAuthorizationMessage",
         "เปิด CloudTrail Insights"
       ],
-      "answerIndex": 2,
+      "answerIndex": 0,
       "explanation": "ข้อความ authorization failure ที่ถูก encode ต้องถอดด้วย **STS DecodeAuthorizationMessage** และผู้เรียกต้องมีสิทธิ์ `sts:DecodeAuthorizationMessage` ข้อความนี้ไม่ได้เข้ารหัสด้วย KMS ที่เราถอดเองได้ และ base64 decode ธรรมดาอ่านไม่ออก ส่วน CloudTrail Insights ใช้ตรวจจับกิจกรรมผิดปกติ ไม่ใช่ถอดข้อความ"
     },
     {
       "q": "บริษัทมี custom identity broker ที่ authenticate พนักงานกับระบบ LDAP ภายในเอง (ไม่ใช่ SAML) แล้วต้องออก temporary credentials ให้พนักงานเข้าถึง AWS โดย broker รันด้วย IAM user ตัวหนึ่ง STS API ใดเหมาะสม?",
       "options": [
-        "GetFederationToken",
         "AssumeRoleWithSAML",
+        "GetFederationToken",
         "GetCallerIdentity",
         "DecodeAuthorizationMessage"
       ],
-      "answerIndex": 0,
+      "answerIndex": 1,
       "explanation": "**GetFederationToken** ถูกเรียกโดย IAM user (เช่น identity broker) เพื่อออก credentials ให้ federated user โดยสิทธิ์ที่ได้คือ intersection ของสิทธิ์ IAM user กับ session policy ที่ส่งไป AssumeRoleWithSAML ต้องมี SAML assertion จาก IdP ที่รองรับ SAML, GetCallerIdentity แค่บอกว่าเป็นใคร และ DecodeAuthorizationMessage ใช้ถอดข้อความ error"
     },
     {
       "q": "ทีม security ต้องการบังคับว่า user จะเรียก ec2:TerminateInstances ได้ก็ต่อเมื่อ authenticate ด้วย MFA แล้ว ผ่าน AWS CLI ควรใช้วิธีใด?",
       "options": [
         "เพิ่ม condition aws:SecureTransport ใน policy",
-        "ใช้ GetSessionToken พร้อม MFA code และใส่ condition aws:MultiFactorAuthPresent = true ใน policy",
         "เปิด MFA ที่ root account",
+        "ใช้ GetSessionToken พร้อม MFA code และใส่ condition aws:MultiFactorAuthPresent = true ใน policy",
         "ใช้ GetFederationToken แทน"
       ],
-      "answerIndex": 1,
+      "answerIndex": 2,
       "explanation": "การบังคับ MFA สำหรับ API ทำโดยให้ user เรียก **GetSessionToken** พร้อม serial number และ token code เพื่อได้ credentials ที่มีข้อมูล MFA แล้วใช้ condition **`aws:MultiFactorAuthPresent`** ใน policy `aws:SecureTransport` เกี่ยวกับ HTTPS, การเปิด MFA ที่ root ไม่ได้มีผลกับ IAM user และ GetFederationToken ไม่ได้รับ MFA"
     },
     {
       "q": "Mobile app ต้องให้ผู้ใช้ล็อกอินด้วย Google แล้วอัปโหลดรูปเข้า S3 โดยตรง AWS แนะนำให้ใช้วิธีใดในการได้มาซึ่ง AWS credentials?",
       "options": [
         "ฝัง IAM access key ไว้ใน app",
-        "เรียก sts:AssumeRoleWithWebIdentity ตรงจาก app",
         "ใช้ Amazon Cognito Identity Pools",
+        "เรียก sts:AssumeRoleWithWebIdentity ตรงจาก app",
         "ใช้ sts:GetSessionToken"
       ],
-      "answerIndex": 2,
+      "answerIndex": 1,
       "explanation": "แม้ `AssumeRoleWithWebIdentity` จะทำงานได้ แต่ AWS **แนะนำให้ใช้ Cognito Identity Pools** แทน เพราะจัดการ identity provider หลายเจ้า, guest access และ role mapping ให้ การฝัง access key ใน app อันตรายมาก และ GetSessionToken ใช้กับ IAM user ไม่ใช่ผู้ใช้ภายนอก"
     },
     {
       "q": "องค์กรใช้ AD FS (SAML 2.0) เป็น identity provider และต้องการให้พนักงานล็อกอินแล้วได้ temporary credentials ใน AWS STS API ใดที่ใช้ในกรณีนี้?",
       "options": [
         "AssumeRoleWithWebIdentity",
+        "AssumeRoleWithSAML",
         "GetFederationToken",
-        "GetSessionToken",
-        "AssumeRoleWithSAML"
+        "GetSessionToken"
       ],
-      "answerIndex": 3,
+      "answerIndex": 1,
       "explanation": "**AssumeRoleWithSAML** ใช้แลก SAML assertion จาก IdP แบบ SAML 2.0 (เช่น AD FS) เป็น temporary credentials ของ role `AssumeRoleWithWebIdentity` ใช้กับ OIDC/web identity, `GetFederationToken` เรียกโดย IAM user สำหรับ custom identity broker และ `GetSessionToken` สำหรับ IAM user/MFA"
     },
     {
@@ -619,11 +619,11 @@ const topic: Topic = {
       "q": "User ใน Account A มี IAM policy Allow s3:GetObject บน bucket ใน Account B และ bucket policy ของ Account B มี Allow s3:GetObject ให้ principal arn:aws:iam::<Account A>:user/alice ไม่มี Deny ที่ใด ผลคือ?",
       "options": [
         "ถูกปฏิเสธ เพราะ cross-account ต้องใช้ AssumeRole เท่านั้น",
-        "สำเร็จ เพราะได้ Allow ทั้งฝั่ง identity policy และ resource policy",
         "ถูกปฏิเสธ เพราะ bucket policy ระบุ principal ข้าม account ไม่ได้",
+        "สำเร็จ เพราะได้ Allow ทั้งฝั่ง identity policy และ resource policy",
         "สำเร็จเฉพาะเมื่อเปิด S3 Transfer Acceleration"
       ],
-      "answerIndex": 1,
+      "answerIndex": 2,
       "explanation": "Cross-account ผ่าน **resource-based policy** ทำได้เมื่อมี Allow **ครบทั้งสองฝั่ง** ในที่นี้ IAM policy ใน A และ bucket policy ใน B อนุญาตทั้งคู่จึงสำเร็จ AssumeRole เป็นอีกทางเลือกแต่ไม่ใช่ทางเดียว bucket policy ระบุ principal ข้าม account ได้ และ Transfer Acceleration เกี่ยวกับความเร็ว ไม่ใช่สิทธิ์"
     },
     {
@@ -642,32 +642,32 @@ const topic: Topic = {
       "options": [
         "สำเร็จ เพราะมี Allow จาก IAM policy",
         "สำเร็จ ถ้า bucket ไม่ได้เปิด Block Public Access",
-        "ถูกปฏิเสธ เพราะ cross-account ต้องมี Allow ทั้ง identity policy และ resource policy",
-        "ถูกปฏิเสธ เพราะ S3 ไม่รองรับ cross-account"
+        "ถูกปฏิเสธ เพราะ S3 ไม่รองรับ cross-account",
+        "ถูกปฏิเสธ เพราะ cross-account ต้องมี Allow ทั้ง identity policy และ resource policy"
       ],
-      "answerIndex": 2,
+      "answerIndex": 3,
       "explanation": "การเข้าถึง **cross-account** ต้องได้ Allow จาก **ทั้งสองฝั่ง** คือ identity policy ของผู้เรียกและ resource policy (หรือ role) ของ account ปลายทาง ในที่นี้ bucket policy ไม่ได้ให้สิทธิ์จึงเป็น implicit deny Block Public Access ไม่เกี่ยวกับการให้สิทธิ์ และ S3 รองรับ cross-account ได้"
     },
     {
       "q": "ต้องการให้ user หลายร้อยคนในกลุ่ม Employees เข้าถึงได้เฉพาะ prefix home/<username>/ ของตัวเองใน bucket เดียวกัน วิธีที่ดีที่สุดคืออะไร?",
       "options": [
+        "ใช้ policy เดียวที่มี policy variable ${aws:username} ใน Resource แล้วแนบกับ group",
         "สร้าง inline policy แยกให้ทุก user",
         "สร้าง bucket แยกให้ทุก user",
-        "ใช้ policy เดียวที่มี policy variable ${aws:username} ใน Resource แล้วแนบกับ group",
         "ใช้ S3 ACL ทีละ object"
       ],
-      "answerIndex": 2,
+      "answerIndex": 0,
       "explanation": "**Policy variable `${aws:username}`** ถูกแทนด้วยชื่อ user ตอนประเมิน ทำให้ policy เดียวใช้ได้กับทุกคนในกลุ่ม scale ได้และดูแลง่าย การสร้าง inline policy หรือ bucket แยกทีละคนไม่ scale และ ACL เป็นวิธีเก่าที่ AWS แนะนำให้ปิด"
     },
     {
       "q": "Admin ให้สิทธิ์ iam:PassRole บน role หนึ่งแก่ developer แต่ต้องการให้ pass role นี้ได้เฉพาะให้ Amazon ECS tasks เท่านั้น ควรเพิ่มอะไรใน policy?",
       "options": [
         "Condition aws:SourceIp",
-        "Condition iam:PassedToService = ecs-tasks.amazonaws.com",
         "Condition aws:MultiFactorAuthPresent",
+        "Condition iam:PassedToService = ecs-tasks.amazonaws.com",
         "Condition s3:prefix"
       ],
-      "answerIndex": 1,
+      "answerIndex": 2,
       "explanation": "Condition key **`iam:PassedToService`** ระบุว่า role นี้ถูก pass ให้ service ใดได้บ้าง ช่วยจำกัดตาม least privilege ส่วน `aws:SourceIp` จำกัด IP, `aws:MultiFactorAuthPresent` ตรวจ MFA และ `s3:prefix` ใช้กับการ list S3 ไม่เกี่ยวกับการ pass role"
     },
     {
@@ -675,10 +675,10 @@ const topic: Topic = {
       "options": [
         "AWS managed policy ที่แนบอยู่",
         "Customer managed policy ที่แนบอยู่",
-        "Permission boundary ของ role",
-        "Inline policy ของ role"
+        "Inline policy ของ role",
+        "Permission boundary ของ role"
       ],
-      "answerIndex": 3,
+      "answerIndex": 2,
       "explanation": "**Inline policy** มีความสัมพันธ์แบบ strict 1:1 กับ principal จึงถูกลบไปพร้อม role ส่วน managed policy (ทั้ง AWS และ customer managed) เป็น object อิสระที่ยังคงอยู่หลังจาก detach/ลบ role และ permission boundary ก็เป็น managed policy เช่นกัน"
     },
     {
@@ -697,21 +697,21 @@ const topic: Topic = {
       "options": [
         "สำเร็จ เพราะมี iam:PassRole แล้ว",
         "สำเร็จ แต่ Lambda มีสิทธิ์แค่ read-only",
-        "ไม่สำเร็จ เพราะ trust policy ของ role ไม่อนุญาตให้ lambda.amazonaws.com assume role",
-        "ไม่สำเร็จ เพราะ Lambda ใช้ IAM role ไม่ได้"
+        "ไม่สำเร็จ เพราะ Lambda ใช้ IAM role ไม่ได้",
+        "ไม่สำเร็จ เพราะ trust policy ของ role ไม่อนุญาตให้ lambda.amazonaws.com assume role"
       ],
-      "answerIndex": 2,
+      "answerIndex": 3,
       "explanation": "role จะถูก pass และใช้งานโดย service ได้ก็ต่อเมื่อ **trust policy** อนุญาต service principal นั้น ต้องเพิ่ม `lambda.amazonaws.com` ใน trust policy การมี `iam:PassRole` อย่างเดียวไม่พอ และ Lambda ใช้ IAM role (execution role) เป็นปกติ"
     },
     {
       "q": "IAM user มี identity policy ที่ Allow s3:* และ iam:* แต่ถูกตั้ง permission boundary ที่ Allow เฉพาะ s3:* และ cloudwatch:* user คนนี้ทำอะไรได้บ้าง?",
       "options": [
         "s3:*, iam:* และ cloudwatch:*",
-        "s3:* เท่านั้น",
         "iam:* เท่านั้น",
-        "ไม่ได้เลย เพราะ policy ขัดกัน"
+        "ไม่ได้เลย เพราะ policy ขัดกัน",
+        "s3:* เท่านั้น"
       ],
-      "answerIndex": 1,
+      "answerIndex": 3,
       "explanation": "Effective permissions = **intersection** ของ identity policy กับ permission boundary คือ (s3, iam) ∩ (s3, cloudwatch) = **s3:*** เท่านั้น boundary ไม่ได้ให้สิทธิ์ cloudwatch เอง (identity policy ไม่มี) และ iam:* อยู่นอก boundary จึงใช้ไม่ได้ ไม่มี conflict ที่ทำให้ใช้งานไม่ได้"
     },
     {
@@ -728,23 +728,23 @@ const topic: Topic = {
     {
       "q": "Developer เขียน policy ที่ใช้ Resource arn:aws:s3:::data/home/${aws:username}/* แล้วแนบกับ IAM role ที่ Lambda function ใช้ แต่ Lambda เข้าถึง object ไม่ได้ สาเหตุที่เป็นไปได้มากที่สุดคือ?",
       "options": [
+        "${aws:username} มีค่าเฉพาะ request จาก IAM user — session ของ role ที่ถูก assume ไม่มีค่านี้",
         "Lambda ใช้ IAM role ไม่ได้",
         "ต้องใช้ policy Version 2008-10-17",
-        "${aws:username} มีค่าเฉพาะ request จาก IAM user — session ของ role ที่ถูก assume ไม่มีค่านี้",
         "policy variables ใช้ได้เฉพาะใน bucket policy"
       ],
-      "answerIndex": 2,
+      "answerIndex": 0,
       "explanation": "`${aws:username}` มีค่าเมื่อ request มาจาก **IAM user** เท่านั้น สำหรับ assumed-role session ไม่มี key นี้ จึงไม่ match resource ใดเลย สำหรับ role ควรใช้ตัวแปรอื่น เช่น `${aws:PrincipalTag/...}` หรือ `${aws:userid}` Lambda ใช้ role ได้ปกติ, policy variables ต้องใช้ Version **2012-10-17** (ไม่ใช่ 2008) และใช้ได้ทั้ง identity และ resource policy"
     },
     {
       "q": "บริษัทมี Active Directory on-premises และต้องการให้ user เดิมล็อกอินเข้า AWS workloads ได้ โดย **ไม่ต้องการเก็บหรือ sync ข้อมูล directory ไว้บน AWS** และต้องการรองรับ MFA ควรเลือกอะไร?",
       "options": [
         "Simple AD",
-        "AD Connector",
         "AWS Managed Microsoft AD พร้อม trust",
+        "AD Connector",
         "Cognito User Pools"
       ],
-      "answerIndex": 1,
+      "answerIndex": 2,
       "explanation": "**AD Connector** เป็น proxy ส่ง request ไปยัง on-prem AD โดยตรง user จัดการบน on-prem เท่านั้น ไม่มีการ cache ข้อมูลบน AWS และรองรับ MFA (RADIUS) Simple AD เชื่อมกับ on-prem ไม่ได้, Managed Microsoft AD สร้าง directory บน AWS เพิ่มขึ้นมา และ Cognito ใช้สำหรับผู้ใช้ภายนอกของ app ไม่ใช่ AD"
     },
     {
@@ -762,22 +762,22 @@ const topic: Topic = {
       "q": "Startup ไม่มี Active Directory on-premises ต้องการ directory ที่ compatible กับ AD ราคาถูกสำหรับ join EC2 Windows instances เข้า domain และไม่ต้องการ MFA ควรเลือกอะไร?",
       "options": [
         "AD Connector",
+        "Simple AD",
         "AWS Managed Microsoft AD",
-        "Amazon Cognito Identity Pools",
-        "Simple AD"
+        "Amazon Cognito Identity Pools"
       ],
-      "answerIndex": 3,
+      "answerIndex": 1,
       "explanation": "**Simple AD** เป็น directory ที่ compatible กับ AD (Samba 4) ราคาถูก จัดการ user บน AWS ได้เอง เหมาะเมื่อไม่มี on-prem AD และไม่ต้องการฟีเจอร์ขั้นสูงอย่าง trust หรือ MFA AD Connector ต้องมี on-prem AD ให้ proxy ไป, Managed Microsoft AD ราคาสูงกว่าเกินความจำเป็น และ Cognito ไม่ได้ทำหน้าที่ Windows domain"
     },
     {
       "q": "Account อยู่ใน AWS Organizations ที่มี SCP อนุญาตเฉพาะ s3:* และ ec2:* ส่วน IAM role มี identity policy Allow dynamodb:* และ s3:* role นี้ทำอะไรได้บ้าง?",
       "options": [
-        "s3:* เท่านั้น",
         "dynamodb:* และ s3:*",
+        "s3:* เท่านั้น",
         "s3:*, ec2:* และ dynamodb:*",
         "ec2:* เท่านั้น"
       ],
-      "answerIndex": 0,
+      "answerIndex": 1,
       "explanation": "SCP เป็นเพดานระดับ account ที่ **จำกัดได้อย่างเดียว ไม่ให้สิทธิ์** ดังนั้น effective = SCP ∩ identity policy = (s3, ec2) ∩ (dynamodb, s3) = **s3:*** เท่านั้น dynamodb ถูก SCP กันไว้ และ ec2 ไม่ได้รับ Allow จาก identity policy ของ role"
     },
     {

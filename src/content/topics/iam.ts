@@ -486,22 +486,22 @@ const topic: Topic = {
       "q": "ในโครงสร้าง IAM policy JSON ค่าของ field \"Version\" ที่ถูกต้องและใช้กันในปัจจุบันคืออะไร?",
       "options": [
         "วันที่ปัจจุบันที่สร้าง policy",
-        "\"2012-10-17\"",
         "\"1.0\"",
-        "\"2008-10-17\" เท่านั้น"
+        "\"2008-10-17\" เท่านั้น",
+        "\"2012-10-17\""
       ],
-      "answerIndex": 1,
+      "answerIndex": 3,
       "explanation": "\"Version\" คือเวอร์ชันของภาษานโยบาย ไม่ใช่วันที่สร้าง policy ค่าทางการที่ใช้ปัจจุบันคือ \"2012-10-17\" (มี \"2008-10-17\" เป็นเวอร์ชันเก่าที่ไม่แนะนำ) ข้อสอบชอบหลอกว่าเป็นวันที่ปัจจุบัน"
     },
     {
       "q": "EC2 instance ต้องเรียก AWS API ของ S3 วิธีที่ปลอดภัยและ AWS แนะนำที่สุดในการให้สิทธิ์คืออะไร?",
       "options": [
         "ฝัง Access Key ID และ Secret ในไฟล์บน instance",
-        "ผูก IAM Role กับ EC2 instance",
         "เก็บ access key ใน user data script",
+        "ผูก IAM Role กับ EC2 instance",
         "ใช้ root account credentials"
       ],
-      "answerIndex": 1,
+      "answerIndex": 2,
       "explanation": "ห้ามฝัง access key ลงใน EC2 เด็ดขาด วิธีที่ถูกต้องคือผูก IAM Role กับ instance ระบบจะให้ temporary credentials ผ่าน IMDS และหมุนให้อัตโนมัติ ปลอดภัยกว่ามาก"
     },
     {
@@ -519,22 +519,22 @@ const topic: Topic = {
       "q": "ข้อใดอธิบาย Permission Boundary ได้ถูกต้อง?",
       "options": [
         "เป็น policy ที่ให้สิทธิ์โดยตรงแก่ user/role",
-        "เป็นขอบเขตสูงสุดของสิทธิ์ที่ identity-based policy จะให้ได้ ใช้กับ user/role",
         "เป็น resource-based policy ที่ผูกกับ S3 bucket",
+        "เป็นขอบเขตสูงสุดของสิทธิ์ที่ identity-based policy จะให้ได้ ใช้กับ user/role",
         "ใช้ได้กับ IAM groups เท่านั้น"
       ],
-      "answerIndex": 1,
+      "answerIndex": 2,
       "explanation": "Permission boundary เป็น managed policy ที่กำหนด maximum permissions สำหรับ IAM user/role (ไม่ใช้กับ group) ไม่ได้ให้สิทธิ์เอง สิทธิ์จริงคือ intersection ของ identity policy กับ boundary"
     },
     {
       "q": "ต้องการลดสิทธิ์ที่ user คนหนึ่งไม่ได้ใช้งานออก เพื่อทำ least privilege ควรใช้เครื่องมือใด?",
       "options": [
         "IAM Credentials Report",
-        "Access Advisor",
         "AWS CloudTrail เท่านั้น",
+        "Access Advisor",
         "AWS Config"
       ],
-      "answerIndex": 1,
+      "answerIndex": 2,
       "explanation": "Access Advisor (อยู่ในแต่ละ user/role) แสดง service ที่มอบสิทธิ์และเวลาใช้ล่าสุด ช่วยระบุสิทธิ์ที่ไม่เคยถูกใช้เพื่อตัดออก ส่วน Credentials Report เป็นระดับ account เน้นสถานะ credentials"
     },
     {
@@ -542,54 +542,54 @@ const topic: Topic = {
       "options": [
         "Group สามารถบรรจุ group อื่นซ้อนกันได้",
         "User ต้องอยู่ใน group เสมอ",
-        "Group บรรจุได้เฉพาะ users และ user อยู่หลาย group พร้อมกันได้",
-        "Group มี credentials ของตัวเอง"
+        "Group มี credentials ของตัวเอง",
+        "Group บรรจุได้เฉพาะ users และ user อยู่หลาย group พร้อมกันได้"
       ],
-      "answerIndex": 2,
+      "answerIndex": 3,
       "explanation": "IAM Group บรรจุได้เฉพาะ users เท่านั้น (ห้าม nest group) user หนึ่งคนอยู่ได้หลาย group และไม่จำเป็นต้องอยู่ group ใดเลย Group ไม่มี credentials"
     },
     {
       "q": "เปลี่ยน permission policy ของ IAM Role ที่ผูกอยู่กับ EC2 instance ที่กำลังรัน ผลกระทบเป็นอย่างไร?",
       "options": [
-        "มีผลทันที ไม่ต้อง reboot",
         "ต้อง reboot instance",
         "ต้องสร้าง instance ใหม่",
-        "ต้องถอด role แล้วผูกใหม่"
+        "ต้องถอด role แล้วผูกใหม่",
+        "มีผลทันที ไม่ต้อง reboot"
       ],
-      "answerIndex": 0,
+      "answerIndex": 3,
       "explanation": "การเปลี่ยน permission ของ role มีผลทันที (effective immediately) เพราะ EC2 ดึง temporary credentials ใหม่ผ่าน IMDS ไม่ต้อง reboot หรือสร้าง instance ใหม่"
     },
     {
       "q": "field ใดใน policy JSON ที่ปรากฏใน resource-based policy แต่ปกติไม่มีใน identity-based policy?",
       "options": [
         "Effect",
-        "Action",
         "Principal",
+        "Action",
         "Resource"
       ],
-      "answerIndex": 2,
+      "answerIndex": 1,
       "explanation": "Principal ระบุว่าใครเข้าถึง resource ได้ ใช้ใน resource-based policy (เช่น S3 bucket policy) ส่วน identity-based policy ไม่ต้องระบุ Principal เพราะ principal คือ identity ที่ผูก policy นั้นอยู่แล้ว"
     },
     {
       "q": "การ assume role ข้าม account เพื่อรับ temporary credentials ใช้ service และ action ใด?",
       "options": [
         "IAM CreateUser",
-        "STS AssumeRole",
         "S3 GetObject",
+        "STS AssumeRole",
         "KMS Decrypt"
       ],
-      "answerIndex": 1,
+      "answerIndex": 2,
       "explanation": "AWS STS (Security Token Service) ผ่าน action sts:AssumeRole ใช้สวมบท role เพื่อรับ temporary security credentials ที่มีอายุจำกัด"
     },
     {
       "q": "ถ้าไม่มี statement ใดใน policy ที่ allow action ที่ร้องขอ และไม่มี explicit deny ผลลัพธ์เริ่มต้นคือ?",
       "options": [
         "Allow โดยปริยาย",
-        "Implicit Deny (ถูกปฏิเสธโดยปริยาย)",
         "ขึ้นกับ region",
-        "Error"
+        "Error",
+        "Implicit Deny (ถูกปฏิเสธโดยปริยาย)"
       ],
-      "answerIndex": 1,
+      "answerIndex": 3,
       "explanation": "IAM ใช้หลัก implicit deny เป็น default ทุก request ถูกปฏิเสธโดยปริยาย เว้นแต่มี explicit Allow ที่ตรงกับคำขอ (และไม่มี explicit Deny)"
     },
     {
@@ -597,21 +597,21 @@ const topic: Topic = {
       "options": [
         "Inline Policy",
         "AWS Managed Policy",
-        "Customer Managed Policy",
-        "Service Control Policy"
+        "Service Control Policy",
+        "Customer Managed Policy"
       ],
-      "answerIndex": 2,
+      "answerIndex": 3,
       "explanation": "Customer Managed Policy สร้างและดูแลเอง นำมาใช้ซ้ำหลาย identity ได้ และมี versioning (สูงสุด 5 versions) สำหรับ rollback ส่วน inline ใช้ได้ identity เดียว และ AWS managed แก้เนื้อหาไม่ได้"
     },
     {
       "q": "อุปกรณ์ MFA ประเภทใดที่เป็น physical security key เช่น YubiKey และรองรับหลาย user ในกุญแจเดียว?",
       "options": [
         "Virtual MFA device",
-        "Universal 2nd Factor (U2F) Security Key",
         "SMS text message",
+        "Universal 2nd Factor (U2F) Security Key",
         "Email OTP"
       ],
-      "answerIndex": 1,
+      "answerIndex": 2,
       "explanation": "U2F Security Key (เช่น YubiKey จาก Yubico) เป็น physical device ที่รองรับหลาย root/IAM users ในกุญแจเดียว ส่วน Virtual MFA เป็นแอปบนมือถือ"
     },
     {
@@ -619,21 +619,21 @@ const topic: Topic = {
       "options": [
         "ดูแล infrastructure ที่ IAM รันอยู่",
         "ทำ compliance validation ของ IAM",
-        "จัดการ users/roles/policies เปิด MFA และทำ least privilege",
-        "ทำ vulnerability analysis ของ IAM service"
+        "ทำ vulnerability analysis ของ IAM service",
+        "จัดการ users/roles/policies เปิด MFA และทำ least privilege"
       ],
-      "answerIndex": 2,
+      "answerIndex": 3,
       "explanation": "ลูกค้ารับผิดชอบการบริหาร users/groups/roles/policies, การเปิด MFA, หมุน key, และทำ least privilege ส่วน AWS ดูแล infrastructure, configuration/vulnerability analysis และ compliance ของตัว IAM"
     },
     {
       "q": "ต้องการ audit ทั้งบัญชีว่า user แต่ละคนเปิด MFA หรือยัง และ access key ถูกหมุนครั้งล่าสุดเมื่อไหร่ ควรใช้อะไร?",
       "options": [
-        "IAM Credentials Report",
         "Access Advisor",
+        "IAM Credentials Report",
         "Trusted Advisor เท่านั้น",
         "VPC Flow Logs"
       ],
-      "answerIndex": 0,
+      "answerIndex": 1,
       "explanation": "Credentials Report เป็นรายงานระดับ account ดาวน์โหลดเป็น CSV แสดงสถานะ credentials ของ users ทั้งหมด (password, MFA, access key last used/rotated) เหมาะกับการ audit ทั้งบัญชี"
     },
     {
@@ -652,76 +652,76 @@ const topic: Topic = {
       "options": [
         "ให้ AdministratorAccess เพื่อความสะดวก",
         "ใช้ \"Action\": \"*\" กับทุก resource",
-        "Least privilege - ให้เฉพาะสิทธิ์ที่จำเป็น",
-        "แชร์ root credentials กับทีม"
+        "แชร์ root credentials กับทีม",
+        "Least privilege - ให้เฉพาะสิทธิ์ที่จำเป็น"
       ],
-      "answerIndex": 2,
+      "answerIndex": 3,
       "explanation": "Least privilege คือการให้สิทธิ์น้อยที่สุดเท่าที่จำเป็นต่อการทำงาน เป็น best practice หลักของ IAM และมักเป็นคำตอบที่ถูกในข้อสอบเรื่องการออกแบบ permission ที่ปลอดภัย"
     },
     {
       "q": "ในการสวมบท role ข้าม account (cross-account assume role) สิ่งใดเกิดขึ้นกับ identity-based policy เดิมของผู้ใช้?",
       "options": [
         "นำติดไปใช้ร่วมกับสิทธิ์ของ role",
-        "ถูกแทนที่ด้วยสิทธิ์ของ role ที่ assume (ไม่นำของเดิมติดไป)",
         "ทำให้ assume role ล้มเหลว",
-        "เพิ่มสิทธิ์ root โดยอัตโนมัติ"
+        "เพิ่มสิทธิ์ root โดยอัตโนมัติ",
+        "ถูกแทนที่ด้วยสิทธิ์ของ role ที่ assume (ไม่นำของเดิมติดไป)"
       ],
-      "answerIndex": 1,
+      "answerIndex": 3,
       "explanation": "เมื่อ assume role ผู้ใช้จะใช้สิทธิ์ของ role ที่สวมบทแทน ไม่นำ identity-based policy เดิมของตัวเองติดไป (ยกเว้น session policy ที่จำกัดเพิ่ม) ต่างจากการให้สิทธิ์ผ่าน resource-based policy ที่ใช้สิทธิ์ทั้งสองฝั่งพร้อมกัน"
     },
     {
       "q": "Trust policy ของ IAM Role ทำหน้าที่อะไร?",
       "options": [
-        "กำหนดว่า role ทำ action อะไรได้บ้าง",
         "กำหนดว่าใคร (principal) สวมบท role นี้ได้",
+        "กำหนดว่า role ทำ action อะไรได้บ้าง",
         "เข้ารหัส credentials ของ role",
         "กำหนด region ที่ role ใช้ได้"
       ],
-      "answerIndex": 1,
+      "answerIndex": 0,
       "explanation": "Trust policy (assume role policy) กำหนด principal ที่ได้รับอนุญาตให้ assume role ผ่าน sts:AssumeRole ส่วนสิทธิ์ที่ role ทำได้กำหนดใน permissions policy ที่แยกต่างหาก"
     },
     {
       "q": "คำสั่ง AWS CLI ใดใช้ตรวจสอบว่า request ปัจจุบันกำลังใช้ identity ใด (debug ว่า EC2 ใช้ role ถูกหรือไม่)?",
       "options": [
         "aws iam list-users",
-        "aws sts get-caller-identity",
         "aws ec2 describe-instances",
-        "aws iam get-account-summary"
+        "aws iam get-account-summary",
+        "aws sts get-caller-identity"
       ],
-      "answerIndex": 1,
+      "answerIndex": 3,
       "explanation": "aws sts get-caller-identity คืนค่า account, user/role ARN และ user ID ของ identity ที่กำลังเรียก API ใช้ debug ได้ดีว่ากำลังใช้ role/user ตัวไหนอยู่"
     },
     {
       "q": "S3 bucket ในบัญชีเดียวกับ user — user มี identity-based policy ไม่ได้ allow s3:GetObject แต่ bucket policy (resource-based) allow s3:GetObject ให้ user นั้น ผลลัพธ์คือ (ไม่มี explicit deny ที่ใด)?",
       "options": [
-        "เข้าถึงไม่ได้ ต้อง allow ทั้งสองฝั่ง",
         "เข้าถึงได้ เพราะ resource-based policy allow",
+        "เข้าถึงไม่ได้ ต้อง allow ทั้งสองฝั่ง",
         "เกิด error",
         "เข้าถึงได้เฉพาะถ้าใช้ root"
       ],
-      "answerIndex": 1,
+      "answerIndex": 0,
       "explanation": "สำหรับการเข้าถึงภายใน account เดียวกัน ขอแค่ identity-based หรือ resource-based policy ฝั่งใดฝั่งหนึ่ง allow ก็เข้าถึงได้ ตราบใดที่ไม่มี explicit deny ในชั้นใดเลย"
     },
     {
       "q": "ข้อใดถูกต้องเกี่ยวกับ AWS Managed Policy?",
       "options": [
-        "เราแก้ไขเนื้อหาได้อิสระ",
         "AWS สร้างและดูแล และอาจอัปเดต permission ให้เมื่อมีบริการ/feature ใหม่",
+        "เราแก้ไขเนื้อหาได้อิสระ",
         "ใช้ได้กับ identity เดียวเท่านั้น",
         "ไม่สามารถผูกกับ role ได้"
       ],
-      "answerIndex": 1,
+      "answerIndex": 0,
       "explanation": "AWS Managed Policy สร้างและดูแลโดย AWS เราแก้เนื้อหาไม่ได้ แต่ AWS อาจอัปเดต permission ให้เมื่อมีบริการ/feature ใหม่ และนำมาใช้ซ้ำกับหลาย identity ได้"
     },
     {
       "q": "องค์กรต้องการให้ developer สร้าง IAM role ได้เอง แต่ไม่ให้สร้าง role ที่มีสิทธิ์เกินขอบเขตที่กำหนด (ป้องกัน privilege escalation) ควรใช้อะไร?",
       "options": [
         "Inline policy บน group",
-        "Permission Boundary",
         "MFA",
+        "Permission Boundary",
         "Access keys rotation"
       ],
-      "answerIndex": 1,
+      "answerIndex": 2,
       "explanation": "Permission Boundary กำหนดขอบเขตสูงสุดของสิทธิ์ที่ user/role จะมีได้ เหมาะกับการ delegate ให้ developer สร้าง role ได้แต่ไม่เกิน boundary ป้องกัน privilege escalation ได้ดี"
     },
     {
@@ -738,12 +738,12 @@ const topic: Topic = {
     {
       "q": "ต้องการบังคับให้รหัสผ่าน IAM user หมดอายุทุก 90 วันและห้ามใช้รหัสเดิมซ้ำ ควรตั้งอะไร?",
       "options": [
-        "Account password policy (custom)",
         "MFA เท่านั้น",
+        "Account password policy (custom)",
         "Permission boundary",
         "SCP ที่บล็อก iam:ChangePassword"
       ],
-      "answerIndex": 0,
+      "answerIndex": 1,
       "explanation": "**Account password policy** เป็นที่ตั้ง expiration และ reuse prevention ของรหัสผ่าน IAM user ได้ ส่วน MFA เป็นการยืนยันตัวตนเพิ่ม ไม่ได้กำหนดอายุรหัส และ policy นี้ **ไม่มีผลกับ root user หรือ access keys**"
     }
   ]

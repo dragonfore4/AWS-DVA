@@ -89,8 +89,49 @@ const topic: Topic = {
       ]
     },
     {
+      "id": "ecs-network-service",
+      "title": "ECS Network Modes, Service & Task Roles บน EC2",
+      "blocks": [
+        {
+          "type": "heading",
+          "text": "Network Modes"
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            "**awsvpc**: task ได้ **ENI และ private IP ของตัวเอง** (Fargate ใช้ **awsvpc เท่านั้น**) แนะนำให้ใช้",
+            "**bridge**: ใช้ Docker virtual network ในแต่ละ instance (default บน Linux EC2)",
+            "**host**: ใช้ network ของ instance ตรง ๆ  |  **none**: ไม่มี network ภายนอก"
+          ]
+        },
+        {
+          "type": "heading",
+          "text": "ECS Service vs Standalone Task"
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            "**Service** รักษา **desired count** ของ task และ **แทนที่ task ที่ล้ม** อัตโนมัติ (ต่อ ALB ได้) ส่ง **standalone task** (RunTask) รันครั้งเดียวและไม่ถูกแทนที่",
+            "**Replica**: ระบุจำนวน task  |  **Daemon**: รัน task 1 ตัวต่อ container instance (เช่น agent เก็บ log/metrics)"
+          ]
+        },
+        {
+          "type": "heading",
+          "text": "Task IAM Role บน EC2 launch type"
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            "ต้องตั้ง **`ECS_ENABLE_TASK_IAM_ROLE=true`** ใน `/etc/ecs/ecs.config` (ผ่าน user data) เพื่อให้ task ใช้ **Task Role** ได้",
+            "`ECS_CLUSTER=<name>` ใน `ecs.config` ใช้ผูก instance เข้า cluster"
+          ]
+        }
+      ],
+      "no": "03"
+    },
+    {
       "id": "task-definition-container",
-      "no": "03",
+      "no": "04",
       "title": "Task Definitions & Container Definitions",
       "blocks": [
         {
@@ -123,7 +164,7 @@ const topic: Topic = {
     },
     {
       "id": "load-balancer-integration",
-      "no": "04",
+      "no": "05",
       "title": "Load Balancer Integration",
       "blocks": [
         {
@@ -165,7 +206,7 @@ const topic: Topic = {
     },
     {
       "id": "data-volumes-efs",
-      "no": "05",
+      "no": "06",
       "title": "Data Volumes & EFS",
       "blocks": [
         {
@@ -186,12 +227,18 @@ const topic: Topic = {
           "variant": "warn",
           "body": "**Amazon S3 ไม่สามารถ mount เป็น file system ให้ ECS tasks ได้** (ในบริบทข้อสอบ DVA) ถ้าโจทย์ถามถึง persistent shared file storage ที่ mount เข้า container หลายตัว/หลาย AZ -> คำตอบคือ **EFS** ไม่ใช่ S3 หรือ EBS (EBS ผูกกับ AZ เดียวและ attach ได้จำกัด)",
           "title": "กับดักข้อสอบ"
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            "**Fargate ephemeral storage**: ค่าเริ่มต้นอย่างน้อย **20 GiB** (platform version 1.4.0 ขึ้นไป) เพิ่มได้ถึง **200 GiB** ผ่านพารามิเตอร์ **`ephemeralStorage`** ใน task definition ข้อมูลหายเมื่อ task หยุด"
+          ]
         }
       ]
     },
     {
       "id": "ecs-auto-scaling",
-      "no": "06",
+      "no": "07",
       "title": "ECS Service Auto Scaling",
       "blocks": [
         {
@@ -235,7 +282,7 @@ const topic: Topic = {
     },
     {
       "id": "env-vars-secrets",
-      "no": "07",
+      "no": "08",
       "title": "Environment Variables & Secrets",
       "blocks": [
         {
@@ -266,7 +313,7 @@ const topic: Topic = {
     },
     {
       "id": "ecr",
-      "no": "08",
+      "no": "09",
       "title": "Amazon ECR — Container Registry",
       "blocks": [
         {
@@ -296,7 +343,7 @@ const topic: Topic = {
     },
     {
       "id": "eks-overview",
-      "no": "09",
+      "no": "10",
       "title": "Amazon EKS Overview",
       "blocks": [
         {
@@ -363,7 +410,7 @@ const topic: Topic = {
     },
     {
       "id": "copilot-apprunner",
-      "no": "10",
+      "no": "11",
       "title": "AWS Copilot & App Runner",
       "blocks": [
         {
@@ -390,7 +437,7 @@ const topic: Topic = {
     },
     {
       "id": "exam-summary",
-      "no": "11",
+      "no": "12",
       "title": "สรุปก่อนสอบ (Cheat Sheet)",
       "blocks": [
         {
@@ -441,7 +488,7 @@ const topic: Topic = {
           ]
         }
       ],
-      "no": "12"
+      "no": "13"
     }
   ],
   "questions": [
@@ -449,44 +496,44 @@ const topic: Topic = {
       "q": "ทีม dev ต้องการ run containerized microservices บน ECS โดยไม่ต้อง provision หรือ patch EC2 instances ใด ๆ เลย ควรเลือก launch type ใด",
       "options": [
         "EC2 Launch Type พร้อม Auto Scaling Group",
-        "Fargate Launch Type",
         "EC2 Launch Type พร้อม Capacity Providers",
+        "Fargate Launch Type",
         "External Launch Type"
       ],
-      "answerIndex": 1,
+      "answerIndex": 2,
       "explanation": "Fargate เป็น serverless launch type ที่ AWS จัดการ infrastructure ให้ทั้งหมด ไม่ต้อง provision/patch EC2 ส่วน EC2 launch type ทุกแบบยังต้องดูแล instance เอง"
     },
     {
       "q": "Container ใน ECS task ตัวหนึ่งต้องเขียนข้อมูลลง Amazon S3 ควรกำหนดสิทธิ์ที่ใด",
       "options": [
+        "ECS Task Role ใน task definition",
         "EC2 Instance Profile",
         "ECS Task Execution Role",
-        "ECS Task Role ใน task definition",
         "S3 bucket policy ให้ ECS service principal"
       ],
-      "answerIndex": 2,
+      "answerIndex": 0,
       "explanation": "สิทธิ์ของ application code ที่ run ใน container กำหนดผ่าน ECS Task Role (taskRoleArn) ในระดับ task definition ส่วน Task Execution Role ใช้ pull image/push log เท่านั้น และ EC2 Instance Profile ไม่ใช่แนวทาง least-privilege สำหรับ task"
     },
     {
       "q": "ต้องการ run หลาย instance ของ container เดียวกัน (image เดียวกัน) บน EC2 instance เดียวกันใน ECS โดยให้ ALB กระจาย traffic ได้ ต้องทำอย่างไร",
       "options": [
         "ใช้ static host port mapping และ Classic Load Balancer",
-        "ใช้ Dynamic Host Port Mapping กับ Application Load Balancer",
         "เพิ่มจำนวน EC2 instance ให้เท่าจำนวน container",
+        "ใช้ Dynamic Host Port Mapping กับ Application Load Balancer",
         "ใช้ Network Load Balancer กับ fixed port เดียวกันทุก container"
       ],
-      "answerIndex": 1,
+      "answerIndex": 2,
       "explanation": "Dynamic Host Port Mapping (host port = 0) ทำให้ ECS สุ่ม port ให้แต่ละ container ทำให้ run หลาย container ของ image เดียวกันบน instance เดียวได้ และ ALB รองรับ dynamic port (CLB ไม่รองรับ)"
     },
     {
       "q": "Application บน ECS Fargate ต้องการ persistent shared storage ที่หลาย tasks ในหลาย AZ เข้าถึงพร้อมกันได้ ควรใช้บริการใด",
       "options": [
+        "Amazon EFS",
         "Amazon EBS volume",
         "Instance store",
-        "Amazon EFS",
         "Mount Amazon S3 bucket เป็น file system"
       ],
-      "answerIndex": 2,
+      "answerIndex": 0,
       "explanation": "Amazon EFS เป็น network file system ที่ share ได้หลาย task หลาย AZ และใช้กับ Fargate ได้ ส่วน EBS ผูก AZ เดียว, instance store ไม่ persistent และ S3 mount เป็น file system ไม่ได้ในบริบทนี้"
     },
     {
@@ -504,11 +551,11 @@ const topic: Topic = {
       "q": "ต้องการให้ ECS Service เพิ่ม/ลดจำนวน tasks อัตโนมัติเพื่อรักษา CPU utilization ไว้ที่ประมาณ 60% ควรใช้ scaling policy แบบใด",
       "options": [
         "Step Scaling",
-        "Scheduled Scaling",
         "Target Tracking Scaling",
+        "Scheduled Scaling",
         "Manual Scaling"
       ],
-      "answerIndex": 2,
+      "answerIndex": 1,
       "explanation": "Target Tracking Scaling ให้กำหนด target value ของ metric (เช่น CPU 60%) แล้วระบบปรับจำนวน task ให้ถึงเป้าเอง ง่ายและเหมาะที่สุด ส่วน Step ใช้ alarm เป็นขั้น Scheduled ใช้ตามเวลา"
     },
     {
@@ -526,11 +573,11 @@ const topic: Topic = {
       "q": "ECS task บน Fargate pull image จาก Amazon ECR ไม่สำเร็จ โดยขึ้น error เกี่ยวกับ authorization สาเหตุที่เป็นไปได้มากที่สุดคือ",
       "options": [
         "ECS Task Role ขาดสิทธิ์ S3",
-        "ECS Task Execution Role ขาดสิทธิ์ ECR",
         "Security group บล็อก port 443",
-        "Image tag ไม่ใช่ latest"
+        "Image tag ไม่ใช่ latest",
+        "ECS Task Execution Role ขาดสิทธิ์ ECR"
       ],
-      "answerIndex": 1,
+      "answerIndex": 3,
       "explanation": "บน Fargate การ pull image จาก ECR ทำผ่าน Task Execution Role ที่ต้องมีสิทธิ์ ecr:GetAuthorizationToken, ecr:BatchGetImage, ecr:GetDownloadUrlForLayer หากขาดจะ pull ไม่ได้ ไม่ใช่ปัญหาที่ Task Role"
     },
     {
@@ -548,22 +595,22 @@ const topic: Topic = {
       "q": "ทีมต้องการ deploy web API แบบ containerized ขึ้น production ให้เร็วที่สุดโดยไม่มีความรู้เรื่อง container orchestration หรือ infrastructure และต้องการ auto scaling + load balancing + TLS อัตโนมัติ ควรใช้บริการใด",
       "options": [
         "Amazon EKS with managed node groups",
-        "AWS App Runner",
         "ECS on EC2 launch type",
-        "Amazon EC2 with Docker"
+        "Amazon EC2 with Docker",
+        "AWS App Runner"
       ],
-      "answerIndex": 1,
+      "answerIndex": 3,
       "explanation": "AWS App Runner เป็น fully managed service ที่รับ source code/container image แล้วจัดการ build, deploy, scaling, load balancing และ TLS ให้เอง เหมาะกับทีมที่ไม่มีความรู้ infra ที่สุด"
     },
     {
       "q": "ข้อใดอธิบาย AWS Copilot ได้ถูกต้องที่สุด",
       "options": [
         "บริการ serverless function สำหรับ run code",
-        "CLI tool สำหรับ build, release, operate containerized apps บน ECS/Fargate/App Runner",
         "Managed Kubernetes control plane",
+        "CLI tool สำหรับ build, release, operate containerized apps บน ECS/Fargate/App Runner",
         "บริการ database สำหรับ container"
       ],
-      "answerIndex": 1,
+      "answerIndex": 2,
       "explanation": "AWS Copilot คือ CLI tool ที่ช่วยสร้าง/จัดการ infrastructure และ deploy containerized applications บน ECS, Fargate และ App Runner ได้ง่ายขึ้น"
     },
     {
@@ -581,11 +628,11 @@ const topic: Topic = {
       "q": "ต้องการให้ DB credentials ที่ inject เข้า ECS container มีการ rotate อัตโนมัติเป็นระยะ ควรเก็บ credentials ไว้ที่ใด",
       "options": [
         "SSM Parameter Store standard tier",
-        "AWS Secrets Manager",
         "Plaintext environment variable",
+        "AWS Secrets Manager",
         "S3 bucket ที่ encrypt ด้วย KMS"
       ],
-      "answerIndex": 1,
+      "answerIndex": 2,
       "explanation": "AWS Secrets Manager รองรับ automatic rotation ของ secrets (เช่น DB credentials) ในตัว ส่วน SSM Parameter Store ไม่มี rotation built-in สำหรับกรณีนี้จึงเลือก Secrets Manager"
     },
     {
@@ -603,55 +650,55 @@ const topic: Topic = {
       "q": "Application ต้องการ ALB ที่ทำ path-based routing และ host-based routing สำหรับ ECS Fargate microservices ควรเลือก Load Balancer ใด และเพราะอะไร",
       "options": [
         "Classic Load Balancer เพราะตั้งค่าง่าย",
-        "Network Load Balancer เพราะรองรับ HTTP routing",
         "Application Load Balancer เพราะรองรับ path/host-based routing และ Fargate",
+        "Network Load Balancer เพราะรองรับ HTTP routing",
         "Gateway Load Balancer เพราะรองรับ container"
       ],
-      "answerIndex": 2,
+      "answerIndex": 1,
       "explanation": "ALB ออกแบบมาสำหรับ HTTP/HTTPS รองรับ path/host-based routing และทำงานกับ Fargate ได้ ส่วน CLB ไม่รองรับ Fargate และ NLB ทำงานระดับ Layer 4 ไม่ใช่ HTTP routing"
     },
     {
       "q": "ใน Fargate แต่ละ task ได้รับสิ่งใดในด้าน networking",
       "options": [
         "share ENI ของ host เดียวกัน",
-        "Elastic Network Interface (ENI) และ private IP ของตัวเอง",
         "dynamic host port บน EC2 instance",
-        "ไม่มี networking ต้องใช้ NAT"
+        "ไม่มี networking ต้องใช้ NAT",
+        "Elastic Network Interface (ENI) และ private IP ของตัวเอง"
       ],
-      "answerIndex": 1,
+      "answerIndex": 3,
       "explanation": "Fargate ใช้ awsvpc network mode แต่ละ task ได้ ENI และ private IP ของตัวเอง ทำให้ container port map ตรงไป ไม่มีเรื่อง host port mapping แบบ EC2"
     },
     {
       "q": "บน EC2 launch type สิ่งใดที่ EC2 instance ต้อง run เพื่อ register เข้ากับ ECS Cluster",
       "options": [
         "kubelet",
-        "ECS Agent",
         "Docker Swarm manager",
-        "CloudWatch Agent"
+        "CloudWatch Agent",
+        "ECS Agent"
       ],
-      "answerIndex": 1,
+      "answerIndex": 3,
       "explanation": "บน EC2 launch type แต่ละ instance ต้อง run ECS Agent (มากับ ECS-optimized AMI) เพื่อ register เข้า cluster และให้ ECS สั่ง start/stop containers ได้"
     },
     {
       "q": "ต้องการ scale จำนวน ECS tasks ล่วงหน้าตามรูปแบบ traffic ที่รู้แน่ชัด เช่น เพิ่ม task ทุกวันเวลา 8:00 ก่อนชั่วโมงเร่งด่วน ควรใช้ scaling policy ใด",
       "options": [
-        "Scheduled Scaling",
         "Target Tracking Scaling",
         "Step Scaling",
-        "Predictive Scaling"
+        "Predictive Scaling",
+        "Scheduled Scaling"
       ],
-      "answerIndex": 0,
+      "answerIndex": 3,
       "explanation": "Scheduled Scaling ให้ตั้ง scale ตามเวลา/ตารางที่กำหนดล่วงหน้า เหมาะกับ pattern ที่รู้แน่ชัด ส่วน Target Tracking/Step ตอบสนองตาม metric แบบ reactive"
     },
     {
       "q": "ข้อใดอธิบายความแตกต่างระหว่าง ECS Task Role และ ECS Task Execution Role ได้ถูกต้อง",
       "options": [
-        "ทั้งสองทำหน้าที่เดียวกัน เลือกใช้อันไหนก็ได้",
         "Task Role ให้สิทธิ์ application code, Task Execution Role ให้สิทธิ์ ECS agent ในการ pull image และ push logs",
+        "ทั้งสองทำหน้าที่เดียวกัน เลือกใช้อันไหนก็ได้",
         "Task Execution Role ให้สิทธิ์ application code, Task Role ให้สิทธิ์ pull image",
         "Task Role ใช้เฉพาะ EC2, Task Execution Role ใช้เฉพาะ Fargate"
       ],
-      "answerIndex": 1,
+      "answerIndex": 0,
       "explanation": "Task Role = สิทธิ์สำหรับ application ที่ run ใน container (เช่น access AWS services) ส่วน Task Execution Role = สิทธิ์ของ ECS infrastructure ในการ pull image จาก ECR และ push log ไป CloudWatch รวมถึงดึง secrets"
     },
     {
@@ -659,10 +706,10 @@ const topic: Topic = {
       "options": [
         "Self-managed nodes",
         "Managed node groups",
-        "AWS Fargate (Fargate profiles)",
-        "EC2 Spot Instances"
+        "EC2 Spot Instances",
+        "AWS Fargate (Fargate profiles)"
       ],
-      "answerIndex": 2,
+      "answerIndex": 3,
       "explanation": "EKS รองรับ AWS Fargate ผ่าน Fargate profiles ทำให้ run pods แบบ serverless ไม่ต้อง provision/manage worker nodes ส่วน node groups และ self-managed nodes ยังต้องดูแล EC2"
     },
     {
@@ -680,23 +727,45 @@ const topic: Topic = {
       "q": "ต้องการ share ไฟล์ชั่วคราวระหว่าง 2 containers ใน task เดียวกัน (sidecar pattern) บน ECS ควรใช้วิธีใด",
       "options": [
         "Amazon EFS mount",
-        "Bind mounts (shared volume ใน task)",
         "Amazon S3",
+        "Bind mounts (shared volume ใน task)",
         "Amazon EBS multi-attach"
       ],
-      "answerIndex": 1,
+      "answerIndex": 2,
       "explanation": "การ share ข้อมูลระหว่าง containers ใน task เดียวกันใช้ bind mounts / shared volume ที่ระบุใน task definition (เหมาะกับ ephemeral data แบบ sidecar) ส่วน EFS เหมาะกับ persistent shared storage ข้าม task/AZ"
     },
     {
       "q": "ต้องการให้ ECS (EC2 launch type) กระจาย task ไปคนละ AZ เพื่อเพิ่ม availability ควรใช้ placement strategy ใด?",
       "options": [
-        "spread",
         "binpack",
+        "spread",
         "random เสมอ",
         "distinctInstance"
       ],
-      "answerIndex": 0,
+      "answerIndex": 1,
       "explanation": "**spread** กระจาย task ตามค่าที่ระบุ เช่น AZ เพื่อเพิ่ม availability ส่วน **binpack** อัดให้เต็มเพื่อประหยัดค่าใช้จ่าย และ **distinctInstance** เป็น constraint ไม่ใช่ strategy"
+    },
+    {
+      "q": "ต้องการรัน ECS task บน Fargate ให้แต่ละ task มี private IP และ security group ของตัวเอง ใช้ network mode ใด?",
+      "options": [
+        "bridge",
+        "host",
+        "awsvpc",
+        "none"
+      ],
+      "answerIndex": 2,
+      "explanation": "**awsvpc** ให้แต่ละ task มี ENI + private IP ของตัวเอง และเป็น network mode **เดียว** ที่ Fargate รองรับ"
+    },
+    {
+      "q": "Fargate task ต้องการพื้นที่ชั่วคราวมากกว่า 20 GiB สำหรับประมวลผลไฟล์ ควรทำอย่างไร?",
+      "options": [
+        "ติดตั้ง EBS volume ด้วยตนเองในเครื่อง Fargate",
+        "mount S3 เป็น file system",
+        "ตั้ง ephemeralStorage ใน task definition (สูงสุด 200 GiB)",
+        "เปลี่ยนไปใช้ Instance Store"
+      ],
+      "answerIndex": 2,
+      "explanation": "Fargate ให้ ephemeral storage ขั้นต่ำ **20 GiB** และ **เพิ่มได้ถึง 200 GiB** ด้วย `ephemeralStorage` ใน task definition"
     }
   ]
 };

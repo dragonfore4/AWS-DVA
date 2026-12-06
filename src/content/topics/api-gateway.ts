@@ -213,6 +213,13 @@ const topic: Topic = {
           "type": "callout",
           "variant": "note",
           "body": "Canary deployment เป็น feature ของ **REST API** โดยทั่วไป กำหนด traffic split (เช่น 10% ไป canary) แล้วค่อย **promote** canary ขึ้นเป็น production เมื่อมั่นใจ"
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            "**Stage variables** ส่งเข้า Lambda ผ่าน **`context`** ได้ (เช่น `stageVariables` ใช้เลือก alias ของ Lambda)",
+            "**Canary**: แยก **log และ metric** ของ canary ออกจาก stage หลักได้ และ override stage variable เฉพาะ canary ได้"
+          ]
         }
       ]
     },
@@ -391,6 +398,19 @@ const topic: Topic = {
           "variant": "tip",
           "body": "จำ mapping: ผู้ใช้ภายนอก managed → **Cognito User Pools authorizer**; AWS internal/service-to-service → **IAM + Sig v4**; ต้องการ OAuth/3rd-party/token แปลก ๆ → **Lambda authorizer**. ถ้าต้องการ cross-account หรือ IP/VPC restriction ใช้ **resource policy + IAM**",
           "title": "Tips สำหรับการสอบ"
+        },
+        {
+          "type": "heading",
+          "text": "Resource Policy & Lambda Authorizer"
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            "**Resource policy**: JSON ผูกกับ API ใช้ **อนุญาต cross-account**, **จำกัด source IP/CIDR** และ **จำกัดผ่าน VPC endpoint** (ใช้ได้กับ API ทุก endpoint type)",
+            "**Lambda authorizer** มี 2 แบบ: **TOKEN** (รับ bearer token/JWT เดียว) และ **REQUEST** (รับ header/query/stage variable/context หลายค่า — แนะนำ) ผลลัพธ์เป็น **IAM policy** ที่ **cache ตาม TTL** ได้ (ค่า default 300 วินาที, สูงสุด 3600)",
+            "**Cognito User Pools authorizer**: Cognito ทำ authentication และ API Gateway ทำ authorization ตาม method  |  Cognito **Identity Pool** ใช้เป็น authorizer ตรง ๆ ไม่ได้",
+            "**Custom domain + HTTPS**: ใช้ certificate จาก **ACM** (edge-optimized ต้องอยู่ที่ **us-east-1**) และสร้าง **Route 53 alias/CNAME** ชี้มาที่ API"
+          ]
         }
       ]
     },
@@ -563,11 +583,11 @@ const topic: Topic = {
       "q": "บริษัทต้องการสร้าง REST API ที่ cost ต่ำที่สุด, latency ต่ำ, ทำ proxy ไป Lambda แบบง่าย ๆ ไม่ต้องการ API keys, usage plans หรือ caching ควรเลือก API type ใด?",
       "options": [
         "REST API (edge-optimized)",
-        "HTTP API",
         "WebSocket API",
+        "HTTP API",
         "REST API (private)"
       ],
-      "answerIndex": 1,
+      "answerIndex": 2,
       "explanation": "HTTP API ราคาถูกกว่า REST API ราว 70%, latency ต่ำกว่า และเหมาะกับ proxy integration ง่าย ๆ. โจทย์ระบุชัดว่าไม่ต้องการ API keys/usage plans/caching ซึ่งเป็นฟีเจอร์ของ REST API พอดี จึงเลือก HTTP API. WebSocket ใช้สำหรับ two-way real-time ไม่ตรงโจทย์"
     },
     {
@@ -596,55 +616,55 @@ const topic: Topic = {
       "q": "Mobile app มี user ภายนอกจำนวนมาก ต้องการ authentication ที่ AWS managed ให้ ไม่อยากเขียนโค้ด verify token เอง ควรใช้ authorizer แบบใด?",
       "options": [
         "IAM authorization + Sig v4",
-        "Lambda authorizer",
         "Cognito User Pools authorizer",
+        "Lambda authorizer",
         "API Key เท่านั้น"
       ],
-      "answerIndex": 2,
+      "answerIndex": 1,
       "explanation": "Cognito User Pools authorizer ให้ API Gateway ตรวจ JWT token จาก Cognito ให้อัตโนมัติ เหมาะกับ external app users และไม่ต้องเขียนโค้ด custom. IAM/Sig v4 เหมาะกับ AWS users/internal, Lambda authorizer ใช้เมื่อต้อง custom logic (OAuth/3rd-party), API key ไม่ใช่ authentication จริง"
     },
     {
       "q": "API ต้อง integrate กับระบบ OAuth 2.0 ของบริษัทอื่นและต้อง custom token validation logic ที่ซับซ้อน ควรเลือก authorizer ใด?",
       "options": [
         "Cognito User Pools authorizer",
-        "Lambda authorizer (custom authorizer)",
         "IAM authorization",
-        "Resource policy เท่านั้น"
+        "Resource policy เท่านั้น",
+        "Lambda authorizer (custom authorizer)"
       ],
-      "answerIndex": 1,
+      "answerIndex": 3,
       "explanation": "Lambda authorizer ยืดหยุ่นที่สุด ให้เราเขียน logic ตรวจ token เอง รองรับ OAuth, SAML, 3rd-party token และคืน IAM policy allow/deny ผลลัพธ์ยัง cache ได้. Cognito ใช้เฉพาะ token จาก Cognito User Pool, IAM ใช้ AWS credentials"
     },
     {
       "q": "บริษัทขาย API ให้ลูกค้าหลายราย ต้องการจำกัดจำนวน request ต่อเดือนต่อลูกค้าและ throttle rate ต่างกันตามแพ็กเกจ ควรใช้ฟีเจอร์ใด?",
       "options": [
         "Stage variables",
-        "Gateway responses",
         "Usage Plans + API Keys",
+        "Gateway responses",
         "Canary deployment"
       ],
-      "answerIndex": 2,
+      "answerIndex": 1,
       "explanation": "Usage Plan กำหนด throttle (rate/burst) และ quota (request ต่อวัน/สัปดาห์/เดือน) ผูกกับ API keys ของลูกค้าแต่ละราย เหมาะกับการ monetize API. Stage variables ใช้เปลี่ยน config ตาม stage, Gateway responses ปรับ error response, Canary ใช้ deploy ทยอย traffic"
     },
     {
       "q": "Lambda function ที่ทำงานเบื้องหลัง API Gateway (REST API ที่ใช้ค่า timeout default) ใช้เวลานานราว 45 วินาที ทำให้ client ได้ error อะไร และควรแก้อย่างไร?",
       "options": [
         "ได้ 429, เพิ่ม throttle limit",
-        "ได้ 504 (Gateway Timeout) เพราะเกิน integration timeout 29s ควรเปลี่ยนเป็น async pattern",
         "ได้ 403, เพิ่ม IAM permission",
+        "ได้ 504 (Gateway Timeout) เพราะเกิน integration timeout 29s ควรเปลี่ยนเป็น async pattern",
         "ได้ 502, เพิ่มขนาด payload limit"
       ],
-      "answerIndex": 1,
+      "answerIndex": 2,
       "explanation": "Integration timeout ของ API Gateway REST API มีค่า default สูงสุดที่ 29 วินาที งานที่นานกว่านั้นจะได้ 504 Gateway Timeout. ทางแก้มาตรฐานคือเปลี่ยนเป็น asynchronous pattern เช่นคืน 202 ทันทีแล้วประมวลผลด้วย SQS/Step Functions แล้วแจ้งผลภายหลัง (ตั้งแต่ มิ.ย. 2024 Regional/Private REST API ขอ quota increase ให้เกิน 29s ได้ แต่แลกกับ throttle quota ที่อาจลดลง และใช้กับ edge-optimized ไม่ได้). 429 คือ throttling ไม่ใช่ timeout, 403 คือสิทธิ์, 502 มักเป็น response format ผิดจาก Lambda proxy"
     },
     {
       "q": "ต้องการเปิด caching ที่ API Gateway เพื่อลด load ที่ backend ค่า default TTL ของ cache คือเท่าใด และตั้งได้ในช่วงใด?",
       "options": [
-        "Default 60s, range 0–300s",
         "Default 300s, range 0–3600s",
+        "Default 60s, range 0–300s",
         "Default 3600s, range 0–86400s",
         "Default 0s, range 0–600s"
       ],
-      "answerIndex": 1,
+      "answerIndex": 0,
       "explanation": "API Gateway cache มี default TTL = 300 วินาที และตั้งได้ตั้งแต่ 0 (ปิด cache) ถึง 3600 วินาที. cache ตั้งที่ระดับ stage และ override per-method ได้ มีค่าใช้จ่ายจึงแนะนำเปิดเฉพาะ production"
     },
     {
@@ -661,34 +681,34 @@ const topic: Topic = {
     {
       "q": "ต้องการให้ API Gateway ตรวจสอบว่า request body ตรงตามโครงสร้างที่กำหนดและมี required query string ครบ ก่อนส่งไป Lambda เพื่อลดการ invoke ที่ไม่จำเป็น ควรใช้อะไร?",
       "options": [
-        "Mapping template",
         "Request validation ด้วย request model (JSON Schema)",
+        "Mapping template",
         "Gateway response",
         "Lambda authorizer"
       ],
-      "answerIndex": 1,
+      "answerIndex": 0,
       "explanation": "REST API มี request validation ที่ตรวจ required parameters/headers และ validate body ด้วย request model (JSON Schema) ที่ระดับ API Gateway ก่อนถึง backend ช่วยลด invoke Lambda ที่ไม่จำเป็นและคืน error เร็ว. Mapping template ใช้ transform ไม่ใช่ validate"
     },
     {
       "q": "ต้องการให้ CORS headers ปรากฏใน response แม้ในกรณีที่เกิด error 4XX จาก API Gateway เอง (เช่น UNAUTHORIZED) ควรปรับที่ไหน?",
       "options": [
         "Lambda function code",
-        "Gateway Responses (เพิ่ม header ใน DEFAULT_4XX)",
         "Stage variables",
-        "Usage plan"
+        "Usage plan",
+        "Gateway Responses (เพิ่ม header ใน DEFAULT_4XX)"
       ],
-      "answerIndex": 1,
+      "answerIndex": 3,
       "explanation": "Gateway Responses ใช้ปรับแต่ง response ที่ API Gateway สร้างเองตอน error ก่อนถึง backend สามารถเพิ่ม Access-Control-Allow-Origin ใน DEFAULT_4XX/DEFAULT_5XX เพื่อให้ CORS header ปรากฏแม้ตอน error. Lambda code จัดการได้เฉพาะ response ที่ไปถึง Lambda เท่านั้น"
     },
     {
       "q": "ทีมต้องการ deploy version ใหม่ของ API แล้วส่ง traffic แค่ 10% ไปทดสอบก่อน promote เต็ม ควรใช้ฟีเจอร์ใดของ API Gateway?",
       "options": [
-        "Stage variables",
         "Canary deployment",
+        "Stage variables",
         "Usage plan",
         "Mock integration"
       ],
-      "answerIndex": 1,
+      "answerIndex": 0,
       "explanation": "Canary deployment ทำที่ระดับ stage โดยกำหนด % ของ traffic ให้ไป canary (version ใหม่) เช่น 10% ที่เหลือไป production เดิม แล้วค่อย promote เมื่อมั่นใจ metrics/logs ของ canary แยกได้. Stage variables ใช้เปลี่ยน config ไม่ใช่ traffic split"
     },
     {
@@ -716,45 +736,45 @@ const topic: Topic = {
     {
       "q": "ระบบ legacy ต้องการให้ REST API รับ JSON จาก client แล้วแปลงเป็น XML (SOAP) ก่อนส่งไป backend และแปลง response กลับเป็น JSON ควรใช้อะไร และ API type ใด?",
       "options": [
+        "REST API + non-proxy integration + mapping template (VTL)",
         "HTTP API + proxy integration",
         "REST API + Lambda proxy integration",
-        "REST API + non-proxy integration + mapping template (VTL)",
         "WebSocket API + mock integration"
       ],
-      "answerIndex": 2,
+      "answerIndex": 0,
       "explanation": "การ transform/reshape payload (JSON-to-XML/SOAP) ต้องใช้ mapping template (VTL) ซึ่งทำงานได้เฉพาะกับ non-proxy integration ของ REST API. Lambda proxy ส่ง payload ตามเดิม (ใช้ mapping ไม่ได้) และ HTTP API ไม่มี mapping templates เลย"
     },
     {
       "q": "client หลายรายเริ่มได้ HTTP 429 จาก API Gateway สาเหตุคืออะไร และ client ควรทำอย่างไร?",
       "options": [
         "Integration timeout เกิน 29s, เพิ่ม timeout",
-        "ถูก throttle (เกิน rate/burst limit), client ควร retry แบบ exponential backoff",
         "Token หมดอายุ, refresh token",
-        "Payload เกิน 10 MB, ลดขนาด"
+        "Payload เกิน 10 MB, ลดขนาด",
+        "ถูก throttle (เกิน rate/burst limit), client ควร retry แบบ exponential backoff"
       ],
-      "answerIndex": 1,
+      "answerIndex": 3,
       "explanation": "429 Too Many Requests หมายถึงถูก throttle เพราะเกิน rate/burst limit (ระดับ account/stage/method หรือ usage plan). แนวทางที่ถูกคือให้ client retry ด้วย exponential backoff และ/หรือปรับ throttle limit. 429 ไม่เกี่ยวกับ timeout หรือ payload"
     },
     {
       "q": "Service-to-service ภายใน AWS ต้องการเรียก API Gateway โดยใช้ AWS credentials ที่มีอยู่และอยากควบคุมสิทธิ์ด้วย IAM รวมถึงจำกัดการเข้าถึงจาก IP/VPC เฉพาะ ควรใช้อะไร?",
       "options": [
+        "IAM authorization (Sig v4) + resource policy",
         "Cognito User Pools authorizer",
         "Lambda authorizer",
-        "IAM authorization (Sig v4) + resource policy",
         "API Key + usage plan"
       ],
-      "answerIndex": 2,
+      "answerIndex": 0,
       "explanation": "IAM authorization ใช้ Signature v4 ที่เซ็นด้วย AWS credentials เหมาะกับ internal/service-to-service และสามารถใช้ resource policy เพื่อจำกัด cross-account, IP range หรือ VPC ได้. Cognito เหมาะกับ external users, API key ไม่ใช่ auth จริง"
     },
     {
       "q": "ขนาด payload สูงสุดที่ API Gateway รองรับต่อ request คือเท่าใด?",
       "options": [
         "1 MB",
-        "6 MB",
         "10 MB",
+        "6 MB",
         "256 KB"
       ],
-      "answerIndex": 2,
+      "answerIndex": 1,
       "explanation": "API Gateway รองรับ payload สูงสุด 10 MB. (อย่าสับสนกับ Lambda ที่ synchronous payload limit 6 MB และ SQS message 1 MiB — เดิม 256 KB ก่อน ส.ค. 2025)"
     },
     {
@@ -783,22 +803,22 @@ const topic: Topic = {
       "q": "ต้องการ return static/mock response สำหรับการทดสอบ frontend โดยยังไม่มี backend จริง ควรใช้ integration แบบใด?",
       "options": [
         "HTTP integration",
-        "Lambda non-proxy integration",
         "Mock integration",
+        "Lambda non-proxy integration",
         "AWS Service integration"
       ],
-      "answerIndex": 2,
+      "answerIndex": 1,
       "explanation": "Mock integration ให้ API Gateway คืน response เองโดยไม่ส่งไป backend ใด ๆ เหมาะกับการทดสอบ, health check หรือ return static response (รวมถึงใช้ตอบ CORS preflight). integration อื่น ๆ ต้องมี backend จริง"
     },
     {
       "q": "ข้อใดอธิบาย API key ใน API Gateway ได้ถูกต้องที่สุด?",
       "options": [
-        "เป็น authentication mechanism ที่พิสูจน์ตัวตนผู้ใช้อย่างปลอดภัย",
         "ใช้ identify client เพื่อผูกกับ usage plan สำหรับ throttling/quota ไม่ใช่ authentication",
+        "เป็น authentication mechanism ที่พิสูจน์ตัวตนผู้ใช้อย่างปลอดภัย",
         "ใช้แทน IAM credentials ในการเซ็น request",
         "ใช้ encrypt payload ระหว่างทาง"
       ],
-      "answerIndex": 1,
+      "answerIndex": 0,
       "explanation": "API key (ส่งผ่าน header x-api-key) ใช้เพื่อ identify client และผูกกับ usage plan สำหรับ throttling/quota/metering เท่านั้น ไม่ใช่ authentication เชิง security จริง. การพิสูจน์ตัวตนต้องใช้ IAM/Cognito/Lambda authorizer ควบคู่"
     },
     {
@@ -806,33 +826,44 @@ const topic: Topic = {
       "options": [
         "ใช้ HTTP API แล้วขอ quota increase ให้ integration timeout เป็น 60 วินาที",
         "ใช้ Edge-optimized REST API แล้วขอ quota increase ให้ timeout เกิน 29 วินาที",
-        "integration timeout ของ API Gateway ทุกประเภทเป็น hard limit 29 วินาที จึงทำไม่ได้แน่นอน",
-        "ใช้ Regional (หรือ Private) REST API แล้วขอ quota increase ให้ integration timeout เกิน 29 วินาที โดยยอมรับว่า account-level throttle quota อาจถูกลดลง"
+        "ใช้ Regional (หรือ Private) REST API แล้วขอ quota increase ให้ integration timeout เกิน 29 วินาที โดยยอมรับว่า account-level throttle quota อาจถูกลดลง",
+        "integration timeout ของ API Gateway ทุกประเภทเป็น hard limit 29 วินาที จึงทำไม่ได้แน่นอน"
       ],
-      "answerIndex": 3,
+      "answerIndex": 2,
       "explanation": "ตั้งแต่ มิ.ย. 2024 AWS ให้ Regional และ Private REST API ขอเพิ่ม integration timeout เกิน 29 วินาทีได้ผ่าน Service Quotas แต่อาจต้องลด Region-level throttle quota ของ account ลง. HTTP API จำกัดสูงสุด 30 วินาทีและขอเพิ่มไม่ได้, Edge-optimized REST API ขอเพิ่มเกิน 29 วินาทีไม่ได้, และข้อที่บอกว่าเป็น hard limit ทุกประเภทเป็นข้อมูลเก่า. ถ้าไม่จำเป็นต้อง synchronous แนวทาง async (202 + SQS/Step Functions) ก็ยังเป็นคำตอบที่ดี"
     },
     {
       "q": "แอปแชทต้องให้ backend Lambda ส่งข้อความไปหา client ที่เชื่อมต่ออยู่ผ่าน API Gateway WebSocket API ต้องทำอย่างไร?",
       "options": [
-        "เรียก POST ไปที่ @connections/{connectionId} ของ callback URL",
         "เรียก GET ที่ stage URL",
         "ใช้ Usage Plan",
-        "เปิด API cache"
+        "เปิด API cache",
+        "เรียก POST ไปที่ @connections/{connectionId} ของ callback URL"
       ],
-      "answerIndex": 0,
+      "answerIndex": 3,
       "explanation": "WebSocket API เก็บ **connection ID** ไว้ backend ส่งข้อความหา client ด้วย **POST** ไปที่ `@connections/{connectionId}` (GET = ดูสถานะ, DELETE = ตัด connection)"
     },
     {
       "q": "API Gateway กับ Lambda proxy integration คืน 502 Bad Gateway ทั้งที่ Lambda ทำงานสำเร็จ สาเหตุที่เป็นไปได้มากที่สุดคืออะไร?",
       "options": [
-        "Lambda คืน response ที่ไม่อยู่ในรูปแบบที่ API Gateway ต้องการ",
         "Lambda timeout",
         "ถูก throttle",
+        "Lambda คืน response ที่ไม่อยู่ในรูปแบบที่ API Gateway ต้องการ",
         "API key ไม่ถูกต้อง"
       ],
-      "answerIndex": 0,
+      "answerIndex": 2,
       "explanation": "**502** มักเกิดจาก backend คืน response ผิดรูปแบบ (เช่น ไม่มี statusCode/body ใน Lambda proxy) ส่ง **504** คือ timeout และ **429** คือ throttle"
+    },
+    {
+      "q": "ต้องการให้ API Gateway ตรวจ token แล้วสร้างนโยบาย Allow/Deny เองและ cache ผลไว้ ควรใช้อะไร?",
+      "options": [
+        "Lambda authorizer (TOKEN หรือ REQUEST)",
+        "Cognito Identity Pool",
+        "API key",
+        "Usage plan"
+      ],
+      "answerIndex": 0,
+      "explanation": "**Lambda authorizer** คืน IAM policy และ cache ผลตาม TTL ได้ ส่ง API key/usage plan ใช้จำกัดปริมาณ ไม่ใช่การยืนยันตัวตน"
     }
   ]
 };
