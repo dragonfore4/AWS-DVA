@@ -34,6 +34,22 @@ export function Toc({
     return () => observer.disconnect();
   }, [sections]);
 
+  // Keep the active entry visible when the TOC panel scrolls (long topics).
+  // Scroll only the panel — scrollIntoView() would also move the page.
+  useEffect(() => {
+    if (!activeId) return;
+    const panel = document.querySelector<HTMLElement>("[data-toc-scroll]");
+    const link = panel?.querySelector<HTMLElement>(
+      `a[href="#${CSS.escape(activeId)}"]`,
+    );
+    if (!panel || !link) return;
+    const p = panel.getBoundingClientRect();
+    const l = link.getBoundingClientRect();
+    const margin = 24;
+    if (l.top < p.top + margin) panel.scrollTop -= p.top + margin - l.top;
+    else if (l.bottom > p.bottom - margin) panel.scrollTop += l.bottom - (p.bottom - margin);
+  }, [activeId]);
+
   const linkClass = (id: string) =>
     `flex gap-2 rounded-md px-2 py-1 text-[0.85rem] leading-5 transition-colors ${
       activeId === id

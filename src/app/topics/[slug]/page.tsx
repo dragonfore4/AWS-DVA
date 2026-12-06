@@ -159,7 +159,12 @@ export default async function TopicPage({
 
           {/* desktop TOC */}
           <aside data-toc className="hidden w-56 flex-none lg:block">
-            <div className="sticky top-20">
+            {/* Cap the sticky TOC to the viewport so long topics scroll inside it
+                instead of running off the bottom of the screen. */}
+            <div
+              data-toc-scroll
+              className="sticky top-20 max-h-[calc(100vh-6rem)] overflow-y-auto overscroll-contain pb-2"
+            >
               <Toc sections={topic.sections} accentName={accentName} />
             </div>
           </aside>
