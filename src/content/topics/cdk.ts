@@ -265,7 +265,31 @@ const topic: Topic = {
             [
               "cdk ls / cdk list",
               "แสดงรายการ stack ในแอป"
+            ],
+            [
+              "cdk watch",
+              "เฝ้าดูไฟล์และ deploy อัตโนมัติเมื่อโค้ดเปลี่ยน (ใช้ **hotswap** เพื่อ deploy เร็ว — เหมาะ **dev เท่านั้น** ไม่ใช้กับ production)"
+            ],
+            [
+              "cdk doctor",
+              "ตรวจสอบข้อมูล/ปัญหาของ environment และโปรเจกต์ CDK ในเครื่อง"
+            ],
+            [
+              "cdk import",
+              "นำ resource ที่มีอยู่แล้วเข้ามาอยู่ใน CDK stack (ใช้ CloudFormation resource import)"
+            ],
+            [
+              "cdk context / metadata / docs",
+              "จัดการค่า context ที่ cache (`cdk.context.json`) / ดู metadata ของ stack / เปิดเอกสาร"
             ]
+          ]
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            "**cdk synth** แสดง/สร้าง template ใน **cdk.out** | **`cdk.json`** เก็บ config ของโปรเจกต์ (เช่น คำสั่งรัน app `\"app\": \"npx ts-node bin/app.ts\"`) ระดับ CLI option ที่ระบุใน command line จะ **ชนะ** cdk.json",
+            "`cdk deploy` ทำ **synth ให้เองก่อน** และ **ต้อง bootstrap** environment ก่อนหากมี assets",
+            "`cdk deploy --all` deploy ทุก stack | ระบุชื่อ stack เพื่อ deploy เฉพาะตัว"
           ]
         },
         {
@@ -594,6 +618,17 @@ const topic: Topic = {
       ],
       "answerIndex": 3,
       "explanation": "cdk init <template> --language <lang> ใช้สร้างโปรเจกต์ใหม่ เช่น cdk init app --language python โดย template default คือ app"
+    },
+    {
+      "q": "นักพัฒนาต้องการให้ CDK deploy อัตโนมัติทุกครั้งที่บันทึกโค้ดในสภาพแวดล้อม dev เพื่อให้ feedback เร็ว ควรใช้คำสั่งใด?",
+      "options": [
+        "cdk watch",
+        "cdk doctor",
+        "cdk diff",
+        "cdk synth --json"
+      ],
+      "answerIndex": 0,
+      "explanation": "cdk watch เฝ้าดูการเปลี่ยนแปลงไฟล์และ deploy (รวม hotswap) อัตโนมัติ เหมาะกับ dev เท่านั้น. cdk doctor ตรวจ environment, cdk diff ดูความต่าง, synth สร้าง template"
     }
   ]
 };

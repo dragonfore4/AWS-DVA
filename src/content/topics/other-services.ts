@@ -267,12 +267,103 @@ const topic: Topic = {
           "items": [
             "**TLS termination ที่ ALB**: ใส่ certificate ที่ ALB แล้ว EC2 หลัง ALB รับเป็น **HTTP ธรรมดา** ได้ (ลดภาระ EC2)"
           ]
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            "**Managed renewal**: ใบที่ ACM ออกให้และผูกกับ service (ELB, CloudFront ฯลฯ) ต่ออายุให้อัตโนมัติถ้าใช้ **DNS validation** (ถ้าเป็น email validation จะส่งอีเมลเตือนแทน) — ARN ของ certificate ไม่เปลี่ยนหลัง renew",
+            "ใบที่ **import เอง ไม่ auto-renew** ต้อง renew/import ใหม่เอง (ACM ส่ง event ผ่าน **EventBridge** เตือนก่อนหมดอายุ)",
+            "ACM เป็น **regional resource** — ถ้าใช้โดเมนเดียวกันหลาย region ต้องขอ cert แยกต่อ region",
+            "Public cert ผูกกับ **ELB, CloudFront, API Gateway (custom domain), Elastic Beanstalk (ผ่าน ELB)** ได้ แต่ **ติดตั้งลง EC2 โดยตรงไม่ได้** (ยกเว้นผ่าน Nitro Enclaves) — ถ้าต้อง HTTPS บน EC2 ให้วาง ALB/CloudFront ไว้ข้างหน้า",
+            "ACM Private CA ใช้ออก **private certificate** สำหรับ internal service/IoT/mTLS — **ไม่ฟรี** (คิดรายเดือนต่อ CA + ต่อ cert)"
+          ]
+        },
+        {
+          "type": "callout",
+          "variant": "note",
+          "title": "อ้างอิงจากหัวข้อ Security & Encryption",
+          "body": "ACM = certificate สำหรับ **encryption in flight (TLS)** ส่วน KMS = key สำหรับ at-rest ดูภาพรวมที่หัวข้อ **Security & Encryption**"
+        }
+      ]
+    },
+    {
+      "id": "amazon-macie",
+      "no": "07",
+      "title": "Amazon Macie",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "text": "**Amazon Macie** เป็น fully managed **data security & data privacy** service ที่ใช้ **machine learning และ pattern matching** เพื่อ **ค้นหา จัดประเภท และปกป้อง sensitive data** โดยเฉพาะ **PII** (Personally Identifiable Information เช่น เลขบัตรประชาชน, credit card) ที่เก็บอยู่ใน **Amazon S3**"
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            "แจ้งเตือนเมื่อพบ **sensitive data** ผ่าน **EventBridge** เพื่อ automate การตอบสนอง",
+            "เน้น **data ใน S3** เป็นหลัก"
+          ]
+        },
+        {
+          "type": "comparison",
+          "headers": [
+            "บริการ",
+            "ทำหน้าที่"
+          ],
+          "rows": [
+            [
+              "**Macie**",
+              "ใช้ ML หา/ปกป้อง **PII/sensitive data ใน S3**"
+            ],
+            [
+              "**GuardDuty**",
+              "**threat detection** วิเคราะห์ logs (VPC Flow, CloudTrail, DNS)"
+            ],
+            [
+              "**Inspector**",
+              "ตรวจ **vulnerability** ของ EC2/ECR images/Lambda"
+            ],
+            [
+              "**Config**",
+              "ตรวจ **compliance** ของ resource configuration"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "aws-appconfig",
+      "no": "08",
+      "title": "AWS AppConfig",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "text": "**AWS AppConfig** (เป็นส่วนหนึ่งของ AWS Systems Manager) ใช้จัดการ **feature flags** และ **application configuration** โดย **แยกออกจากโค้ด** ทำให้เปลี่ยน config/เปิด-ปิด feature ได้โดยไม่ต้อง deploy โค้ดใหม่ จุดเด่นคือ **validate ก่อน deploy** และ **rollout แบบค่อยเป็นค่อยไป (gradual / canary)**"
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            "**Validation**: ตรวจ config ด้วย **JSON Schema** หรือ **Lambda function** ก่อน rollout",
+            "**Deployment strategy**: ค่อยๆ rollout (linear/canary) ลดความเสี่ยง",
+            "**Automatic rollback**: เมื่อ **CloudWatch Alarm** trigger จะ rollback config อัตโนมัติ",
+            "ใช้กับ Lambda ได้ผ่าน **AppConfig Lambda extension** เพื่อ cache config ลด latency/cost"
+          ]
+        },
+        {
+          "type": "callout",
+          "variant": "tip",
+          "body": "ถ้าต้องการแค่เก็บ config/secret ธรรมดา ใช้ **Parameter Store** ได้ แต่ถ้า scenario เน้น **feature flags + validation + gradual rollout + automatic rollback** คำตอบคือ **AWS AppConfig**",
+          "title": "AppConfig vs Parameter Store"
+        },
+        {
+          "type": "callout",
+          "variant": "note",
+          "body": "**Amazon Cognito** ใช้จัดการ user sign-up/sign-in และ identity (User Pools / Identity Pools) ส่วน **Amazon EventBridge** เป็น event bus กลางที่หลายบริการข้างต้น (Macie, SES, AppConfig) ส่ง event เข้ามาเพื่อ automate workflow ได้",
+          "title": "บริการที่เชื่อมโยง"
         }
       ]
     },
     {
       "id": "aws-waf",
-      "no": "07",
+      "no": "09",
       "title": "AWS WAF (Web Application Firewall)",
       "blocks": [
         {
@@ -360,81 +451,6 @@ const topic: Topic = {
           "variant": "tip",
           "title": "Exam pattern",
           "body": "เห็น **\"SQL injection / XSS / block ตามประเทศ / rate limit ต่อ IP\"** = **AWS WAF**. เห็น **\"DDoS\"** = **AWS Shield** (Advanced ถ้าต้องการ DRT/cost protection). เห็น **\"เปิด/ปิด port หรือ IP ระดับ instance/subnet\"** = Security Group / NACL. ถ้าต้องการ **rate limit ต่อ client ของ API** ใน API Gateway อาจใช้ **usage plan throttling** ได้ แต่ถ้าต้องการ block ตาม IP อัตโนมัติ = WAF rate-based rule"
-        }
-      ]
-    },
-    {
-      "id": "amazon-macie",
-      "no": "08",
-      "title": "Amazon Macie",
-      "blocks": [
-        {
-          "type": "paragraph",
-          "text": "**Amazon Macie** เป็น fully managed **data security & data privacy** service ที่ใช้ **machine learning และ pattern matching** เพื่อ **ค้นหา จัดประเภท และปกป้อง sensitive data** โดยเฉพาะ **PII** (Personally Identifiable Information เช่น เลขบัตรประชาชน, credit card) ที่เก็บอยู่ใน **Amazon S3**"
-        },
-        {
-          "type": "bulletList",
-          "items": [
-            "แจ้งเตือนเมื่อพบ **sensitive data** ผ่าน **EventBridge** เพื่อ automate การตอบสนอง",
-            "เน้น **data ใน S3** เป็นหลัก"
-          ]
-        },
-        {
-          "type": "comparison",
-          "headers": [
-            "บริการ",
-            "ทำหน้าที่"
-          ],
-          "rows": [
-            [
-              "**Macie**",
-              "ใช้ ML หา/ปกป้อง **PII/sensitive data ใน S3**"
-            ],
-            [
-              "**GuardDuty**",
-              "**threat detection** วิเคราะห์ logs (VPC Flow, CloudTrail, DNS)"
-            ],
-            [
-              "**Inspector**",
-              "ตรวจ **vulnerability** ของ EC2/ECR images/Lambda"
-            ],
-            [
-              "**Config**",
-              "ตรวจ **compliance** ของ resource configuration"
-            ]
-          ]
-        }
-      ]
-    },
-    {
-      "id": "aws-appconfig",
-      "no": "09",
-      "title": "AWS AppConfig",
-      "blocks": [
-        {
-          "type": "paragraph",
-          "text": "**AWS AppConfig** (เป็นส่วนหนึ่งของ AWS Systems Manager) ใช้จัดการ **feature flags** และ **application configuration** โดย **แยกออกจากโค้ด** ทำให้เปลี่ยน config/เปิด-ปิด feature ได้โดยไม่ต้อง deploy โค้ดใหม่ จุดเด่นคือ **validate ก่อน deploy** และ **rollout แบบค่อยเป็นค่อยไป (gradual / canary)**"
-        },
-        {
-          "type": "bulletList",
-          "items": [
-            "**Validation**: ตรวจ config ด้วย **JSON Schema** หรือ **Lambda function** ก่อน rollout",
-            "**Deployment strategy**: ค่อยๆ rollout (linear/canary) ลดความเสี่ยง",
-            "**Automatic rollback**: เมื่อ **CloudWatch Alarm** trigger จะ rollback config อัตโนมัติ",
-            "ใช้กับ Lambda ได้ผ่าน **AppConfig Lambda extension** เพื่อ cache config ลด latency/cost"
-          ]
-        },
-        {
-          "type": "callout",
-          "variant": "tip",
-          "body": "ถ้าต้องการแค่เก็บ config/secret ธรรมดา ใช้ **Parameter Store** ได้ แต่ถ้า scenario เน้น **feature flags + validation + gradual rollout + automatic rollback** คำตอบคือ **AWS AppConfig**",
-          "title": "AppConfig vs Parameter Store"
-        },
-        {
-          "type": "callout",
-          "variant": "note",
-          "body": "**Amazon Cognito** ใช้จัดการ user sign-up/sign-in และ identity (User Pools / Identity Pools) ส่วน **Amazon EventBridge** เป็น event bus กลางที่หลายบริการข้างต้น (Macie, SES, AppConfig) ส่ง event เข้ามาเพื่อ automate workflow ได้",
-          "title": "บริการที่เชื่อมโยง"
         }
       ]
     },

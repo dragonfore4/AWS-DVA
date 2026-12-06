@@ -128,6 +128,14 @@ const topic: Topic = {
           ]
         },
         {
+          "type": "bulletList",
+          "items": [
+            "**Retry (รายละเอียด)**: ประเมินจากบนลงล่าง **MaxAttempts default = 3** และ **0 = ไม่ retry เลย** ตั้ง IntervalSeconds, BackoffRate ได้",
+            "**Catch (รายละเอียด)**: จัดการ error หลัง retry หมด ใช้ **ResultPath** (เช่น `$.error`) กำหนดว่า error จะถูกใส่ไว้ที่ไหนใน input ที่ส่งต่อให้ state ถัดไป (ไม่ระบุ = error จะ **แทนที่ input เดิมทั้งหมด**)",
+            "**Activity Task**: ใช้ **HeartbeatSeconds** + `SendTaskHeartbeat` ให้ worker แจ้งว่ายังทำงานอยู่ ถ้าไม่ส่ง heartbeat ตามเวลา state จะ fail"
+          ]
+        },
+        {
           "type": "callout",
           "variant": "tip",
           "body": "ลำดับการทำงาน: **Retry ทำงานก่อน** ถ้า retry หมด MaxAttempts แล้วยัง fail → **Catch** จึงรับช่วงต่อไปยัง fallback state. การ retry แบบ exponential backoff เป็นวิธีที่ AWS แนะนำสำหรับ transient errors"
@@ -135,8 +143,70 @@ const topic: Topic = {
       ]
     },
     {
-      "id": "standard-vs-express",
+      "id": "integration-patterns",
       "no": "05",
+      "title": "Service Integration & Wait for Task Token",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "text": "Step Functions เชื่อมต่อ service อื่นได้ 3 รูปแบบ (integration patterns) ซึ่งสำคัญมากในข้อสอบ"
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            "**Request Response** (default) — เรียก service แล้วไป state ถัดไปทันที ไม่รอผลงานเสร็จ",
+            "**Run a Job (.sync)** — เรียกแล้ว **รอจน job เสร็จ** (เช่น ECS task, Batch, Glue) จึงไปต่อ",
+            "**Wait for Callback (.waitForTaskToken)** — **pause** workflow จนกว่าจะได้รับ task token กลับ"
+          ]
+        },
+        {
+          "type": "paragraph",
+          "text": "**Wait for Task Token** ใช้เมื่อต้อง pause รอ external system/human เป็นเวลานาน: Step Functions ฝัง **task token** ส่งไปกับงาน แล้ว external worker เรียก **SendTaskSuccess** (พร้อม token) เพื่อให้ workflow ไปต่อ หรือ **SendTaskFailure** เมื่อล้มเหลว และใช้ **SendTaskHeartbeat** เพื่อแจ้งว่ายังทำงานอยู่ (กัน timeout)"
+        },
+        {
+          "type": "callout",
+          "variant": "warn",
+          "body": "กับดัก: **.waitForTaskToken** ต่างจาก **Wait state** — Wait state แค่หน่วงเวลาที่กำหนดแน่นอน ส่วน .waitForTaskToken รอ callback ภายนอกแบบไม่มีกำหนด (จนกว่าจะมี SendTaskSuccess หรือ timeout)"
+        }
+      ]
+    },
+    {
+      "id": "activity-tasks",
+      "no": "06",
+      "title": "Activity Tasks (Worker ภายนอก)",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "text": "**Activity** ใช้เมื่องานจริงต้องทำโดย **worker ที่รันอยู่ที่ไหนก็ได้** (EC2, ECS, mobile หรือ on-premises) ที่เชื่อมต่อ HTTP ได้ — ไม่จำเป็นต้องเป็น Lambda workflow จะหยุดรอที่ activity task state จนกว่า worker จะมา poll งานนั้น"
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            "**CreateActivity** สร้าง activity และได้ **activity ARN** กลับมา (ใช้ ARN นี้ใน activity task state ของ state machine)",
+            "Worker เรียก **GetActivityTask** (ส่ง activity ARN) เพื่อรับ `input` และ **taskToken** (ตัวระบุ task หนึ่งงาน)",
+            "เมื่อเสร็จ worker เรียก **SendTaskSuccess** หรือ **SendTaskFailure** พร้อม taskToken เพื่อให้ workflow ไปต่อหรือ fail",
+            "ใช้ **TimeoutSeconds** กำหนดเวลาสูงสุดของ task และให้ worker เรียก **SendTaskHeartbeat** ภายในช่วง **HeartbeatSeconds** เพื่อบอกว่ายังทำงานอยู่ — ถ้าเงียบเกิน ระบบถือว่า fail (ExecutionTimedOut)",
+            "เมื่อ task หมดเวลา taskToken จะถูกยกเลิก การเรียก API ด้วย token นั้นจะได้ **TaskTimedOut** และ worker ควรกลับไป poll งานใหม่",
+            "Activity **ไม่มี version** — ถ้าต้องเปลี่ยนแบบไม่เข้ากันกับของเดิม ให้สร้าง activity ใหม่ด้วยชื่อใหม่"
+          ]
+        },
+        {
+          "type": "callout",
+          "variant": "note",
+          "title": "Activity vs Lambda task",
+          "body": "Activity เหมาะกับงานที่รันนาน (ชั่วโมงถึงเป็นเดือน) หรือ worker อยู่นอก AWS / ต้อง poll เอง ส่วน Lambda ถูกเรียกโดย Step Functions โดยตรงและจำกัดเวลารันของ Lambda เอง"
+        },
+        {
+          "type": "callout",
+          "variant": "tip",
+          "title": "Tips สำหรับการสอบ",
+          "body": "โจทย์ \"worker ภายนอกต้องมารับงานจาก workflow และ report ผลกลับ\" → **Activity task (GetActivityTask / SendTaskSuccess)**. โจทย์ \"งานยาวและต้องคง heartbeat\" → **HeartbeatSeconds + SendTaskHeartbeat**"
+        }
+      ]
+    },
+    {
+      "id": "standard-vs-express",
+      "no": "07",
       "title": "Standard vs Express Workflow",
       "blocks": [
         {
@@ -196,41 +266,8 @@ const topic: Topic = {
       ]
     },
     {
-      "id": "integration-patterns",
-      "no": "06",
-      "title": "Service Integration & Wait for Task Token",
-      "blocks": [
-        {
-          "type": "paragraph",
-          "text": "Step Functions เชื่อมต่อ service อื่นได้ 3 รูปแบบ (integration patterns) ซึ่งสำคัญมากในข้อสอบ"
-        },
-        {
-          "type": "bulletList",
-          "items": [
-            "**Request Response** (default) — เรียก service แล้วไป state ถัดไปทันที ไม่รอผลงานเสร็จ",
-            "**Run a Job (.sync)** — เรียกแล้ว **รอจน job เสร็จ** (เช่น ECS task, Batch, Glue) จึงไปต่อ",
-            "**Wait for Callback (.waitForTaskToken)** — **pause** workflow จนกว่าจะได้รับ task token กลับ"
-          ]
-        },
-        {
-          "type": "paragraph",
-          "text": "**Wait for Task Token** ใช้เมื่อต้อง pause รอ external system/human เป็นเวลานาน: Step Functions ฝัง **task token** ส่งไปกับงาน แล้ว external worker เรียก **SendTaskSuccess** (พร้อม token) เพื่อให้ workflow ไปต่อ หรือ **SendTaskFailure** เมื่อล้มเหลว และใช้ **SendTaskHeartbeat** เพื่อแจ้งว่ายังทำงานอยู่ (กัน timeout)"
-        },
-        {
-          "type": "subCard",
-          "title": "Activity Tasks",
-          "desc": "อีกวิธีให้ **worker ภายนอก** (host บน EC2, ECS, mobile, on-prem) มา **poll** งานผ่าน **GetActivityTask** แล้วส่งผลกลับด้วย SendTaskSuccess/SendTaskFailure เหมาะกับงานที่ไม่เหมาะรันบน Lambda"
-        },
-        {
-          "type": "callout",
-          "variant": "warn",
-          "body": "กับดัก: **.waitForTaskToken** ต่างจาก **Wait state** — Wait state แค่หน่วงเวลาที่กำหนดแน่นอน ส่วน .waitForTaskToken รอ callback ภายนอกแบบไม่มีกำหนด (จนกว่าจะมี SendTaskSuccess หรือ timeout)"
-        }
-      ]
-    },
-    {
       "id": "appsync",
-      "no": "07",
+      "no": "08",
       "title": "AWS AppSync (Managed GraphQL)",
       "blocks": [
         {
@@ -291,7 +328,7 @@ const topic: Topic = {
     },
     {
       "id": "amplify",
-      "no": "08",
+      "no": "09",
       "title": "AWS Amplify (Full-Stack Development)",
       "blocks": [
         {
@@ -318,21 +355,6 @@ const topic: Topic = {
           "body": "Amplify เหมาะกับนักพัฒนาที่ต้องการเริ่มต้นเร็วโดยไม่ต้องตั้งค่า infrastructure เองทั้งหมด แต่เบื้องหลังยังใช้บริการ AWS มาตรฐาน (CloudFront, S3, Cognito, AppSync, Lambda) ทำให้ขยาย/ปรับแต่งได้"
         }
       ]
-    },
-    {
-      "id": "step-functions-error-handling",
-      "title": "Step Functions: Retry & Catch Details",
-      "blocks": [
-        {
-          "type": "bulletList",
-          "items": [
-            "**Retry**: ประเมินจากบนลงล่าง **MaxAttempts default = 3** และ **0 = ไม่ retry เลย** ตั้ง IntervalSeconds, BackoffRate ได้",
-            "**Catch**: จัดการ error หลัง retry หมด ใช้ **ResultPath** (เช่น `$.error`) กำหนดว่า error จะถูกใส่ไว้ที่ไหนใน input ที่ส่งต่อให้ state ถัดไป (ไม่ระบุ = error จะ **แทนที่ input เดิมทั้งหมด**)",
-            "**Activity Task**: ใช้ **HeartbeatSeconds** + `SendTaskHeartbeat` ให้ worker แจ้งว่ายังทำงานอยู่ ถ้าไม่ส่ง heartbeat ตามเวลา state จะ fail"
-          ]
-        }
-      ],
-      "no": "09"
     }
   ],
   "questions": [

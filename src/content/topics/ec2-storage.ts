@@ -38,8 +38,140 @@ const topic: Topic = {
       ]
     },
     {
-      "id": "ebs-volume-types",
+      "id": "ebs-snapshots",
       "no": "02",
+      "title": "EBS Snapshots - Incremental, Archive, Recycle Bin",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "text": "**EBS Snapshot** คือการ backup volume ไปเก็บที่ S3 (ที่ AWS จัดการให้ ไม่เห็นใน bucket ของเรา) snapshot เป็นแบบ **incremental** คือ backup เฉพาะ block ที่เปลี่ยนแปลงหลัง snapshot ครั้งก่อน ทำให้ประหยัดพื้นที่ ไม่จำเป็นต้อง detach volume ก่อน snapshot แต่แนะนำให้ทำเพื่อความสอดคล้องของข้อมูล"
+        },
+        {
+          "type": "heading",
+          "text": "ฟีเจอร์สำคัญของ Snapshot"
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            "**Snapshot ใช้ย้าย volume ข้าม AZ และข้าม Region ได้** — สร้าง snapshot แล้ว copy ไป Region อื่น จากนั้น restore เป็น volume ใหม่",
+            "**EBS Snapshot Archive**: ย้าย snapshot ไป archive tier ราคาถูกลงสูงสุด 75% แต่ restore ใช้เวลา **24-72 ชั่วโมง**",
+            "**Recycle Bin for EBS Snapshots**: ตั้ง retention rule กู้คืน snapshot ที่ถูกลบโดยไม่ตั้งใจ ระยะเวลา retention ตั้งได้ 1 วัน ถึง 1 ปี",
+            "**Fast Snapshot Restore (FSR)**: ทำให้ volume ที่ restore จาก snapshot มี full performance ทันที ไม่ต้องรอ initialize (มีค่าใช้จ่ายเพิ่ม)"
+          ]
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            "**Snapshot Archive** แปลง incremental snapshot เป็น **full snapshot** ก่อนย้ายไป archive tier (ถูกลงสูงสุด 75% สำหรับ snapshot ที่เก็บ **90 วันขึ้นไป**) — restore กลับ standard tier ใช้ **24-72 ชม.**",
+            "**Recycle Bin** ใช้ได้กับทั้ง snapshot และ AMI (retention 1 วัน - 1 ปี)",
+            "การลบ snapshot ตัวกลางไม่ทำให้ snapshot ถัดไปเสีย — EBS จัดการ block ที่ยังถูกอ้างอิงให้เอง"
+          ]
+        },
+        {
+          "type": "code",
+          "text": "# สร้าง snapshot จาก volume\naws ec2 create-snapshot --volume-id vol-0123456789abcdef0 \\\n  --description \"backup before patch\"\n\n# copy snapshot ข้าม region (มักใช้สำหรับ DR)\naws ec2 copy-snapshot \\\n  --source-region us-east-1 \\\n  --source-snapshot-id snap-0123456789abcdef0 \\\n  --destination-region eu-west-1 \\\n  --encrypted",
+          "lang": "bash"
+        },
+        {
+          "type": "callout",
+          "variant": "warn",
+          "body": "ถ้า scenario ต้องการกู้คืนข้อมูลด่วน อย่าเลือก Snapshot Archive เพราะ restore ใช้เวลา 24-72 ชม. Archive เหมาะกับ snapshot ที่เก็บไว้นานๆ เพื่อ compliance และไม่รีบใช้",
+          "title": "กับดัก: Archive restore ช้า"
+        },
+        {
+          "type": "callout",
+          "variant": "note",
+          "title": "Hands-on สำคัญ",
+          "body": "ขั้นตอนมาตรฐาน: สร้าง snapshot -> **Copy snapshot ไป AZ/Region อื่น** (หรือ create volume from snapshot โดยเลือก AZ ใหม่) -> attach กับ instance ในนั้น. ย้าย volume ข้าม AZ **ต้องผ่าน snapshot เสมอ**"
+        }
+      ]
+    },
+    {
+      "id": "amazon-ami",
+      "no": "03",
+      "title": "AMI - Amazon Machine Image",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "text": "**AMI (Amazon Machine Image)** คือ template ที่ใช้ launch EC2 instance บรรจุ OS, software ที่ติดตั้งไว้ล่วงหน้า, configuration และ EBS snapshot ของ root volume การ pre-package software ลงใน custom AMI ทำให้ **boot และ config เร็วขึ้นมาก** เพราะ software ถูกติดตั้งไว้แล้ว AMI เป็น **region-scoped** (ผูกกับ Region ที่สร้าง)"
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            "AMI สร้างมาจาก **EBS snapshot** ของ root volume (+ block device mapping ของ volume อื่น) และ launch permissions",
+            "แหล่งที่มา: **Public AMI** (AWS, เช่น Amazon Linux 2023), **ของเราเอง** (custom — ดูแลเอง), **AWS Marketplace AMI** (vendor ขาย/ติด license)",
+            "เมื่อ launch จาก custom AMI instance ได้ software พร้อมใช้ -> boot เร็วขึ้น ไม่ต้องรัน user data ยาวๆ",
+            "ตอน **Create Image** ถ้าไม่ใช้ `--no-reboot` EC2 จะ **reboot instance** เพื่อให้ file system สอดคล้อง (ได้ AMI + snapshot ที่ consistent)",
+            "**EC2 Image Builder** ใช้ automate การสร้าง/ทดสอบ/กระจาย AMI (golden image pipeline)"
+          ]
+        },
+        {
+          "type": "heading",
+          "text": "ขั้นตอนการสร้าง Custom AMI"
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            "1. Launch instance และ customize (ลง software, config)",
+            "2. Stop instance (เพื่อให้ data integrity)",
+            "3. Build AMI — กระบวนการนี้จะสร้าง **EBS snapshots** ให้อัตโนมัติ",
+            "4. Launch instance ใหม่จาก AMI นั้นได้เลย"
+          ]
+        },
+        {
+          "type": "heading",
+          "text": "Copy AMI ข้าม Region / Account"
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            "**Cross-Region copy**: copy AMI ไป Region อื่นได้ (ใช้ทำ Disaster Recovery / global deployment) AMI ใหม่จะได้ ID ใหม่ใน Region ปลายทาง",
+            "**Cross-Account**: แชร์ AMI ให้ account อื่นผ่าน launch permission หรือ copy ข้าม account ได้ การ share ไม่ได้ลดความเป็นเจ้าของ (owner ยังเป็น account เดิม)",
+            "ถ้า AMI หรือ snapshot ถูก encrypt ด้วย **customer managed KMS key** ต้อง share KMS key ให้ target account ด้วยจึงจะ copy/launch ได้"
+          ]
+        },
+        {
+          "type": "code",
+          "text": "# สร้าง AMI จาก instance (no-reboot ถ้าไม่อยาก reboot)\naws ec2 create-image --instance-id i-0123456789abcdef0 \\\n  --name \"my-web-app-v2\" --no-reboot\n\n# copy AMI ข้าม region สำหรับ DR\naws ec2 copy-image \\\n  --source-region us-east-1 \\\n  --source-image-id ami-0123456789abcdef0 \\\n  --region eu-west-1 \\\n  --name \"my-web-app-v2-eu\"",
+          "lang": "bash"
+        },
+        {
+          "type": "callout",
+          "variant": "warn",
+          "body": "AMI ใน Region หนึ่งใช้ launch instance ใน Region อื่นโดยตรงไม่ได้ ถ้าต้องการใช้ AMI เดียวกันหลาย Region (เช่น Auto Scaling ข้าม Region หรือ DR) ต้อง copy AMI ไปยังแต่ละ Region ก่อน",
+          "title": "กับดัก: AMI ผูกกับ Region"
+        }
+      ]
+    },
+    {
+      "id": "instance-store",
+      "no": "04",
+      "title": "EC2 Instance Store - Ephemeral Storage",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "text": "**EC2 Instance Store** คือ disk ที่อยู่ติดกับ physical host จริง (ไม่ใช่ network drive แบบ EBS) จึงให้ **performance สูงมาก** ทั้ง IOPS และ throughput (หลายแสนถึงล้าน IOPS) แต่เป็น **ephemeral storage** คือข้อมูล **หายเมื่อ instance ถูก stop หรือ terminate** (รวมถึงเมื่อ hardware fail)"
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            "เหมาะกับ **buffer / cache / scratch data / temporary content** ที่ทนการสูญหายได้",
+            "ข้อมูล **ไม่ persist** เมื่อ stop/terminate — ไม่เหมาะเก็บข้อมูลถาวร",
+            "ความรับผิดชอบเรื่อง backup และ replication เป็นของผู้ใช้",
+            "ให้ I/O performance สูงกว่า EBS มาก เพราะเป็น local disk บน host"
+          ]
+        },
+        {
+          "type": "callout",
+          "variant": "tip",
+          "body": "Keyword ที่ชี้ไปที่ Instance Store: 'highest IOPS', 'maximum I/O performance', 'temporary/ephemeral', 'cache/buffer/scratch'. แต่ถ้าโจทย์เน้นว่าข้อมูลต้อง persist หลัง stop/terminate -> ตัด Instance Store ออกทันที เลือก EBS แทน",
+          "title": "Tips สำหรับการสอบ"
+        }
+      ]
+    },
+    {
+      "id": "ebs-volume-types",
+      "no": "05",
       "title": "EBS Volume Types - gp2/gp3, io1/io2, st1, sc1",
       "blocks": [
         {
@@ -140,43 +272,37 @@ const topic: Topic = {
       ]
     },
     {
-      "id": "ebs-snapshots",
-      "no": "03",
-      "title": "EBS Snapshots - Incremental, Archive, Recycle Bin",
+      "id": "ebs-multiattach-dot",
+      "no": "06",
+      "title": "EBS Multi-Attach และ Delete on Termination",
       "blocks": [
         {
+          "type": "heading",
+          "text": "EBS Multi-Attach"
+        },
+        {
           "type": "paragraph",
-          "text": "**EBS Snapshot** คือการ backup volume ไปเก็บที่ S3 (ที่ AWS จัดการให้ ไม่เห็นใน bucket ของเรา) snapshot เป็นแบบ **incremental** คือ backup เฉพาะ block ที่เปลี่ยนแปลงหลัง snapshot ครั้งก่อน ทำให้ประหยัดพื้นที่ ไม่จำเป็นต้อง detach volume ก่อน snapshot แต่แนะนำให้ทำเพื่อความสอดคล้องของข้อมูล"
+          "text": "**EBS Multi-Attach** ให้ volume เดียว attach กับ **EC2 instance ได้สูงสุด 16 ตัว** พร้อมกัน แต่มีเงื่อนไข: ใช้ได้เฉพาะ **io1/io2** เท่านั้น, ทุก instance ต้องอยู่ใน **AZ เดียวกัน** กับ volume, และต้องใช้ **cluster-aware file system** (เช่น GFS2) ไม่ใช่ XFS/EXT4 ทั่วไป มิฉะนั้นข้อมูลจะเสียหาย เหมาะกับ application ที่ต้องการ high availability และ concurrent write"
         },
         {
           "type": "heading",
-          "text": "ฟีเจอร์สำคัญของ Snapshot"
+          "text": "Delete on Termination"
         },
         {
-          "type": "bulletList",
-          "items": [
-            "**Snapshot ใช้ย้าย volume ข้าม AZ และข้าม Region ได้** — สร้าง snapshot แล้ว copy ไป Region อื่น จากนั้น restore เป็น volume ใหม่",
-            "**EBS Snapshot Archive**: ย้าย snapshot ไป archive tier ราคาถูกลงสูงสุด 75% แต่ restore ใช้เวลา **24-72 ชั่วโมง**",
-            "**Recycle Bin for EBS Snapshots**: ตั้ง retention rule กู้คืน snapshot ที่ถูกลบโดยไม่ตั้งใจ ระยะเวลา retention ตั้งได้ 1 วัน ถึง 1 ปี",
-            "**Fast Snapshot Restore (FSR)**: ทำให้ volume ที่ restore จาก snapshot มี full performance ทันที ไม่ต้องรอ initialize (มีค่าใช้จ่ายเพิ่ม)"
-          ]
-        },
-        {
-          "type": "code",
-          "text": "# สร้าง snapshot จาก volume\naws ec2 create-snapshot --volume-id vol-0123456789abcdef0 \\\n  --description \"backup before patch\"\n\n# copy snapshot ข้าม region (มักใช้สำหรับ DR)\naws ec2 copy-snapshot \\\n  --source-region us-east-1 \\\n  --source-snapshot-id snap-0123456789abcdef0 \\\n  --destination-region eu-west-1 \\\n  --encrypted",
-          "lang": "bash"
+          "type": "paragraph",
+          "text": "เป็น attribute ของแต่ละ volume ที่ผูกกับ EC2 instance ควบคุมว่าเมื่อ terminate instance แล้ว volume จะถูกลบหรือไม่ ค่า **default**: **root EBS volume = ลบ (true)**, ส่วน **EBS volume อื่นที่ attach เพิ่ม = ไม่ลบ (false)**"
         },
         {
           "type": "callout",
           "variant": "warn",
-          "body": "ถ้า scenario ต้องการกู้คืนข้อมูลด่วน อย่าเลือก Snapshot Archive เพราะ restore ใช้เวลา 24-72 ชม. Archive เหมาะกับ snapshot ที่เก็บไว้นานๆ เพื่อ compliance และไม่รีบใช้",
-          "title": "กับดัก: Archive restore ช้า"
+          "body": "ถ้า scenario ต้องการเก็บข้อมูลใน root volume ไว้หลัง terminate ต้องไป**ปิด (uncheck) Delete on Termination** ของ root volume เพราะ default คือ true (ลบทิ้ง). ในทางกลับกัน ถ้าอยากให้ data volume เพิ่มเติมถูกลบตามไปด้วยต้องเปิด true เอง",
+          "title": "กับดัก: root volume หายตอน terminate"
         }
       ]
     },
     {
       "id": "ebs-encryption",
-      "no": "04",
+      "no": "07",
       "title": "EBS Encryption - การเข้ารหัส",
       "blocks": [
         {
@@ -214,68 +340,24 @@ const topic: Topic = {
       ]
     },
     {
-      "id": "ebs-multiattach-dot",
-      "no": "05",
-      "title": "EBS Multi-Attach และ Delete on Termination",
-      "blocks": [
-        {
-          "type": "heading",
-          "text": "EBS Multi-Attach"
-        },
-        {
-          "type": "paragraph",
-          "text": "**EBS Multi-Attach** ให้ volume เดียว attach กับ **EC2 instance ได้สูงสุด 16 ตัว** พร้อมกัน แต่มีเงื่อนไข: ใช้ได้เฉพาะ **io1/io2** เท่านั้น, ทุก instance ต้องอยู่ใน **AZ เดียวกัน** กับ volume, และต้องใช้ **cluster-aware file system** (เช่น GFS2) ไม่ใช่ XFS/EXT4 ทั่วไป มิฉะนั้นข้อมูลจะเสียหาย เหมาะกับ application ที่ต้องการ high availability และ concurrent write"
-        },
-        {
-          "type": "heading",
-          "text": "Delete on Termination"
-        },
-        {
-          "type": "paragraph",
-          "text": "เป็น attribute ของแต่ละ volume ที่ผูกกับ EC2 instance ควบคุมว่าเมื่อ terminate instance แล้ว volume จะถูกลบหรือไม่ ค่า **default**: **root EBS volume = ลบ (true)**, ส่วน **EBS volume อื่นที่ attach เพิ่ม = ไม่ลบ (false)**"
-        },
-        {
-          "type": "callout",
-          "variant": "warn",
-          "body": "ถ้า scenario ต้องการเก็บข้อมูลใน root volume ไว้หลัง terminate ต้องไป**ปิด (uncheck) Delete on Termination** ของ root volume เพราะ default คือ true (ลบทิ้ง). ในทางกลับกัน ถ้าอยากให้ data volume เพิ่มเติมถูกลบตามไปด้วยต้องเปิด true เอง",
-          "title": "กับดัก: root volume หายตอน terminate"
-        }
-      ]
-    },
-    {
-      "id": "instance-store",
-      "no": "06",
-      "title": "EC2 Instance Store - Ephemeral Storage",
-      "blocks": [
-        {
-          "type": "paragraph",
-          "text": "**EC2 Instance Store** คือ disk ที่อยู่ติดกับ physical host จริง (ไม่ใช่ network drive แบบ EBS) จึงให้ **performance สูงมาก** ทั้ง IOPS และ throughput (หลายแสนถึงล้าน IOPS) แต่เป็น **ephemeral storage** คือข้อมูล **หายเมื่อ instance ถูก stop หรือ terminate** (รวมถึงเมื่อ hardware fail)"
-        },
-        {
-          "type": "bulletList",
-          "items": [
-            "เหมาะกับ **buffer / cache / scratch data / temporary content** ที่ทนการสูญหายได้",
-            "ข้อมูล **ไม่ persist** เมื่อ stop/terminate — ไม่เหมาะเก็บข้อมูลถาวร",
-            "ความรับผิดชอบเรื่อง backup และ replication เป็นของผู้ใช้",
-            "ให้ I/O performance สูงกว่า EBS มาก เพราะเป็น local disk บน host"
-          ]
-        },
-        {
-          "type": "callout",
-          "variant": "tip",
-          "body": "Keyword ที่ชี้ไปที่ Instance Store: 'highest IOPS', 'maximum I/O performance', 'temporary/ephemeral', 'cache/buffer/scratch'. แต่ถ้าโจทย์เน้นว่าข้อมูลต้อง persist หลัง stop/terminate -> ตัด Instance Store ออกทันที เลือก EBS แทน",
-          "title": "Tips สำหรับการสอบ"
-        }
-      ]
-    },
-    {
       "id": "amazon-efs",
-      "no": "07",
+      "no": "08",
       "title": "Amazon EFS - Elastic File System",
       "blocks": [
         {
           "type": "paragraph",
           "text": "**Amazon EFS** คือ **managed NFS (network file system)** ที่ **mount พร้อมกันได้จากหลาย EC2 instance ข้ามหลาย AZ** (multi-AZ) เหมาะกับ shared storage เช่น content management, web serving, data sharing, WordPress. ใช้ได้เฉพาะ **Linux** (NFSv4.1) ค่าใช้จ่ายแพงกว่า EBS ประมาณ 3 เท่า แต่จ่ายตามที่ใช้จริง (pay-per-use) ไม่ต้อง provision capacity ล่วงหน้า scale อัตโนมัติถึงระดับ petabyte"
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            "เข้าถึงผ่าน **mount target** — สร้างได้ **1 ต่อ AZ** (ใน subnet เดียวของ AZ นั้น) ผูกกับ security group ที่ต้องเปิด **NFS port 2049** (mount ด้วย DNS name ของ file system, ใช้ `amazon-efs-utils` mount helper)",
+            "**Regional** file system มี mount target หลาย AZ; **One Zone** มี mount target เดียว",
+            "mount จาก on-premises ได้ผ่าน **Direct Connect / VPN**",
+            "**EFS Access Points** — จุดเข้าถึงเฉพาะแอป บังคับ POSIX user/group และ root directory (ใช้กับ Lambda/ECS ได้)",
+            "ผูกกับ **Lambda** (mount EFS) และ **ECS/Fargate** ให้ shared storage ได้",
+            "backup ด้วย **AWS Backup** และ replicate ข้าม region ด้วย **EFS Replication**"
+          ]
         },
         {
           "type": "heading",
@@ -338,7 +420,7 @@ const topic: Topic = {
     },
     {
       "id": "storage-comparison",
-      "no": "08",
+      "no": "09",
       "title": "EFS vs EBS vs Instance Store - เปรียบเทียบ",
       "blocks": [
         {
@@ -403,53 +485,12 @@ const topic: Topic = {
           "variant": "tip",
           "body": "Decision shortcut: ต้องให้หลาย instance/หลาย AZ เขียนอ่านไฟล์ร่วมกัน -> EFS. ต้องการ block storage ถาวรต่อ 1 instance หรือ database -> EBS. ต้องการ performance สูงสุดและข้อมูล temporary -> Instance Store. EBS = 1 AZ, EFS = multi-AZ จำคู่นี้ไว้",
           "title": "Tips สำหรับการสอบ"
-        }
-      ]
-    },
-    {
-      "id": "amazon-ami",
-      "no": "09",
-      "title": "AMI - Amazon Machine Image",
-      "blocks": [
-        {
-          "type": "paragraph",
-          "text": "**AMI (Amazon Machine Image)** คือ template ที่ใช้ launch EC2 instance บรรจุ OS, software ที่ติดตั้งไว้ล่วงหน้า, configuration และ EBS snapshot ของ root volume การ pre-package software ลงใน custom AMI ทำให้ **boot และ config เร็วขึ้นมาก** เพราะ software ถูกติดตั้งไว้แล้ว AMI เป็น **region-scoped** (ผูกกับ Region ที่สร้าง)"
-        },
-        {
-          "type": "heading",
-          "text": "ขั้นตอนการสร้าง Custom AMI"
-        },
-        {
-          "type": "bulletList",
-          "items": [
-            "1. Launch instance และ customize (ลง software, config)",
-            "2. Stop instance (เพื่อให้ data integrity)",
-            "3. Build AMI — กระบวนการนี้จะสร้าง **EBS snapshots** ให้อัตโนมัติ",
-            "4. Launch instance ใหม่จาก AMI นั้นได้เลย"
-          ]
-        },
-        {
-          "type": "heading",
-          "text": "Copy AMI ข้าม Region / Account"
-        },
-        {
-          "type": "bulletList",
-          "items": [
-            "**Cross-Region copy**: copy AMI ไป Region อื่นได้ (ใช้ทำ Disaster Recovery / global deployment) AMI ใหม่จะได้ ID ใหม่ใน Region ปลายทาง",
-            "**Cross-Account**: แชร์ AMI ให้ account อื่นผ่าน launch permission หรือ copy ข้าม account ได้ การ share ไม่ได้ลดความเป็นเจ้าของ (owner ยังเป็น account เดิม)",
-            "ถ้า AMI หรือ snapshot ถูก encrypt ด้วย **customer managed KMS key** ต้อง share KMS key ให้ target account ด้วยจึงจะ copy/launch ได้"
-          ]
-        },
-        {
-          "type": "code",
-          "text": "# สร้าง AMI จาก instance (no-reboot ถ้าไม่อยาก reboot)\naws ec2 create-image --instance-id i-0123456789abcdef0 \\\n  --name \"my-web-app-v2\" --no-reboot\n\n# copy AMI ข้าม region สำหรับ DR\naws ec2 copy-image \\\n  --source-region us-east-1 \\\n  --source-image-id ami-0123456789abcdef0 \\\n  --region eu-west-1 \\\n  --name \"my-web-app-v2-eu\"",
-          "lang": "bash"
         },
         {
           "type": "callout",
-          "variant": "warn",
-          "body": "AMI ใน Region หนึ่งใช้ launch instance ใน Region อื่นโดยตรงไม่ได้ ถ้าต้องการใช้ AMI เดียวกันหลาย Region (เช่น Auto Scaling ข้าม Region หรือ DR) ต้อง copy AMI ไปยังแต่ละ Region ก่อน",
-          "title": "กับดัก: AMI ผูกกับ Region"
+          "variant": "tip",
+          "title": "Section Cleanup",
+          "body": "ลบ resource ที่สร้างตอนเรียน เพื่อกันค่าใช้จ่าย: **terminate EC2 instance**, **delete EBS volume** ที่ไม่ได้ผูกกับ instance (volume ที่ detach แล้วยังคิดเงิน), **deregister AMI และลบ snapshot ที่เกี่ยวข้อง** (deregister AMI ไม่ลบ snapshot ให้อัตโนมัติ), **ลบ EFS file system**"
         }
       ]
     }
@@ -718,6 +759,50 @@ const topic: Topic = {
       ],
       "answerIndex": 1,
       "explanation": "EFS **ต้องเปิด encryption at rest ตอนสร้าง** file system และ **เปลี่ยนภายหลังไม่ได้** (ต้อง replicate ไปยัง file system ที่เข้ารหัส) ส่วน Security Group ควบคุมการเข้าถึง NFS ไม่ได้เข้ารหัสข้อมูล"
+    },
+    {
+      "q": "การ deregister AMI ส่งผลต่อ EBS snapshot ที่ AMI อ้างอิงอย่างไร?",
+      "options": [
+        "snapshot ถูกลบอัตโนมัติ",
+        "snapshot ยังอยู่และยังคิดค่าใช้จ่ายจนกว่าจะลบเอง",
+        "snapshot ถูกย้ายไป archive tier",
+        "snapshot ถูกเข้ารหัสใหม่"
+      ],
+      "answerIndex": 1,
+      "explanation": "Deregister AMI ไม่ลบ snapshot ที่อยู่เบื้องหลัง ต้องลบ snapshot เองเพื่อหยุดค่าใช้จ่าย"
+    },
+    {
+      "q": "Security Group ของ EFS mount target ต้องอนุญาต port ใดจาก EC2 instances?",
+      "options": [
+        "22",
+        "3306",
+        "2049 (NFS)",
+        "443"
+      ],
+      "answerIndex": 2,
+      "explanation": "EFS ใช้ NFS ผ่าน port 2049 (ใช้ได้กับ Linux เท่านั้น)"
+    },
+    {
+      "q": "EFS mount target สร้างได้กี่ตัวต่อ Availability Zone สำหรับ Regional file system?",
+      "options": [
+        "1 ตัวต่อ AZ",
+        "ไม่จำกัด",
+        "1 ตัวต่อ region",
+        "1 ตัวต่อ instance"
+      ],
+      "answerIndex": 0,
+      "explanation": "สร้าง mount target ได้ 1 ตัวต่อ AZ (ใน subnet ใด subnet หนึ่ง) แล้ว instance ใน AZ นั้นใช้ร่วมกัน"
+    },
+    {
+      "q": "เมื่อ archive EBS snapshot ไปยัง Snapshot Archive tier สิ่งใดถูกต้อง?",
+      "options": [
+        "ยังเป็น incremental และ restore ทันที",
+        "แปลงเป็น full snapshot และ restore ใช้เวลาราว 24-72 ชั่วโมง",
+        "ย้ายไป S3 Glacier ที่เห็นใน bucket ของเรา",
+        "ใช้ได้เฉพาะ snapshot ที่ไม่เข้ารหัส"
+      ],
+      "answerIndex": 1,
+      "explanation": "Archive แปลง incremental เป็น full snapshot, ประหยัดสูงสุด ~75% (เหมาะกับเก็บ 90 วัน+) และ restore 24-72 ชั่วโมง"
     }
   ]
 };

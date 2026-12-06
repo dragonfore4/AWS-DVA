@@ -119,6 +119,13 @@ const topic: Topic = {
           ]
         },
         {
+          "type": "bulletList",
+          "items": [
+            "**Worker environment** อ่านงานจาก **SQS queue** (EB สร้าง queue ให้ หรือใช้ queue ที่มีอยู่) โดย **sqsd daemon** บน instance ดึง message แล้ว POST ไปยัง app ของเราในเครื่อง; scale ตามจำนวน message ได้",
+            "ใช้ไฟล์ **`cron.yaml`** (ที่ root ของ source bundle) กำหนด **periodic task** ให้ worker เรียก URL ตามเวลาเป็นรอบ ๆ"
+          ]
+        },
+        {
           "type": "callout",
           "variant": "tip",
           "body": "โจทย์ที่พูดถึง **งานที่ใช้เวลานาน/ประมวลผลเป็น background/ดึงงานจาก SQS** -> เลือก **Worker Environment**. โจทย์ที่ web tier ต้องส่งงานหนักไปให้ worker -> push message เข้า **SQS** แล้วให้ worker environment ดึงไปทำ (decoupling)",
@@ -269,49 +276,78 @@ const topic: Topic = {
       ]
     },
     {
-      "id": "eb-https-architectures",
-      "title": "HTTPS, Environment Architectures & Packaging",
+      "id": "eb-cli",
+      "no": "06",
+      "title": "EB CLI, Deployment Process & Health",
       "blocks": [
         {
-          "type": "heading",
-          "text": "รูปแบบ environment"
+          "type": "paragraph",
+          "text": "**EB CLI** ช่วยจัดการ EB จาก command line ทำให้ deploy/ดู logs/config ได้สะดวก เหมาะกับ automation/CI-CD"
+        },
+        {
+          "type": "code",
+          "text": "eb init        # ตั้งค่า EB CLI / repo ครั้งแรก (เลือก region, platform, app)\neb create      # สร้าง environment ใหม่\neb deploy      # deploy code version ปัจจุบันขึ้น environment ที่ active\neb status      # ดูสถานะ environment\neb health      # ดู health ของ instances\neb config      # ดู/แก้ configuration\neb logs        # ดึง logs\neb open        # เปิด URL ของ app ใน browser\neb terminate   # ลบ environment",
+          "lang": "bash"
         },
         {
           "type": "bulletList",
           "items": [
-            "**Single instance** (dev): instance เดียว มี **Elastic IP**  |  **High availability with LB** (prod): ASG + Load Balancer  |  **ASG only** (worker/non-web)",
-            "**Rolling / Rolling with additional batch**: ตั้ง **`BatchSize`** และ **`BatchSizeType`** (Percentage หรือ Fixed) ได้"
+            "**Deployment process**: zip source bundle (+ dependencies) -> upload ไป **S3** -> สร้าง **application version** -> deploy ขึ้น environment ตาม deployment policy ที่เลือก (`eb deploy` ทำให้ทั้งหมดนี้ในคำสั่งเดียว)",
+            "`eb init` สร้างโฟลเดอร์ **`.elasticbeanstalk/`** (ไฟล์ config.yml) เก็บค่า region/application/platform ที่ root ของโปรเจกต์",
+            "`eb create` สร้าง environment (เลือก LB type, single instance ฯลฯ ได้ผ่าน option) และ `eb deploy` ใช้ deploy version ใหม่เข้า environment ที่มีอยู่แล้ว",
+            "EB CLI เหมาะกับ **automation / CI/CD** (เช่นเรียกจาก CodeBuild/CodePipeline script) — ต่างจาก AWS CLI ตรงที่คำสั่งระดับสูงสำหรับ EB โดยเฉพาะ"
           ]
         },
         {
           "type": "heading",
-          "text": "HTTPS"
+          "text": "Environment Health (สีบอกสถานะ)"
         },
         {
           "type": "bulletList",
           "items": [
-            "**บน Load Balancer**: ใส่ certificate จาก **ACM** (แนะนำ) ที่ listener port **443** ผ่าน console หรือไฟล์ **`.ebextensions/securelistener-*.config`**",
-            "**Single instance**: ต้องเปิดพอร์ต **443** ใน security group และตั้ง proxy ที่ instance เอง",
-            "ถ้าตั้ง **redirect HTTP -> HTTPS** health check ต้อง **ตอบ 200** (ห้ามตอบ redirect)"
+            "**Green**: ทำงานปกติ ผ่าน health check",
+            "**Yellow**: บาง request fail",
+            "**Red**: หลาย request fail / instance unhealthy",
+            "**Grey**: กำลัง update หรือ unknown state"
           ]
         },
         {
-          "type": "heading",
-          "text": "การ package"
-        },
-        {
-          "type": "bulletList",
-          "items": [
-            "ส่งเป็น **zip** ที่มี **dependency** (เช่น `requirements.txt`, `package.json`) — instance แต่ละตัวจะ resolve เอง (ช้า) จึงควร **bundle dependency มาในแพ็กเกจ** เพื่อ deploy เร็วขึ้น",
-            "**Custom platform** (`platform.yaml` + Packer) สร้างแพลตฟอร์มใหม่ทั้งชุด ส่ง **custom image (AMI)** ใช้ปรับ platform ที่มีอยู่"
-          ]
+          "type": "callout",
+          "variant": "note",
+          "body": "เปิด **Enhanced Health Reporting** เพื่อดูเมตริกละเอียด (เช่น HTTP status, latency, CPU) มากกว่า Basic health"
         }
-      ],
-      "no": "06"
+      ]
+    },
+    {
+      "id": "app-version-lifecycle",
+      "no": "07",
+      "title": "Application Version Lifecycle Policy",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "text": "ทุกครั้งที่ upload/deploy code ใหม่ EB จะสร้าง **application version** ใหม่ (source bundle เก็บใน **S3**) quota default คือ **1,000 versions ต่อ Region** (นับรวมทุก application, ขอเพิ่มได้ผ่าน Service Quotas) ถ้าชนจะสร้าง version ใหม่ไม่ได้ จึงตั้ง **Lifecycle Policy** ให้ลบ version เก่าอัตโนมัติ"
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            "ตั้งกฎได้ 2 แบบ: ตาม **จำนวน version รวม** (เกินแล้วลบตัวเก่า) หรือตาม **อายุ version**",
+            "เลือกได้ว่าจะ **ลบ source bundle ใน S3 ด้วยหรือไม่** (default คือ **เก็บไว้ใน S3** เพื่อกันข้อมูลหาย)",
+            "ต้องระบุ **service role** ที่มีสิทธิ์ลบ version (default `aws-elasticbeanstalk-service-role`)",
+            "EB apply policy **ทุกครั้งที่สร้าง version ใหม่** และลบได้ครั้งละไม่เกิน 100 version; **จะไม่ลบ version ที่ environment กำลังใช้อยู่**",
+            "ถ้าชน quota ไปแล้ว policy จะไม่ทำงาน (เพราะสร้าง version ไม่สำเร็จ) ต้องลบเองก่อน; ตั้งผ่าน console, `eb appversion` (EB CLI) หรือ API `UpdateApplicationResourceLifecycle`"
+          ]
+        },
+        {
+          "type": "callout",
+          "variant": "tip",
+          "title": "Tips สำหรับการสอบ",
+          "body": "โจทย์ \"deploy version ใหม่ไม่ได้เพราะเกิน limit application versions\" -> ตั้ง **Application Version Lifecycle Policy**"
+        }
+      ]
     },
     {
       "id": "ebextensions",
-      "no": "07",
+      "no": "08",
       "title": ".ebextensions (Config Files)",
       "blocks": [
         {
@@ -341,17 +377,48 @@ const topic: Topic = {
       ]
     },
     {
-      "id": "lifecycle-rds",
-      "no": "08",
-      "title": "Environment Lifecycle, RDS Coupling & Cloning",
+      "id": "eb-cloudformation",
+      "no": "09",
+      "title": "Beanstalk & CloudFormation",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "text": "เบื้องหลัง **ทุก environment ของ EB ถูกสร้างและจัดการด้วย CloudFormation stack** (ชื่อรูปแบบ `awseb-e-xxxxxxxxxx-stack`) ซึ่งรวม Auto Scaling group, load balancer, security group, CloudWatch alarms ฯลฯ — ดูได้ในหน้า CloudFormation console"
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            "ใส่ key **`Resources:`** ใน `.ebextensions/*.config` เพื่อ **เพิ่มหรือแก้ resource** (เช่น SQS queue, SNS topic, CloudWatch alarm) ด้วย CloudFormation syntax — EB จะ merge เข้า stack ของ environment",
+            "อ้างอิง resource ของ EB เองได้ เช่น `AWSEBAutoScalingGroup`, `AWSEBLoadBalancer` และใช้ `Ref` / `Fn::GetAtt` ส่งค่าเข้า **environment variables** ผ่าน `option_settings`",
+            "**อย่าแก้ stack ที่ EB สร้างโดยตรง** ใน CloudFormation (เสี่ยง drift และถูก EB เขียนทับ) ให้ปรับผ่าน EB / ebextensions แทน",
+            "resource ที่สร้างผ่าน ebextensions **ถูกลบเมื่อ terminate environment** — อย่าใส่ resource ที่ต้องเก็บถาวร (เช่น production DB, S3 ข้อมูลสำคัญ) ให้แยกไปไว้ใน CloudFormation stack ของตัวเอง",
+            "ข้อจำกัดของ CloudFormation (เช่น สูงสุด 500 resources ต่อ template) มีผลกับ stack ของ EB ด้วย"
+          ]
+        },
+        {
+          "type": "callout",
+          "variant": "tip",
+          "title": "Tips สำหรับการสอบ",
+          "body": "\"เพิ่ม SQS/DynamoDB/alarm ให้ environment ของ EB ด้วย code\" -> **.ebextensions + Resources key**  |  \"EB ใช้อะไรสร้าง infrastructure เบื้องหลัง\" -> **CloudFormation**"
+        }
+      ]
+    },
+    {
+      "id": "cloning-migrations",
+      "no": "10",
+      "title": "Cloning & Migrations (RDS Decoupling, เปลี่ยน Load Balancer)",
       "blocks": [
         {
           "type": "heading",
-          "text": "Application Version Lifecycle"
+          "text": "Environment Cloning"
         },
         {
-          "type": "paragraph",
-          "text": "EB มี limit จำนวน **application versions** (default **1000 ต่อ region**) ถ้าชนจะ deploy version ใหม่ไม่ได้ ใช้ **Lifecycle Policy** ให้ลบ version เก่าอัตโนมัติ (ตามจำนวนหรืออายุ) เลือกได้ว่าจะลบ source bundle ใน **S3** ด้วยหรือไม่"
+          "type": "bulletList",
+          "items": [
+            "**Clone** สร้าง environment ใหม่จากของเดิม โดย copy **configuration/resources** เหมือนกัน (instance type, version, env vars, security groups)",
+            "เหมาะสร้าง **staging/test** ที่เหมือน production",
+            "สำคัญ: **RDS data ไม่ถูก clone** (clone เฉพาะ config)"
+          ]
         },
         {
           "type": "heading",
@@ -395,67 +462,84 @@ const topic: Topic = {
         },
         {
           "type": "heading",
-          "text": "Environment Cloning"
+          "text": "Migration: Decouple RDS ออกจาก environment"
         },
         {
           "type": "bulletList",
           "items": [
-            "**Clone** สร้าง environment ใหม่จากของเดิม โดย copy **configuration/resources** เหมือนกัน (instance type, version, env vars, security groups)",
-            "เหมาะสร้าง **staging/test** ที่เหมือน production",
-            "สำคัญ: **RDS data ไม่ถูก clone** (clone เฉพาะ config)"
+            "ปัจจุบัน console มีปุ่ม **Decouple database** (Configuration -> Database) ทำได้โดย **environment ไม่กระทบ**; ผ่าน config ใช้ `aws:rds:dbinstance` -> `HasCoupledDatabase: false`",
+            "**Database deletion policy** มี 3 แบบ: **Create snapshot**, **Retain**, **Delete** — ใช้ตัดสินว่า DB เกิดอะไรขึ้นตอน decouple หรือ terminate environment (Retain = DB ยังอยู่ เหมาะ production)",
+            "**ต้อง apply deletion policy ให้เสร็จก่อน แล้วค่อย decouple แยกอีกรอบ** — ถ้าทำพร้อมกัน EB จะใช้ policy เดิมที่ active อยู่ ถ้าเดิมเป็น Delete/Snapshot อาจเสีย DB",
+            "ขั้นตอนทางเลือกแบบคลาสสิก: สร้าง **RDS snapshot** + เปิด **deletion protection** -> สร้าง environment ใหม่ที่เชื่อม RDS เดิมจากภายนอก (เพิ่ม security group ให้ EC2 ของ EB เข้า RDS ได้) -> swap CNAME (Blue/Green) -> terminate environment เก่า",
+            "DB ที่ decouple แล้วใช้ได้กับ **หลาย environment** และทำ **blue/green deployment** ได้ ซึ่งแบบ coupled ทำไม่ได้"
+          ]
+        },
+        {
+          "type": "heading",
+          "text": "Migration: เปลี่ยน Load Balancer type"
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            "**ชนิด Load Balancer (Classic/ALB/NLB) เปลี่ยนไม่ได้** หลังสร้าง environment -> ต้องสร้าง environment ใหม่ด้วย LB ที่ต้องการ แล้ว **swap CNAME** (ใช้ clone ไม่ได้เพราะ clone ได้ LB type เดิม)",
+            "ย้าย environment ข้าม region/account ไม่ได้ตรง ๆ — สร้างใหม่จาก application version/saved configuration ใน region ปลายทาง"
           ]
         }
       ]
     },
     {
-      "id": "eb-cli",
-      "no": "09",
-      "title": "EB CLI & Health",
+      "id": "eb-https-architectures",
+      "no": "11",
+      "title": "HTTPS, Environment Architectures & Packaging",
       "blocks": [
         {
-          "type": "paragraph",
-          "text": "**EB CLI** ช่วยจัดการ EB จาก command line ทำให้ deploy/ดู logs/config ได้สะดวก เหมาะกับ automation/CI-CD"
-        },
-        {
-          "type": "code",
-          "text": "eb init        # ตั้งค่า EB CLI / repo ครั้งแรก (เลือก region, platform, app)\neb create      # สร้าง environment ใหม่\neb deploy      # deploy code version ปัจจุบันขึ้น environment ที่ active\neb status      # ดูสถานะ environment\neb health      # ดู health ของ instances\neb config      # ดู/แก้ configuration\neb logs        # ดึง logs\neb open        # เปิด URL ของ app ใน browser\neb terminate   # ลบ environment",
-          "lang": "bash"
-        },
-        {
           "type": "heading",
-          "text": "Environment Health (สีบอกสถานะ)"
+          "text": "รูปแบบ environment"
         },
         {
           "type": "bulletList",
           "items": [
-            "**Green**: ทำงานปกติ ผ่าน health check",
-            "**Yellow**: บาง request fail",
-            "**Red**: หลาย request fail / instance unhealthy",
-            "**Grey**: กำลัง update หรือ unknown state"
+            "**Single instance** (dev): instance เดียว มี **Elastic IP**  |  **High availability with LB** (prod): ASG + Load Balancer  |  **ASG only** (worker/non-web)",
+            "**Rolling / Rolling with additional batch**: ตั้ง **`BatchSize`** และ **`BatchSizeType`** (Percentage หรือ Fixed) ได้"
           ]
         },
         {
-          "type": "callout",
-          "variant": "note",
-          "body": "เปิด **Enhanced Health Reporting** เพื่อดูเมตริกละเอียด (เช่น HTTP status, latency, CPU) มากกว่า Basic health"
+          "type": "heading",
+          "text": "HTTPS"
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            "**บน Load Balancer**: ใส่ certificate จาก **ACM** (แนะนำ) ที่ listener port **443** ผ่าน console หรือไฟล์ **`.ebextensions/securelistener-*.config`**",
+            "**Single instance**: ต้องเปิดพอร์ต **443** ใน security group และตั้ง proxy ที่ instance เอง",
+            "ถ้าตั้ง **redirect HTTP -> HTTPS** health check ต้อง **ตอบ 200** (ห้ามตอบ redirect)"
+          ]
+        },
+        {
+          "type": "heading",
+          "text": "การ package"
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            "ส่งเป็น **zip** ที่มี **dependency** (เช่น `requirements.txt`, `package.json`) — instance แต่ละตัวจะ resolve เอง (ช้า) จึงควร **bundle dependency มาในแพ็กเกจ** เพื่อ deploy เร็วขึ้น",
+            "**Custom platform** (`platform.yaml` + Packer) สร้างแพลตฟอร์มใหม่ทั้งชุด ส่ง **custom image (AMI)** ใช้ปรับ platform ที่มีอยู่"
+          ]
         }
       ]
     },
     {
       "id": "eb-extras",
+      "no": "12",
       "title": "Elastic Beanstalk: ข้อควรรู้เพิ่มเติม",
       "blocks": [
         {
           "type": "bulletList",
           "items": [
-            "**Worker environment** ใช้ **cron.yaml** กำหนด periodic task",
-            "**ชนิด Load Balancer เปลี่ยนไม่ได้** หลังสร้าง environment ต้องสร้าง environment ใหม่ แล้วสลับ **CNAME**",
-            "เปิด X-Ray ด้วย option setting `aws:elasticbeanstalk:xray` -> `XRayEnabled: true`",
-            "ถ้าผูก **RDS** กับ environment แล้วลบ environment ฐานข้อมูลจะหายด้วย ต้อง **decouple RDS** (snapshot + deletion protection) ก่อน"
+            "เปิด X-Ray ด้วย option setting `aws:elasticbeanstalk:xray` -> `XRayEnabled: true`"
           ]
         }
-      ],
-      "no": "10"
+      ]
     }
   ],
   "questions": [
@@ -711,6 +795,28 @@ const topic: Topic = {
       ],
       "answerIndex": 0,
       "explanation": "health check ของ ALB ต้องได้ **200 OK** ถ้า path ตอบ redirect จะถือว่าไม่ healthy"
+    },
+    {
+      "q": "Elastic Beanstalk ใช้บริการใดสร้างและจัดการ resource ของ environment (Auto Scaling group, load balancer ฯลฯ) อยู่เบื้องหลัง",
+      "options": [
+        "AWS CloudFormation",
+        "AWS CodeDeploy",
+        "AWS Systems Manager",
+        "AWS OpsWorks"
+      ],
+      "answerIndex": 0,
+      "explanation": "ทุก environment ของ EB ถูกสร้างเป็น CloudFormation stack (awseb-e-...-stack) และเราเพิ่ม resource เองได้ผ่าน key Resources ใน .ebextensions"
+    },
+    {
+      "q": "ทีมต้องการ decouple RDS ที่ถูกสร้างพร้อม EB environment โดยให้ DB ยังอยู่หลัง decouple ควรทำอย่างไร",
+      "options": [
+        "ตั้ง Database deletion policy เป็น Retain และ apply ให้เสร็จก่อน แล้ว decouple เป็นอีกขั้นตอนหนึ่ง",
+        "กด decouple พร้อมเปลี่ยน deletion policy เป็น Retain ในการ apply ครั้งเดียว",
+        "ลบ environment แล้ว restore DB จาก backup อัตโนมัติ",
+        "ใช้ eb clone เพื่อแยก DB ออกมา"
+      ],
+      "answerIndex": 0,
+      "explanation": "EB ใช้ deletion policy ที่ active อยู่ ณ ตอน decouple ถ้า apply policy ใหม่พร้อมกันจะถูกเมินและ DB อาจถูกลบหรือ snapshot ตาม policy เดิม จึงต้องแยก 2 ขั้นตอน"
     }
   ]
 };

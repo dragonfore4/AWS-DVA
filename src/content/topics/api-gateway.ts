@@ -13,7 +13,7 @@ const topic: Topic = {
     {
       "id": "overview-api-types",
       "no": "01",
-      "title": "ภาพรวม & API Types (REST vs HTTP vs WebSocket)",
+      "title": "ภาพรวม API Gateway",
       "blocks": [
         {
           "type": "paragraph",
@@ -23,6 +23,473 @@ const topic: Topic = {
           "type": "paragraph",
           "text": "**ขนาด payload สูงสุด** ที่ API Gateway รับได้คือ **10 MB** และ **integration timeout** สูงสุดโดย default คือ **29 วินาที** (เป็นเลขที่ออกสอบบ่อยมาก) ตั้งแต่ **มิถุนายน 2024** Regional/Private REST API ขอ quota increase ให้เกิน 29 วินาทีได้ (ดูรายละเอียดใน section Key Numbers)"
         },
+        {
+          "type": "bulletList",
+          "items": [
+            "**Expose API** ให้ client เรียกผ่าน HTTPS โดยมี backend เป็น Lambda, HTTP endpoint หรือ AWS service",
+            "รองรับ **API versioning**, หลาย **environment (stages)**, **authentication/authorization**, **API keys + throttling**, **import/export Swagger/OpenAPI**, **request/response transformation & validation**, **SDK/API spec generation**, และ **caching**",
+            "Lambda + API Gateway = **serverless API** ที่ไม่ต้องจัดการ server เลย"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "endpoint-types",
+      "no": "02",
+      "title": "Endpoint Types (Edge / Regional / Private)",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "text": "API Gateway มี endpoint type 3 แบบ ซึ่งกำหนดว่า request จะเข้าถึง API จากที่ไหนและผ่าน infrastructure อะไร"
+        },
+        {
+          "type": "subCard",
+          "title": "Edge-Optimized (default สำหรับ REST API)",
+          "desc": "request ถูก route ผ่าน **CloudFront Edge locations** ทั่วโลก ช่วยลด latency ให้ผู้ใช้ที่กระจายตามภูมิภาคต่าง ๆ ตัว API Gateway ยังอยู่ใน region เดียว (เช่น us-east-1) แต่ใช้ CloudFront เป็นตัวกระจาย"
+        },
+        {
+          "type": "subCard",
+          "title": "Regional",
+          "desc": "เหมาะกับ client ที่อยู่ใน region เดียวกับ API ลด overhead ของ CloudFront สามารถ **จับคู่กับ CloudFront ที่เราจัดการเอง** ได้เพื่อควบคุม caching/distribution มากขึ้น"
+        },
+        {
+          "type": "subCard",
+          "title": "Private",
+          "desc": "เข้าถึงได้เฉพาะภายใน **VPC** ผ่าน **Interface VPC Endpoint (ENI)** เท่านั้น ใช้ **resource policy** กำหนดสิทธิ์การเข้าถึง เหมาะกับ internal API ที่ไม่ต้องการ expose สู่ public internet"
+        },
+        {
+          "type": "callout",
+          "variant": "warn",
+          "body": "Edge-Optimized **ไม่ได้** deploy API ไปหลาย region — API ยังอยู่ region เดียว เพียงแต่ใช้ CloudFront Edge เป็นทางเข้าเพื่อลด latency. อย่าสับสนว่าเป็น multi-region. ส่วน **Private endpoint** เข้าถึงผ่าน VPC Interface Endpoint และต้องตั้ง **resource policy** ไม่งั้น request จะถูก deny",
+          "title": "กับดักข้อสอบ"
+        }
+      ]
+    },
+    {
+      "id": "stages-deployments",
+      "no": "03",
+      "title": "Stages & Deployments",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "text": "การเปลี่ยนแปลงใน API Gateway **จะไม่มีผลจนกว่าจะ deploy** ไปยัง **stage** หนึ่ง ๆ (เช่น dev, test, prod). แต่ละ stage มี **invoke URL** ของตัวเอง และเก็บ history ของ deployment ทำให้ **rollback** ได้ง่ายโดยเปลี่ยน deployment ที่ stage ชี้ไป"
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            "**ทุกครั้งที่แก้ API ต้อง Deploy** ไปที่ stage ใหม่/เดิม ไม่เช่นนั้นการเปลี่ยนแปลงไม่มีผล (ข้อสอบชอบถามว่า 'แก้แล้วแต่ไม่เห็นผล')",
+            "แต่ละ stage เก็บ **deployment history** และ **rollback** ได้โดยชี้ stage ไป deployment เดิม",
+            "Invoke URL: `https://{api-id}.execute-api.{region}.amazonaws.com/{stage}`"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "stage-variables",
+      "no": "04",
+      "title": "Stage Configurations & Stage Variables",
+      "blocks": [
+        {
+          "type": "heading",
+          "text": "Stage Variables"
+        },
+        {
+          "type": "paragraph",
+          "text": "**Stage variables** เปรียบเหมือน environment variables ของ API Gateway ใช้เปลี่ยนค่าตาม stage โดยไม่ต้องแก้โค้ด เช่นชี้ไป Lambda alias หรือ HTTP endpoint คนละตัวตาม stage. Use case คลาสสิก: ใช้ stage variable ชี้ **Lambda alias** ที่ตรงกับ stage (เช่น `${stageVariables.lambdaAlias}`) เพื่อให้ prod เรียก prod alias, dev เรียก dev alias"
+        },
+        {
+          "type": "code",
+          "text": "// ใช้ stage variable ใน Lambda integration ARN\narn:aws:lambda:us-east-1:123456789012:function:myFunction:${stageVariables.lambdaAlias}\n\n// ใช้ใน HTTP integration URL\nhttp://${stageVariables.url}/resource",
+          "lang": "text"
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            "**Stage variables** ส่งเข้า Lambda ผ่าน **`context`** ได้ (เช่น `stageVariables` ใช้เลือก alias ของ Lambda)",
+            "Stage variables ใช้ได้ใน **Lambda function ARN/alias**, **HTTP endpoint URL** และ **mapping templates** (`$stageVariables.name`) — ห้ามเก็บ secret ไว้ที่นี่",
+            "ตั้งค่าต่อ stage ได้เช่น **caching, logging, throttling, X-Ray tracing, WAF, client certificate**"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "canary-deployments",
+      "no": "05",
+      "title": "Canary Deployments",
+      "blocks": [
+        {
+          "type": "heading",
+          "text": "Canary Deployments"
+        },
+        {
+          "type": "paragraph",
+          "text": "**Canary deployment** ทำได้ที่ระดับ **stage** โดยกำหนด % ของ traffic ให้ไปยัง **canary** (version ใหม่) ที่เหลือไปยัง production version เดิม เหมาะกับการทดสอบ release ใหม่กับ traffic ส่วนน้อยก่อน promote เต็ม. metrics และ logs ของ canary แยกได้ และมี stage variables เฉพาะของ canary ได้"
+        },
+        {
+          "type": "callout",
+          "variant": "note",
+          "body": "Canary deployment เป็น feature ของ **REST API** โดยทั่วไป กำหนด traffic split (เช่น 10% ไป canary) แล้วค่อย **promote** canary ขึ้นเป็น production เมื่อมั่นใจ"
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            "**Canary**: แยก **log และ metric** ของ canary ออกจาก stage หลักได้ และ override stage variable เฉพาะ canary ได้",
+            "ตั้ง **% traffic ไป canary** แล้ว **promote canary** เมื่อมั่นใจ หรือ **ลบ canary** เพื่อ rollback",
+            "ตัวอย่าง: ใช้ stage variable ชี้ Lambda alias ต่างกันสำหรับ canary"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "integration-types",
+      "no": "06",
+      "title": "Integration Types (Lambda Proxy/Non-Proxy, HTTP, AWS, Mock)",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "text": "Integration คือวิธีที่ API Gateway ส่งต่อ request ไปยัง backend และรับ response กลับมา มี integration types หลายแบบ ต่างกันที่ระดับการ transform ข้อมูล"
+        },
+        {
+          "type": "subCard",
+          "title": "Lambda Proxy Integration",
+          "desc": "ส่ง **request ทั้งหมด** (headers, query string, path, body) เข้า Lambda เป็น input event ตามฟอร์แมตที่กำหนด และ Lambda ต้องคืน response ในฟอร์แมตเฉพาะ (statusCode, headers, body). **ไม่ใช้ mapping template** — เหมาะกับงานง่าย flexible สุด"
+        },
+        {
+          "type": "subCard",
+          "title": "Lambda Non-Proxy (Custom) Integration",
+          "desc": "ต้องตั้งค่า **integration request/response mapping templates (VTL)** เพื่อแปลง request ก่อนส่งเข้า Lambda และแปลง response ก่อนส่งกลับ client — ควบคุมรูปแบบข้อมูลได้ละเอียด"
+        },
+        {
+          "type": "subCard",
+          "title": "HTTP Integration",
+          "desc": "ส่งต่อไปยัง **HTTP backend** เช่น internal HTTP API, on-premises, ALB ใช้ได้ทั้งแบบ proxy และ custom (mapping template)"
+        },
+        {
+          "type": "subCard",
+          "title": "AWS Service Integration",
+          "desc": "เรียก **AWS service action โดยตรง** เช่น expose REST API ที่เขียน message ลง **SQS** หรือ start **Step Functions** workflow โดยไม่ต้องผ่าน Lambda — ลด cost และ point of failure"
+        },
+        {
+          "type": "subCard",
+          "title": "Mock Integration",
+          "desc": "API Gateway คืน response เองโดย **ไม่ส่งไป backend** ใด ๆ ใช้ทดสอบ, ทำ health check, หรือ return static response (เช่นใช้ตอบ CORS preflight)"
+        },
+        {
+          "type": "callout",
+          "variant": "tip",
+          "body": "โจทย์แนว 'expose API ที่เก็บข้อความลง SQS โดยไม่ใช้ Lambda เพื่อลด cost' คำตอบคือ **AWS Service Integration** (มักคู่กับ mapping template เพื่อแปลง request เป็น SQS SendMessage action)",
+          "title": "Tips สำหรับการสอบ"
+        }
+      ]
+    },
+    {
+      "id": "mapping-templates",
+      "no": "07",
+      "title": "Mapping Templates (VTL) & Request/Response Transformation",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "text": "**Mapping templates** เขียนด้วยภาษา **VTL (Velocity Template Language)** ใช้แปลง/reshape ข้อมูลระหว่าง client และ backend ใช้ได้กับ **non-proxy integration** เท่านั้น (proxy ส่งทุกอย่างตามเดิม). ใช้ได้ทั้ง **request** (แปลงก่อนเข้า backend) และ **response** (แปลงก่อนคืน client)"
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            "เปลี่ยน **JSON เป็น XML (SOAP)** หรือกลับกัน",
+            "เปลี่ยนชื่อ field / renaming keys",
+            "filter ข้อมูลบาง field ออก",
+            "ดึงค่าจาก **query string / path / headers** มาประกอบเป็น body",
+            "เปลี่ยน **Content-Type** ของ response",
+            "map request ให้กลายเป็น AWS service action (เช่น SQS SendMessage)"
+          ]
+        },
+        {
+          "type": "paragraph",
+          "text": "การจะให้ mapping template ทำงาน ต้องตั้งค่า **Content-Type** (เช่น `application/json`) ใน Integration Request และ Integration Response ให้ตรง"
+        },
+        {
+          "type": "code",
+          "text": "## ตัวอย่าง VTL mapping template ดึงค่ามาประกอบ\n#set($inputRoot = $input.path('$'))\n{\n  \"orderId\": \"$input.params('orderId')\",\n  \"customer\": \"$inputRoot.name\",\n  \"region\": \"$context.identity.sourceIp\"\n}",
+          "lang": "json"
+        },
+        {
+          "type": "callout",
+          "variant": "warn",
+          "body": "**Mapping templates ใช้ไม่ได้กับ Lambda Proxy integration** และ **ไม่มีใน HTTP API** ทั้งสิ้น. ถ้าโจทย์ต้อง transform/reshape payload (เช่น SOAP-to-REST, JSON-to-XML) ต้องใช้ **REST API + non-proxy integration + mapping template**",
+          "title": "กับดักข้อสอบ"
+        }
+      ]
+    },
+    {
+      "id": "openapi-import",
+      "no": "08",
+      "title": "OpenAPI (Swagger) Import/Export",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "text": "API Gateway รองรับ **import/export OpenAPI (Swagger) spec** ได้ ทำให้ define API จากไฟล์ spec เดียว และ generate **SDK** ให้ client ภาษาต่าง ๆ ได้ (JavaScript, iOS, Android เป็นต้น). ยัง export เป็น OpenAPI 3 ได้เพื่อ documentation"
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            "**Import** OpenAPI 2.0/3.0 เพื่อสร้าง/อัปเดต REST API (`aws apigateway import-rest-api`) — ใช้กับ **SAM/CloudFormation** ผ่าน `DefinitionBody`/`DefinitionUri` ได้",
+            "ส่วนขยาย **`x-amazon-apigateway-integration`** ใช้กำหนด integration, **`x-amazon-apigateway-request-validator`** ใช้กำหนด request validation ใน spec",
+            "**Export** เป็น OpenAPI/Swagger เพื่อทำ documentation, และ **Generate SDK** สำหรับ client (JavaScript, iOS, Android, Java ฯลฯ)"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "caching",
+      "no": "09",
+      "title": "Caching (Per-Stage, TTL, Invalidation)",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "text": "API Gateway **caching** ช่วยลดจำนวน request ที่ส่งไป backend ทำให้ลด latency และ load. cache เป็นการเก็บ **response** ของ endpoint ไว้"
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            "Cache ตั้งค่าที่ระดับ **stage** (และ override per-method ได้)",
+            "**Default TTL = 300 วินาที**, ตั้งได้ตั้งแต่ **0 ถึง 3600 วินาที** (0 = ปิด cache)",
+            "ขนาด cache ตั้งแต่ **0.5 GB ถึง 237 GB**",
+            "Cache มี **ค่าใช้จ่าย** จึงแนะนำให้เปิดเฉพาะ production",
+            "Cache key default มาจาก request parameters; กำหนด **cache key parameters** ได้"
+          ]
+        },
+        {
+          "type": "heading",
+          "text": "Cache Invalidation"
+        },
+        {
+          "type": "paragraph",
+          "text": "client สามารถ **invalidate (flush)** cache ได้โดยส่ง header **`Cache-Control: max-age=0`** แต่ต้องมี **IAM authorization** ที่อนุญาต action `InvalidateCache` มิฉะนั้นใคร ๆ ก็ flush cache ได้. สามารถ flush cache ทั้ง stage ได้จาก console เช่นกัน"
+        },
+        {
+          "type": "callout",
+          "variant": "warn",
+          "body": "ถ้าไม่ตั้ง IAM policy ที่ require authorization สำหรับ cache invalidation ทุก client จะ flush cache ได้อิสระ ทำให้ backend โดน load หนัก. ต้องเพิ่ม policy ที่อนุญาต `execute-api:InvalidateCache` ให้เฉพาะ caller ที่ควรทำได้",
+          "title": "กับดักข้อสอบ"
+        }
+      ]
+    },
+    {
+      "id": "throttling-usage-plans",
+      "no": "10",
+      "title": "Throttling, Usage Plans & API Keys",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "text": "API Gateway มี throttling หลายระดับเพื่อป้องกัน backend จาก traffic ที่มากเกิน และใช้ usage plans + API keys เพื่อ monetize/จำกัดการใช้งานต่อ customer"
+        },
+        {
+          "type": "heading",
+          "text": "Account-level & Stage/Method Throttling"
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            "**Account-level limit (soft, default ~10,000 RPS)** ต่อ region — ขอเพิ่มได้",
+            "**Burst limit default ~5,000 requests** (ใช้ token bucket)",
+            "ตั้ง throttling per **stage** หรือ per **method** ได้",
+            "ถ้าเกิน limit จะได้ **429 Too Many Requests** (client ควร retry แบบ exponential backoff)",
+            "หนึ่ง API ที่ throttle หนักอาจทำให้ทั้ง account ถูกกระทบ — ใช้ stage/method limit เพื่อป้องกัน"
+          ]
+        },
+        {
+          "type": "heading",
+          "text": "Usage Plans & API Keys"
+        },
+        {
+          "type": "paragraph",
+          "text": "**Usage plan** กำหนด **throttle (rate/burst)** และ **quota (จำนวน request ต่อ วัน/สัปดาห์/เดือน)** ให้กับ **API keys**. **API key** เป็น string ที่ client ส่งผ่าน header **`x-api-key`** เพื่อระบุตัวตน customer แล้วผูกกับ usage plan. เหมาะกับการขาย API ให้ลูกค้าหลายราย โดยจำกัดโควต้าต่างกัน"
+        },
+        {
+          "type": "callout",
+          "variant": "tip",
+          "body": "**API key เพียงอย่างเดียวไม่ใช่ authentication** — มันใช้ identify/throttle/quota เท่านั้น ไม่ได้พิสูจน์ตัวตนเชิง security. ถ้าโจทย์ถาม 'จำกัดจำนวน request ต่อเดือนต่อลูกค้า + meter การใช้งาน' คำตอบคือ **Usage Plan + API Keys**",
+          "title": "Tips สำหรับการสอบ"
+        }
+      ]
+    },
+    {
+      "id": "monitoring-logging-tracing",
+      "no": "11",
+      "title": "Monitoring, Logging & Tracing",
+      "blocks": [
+        {
+          "type": "heading",
+          "text": "CloudWatch Logs"
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            "**Execution logging**: log การทำงานภายใน (request/response ไป backend, error) เปิดต่อ stage ได้ระดับ **ERROR / INFO** (เก็บใน log group `API-Gateway-Execution-Logs_{api-id}/{stage}`)",
+            "**Access logging**: log ว่าใครเรียก API อย่างไร กำหนด **format** เอง (เช่น `$context.requestId`, `$context.identity.sourceIp`) และREST API ส่งไป **CloudWatch Logs หรือ Amazon Data Firehose** ได้ (HTTP API ส่งได้เฉพาะ CloudWatch Logs)",
+            "ต้องตั้ง **CloudWatch Logs role ARN** ใน API Gateway account settings ก่อน (ให้ API Gateway เขียน log ได้)"
+          ]
+        },
+        {
+          "type": "heading",
+          "text": "CloudWatch Metrics (namespace AWS/ApiGateway)"
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            "**Count**: จำนวน request ทั้งหมด | **4XXError** (client) / **5XXError** (server)",
+            "**Latency**: เวลารวมจากรับ request ถึงตอบ client | **IntegrationLatency**: เวลาที่รอ backend (Latency − IntegrationLatency ≈ overhead ของ API Gateway)",
+            "**CacheHitCount / CacheMissCount**: วัดประสิทธิภาพ cache",
+            "metric ระดับ **method/resource** ต้องเปิด **Detailed metrics** ต่อ stage (มีค่าใช้จ่ายเพิ่ม) — ค่า default ระดับ API/stage ส่งทุก 1 นาที"
+          ]
+        },
+        {
+          "type": "heading",
+          "text": "AWS X-Ray"
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            "เปิด **X-Ray tracing** ต่อ stage ของ **REST API** เพื่อ trace request ตั้งแต่ API Gateway ผ่าน Lambda/backend และดู service map",
+            "**HTTP API ไม่รองรับ X-Ray tracing และไม่มี execution logs** (มีแค่ access logs ไป CloudWatch Logs + metrics)",
+            "ใช้ร่วมกับ **X-Ray sampling rules** เพื่อควบคุมปริมาณ trace"
+          ]
+        },
+        {
+          "type": "callout",
+          "variant": "tip",
+          "body": "ต้องการดู **ว่า API ถูกเรียกโดยใครบ้าง** -> **access logs** | debug request ภายใน -> **execution logs** | หา bottleneck ข้าม service -> **X-Ray** | alarm เมื่อ error สูง -> **CloudWatch metrics (4XXError/5XXError) + alarm**",
+          "title": "Tips: เลือกเครื่องมือ"
+        }
+      ]
+    },
+    {
+      "id": "cors-validation-responses",
+      "no": "12",
+      "title": "CORS, Request Validation & Gateway Responses",
+      "blocks": [
+        {
+          "type": "heading",
+          "text": "CORS (Cross-Origin Resource Sharing)"
+        },
+        {
+          "type": "paragraph",
+          "text": "**CORS** ต้องเปิดเมื่อ browser เรียก API จาก **domain ต่างจาก API**. browser จะส่ง **preflight request (OPTIONS)** ก่อน แล้วคาดหวัง header **`Access-Control-Allow-Origin`**, **`Access-Control-Allow-Methods`**, **`Access-Control-Allow-Headers`** กลับมา. ใน API Gateway สามารถ enable CORS ได้จาก console (สร้าง OPTIONS method ให้อัตโนมัติ)"
+        },
+        {
+          "type": "callout",
+          "variant": "warn",
+          "body": "เมื่อใช้ **Lambda Proxy integration** API Gateway จะ **ไม่ inject CORS headers ให้อัตโนมัติ** สำหรับ actual response — Lambda function ต้องคืน header **`Access-Control-Allow-Origin`** เอง (แม้ preflight OPTIONS จะถูกจัดการให้ก็ตาม). นี่คือสาเหตุยอดฮิตของ CORS error ในข้อสอบ scenario",
+          "title": "กับดักข้อสอบ"
+        },
+        {
+          "type": "heading",
+          "text": "Request Validation"
+        },
+        {
+          "type": "paragraph",
+          "text": "**REST API** ทำ **request validation** ได้ที่ระดับ API Gateway ก่อนส่งไป backend ตรวจได้ว่า required **query string params / headers** มีครบ และ **request body** ตรงตาม **JSON Schema (request model)** ที่กำหนด ช่วยลดการ invoke Lambda ที่ไม่จำเป็น (ลด cost) และคืน error เร็วขึ้น"
+        },
+        {
+          "type": "heading",
+          "text": "Gateway Responses"
+        },
+        {
+          "type": "paragraph",
+          "text": "**Gateway Responses** ใช้ปรับแต่ง response ที่ API Gateway สร้างเองเมื่อเกิด error **ก่อนถึง backend** (เช่น 4XX/5XX, ACCESS_DENIED, UNAUTHORIZED, THROTTLED, missing authentication, DEFAULT_4XX). สามารถ override status code, body, และเพิ่ม header (เช่น CORS headers ในกรณี error) ได้ เพื่อให้ client ได้ response ที่สม่ำเสมอ"
+        },
+        {
+          "type": "callout",
+          "variant": "tip",
+          "body": "อยากให้ **CORS headers ปรากฏแม้ตอน error (เช่น 4XX)** ต้องไปแก้ที่ **Gateway Responses** เพิ่ม `Access-Control-Allow-Origin` ใน DEFAULT_4XX/DEFAULT_5XX. และ request validation ที่ตรวจ body ต้องผูกกับ **request model (JSON Schema)**",
+          "title": "Tips สำหรับการสอบ"
+        }
+      ]
+    },
+    {
+      "id": "authorization",
+      "no": "13",
+      "title": "Authorization (IAM/Sig v4, Cognito, Lambda Authorizer)",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "text": "API Gateway รองรับการ authorize/authenticate request หลายแบบ ออกสอบบ่อยมากเรื่อง 'เลือก authorizer ตาม use case'"
+        },
+        {
+          "type": "subCard",
+          "title": "IAM Permissions + Sig v4",
+          "desc": "เหมาะกับ user/role ภายใน AWS หรือ application ที่มี AWS credentials. client เซ็น request ด้วย **Signature v4** API Gateway ตรวจ IAM policy. ใช้ทำ **resource policy** ร่วมได้ (cross-account, IP filtering, VPC restriction). leverage IAM ได้เต็มที่"
+        },
+        {
+          "type": "subCard",
+          "title": "Cognito User Pools Authorizer",
+          "desc": "API Gateway ตรวจ **token (JWT) จาก Cognito User Pool** ให้อัตโนมัติ ไม่ต้องเขียนโค้ด custom. เหมาะกับ user ภายนอก (web/mobile app users). client ส่ง token ใน Authorization header. API Gateway จัดการ verify/lifecycle ของ token เอง"
+        },
+        {
+          "type": "subCard",
+          "title": "Lambda Authorizer (Custom Authorizer)",
+          "desc": "ใช้ **Lambda function** เป็นตัวตรวจ token/auth logic เอง — flexible ที่สุด รองรับ OAuth, SAML, 3rd-party auth, token แบบ custom. Lambda คืน **IAM policy** ที่ allow/deny. ผลลัพธ์ **cache ได้** (TTL) เพื่อลดการเรียก Lambda ซ้ำ"
+        },
+        {
+          "type": "comparison",
+          "headers": [
+            "Authorizer",
+            "เหมาะกับ",
+            "พิสูจน์ตัวตน?",
+            "Custom logic?"
+          ],
+          "rows": [
+            [
+              "IAM + Sig v4",
+              "AWS users/roles, internal apps",
+              "ใช่ (AWS creds)",
+              "ผ่าน IAM/resource policy"
+            ],
+            [
+              "Cognito User Pools",
+              "external app users (managed)",
+              "ใช่ (JWT)",
+              "ไม่ (จัดการให้)"
+            ],
+            [
+              "Lambda Authorizer",
+              "3rd-party / OAuth / custom token",
+              "ใช่ (logic เราเขียน)",
+              "ใช่ เต็มที่"
+            ],
+            [
+              "API Key (usage plan)",
+              "metering/throttling",
+              "ไม่ใช่ auth จริง",
+              "-"
+            ]
+          ]
+        },
+        {
+          "type": "callout",
+          "variant": "tip",
+          "body": "จำ mapping: ผู้ใช้ภายนอก managed → **Cognito User Pools authorizer**; AWS internal/service-to-service → **IAM + Sig v4**; ต้องการ OAuth/3rd-party/token แปลก ๆ → **Lambda authorizer**. ถ้าต้องการ cross-account หรือ IP/VPC restriction ใช้ **resource policy + IAM**",
+          "title": "Tips สำหรับการสอบ"
+        },
+        {
+          "type": "heading",
+          "text": "Resource Policy & Lambda Authorizer"
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            "**Resource policy**: JSON ผูกกับ API ใช้ **อนุญาต cross-account**, **จำกัด source IP/CIDR** และ **จำกัดผ่าน VPC endpoint** (ใช้ได้กับ API ทุก endpoint type)",
+            "**Lambda authorizer** มี 2 แบบ: **TOKEN** (รับ bearer token/JWT เดียว) และ **REQUEST** (รับ header/query/stage variable/context หลายค่า — แนะนำ) ผลลัพธ์เป็น **IAM policy** ที่ **cache ตาม TTL** ได้ (ค่า default 300 วินาที, สูงสุด 3600)",
+            "**Cognito User Pools authorizer**: Cognito ทำ authentication และ API Gateway ทำ authorization ตาม method  |  Cognito **Identity Pool** ใช้เป็น authorizer ตรง ๆ ไม่ได้",
+            "**Custom domain + HTTPS**: ใช้ certificate จาก **ACM** (edge-optimized ต้องอยู่ที่ **us-east-1**) และสร้าง **Route 53 alias/CNAME** ชี้มาที่ API"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "rest-vs-http-api",
+      "no": "14",
+      "title": "REST API vs HTTP API vs WebSocket API",
+      "blocks": [
         {
           "type": "heading",
           "text": "3 ประเภทของ API"
@@ -106,379 +573,62 @@ const topic: Topic = {
       ]
     },
     {
-      "id": "endpoint-types",
-      "no": "02",
-      "title": "Endpoint Types (Edge / Regional / Private)",
+      "id": "websocket-api",
+      "title": "WebSocket API",
       "blocks": [
         {
           "type": "paragraph",
-          "text": "API Gateway มี endpoint type 3 แบบ ซึ่งกำหนดว่า request จะเข้าถึง API จากที่ไหนและผ่าน infrastructure อะไร"
-        },
-        {
-          "type": "subCard",
-          "title": "Edge-Optimized (default สำหรับ REST API)",
-          "desc": "request ถูก route ผ่าน **CloudFront Edge locations** ทั่วโลก ช่วยลด latency ให้ผู้ใช้ที่กระจายตามภูมิภาคต่าง ๆ ตัว API Gateway ยังอยู่ใน region เดียว (เช่น us-east-1) แต่ใช้ CloudFront เป็นตัวกระจาย"
-        },
-        {
-          "type": "subCard",
-          "title": "Regional",
-          "desc": "เหมาะกับ client ที่อยู่ใน region เดียวกับ API ลด overhead ของ CloudFront สามารถ **จับคู่กับ CloudFront ที่เราจัดการเอง** ได้เพื่อควบคุม caching/distribution มากขึ้น"
-        },
-        {
-          "type": "subCard",
-          "title": "Private",
-          "desc": "เข้าถึงได้เฉพาะภายใน **VPC** ผ่าน **Interface VPC Endpoint (ENI)** เท่านั้น ใช้ **resource policy** กำหนดสิทธิ์การเข้าถึง เหมาะกับ internal API ที่ไม่ต้องการ expose สู่ public internet"
-        },
-        {
-          "type": "callout",
-          "variant": "warn",
-          "body": "Edge-Optimized **ไม่ได้** deploy API ไปหลาย region — API ยังอยู่ region เดียว เพียงแต่ใช้ CloudFront Edge เป็นทางเข้าเพื่อลด latency. อย่าสับสนว่าเป็น multi-region. ส่วน **Private endpoint** เข้าถึงผ่าน VPC Interface Endpoint และต้องตั้ง **resource policy** ไม่งั้น request จะถูก deny",
-          "title": "กับดักข้อสอบ"
-        }
-      ]
-    },
-    {
-      "id": "integration-types",
-      "no": "03",
-      "title": "Integration Types (Lambda Proxy/Non-Proxy, HTTP, AWS, Mock)",
-      "blocks": [
-        {
-          "type": "paragraph",
-          "text": "Integration คือวิธีที่ API Gateway ส่งต่อ request ไปยัง backend และรับ response กลับมา มี integration types หลายแบบ ต่างกันที่ระดับการ transform ข้อมูล"
-        },
-        {
-          "type": "subCard",
-          "title": "Lambda Proxy Integration",
-          "desc": "ส่ง **request ทั้งหมด** (headers, query string, path, body) เข้า Lambda เป็น input event ตามฟอร์แมตที่กำหนด และ Lambda ต้องคืน response ในฟอร์แมตเฉพาะ (statusCode, headers, body). **ไม่ใช้ mapping template** — เหมาะกับงานง่าย flexible สุด"
-        },
-        {
-          "type": "subCard",
-          "title": "Lambda Non-Proxy (Custom) Integration",
-          "desc": "ต้องตั้งค่า **integration request/response mapping templates (VTL)** เพื่อแปลง request ก่อนส่งเข้า Lambda และแปลง response ก่อนส่งกลับ client — ควบคุมรูปแบบข้อมูลได้ละเอียด"
-        },
-        {
-          "type": "subCard",
-          "title": "HTTP Integration",
-          "desc": "ส่งต่อไปยัง **HTTP backend** เช่น internal HTTP API, on-premises, ALB ใช้ได้ทั้งแบบ proxy และ custom (mapping template)"
-        },
-        {
-          "type": "subCard",
-          "title": "AWS Service Integration",
-          "desc": "เรียก **AWS service action โดยตรง** เช่น expose REST API ที่เขียน message ลง **SQS** หรือ start **Step Functions** workflow โดยไม่ต้องผ่าน Lambda — ลด cost และ point of failure"
-        },
-        {
-          "type": "subCard",
-          "title": "Mock Integration",
-          "desc": "API Gateway คืน response เองโดย **ไม่ส่งไป backend** ใด ๆ ใช้ทดสอบ, ทำ health check, หรือ return static response (เช่นใช้ตอบ CORS preflight)"
-        },
-        {
-          "type": "callout",
-          "variant": "tip",
-          "body": "โจทย์แนว 'expose API ที่เก็บข้อความลง SQS โดยไม่ใช้ Lambda เพื่อลด cost' คำตอบคือ **AWS Service Integration** (มักคู่กับ mapping template เพื่อแปลง request เป็น SQS SendMessage action)",
-          "title": "Tips สำหรับการสอบ"
-        }
-      ]
-    },
-    {
-      "id": "stages-deployments",
-      "no": "04",
-      "title": "Stages, Deployments, Stage Variables & Canary",
-      "blocks": [
-        {
-          "type": "paragraph",
-          "text": "การเปลี่ยนแปลงใน API Gateway **จะไม่มีผลจนกว่าจะ deploy** ไปยัง **stage** หนึ่ง ๆ (เช่น dev, test, prod). แต่ละ stage มี **invoke URL** ของตัวเอง และเก็บ history ของ deployment ทำให้ **rollback** ได้ง่ายโดยเปลี่ยน deployment ที่ stage ชี้ไป"
-        },
-        {
-          "type": "heading",
-          "text": "Stage Variables"
-        },
-        {
-          "type": "paragraph",
-          "text": "**Stage variables** เปรียบเหมือน environment variables ของ API Gateway ใช้เปลี่ยนค่าตาม stage โดยไม่ต้องแก้โค้ด เช่นชี้ไป Lambda alias หรือ HTTP endpoint คนละตัวตาม stage. Use case คลาสสิก: ใช้ stage variable ชี้ **Lambda alias** ที่ตรงกับ stage (เช่น `${stageVariables.lambdaAlias}`) เพื่อให้ prod เรียก prod alias, dev เรียก dev alias"
-        },
-        {
-          "type": "code",
-          "text": "// ใช้ stage variable ใน Lambda integration ARN\narn:aws:lambda:us-east-1:123456789012:function:myFunction:${stageVariables.lambdaAlias}\n\n// ใช้ใน HTTP integration URL\nhttp://${stageVariables.url}/resource",
-          "lang": "text"
-        },
-        {
-          "type": "heading",
-          "text": "Canary Deployments"
-        },
-        {
-          "type": "paragraph",
-          "text": "**Canary deployment** ทำได้ที่ระดับ **stage** โดยกำหนด % ของ traffic ให้ไปยัง **canary** (version ใหม่) ที่เหลือไปยัง production version เดิม เหมาะกับการทดสอบ release ใหม่กับ traffic ส่วนน้อยก่อน promote เต็ม. metrics และ logs ของ canary แยกได้ และมี stage variables เฉพาะของ canary ได้"
-        },
-        {
-          "type": "callout",
-          "variant": "note",
-          "body": "Canary deployment เป็น feature ของ **REST API** โดยทั่วไป กำหนด traffic split (เช่น 10% ไป canary) แล้วค่อย **promote** canary ขึ้นเป็น production เมื่อมั่นใจ"
+          "text": "**WebSocket API** ใช้สำหรับ **two-way, stateful, real-time** เช่น chat, dashboard, เกม ต่างจาก REST API ที่เป็น request/response ลูกค้าเชื่อมต่อด้วย URL แบบ **wss://**"
         },
         {
           "type": "bulletList",
           "items": [
-            "**Stage variables** ส่งเข้า Lambda ผ่าน **`context`** ได้ (เช่น `stageVariables` ใช้เลือก alias ของ Lambda)",
-            "**Canary**: แยก **log และ metric** ของ canary ออกจาก stage หลักได้ และ override stage variable เฉพาะ canary ได้"
-          ]
-        }
-      ]
-    },
-    {
-      "id": "mapping-templates",
-      "no": "05",
-      "title": "Mapping Templates (VTL) & Request/Response Transformation",
-      "blocks": [
-        {
-          "type": "paragraph",
-          "text": "**Mapping templates** เขียนด้วยภาษา **VTL (Velocity Template Language)** ใช้แปลง/reshape ข้อมูลระหว่าง client และ backend ใช้ได้กับ **non-proxy integration** เท่านั้น (proxy ส่งทุกอย่างตามเดิม). ใช้ได้ทั้ง **request** (แปลงก่อนเข้า backend) และ **response** (แปลงก่อนคืน client)"
-        },
-        {
-          "type": "bulletList",
-          "items": [
-            "เปลี่ยน **JSON เป็น XML (SOAP)** หรือกลับกัน",
-            "เปลี่ยนชื่อ field / renaming keys",
-            "filter ข้อมูลบาง field ออก",
-            "ดึงค่าจาก **query string / path / headers** มาประกอบเป็น body",
-            "เปลี่ยน **Content-Type** ของ response",
-            "map request ให้กลายเป็น AWS service action (เช่น SQS SendMessage)"
-          ]
-        },
-        {
-          "type": "paragraph",
-          "text": "การจะให้ mapping template ทำงาน ต้องตั้งค่า **Content-Type** (เช่น `application/json`) ใน Integration Request และ Integration Response ให้ตรง"
-        },
-        {
-          "type": "code",
-          "text": "## ตัวอย่าง VTL mapping template ดึงค่ามาประกอบ\n#set($inputRoot = $input.path('$'))\n{\n  \"orderId\": \"$input.params('orderId')\",\n  \"customer\": \"$inputRoot.name\",\n  \"region\": \"$context.identity.sourceIp\"\n}",
-          "lang": "json"
-        },
-        {
-          "type": "callout",
-          "variant": "warn",
-          "body": "**Mapping templates ใช้ไม่ได้กับ Lambda Proxy integration** และ **ไม่มีใน HTTP API** ทั้งสิ้น. ถ้าโจทย์ต้อง transform/reshape payload (เช่น SOAP-to-REST, JSON-to-XML) ต้องใช้ **REST API + non-proxy integration + mapping template**",
-          "title": "กับดักข้อสอบ"
-        }
-      ]
-    },
-    {
-      "id": "caching",
-      "no": "06",
-      "title": "Caching (Per-Stage, TTL, Invalidation)",
-      "blocks": [
-        {
-          "type": "paragraph",
-          "text": "API Gateway **caching** ช่วยลดจำนวน request ที่ส่งไป backend ทำให้ลด latency และ load. cache เป็นการเก็บ **response** ของ endpoint ไว้"
-        },
-        {
-          "type": "bulletList",
-          "items": [
-            "Cache ตั้งค่าที่ระดับ **stage** (และ override per-method ได้)",
-            "**Default TTL = 300 วินาที**, ตั้งได้ตั้งแต่ **0 ถึง 3600 วินาที** (0 = ปิด cache)",
-            "ขนาด cache ตั้งแต่ **0.5 GB ถึง 237 GB**",
-            "Cache มี **ค่าใช้จ่าย** จึงแนะนำให้เปิดเฉพาะ production",
-            "Cache key default มาจาก request parameters; กำหนด **cache key parameters** ได้"
-          ]
-        },
-        {
-          "type": "heading",
-          "text": "Cache Invalidation"
-        },
-        {
-          "type": "paragraph",
-          "text": "client สามารถ **invalidate (flush)** cache ได้โดยส่ง header **`Cache-Control: max-age=0`** แต่ต้องมี **IAM authorization** ที่อนุญาต action `InvalidateCache` มิฉะนั้นใคร ๆ ก็ flush cache ได้. สามารถ flush cache ทั้ง stage ได้จาก console เช่นกัน"
-        },
-        {
-          "type": "callout",
-          "variant": "warn",
-          "body": "ถ้าไม่ตั้ง IAM policy ที่ require authorization สำหรับ cache invalidation ทุก client จะ flush cache ได้อิสระ ทำให้ backend โดน load หนัก. ต้องเพิ่ม policy ที่อนุญาต `execute-api:InvalidateCache` ให้เฉพาะ caller ที่ควรทำได้",
-          "title": "กับดักข้อสอบ"
-        }
-      ]
-    },
-    {
-      "id": "throttling-usage-plans",
-      "no": "07",
-      "title": "Throttling, Usage Plans & API Keys",
-      "blocks": [
-        {
-          "type": "paragraph",
-          "text": "API Gateway มี throttling หลายระดับเพื่อป้องกัน backend จาก traffic ที่มากเกิน และใช้ usage plans + API keys เพื่อ monetize/จำกัดการใช้งานต่อ customer"
-        },
-        {
-          "type": "heading",
-          "text": "Account-level & Stage/Method Throttling"
-        },
-        {
-          "type": "bulletList",
-          "items": [
-            "**Account-level limit (soft, default ~10,000 RPS)** ต่อ region — ขอเพิ่มได้",
-            "**Burst limit default ~5,000 requests** (ใช้ token bucket)",
-            "ตั้ง throttling per **stage** หรือ per **method** ได้",
-            "ถ้าเกิน limit จะได้ **429 Too Many Requests** (client ควร retry แบบ exponential backoff)",
-            "หนึ่ง API ที่ throttle หนักอาจทำให้ทั้ง account ถูกกระทบ — ใช้ stage/method limit เพื่อป้องกัน"
-          ]
-        },
-        {
-          "type": "heading",
-          "text": "Usage Plans & API Keys"
-        },
-        {
-          "type": "paragraph",
-          "text": "**Usage plan** กำหนด **throttle (rate/burst)** และ **quota (จำนวน request ต่อ วัน/สัปดาห์/เดือน)** ให้กับ **API keys**. **API key** เป็น string ที่ client ส่งผ่าน header **`x-api-key`** เพื่อระบุตัวตน customer แล้วผูกกับ usage plan. เหมาะกับการขาย API ให้ลูกค้าหลายราย โดยจำกัดโควต้าต่างกัน"
-        },
-        {
-          "type": "callout",
-          "variant": "tip",
-          "body": "**API key เพียงอย่างเดียวไม่ใช่ authentication** — มันใช้ identify/throttle/quota เท่านั้น ไม่ได้พิสูจน์ตัวตนเชิง security. ถ้าโจทย์ถาม 'จำกัดจำนวน request ต่อเดือนต่อลูกค้า + meter การใช้งาน' คำตอบคือ **Usage Plan + API Keys**",
-          "title": "Tips สำหรับการสอบ"
-        }
-      ]
-    },
-    {
-      "id": "authorization",
-      "no": "08",
-      "title": "Authorization (IAM/Sig v4, Cognito, Lambda Authorizer)",
-      "blocks": [
-        {
-          "type": "paragraph",
-          "text": "API Gateway รองรับการ authorize/authenticate request หลายแบบ ออกสอบบ่อยมากเรื่อง 'เลือก authorizer ตาม use case'"
-        },
-        {
-          "type": "subCard",
-          "title": "IAM Permissions + Sig v4",
-          "desc": "เหมาะกับ user/role ภายใน AWS หรือ application ที่มี AWS credentials. client เซ็น request ด้วย **Signature v4** API Gateway ตรวจ IAM policy. ใช้ทำ **resource policy** ร่วมได้ (cross-account, IP filtering, VPC restriction). leverage IAM ได้เต็มที่"
-        },
-        {
-          "type": "subCard",
-          "title": "Cognito User Pools Authorizer",
-          "desc": "API Gateway ตรวจ **token (JWT) จาก Cognito User Pool** ให้อัตโนมัติ ไม่ต้องเขียนโค้ด custom. เหมาะกับ user ภายนอก (web/mobile app users). client ส่ง token ใน Authorization header. API Gateway จัดการ verify/lifecycle ของ token เอง"
-        },
-        {
-          "type": "subCard",
-          "title": "Lambda Authorizer (Custom Authorizer)",
-          "desc": "ใช้ **Lambda function** เป็นตัวตรวจ token/auth logic เอง — flexible ที่สุด รองรับ OAuth, SAML, 3rd-party auth, token แบบ custom. Lambda คืน **IAM policy** ที่ allow/deny. ผลลัพธ์ **cache ได้** (TTL) เพื่อลดการเรียก Lambda ซ้ำ"
-        },
-        {
-          "type": "comparison",
-          "headers": [
-            "Authorizer",
-            "เหมาะกับ",
-            "พิสูจน์ตัวตน?",
-            "Custom logic?"
-          ],
-          "rows": [
-            [
-              "IAM + Sig v4",
-              "AWS users/roles, internal apps",
-              "ใช่ (AWS creds)",
-              "ผ่าน IAM/resource policy"
-            ],
-            [
-              "Cognito User Pools",
-              "external app users (managed)",
-              "ใช่ (JWT)",
-              "ไม่ (จัดการให้)"
-            ],
-            [
-              "Lambda Authorizer",
-              "3rd-party / OAuth / custom token",
-              "ใช่ (logic เราเขียน)",
-              "ใช่ เต็มที่"
-            ],
-            [
-              "API Key (usage plan)",
-              "metering/throttling",
-              "ไม่ใช่ auth จริง",
-              "-"
-            ]
+            "**Route selection expression** เช่น `$request.body.action` ใช้เลือก route จากข้อความที่ client ส่งมา",
+            "**Route keys พิเศษ**: `$connect` (ตอนเริ่มเชื่อมต่อ), `$disconnect` (ตอนตัด), `$default` (ไม่ตรง route ใด)",
+            "API Gateway เก็บ **connection ID** ของแต่ละ client ฝั่ง backend ใช้ **callback URL** `https://{api-id}.execute-api.{region}.amazonaws.com/{stage}/@connections/{connectionId}` ส่งข้อมูลกลับ: **POST** = ส่งข้อความ, **GET** = ดูสถานะ connection, **DELETE** = ตัด connection"
           ]
         },
         {
           "type": "callout",
           "variant": "tip",
-          "body": "จำ mapping: ผู้ใช้ภายนอก managed → **Cognito User Pools authorizer**; AWS internal/service-to-service → **IAM + Sig v4**; ต้องการ OAuth/3rd-party/token แปลก ๆ → **Lambda authorizer**. ถ้าต้องการ cross-account หรือ IP/VPC restriction ใช้ **resource policy + IAM**",
-          "title": "Tips สำหรับการสอบ"
-        },
+          "title": "Tips สำหรับการสอบ",
+          "body": "\"real-time two-way / push จาก server ไปหา client หลายคน\" -> **API Gateway WebSocket API** (backend ส่งข้อความด้วย `@connections` callback URL)"
+        }
+      ],
+      "no": "15"
+    },
+    {
+      "id": "architecture-patterns",
+      "no": "16",
+      "title": "Architecture Patterns",
+      "blocks": [
         {
-          "type": "heading",
-          "text": "Resource Policy & Lambda Authorizer"
+          "type": "paragraph",
+          "text": "รูปแบบสถาปัตยกรรมที่ใช้ API Gateway บ่อยในข้อสอบ"
         },
         {
           "type": "bulletList",
           "items": [
-            "**Resource policy**: JSON ผูกกับ API ใช้ **อนุญาต cross-account**, **จำกัด source IP/CIDR** และ **จำกัดผ่าน VPC endpoint** (ใช้ได้กับ API ทุก endpoint type)",
-            "**Lambda authorizer** มี 2 แบบ: **TOKEN** (รับ bearer token/JWT เดียว) และ **REQUEST** (รับ header/query/stage variable/context หลายค่า — แนะนำ) ผลลัพธ์เป็น **IAM policy** ที่ **cache ตาม TTL** ได้ (ค่า default 300 วินาที, สูงสุด 3600)",
-            "**Cognito User Pools authorizer**: Cognito ทำ authentication และ API Gateway ทำ authorization ตาม method  |  Cognito **Identity Pool** ใช้เป็น authorizer ตรง ๆ ไม่ได้",
-            "**Custom domain + HTTPS**: ใช้ certificate จาก **ACM** (edge-optimized ต้องอยู่ที่ **us-east-1**) และสร้าง **Route 53 alias/CNAME** ชี้มาที่ API"
+            "**Serverless web/mobile backend**: Client -> **API Gateway** -> **Lambda** -> **DynamoDB** (+ **Cognito** authorizer สำหรับ user login)",
+            "**Static site + API**: **S3 + CloudFront** เสิร์ฟหน้าเว็บ, เรียก API ผ่าน API Gateway (ต้องจัดการ **CORS**)",
+            "**Decouple ด้วย queue**: API Gateway -> **AWS service integration** ส่งตรงเข้า **SQS / Kinesis Data Streams / SNS / Step Functions** โดยไม่ต้องมี Lambda (ใช้ mapping template แปลง request) หรือ Lambda -> SQS เพื่อรองรับงานยาว (async pattern)",
+            "**Multi-environment**: stage (dev/test/prod) + stage variables ชี้ Lambda alias | **canary** สำหรับ release ใหม่",
+            "**ป้องกัน**: **AWS WAF** (บน REST API), **throttling + usage plans**, **resource policy** / **Private endpoint** + VPC endpoint สำหรับ API ภายใน"
           ]
-        }
-      ]
-    },
-    {
-      "id": "cors-validation-responses",
-      "no": "09",
-      "title": "CORS, Request Validation & Gateway Responses",
-      "blocks": [
-        {
-          "type": "heading",
-          "text": "CORS (Cross-Origin Resource Sharing)"
-        },
-        {
-          "type": "paragraph",
-          "text": "**CORS** ต้องเปิดเมื่อ browser เรียก API จาก **domain ต่างจาก API**. browser จะส่ง **preflight request (OPTIONS)** ก่อน แล้วคาดหวัง header **`Access-Control-Allow-Origin`**, **`Access-Control-Allow-Methods`**, **`Access-Control-Allow-Headers`** กลับมา. ใน API Gateway สามารถ enable CORS ได้จาก console (สร้าง OPTIONS method ให้อัตโนมัติ)"
-        },
-        {
-          "type": "callout",
-          "variant": "warn",
-          "body": "เมื่อใช้ **Lambda Proxy integration** API Gateway จะ **ไม่ inject CORS headers ให้อัตโนมัติ** สำหรับ actual response — Lambda function ต้องคืน header **`Access-Control-Allow-Origin`** เอง (แม้ preflight OPTIONS จะถูกจัดการให้ก็ตาม). นี่คือสาเหตุยอดฮิตของ CORS error ในข้อสอบ scenario",
-          "title": "กับดักข้อสอบ"
-        },
-        {
-          "type": "heading",
-          "text": "Request Validation"
-        },
-        {
-          "type": "paragraph",
-          "text": "**REST API** ทำ **request validation** ได้ที่ระดับ API Gateway ก่อนส่งไป backend ตรวจได้ว่า required **query string params / headers** มีครบ และ **request body** ตรงตาม **JSON Schema (request model)** ที่กำหนด ช่วยลดการ invoke Lambda ที่ไม่จำเป็น (ลด cost) และคืน error เร็วขึ้น"
-        },
-        {
-          "type": "heading",
-          "text": "Gateway Responses"
-        },
-        {
-          "type": "paragraph",
-          "text": "**Gateway Responses** ใช้ปรับแต่ง response ที่ API Gateway สร้างเองเมื่อเกิด error **ก่อนถึง backend** (เช่น 4XX/5XX, ACCESS_DENIED, UNAUTHORIZED, THROTTLED, missing authentication, DEFAULT_4XX). สามารถ override status code, body, และเพิ่ม header (เช่น CORS headers ในกรณี error) ได้ เพื่อให้ client ได้ response ที่สม่ำเสมอ"
         },
         {
           "type": "callout",
           "variant": "tip",
-          "body": "อยากให้ **CORS headers ปรากฏแม้ตอน error (เช่น 4XX)** ต้องไปแก้ที่ **Gateway Responses** เพิ่ม `Access-Control-Allow-Origin` ใน DEFAULT_4XX/DEFAULT_5XX. และ request validation ที่ตรวจ body ต้องผูกกับ **request model (JSON Schema)**",
-          "title": "Tips สำหรับการสอบ"
+          "body": "โจทย์ 'ลด Lambda invocation/ cost' -> **caching, request validation** | 'ส่งข้อมูลเข้า SQS/Kinesis โดยไม่เขียนโค้ด' -> **AWS service integration + mapping template** | 'API ภายในองค์กรเท่านั้น' -> **Private API + VPC endpoint**",
+          "title": "Tips: Architecture"
         }
       ]
     },
     {
-      "id": "openapi-logging-limits",
-      "no": "10",
-      "title": "OpenAPI/Swagger Import, Logging & Key Numbers",
+      "id": "limits-key-numbers",
+      "no": "17",
+      "title": "Key Numbers & Limits",
       "blocks": [
-        {
-          "type": "paragraph",
-          "text": "API Gateway รองรับ **import/export OpenAPI (Swagger) spec** ได้ ทำให้ define API จากไฟล์ spec เดียว และ generate **SDK** ให้ client ภาษาต่าง ๆ ได้ (JavaScript, iOS, Android เป็นต้น). ยัง export เป็น OpenAPI 3 ได้เพื่อ documentation"
-        },
-        {
-          "type": "heading",
-          "text": "Monitoring & Logging"
-        },
-        {
-          "type": "bulletList",
-          "items": [
-            "**CloudWatch Logs**: เปิด **execution logging** และ **access logging** ต่อ stage ได้ (ปรับ log level ERROR/INFO)",
-            "**CloudWatch Metrics**: ดู **CacheHitCount/CacheMissCount**, **Count**, **Latency**, **IntegrationLatency**, **4XXError**, **5XXError**",
-            "**X-Ray**: เปิด tracing เพื่อดู end-to-end request และ debug latency ได้",
-            "**429 Too Many Requests** = ถูก throttle; **504** มักมาจาก integration timeout (default 29s)"
-          ]
-        },
         {
           "type": "comparison",
           "headers": [
@@ -531,31 +681,6 @@ const topic: Topic = {
       ]
     },
     {
-      "id": "websocket-api",
-      "title": "WebSocket API",
-      "blocks": [
-        {
-          "type": "paragraph",
-          "text": "**WebSocket API** ใช้สำหรับ **two-way, stateful, real-time** เช่น chat, dashboard, เกม ต่างจาก REST API ที่เป็น request/response ลูกค้าเชื่อมต่อด้วย URL แบบ **wss://**"
-        },
-        {
-          "type": "bulletList",
-          "items": [
-            "**Route selection expression** เช่น `$request.body.action` ใช้เลือก route จากข้อความที่ client ส่งมา",
-            "**Route keys พิเศษ**: `$connect` (ตอนเริ่มเชื่อมต่อ), `$disconnect` (ตอนตัด), `$default` (ไม่ตรง route ใด)",
-            "API Gateway เก็บ **connection ID** ของแต่ละ client ฝั่ง backend ใช้ **callback URL** `https://{api-id}.execute-api.{region}.amazonaws.com/{stage}/@connections/{connectionId}` ส่งข้อมูลกลับ: **POST** = ส่งข้อความ, **GET** = ดูสถานะ connection, **DELETE** = ตัด connection"
-          ]
-        },
-        {
-          "type": "callout",
-          "variant": "tip",
-          "title": "Tips สำหรับการสอบ",
-          "body": "\"real-time two-way / push จาก server ไปหา client หลายคน\" -> **API Gateway WebSocket API** (backend ส่งข้อความด้วย `@connections` callback URL)"
-        }
-      ],
-      "no": "11"
-    },
-    {
       "id": "error-codes",
       "title": "HTTP Error Codes ที่ต้องแยกให้ออก",
       "blocks": [
@@ -575,7 +700,7 @@ const topic: Topic = {
           "body": "\"Lambda proxy integration แล้วได้ 502\" -> ตรวจ **รูปแบบ response ของ Lambda** (ต้องมี statusCode, headers, body) ส่ง \"504\" -> **integration timeout**"
         }
       ],
-      "no": "12"
+      "no": "18"
     }
   ],
   "questions": [
@@ -864,6 +989,50 @@ const topic: Topic = {
       ],
       "answerIndex": 0,
       "explanation": "**Lambda authorizer** คืน IAM policy และ cache ผลตาม TTL ได้ ส่ง API key/usage plan ใช้จำกัดปริมาณ ไม่ใช่การยืนยันตัวตน"
+    },
+    {
+      "q": "ทีมต้องการดูว่า client IP ใดเรียก API Gateway บ้างและ request ID ใด ควรเปิดอะไรที่ stage?",
+      "options": [
+        "Execution logging",
+        "Access logging พร้อมกำหนด log format",
+        "Detailed metrics",
+        "Canary"
+      ],
+      "answerIndex": 1,
+      "explanation": "Access logging บันทึกว่าใครเรียก API อย่างไร โดยกำหนด format ด้วย $context variables ส่วน execution logging เป็น log การทำงานภายใน"
+    },
+    {
+      "q": "ต้องการ trace request จาก API Gateway ไป Lambda ด้วย X-Ray ข้อใดถูกต้อง?",
+      "options": [
+        "เปิด X-Ray tracing ที่ stage ของ REST API",
+        "ต้องใช้ CloudTrail แทน X-Ray",
+        "X-Ray ใช้ไม่ได้กับ API Gateway",
+        "เปิด access logging แล้ว X-Ray จะทำงานอัตโนมัติ"
+      ],
+      "answerIndex": 0,
+      "explanation": "REST API เปิด X-Ray tracing ได้ต่อ stage เพื่อดู trace ตั้งแต่ API Gateway ถึง backend. CloudTrail บันทึก API call ไม่ใช่ request trace"
+    },
+    {
+      "q": "ต้องการดู metric แยกตาม method/resource ของ REST API ต้องทำอะไร?",
+      "options": [
+        "เปิด Detailed metrics ที่ stage",
+        "เปิด access logging",
+        "เปิด caching",
+        "ใช้ stage variable"
+      ],
+      "answerIndex": 0,
+      "explanation": "metric ระดับ method/resource ต้องเปิด Detailed CloudWatch metrics (มีค่าใช้จ่ายเพิ่ม)"
+    },
+    {
+      "q": "นักพัฒนาแก้ไข resource ใน REST API แล้วแต่ client ยังเห็นพฤติกรรมเดิม สาเหตุที่เป็นไปได้มากที่สุดคือ?",
+      "options": [
+        "ยังไม่ได้ deploy API ไปยัง stage",
+        "ต้อง restart API Gateway",
+        "ต้องเปิด X-Ray",
+        "ต้อง flush Lambda"
+      ],
+      "answerIndex": 0,
+      "explanation": "การเปลี่ยนแปลงใน API Gateway มีผลหลังจาก Deploy ไปยัง stage เท่านั้น"
     }
   ]
 };

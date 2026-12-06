@@ -78,6 +78,14 @@ const topic: Topic = {
           "variant": "warn",
           "body": "ระวัง! เมื่อใช้ ELB ควรตั้งให้ EC2 security group **อนุญาต traffic จาก security group ของ load balancer** (ไม่ใช่จาก client IP โดยตรง) เพราะ traffic จริงมาจาก ELB และ ELB security group ต้องเปิดรับจาก internet (0.0.0.0/0 สำหรับ ALB HTTP/HTTPS)",
           "title": "กับดักข้อสอบ: Security Group"
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            "**Classic Load Balancer (CLB)** = รุ่นเก่า (2009) deprecated — **ข้อสอบมักให้เลือก ALB/NLB แทน** (ไม่รองรับ path/host routing, 1 cert ต่อ LB); ได้ DNS name แบบ `*.region.elb.amazonaws.com`",
+            "ELB เป็น **internal (private)** หรือ **internet-facing (public)** ได้ — ทั้งสองแบบมี DNS name; หลัง LB ใช้ **private IP** ของ target",
+            "ALB/NLB/GLB สร้างในหลาย AZ (ต้องเลือก subnets อย่างน้อย 2 AZ สำหรับ ALB); ตั้ง **Access logs** ไปเก็บใน S3 ได้"
+          ]
         }
       ]
     },
@@ -125,6 +133,20 @@ const topic: Topic = {
         {
           "type": "paragraph",
           "text": "**Routing algorithm** default ของ ALB คือ **round robin** สามารถเปลี่ยนเป็น **least outstanding requests** ได้ (เหมาะเมื่อแต่ละ request ใช้เวลาประมวลผลต่างกันมาก)"
+        },
+        {
+          "type": "heading",
+          "text": "ขั้นตอนสร้าง ALB (Hands-on สรุป)"
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            "สร้าง **target group** (instance) -> register EC2 instances ตั้ง **health check path/port/threshold**",
+            "สร้าง **ALB** เลือก scheme (internet-facing), เลือก subnets หลาย AZ, ผูก **security group** (เปิด 80/443 จากภายนอก) และสร้าง **listener** (HTTP:80 / HTTPS:443) ชี้ไป target group",
+            "แก้ SG ของ EC2 ให้รับ traffic **จาก SG ของ ALB** แทน public",
+            "เพิ่ม **listener rules** (priority, conditions: path/host/header/query/source IP -> actions: forward (weighted target groups), redirect, fixed-response); rule `Default` ใช้เมื่อไม่ match",
+            "ALB รองรับ **HTTP/2, WebSocket, gRPC** และ integrate กับ **Cognito/OIDC** เพื่อ authenticate ที่ listener"
+          ]
         }
       ]
     },
@@ -178,6 +200,14 @@ const topic: Topic = {
         {
           "type": "paragraph",
           "text": "**GLB** ใช้สำหรับ deploy, scale, manage **third-party network virtual appliances** เช่น firewalls, IDS/IPS, deep packet inspection ทำงานที่ **Layer 3 (Network layer, IP packets)** ใช้ **GENEVE protocol บน port 6081**. มันทำหน้าที่ทั้ง transparent network gateway และ load balancer ส่ง traffic ผ่าน appliance ก่อนถึงปลายทาง"
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            "NLB รองรับ **TLS termination**, **preserve client source IP** (ไม่มี X-Forwarded-For เพราะเป็น L4), **long-lived TCP connections**, และ **PrivateLink** (VPC endpoint service) — security group เป็น optional",
+            "**NLB ต้อง allow traffic บน SG ของ target** — ถ้าไม่มี SG ที่ NLB, target เห็น source IP ของ client โดยตรง",
+            "**GLB** = **GWLB endpoint** + transparent gateway: route table ส่ง traffic ไป GWLBE -> GLB -> appliance (target group เป็น instance/IP) -> กลับมา"
+          ]
         }
       ]
     },
@@ -253,14 +283,9 @@ const topic: Topic = {
       ]
     },
     {
-      "id": "stickiness-sni-tls",
-      "no": "07",
-      "title": "Sticky Sessions, Cross-Zone, SSL/TLS & SNI",
+      "id": "sticky-sessions",
+      "title": "Sticky Sessions (Session Affinity)",
       "blocks": [
-        {
-          "type": "heading",
-          "text": "Sticky Sessions (Session Affinity)"
-        },
         {
           "type": "paragraph",
           "text": "**Sticky sessions** ทำให้ client เดิมถูกส่งไป instance เดิมเสมอ ใช้ได้กับ CLB และ ALB ผ่าน **cookie**. มีกับดักว่าอาจทำให้ load ไม่สมดุล"
@@ -282,8 +307,70 @@ const topic: Topic = {
           "title": "NLB stickiness ต่างออกไป"
         },
         {
-          "type": "heading",
-          "text": "SSL/TLS & SNI"
+          "type": "bulletList",
+          "items": [
+            "ตั้งที่ **target group** attribute (ALB/NLB) — ต้องเปิด stickiness แล้วเลือก cookie type",
+            "cookie **มีวันหมดอายุ (duration 1 วินาที - 7 วัน)** เมื่อหมดแล้ว client อาจถูกส่งไป instance อื่น",
+            "ใช้เมื่อไม่อยากให้ user ต้อง login ใหม่/เสีย session data — แต่ทางที่ดีกว่าคือเก็บ session ใน **ElastiCache/DynamoDB**"
+          ]
+        }
+      ],
+      "no": "07"
+    },
+    {
+      "id": "cross-zone-lb",
+      "title": "Cross-Zone Load Balancing",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "text": "**Cross-zone load balancing** ทำให้แต่ละ LB node ใน AZ หนึ่งกระจาย traffic ไปยัง **ทุก target ในทุก AZ** เท่าๆ กัน แทนที่จะกระจายเฉพาะ target ใน AZ ของตัวเอง (ถ้าปิด: traffic แบ่งเท่ากันต่อ AZ ก่อน ทำให้ AZ ที่มี instance น้อยแบกภาระหนัก)"
+        },
+        {
+          "type": "comparison",
+          "headers": [
+            "Load Balancer",
+            "Default",
+            "ค่าใช้จ่าย inter-AZ data"
+          ],
+          "rows": [
+            [
+              "**ALB**",
+              "**เปิดเสมอ** (ปิดที่ระดับ LB ไม่ได้ ปรับได้ที่ target group)",
+              "**ฟรี**"
+            ],
+            [
+              "**NLB**",
+              "**ปิด**",
+              "**เสียค่า** inter-AZ data transfer เมื่อเปิด"
+            ],
+            [
+              "**GLB**",
+              "**ปิด**",
+              "**เสียค่า** เมื่อเปิด"
+            ],
+            [
+              "**CLB**",
+              "ปิดเมื่อสร้างผ่าน CLI/API (**เปิด**เมื่อสร้างผ่าน Console)",
+              "ฟรี"
+            ]
+          ]
+        },
+        {
+          "type": "callout",
+          "variant": "tip",
+          "title": "Tips สำหรับการสอบ",
+          "body": "ถ้าโจทย์บอก traffic กระจายไม่เท่ากันระหว่าง instance ใน 2 AZ ที่มีจำนวนไม่เท่ากัน -> **เปิด cross-zone load balancing** (ALB เปิดอยู่แล้ว ส่วน NLB/GLB ต้องเปิดเองและเสียค่า data)"
+        }
+      ],
+      "no": "08"
+    },
+    {
+      "id": "ssl-sni",
+      "title": "SSL/TLS Certificates & SNI",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "text": "Client ติดต่อ LB ผ่าน HTTPS ได้โดย **LB terminate TLS** (**SSL termination**) แล้วคุยกับ EC2 ด้วย HTTP ภายใน private network. Certificate เป็น **X.509** ที่ออก/นำเข้าที่ **AWS Certificate Manager (ACM)** (หรืออัปโหลด certificate เอง) แต่ละ HTTPS listener ต้องระบุ **default certificate** และเพิ่ม **certificate list** สำหรับหลายโดเมนได้ + กำหนด **security policy** (TLS version/ciphers)"
         },
         {
           "type": "paragraph",
@@ -295,11 +382,12 @@ const topic: Topic = {
           "body": "CLB รองรับได้แค่ **1 SSL certificate ต่อ load balancer** ถ้าต้องการหลายโดเมน/หลาย cert ต้องสร้างหลาย CLB หรือ (ดีกว่า) ใช้ ALB/NLB + SNI. โจทย์มักให้ scenario multi-domain แล้วถามว่าจะแก้อย่างไร",
           "title": "กับดักข้อสอบ: CLB กับหลาย certificate"
         }
-      ]
+      ],
+      "no": "09"
     },
     {
       "id": "connection-draining",
-      "no": "08",
+      "no": "10",
       "title": "Connection Draining (Deregistration Delay)",
       "blocks": [
         {
@@ -324,7 +412,7 @@ const topic: Topic = {
     },
     {
       "id": "asg-basics",
-      "no": "09",
+      "no": "11",
       "title": "Auto Scaling Group (ASG) พื้นฐาน",
       "blocks": [
         {
@@ -391,12 +479,21 @@ const topic: Topic = {
           "variant": "tip",
           "body": "ถ้าโจทย์พูดถึง **mixed instances (On-Demand + Spot)**, **multiple instance types**, หรือ **versioning** ต้องเป็น **Launch Template** เท่านั้น. Launch Configuration ทำไม่ได้และกำลังถูก deprecate",
           "title": "Tips สำหรับการสอบ"
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            "ASG **ลงทะเบียน instance เข้า target group/CLB ให้อัตโนมัติ** เมื่อผูก load balancer (attach target group ที่ ASG)",
+            "เลือก **subnets หลาย AZ** ให้ ASG กระจาย instance สมดุล (AZ rebalancing)",
+            "ใช้ **ELB health check** type เพื่อ replace instance ที่ app ไม่ตอบ (ดูหัวข้อ Health Checks)",
+            "ใช้ **Scale-in protection** ป้องกัน instance ถูก terminate ตอน scale in (ตั้งต่อ instance หรือเป็น default ของ group)"
+          ]
         }
       ]
     },
     {
       "id": "asg-scaling-policies",
-      "no": "10",
+      "no": "12",
       "title": "Scaling Policies",
       "blocks": [
         {
@@ -458,11 +555,11 @@ const topic: Topic = {
           ]
         }
       ],
-      "no": "11"
+      "no": "13"
     },
     {
       "id": "asg-cooldown-lifecycle-health",
-      "no": "12",
+      "no": "14",
       "title": "Cooldown, Lifecycle Hooks & Health Checks",
       "blocks": [
         {
@@ -515,8 +612,69 @@ const topic: Topic = {
       ]
     },
     {
+      "id": "asg-termination-policy",
+      "title": "Termination Policy & Scale-in Protection",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "text": "เมื่อ scale in ASG ต้องเลือกว่าจะ terminate instance ตัวไหน **ลำดับแรกเสมอคือรักษาความสมดุลข้าม AZ** (เลือก AZ ที่มี instance มากที่สุด) แล้วจึงใช้ termination policy"
+        },
+        {
+          "type": "paragraph",
+          "text": "**Default termination policy** (ภายใน AZ นั้น): (1) instance ที่ใช้ **configuration เก่า** (launch configuration -> launch template คนละตัว -> launch template เวอร์ชันเก่าสุด) (2) ถ้ายังมีหลายตัว เลือกตัวที่ **ใกล้ billing hour ถัดไปที่สุด** (3) สุ่ม — สำหรับ mixed instances group จะดู purchase option (Spot/On-Demand) และ allocation strategy ก่อน"
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            "**Predefined policies**: `Default`, `AllocationStrategy`, `OldestLaunchTemplate`, `OldestLaunchConfiguration`, `ClosestToNextInstanceHour`, `NewestInstance`, `OldestInstance`",
+            "**Scale-in protection** — instance ที่ protected จะไม่ถูกเลือก terminate ตอน scale in (แต่ยังถูกแทนที่ได้ถ้า unhealthy หรือถูก terminate เองด้วยมือ/Spot interruption)"
+          ]
+        },
+        {
+          "type": "callout",
+          "variant": "tip",
+          "title": "Tips สำหรับการสอบ",
+          "body": "อยากให้ instance รุ่นเก่า (AMI/launch template เก่า) ถูกถอดออกก่อน -> `OldestLaunchTemplate` / default policy. อยากไล่ instance type เก่าออก -> `OldestInstance`. หลัง scale-out ที่ทดลอง config ใหม่และไม่อยากเก็บ -> `NewestInstance`"
+        }
+      ],
+      "no": "15"
+    },
+    {
+      "id": "asg-instance-refresh",
+      "title": "ASG Instance Refresh",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "text": "**Instance Refresh** ใช้ **อัปเดต instance ทั้งหมดใน ASG** ให้ตรงกับ **Launch Template ใหม่** (เช่น AMI ใหม่) แบบทยอยแทนที่ โดยกำหนด **minimum healthy percentage** ได้ และตั้ง **warm-up time** ให้ instance ใหม่พร้อมก่อนแทนตัวถัดไป"
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            "ใช้เมื่อ **แก้ Launch Template แล้ว** instance เดิมยังเป็นของเก่า (การแก้ template ไม่เปลี่ยน instance ที่รันอยู่)",
+            "ต่างจาก scaling policy: ไม่ได้เปลี่ยนจำนวน แต่ **แทนที่ instance เดิม**"
+          ]
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            "กำหนด **MinHealthyPercentage** (ค่า default ใน console 90%) และ **Instance warmup**; ตั้ง **MaxHealthyPercentage** เพื่อให้ launch ก่อน terminate ได้",
+            "**Checkpoints** — หยุดรอที่ % ที่กำหนดเพื่อตรวจสอบก่อนไปต่อ; **Skip matching** — ข้าม instance ที่ใช้ launch template/AMI ตรงกับเป้าหมายอยู่แล้ว",
+            "**Auto rollback** ด้วย CloudWatch alarms — ถ้า alarm ทำงานระหว่าง refresh ให้ย้อนกลับ config เดิม",
+            "เริ่มด้วย CLI: `aws autoscaling start-instance-refresh --auto-scaling-group-name my-asg --preferences '{\"MinHealthyPercentage\":90,\"InstanceWarmup\":120}'`"
+          ]
+        },
+        {
+          "type": "callout",
+          "variant": "note",
+          "title": "ดูเพิ่ม",
+          "body": "ASG ทำงานร่วมกับ **CloudWatch alarms/metrics** (CPU, `RequestCountPerTarget`, custom metrics) และ **SNS notifications** เมื่อ launch/terminate instance ได้"
+        }
+      ],
+      "no": "16"
+    },
+    {
       "id": "asg-cli-config-examples",
-      "no": "13",
+      "no": "17",
       "title": "ตัวอย่าง CLI & Config",
       "blocks": [
         {
@@ -562,24 +720,6 @@ const topic: Topic = {
           "title": "Tips สำหรับการสอบ"
         }
       ]
-    },
-    {
-      "id": "asg-instance-refresh",
-      "title": "ASG Instance Refresh",
-      "blocks": [
-        {
-          "type": "paragraph",
-          "text": "**Instance Refresh** ใช้ **อัปเดต instance ทั้งหมดใน ASG** ให้ตรงกับ **Launch Template ใหม่** (เช่น AMI ใหม่) แบบทยอยแทนที่ โดยกำหนด **minimum healthy percentage** ได้ และตั้ง **warm-up time** ให้ instance ใหม่พร้อมก่อนแทนตัวถัดไป"
-        },
-        {
-          "type": "bulletList",
-          "items": [
-            "ใช้เมื่อ **แก้ Launch Template แล้ว** instance เดิมยังเป็นของเก่า (การแก้ template ไม่เปลี่ยน instance ที่รันอยู่)",
-            "ต่างจาก scaling policy: ไม่ได้เปลี่ยนจำนวน แต่ **แทนที่ instance เดิม**"
-          ]
-        }
-      ],
-      "no": "14"
     }
   ],
   "questions": [
@@ -846,6 +986,50 @@ const topic: Topic = {
       ],
       "answerIndex": 3,
       "explanation": "**ALB dynamic port mapping** สุ่ม host port ให้แต่ละ task แล้ว register เป็น instance ID + port จึงรันหลาย task บน instance เดียวกันได้"
+    },
+    {
+      "q": "ASG ต้อง terminate instance ตอน scale in โดยใช้ default termination policy ลำดับการตัดสินใจเริ่มจากข้อใด?",
+      "options": [
+        "เลือก AZ ที่มี instance มากที่สุดเพื่อรักษาสมดุล แล้วเลือก instance ที่ใช้ config เก่าสุด",
+        "terminate instance ที่ใหม่ที่สุดเสมอ",
+        "สุ่มเลือกจากทุก AZ",
+        "terminate instance ที่ CPU สูงสุด"
+      ],
+      "answerIndex": 0,
+      "explanation": "ASG รักษาสมดุลระหว่าง AZ ก่อน แล้วใช้ default policy: config เก่าก่อน -> ใกล้ billing hour -> สุ่ม"
+    },
+    {
+      "q": "ต้องการไม่ให้ instance บางตัวใน ASG ถูก terminate ตอน scale in ควรทำอย่างไร?",
+      "options": [
+        "เปิด scale-in protection บน instance นั้น",
+        "เพิ่ม cooldown เป็น 3600 วินาที",
+        "ลด max capacity",
+        "เปลี่ยนเป็น Launch Configuration"
+      ],
+      "answerIndex": 0,
+      "explanation": "Scale-in protection ป้องกันไม่ให้ instance ถูกเลือกตอน scale in"
+    },
+    {
+      "q": "ข้อใดถูกต้องเกี่ยวกับ cross-zone load balancing?",
+      "options": [
+        "ALB เปิดอยู่เสมอและฟรี ส่วน NLB ปิดเป็น default และเสียค่า inter-AZ data เมื่อเปิด",
+        "NLB เปิดเป็น default และฟรี",
+        "ALB ต้องเปิดเองและเสียค่า data",
+        "CLB เปิดเสมอทุกกรณี"
+      ],
+      "answerIndex": 0,
+      "explanation": "ALB: เปิดเสมอ ฟรี. NLB/GLB: ปิดเป็น default เสียค่า data เมื่อเปิด. CLB: ขึ้นกับวิธีสร้าง (console เปิด, CLI/API ปิด)"
+    },
+    {
+      "q": "HTTPS listener ของ ALB ที่ต้องรองรับหลายโดเมน (หลาย certificate) ทำได้อย่างไร?",
+      "options": [
+        "เพิ่ม certificates เข้า listener certificate list โดย ALB เลือกด้วย SNI",
+        "สร้าง ALB หนึ่งตัวต่อหนึ่งโดเมนเท่านั้น",
+        "ใช้ได้ certificate เดียวต่อ ALB",
+        "ต้องใช้ Classic Load Balancer"
+      ],
+      "answerIndex": 0,
+      "explanation": "ALB/NLB รองรับ SNI และ certificate list หลายใบ; CLB รองรับได้ 1 cert"
     }
   ]
 };

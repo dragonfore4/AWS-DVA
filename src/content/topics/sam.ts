@@ -46,101 +46,8 @@ const topic: Topic = {
       ]
     },
     {
-      "id": "resource-types",
-      "no": "02",
-      "title": "SAM Resource Types ที่ต้องรู้",
-      "blocks": [
-        {
-          "type": "paragraph",
-          "text": "SAM มี resource type เฉพาะที่ขึ้นต้นด้วย **AWS::Serverless::** ซึ่งย่อ resource หลายตัวให้เหลือสั้น แต่ละตัว map ไปยัง service ที่ต่างกัน"
-        },
-        {
-          "type": "subCard",
-          "title": "AWS::Serverless::Function",
-          "desc": "สร้าง **Lambda function** + IAM execution role + (ถ้ามี Events) trigger ต่างๆ รองรับ Events หลาย Type: Api, HttpApi, S3, SNS, SQS, Schedule, DynamoDB, Kinesis ฯลฯ มี property สำคัญเช่น Runtime, Handler, MemorySize, Timeout, Policies, AutoPublishAlias, DeploymentPreference"
-        },
-        {
-          "type": "subCard",
-          "title": "AWS::Serverless::Api",
-          "desc": "สร้าง **API Gateway REST API (v1)** feature เยอะ เช่น API keys/usage plans, request validation, WAF เต็มรูปแบบ มักถูกสร้างให้อัตโนมัติเมื่อ Function มี Event Type: Api"
-        },
-        {
-          "type": "subCard",
-          "title": "AWS::Serverless::HttpApi",
-          "desc": "สร้าง **API Gateway HTTP API (v2)** ราคา **ถูกกว่า** และ **latency ต่ำกว่า** เหมาะ proxy ไป Lambda แบบง่ายๆ feature น้อยกว่า REST API"
-        },
-        {
-          "type": "subCard",
-          "title": "AWS::Serverless::SimpleTable",
-          "desc": "สร้าง **DynamoDB table** แบบ minimal (กำหนด primary key) เหมาะ use case ง่าย ถ้าต้องการ GSI/LSI/streams ขั้นสูงให้ใช้ AWS::DynamoDB::Table ตรงๆ"
-        },
-        {
-          "type": "subCard",
-          "title": "AWS::Serverless::StateMachine",
-          "desc": "สร้าง **Step Functions state machine** กำหนด definition + role + logging ได้"
-        },
-        {
-          "type": "subCard",
-          "title": "AWS::Serverless::Application",
-          "desc": "นำเข้า **nested application จาก SAR** หรือ template อื่น โดยอ้าง Location/ApplicationId"
-        },
-        {
-          "type": "callout",
-          "variant": "note",
-          "body": "Event Type ใน Function เป็นตัวกำหนด trigger เช่น Type: Schedule = EventBridge cron, Type: S3 = object event, Type: Api = REST API Gateway, Type: HttpApi = HTTP API v2"
-        }
-      ]
-    },
-    {
-      "id": "globals-policies",
-      "no": "03",
-      "title": "Globals Section & Policy Templates",
-      "blocks": [
-        {
-          "type": "heading",
-          "text": "Globals — ลดการเขียนซ้ำ"
-        },
-        {
-          "type": "paragraph",
-          "text": "**Globals** section ใช้กำหนดค่า **default ที่ resource หลายตัวใช้ร่วมกัน** รองรับ **Function, Api, HttpApi, SimpleTable** เช่นตั้ง Runtime/MemorySize/Timeout ของทุก Function ครั้งเดียว แล้ว resource แต่ละตัวยัง **override** ได้"
-        },
-        {
-          "type": "code",
-          "text": "Globals:\n  Function:\n    Runtime: nodejs20.x\n    Timeout: 30\n    MemorySize: 256\n    Environment:\n      Variables:\n        TABLE_NAME: !Ref MyTable\n  Api:\n    Cors: \"'*'\"",
-          "lang": "yaml"
-        },
-        {
-          "type": "heading",
-          "text": "Policy Templates — IAM แบบ least-privilege สำเร็จรูป"
-        },
-        {
-          "type": "paragraph",
-          "text": "**Policy Templates** คือชุด IAM permission สำเร็จรูปที่ AWS scope ไว้แล้ว ใช้ใน property **Policies** ของ Function แค่ระบุชื่อ table/bucket ก็ได้สิทธิ์ที่จำเป็นแบบ **least-privilege** โดยไม่ต้องเขียน IAM policy เอง"
-        },
-        {
-          "type": "code",
-          "text": "MyFunction:\n  Type: AWS::Serverless::Function\n  Properties:\n    Handler: app.handler\n    Policies:\n      - DynamoDBCrudPolicy:\n          TableName: !Ref MyTable\n      - S3ReadPolicy:\n          BucketName: my-bucket\n      - SQSSendMessagePolicy:\n          QueueName: !GetAtt MyQueue.QueueName",
-          "lang": "yaml"
-        },
-        {
-          "type": "bulletList",
-          "items": [
-            "ตัวอย่าง template: **DynamoDBCrudPolicy**, **DynamoDBReadPolicy**, **S3ReadPolicy**, **S3CrudPolicy**, **SQSSendMessagePolicy**, **SNSPublishMessagePolicy**, **LambdaInvokePolicy**",
-            "ลดความเสี่ยงให้สิทธิ์เกินจำเป็น (over-permissive)",
-            "ยังใช้ raw IAM policy / managed policy ARN ผสมได้"
-          ]
-        },
-        {
-          "type": "callout",
-          "variant": "tip",
-          "body": "โจทย์ที่ถามว่า 'จะให้ Lambda เข้าถึง DynamoDB table แบบ least-privilege โดยเขียนน้อยที่สุด' คำตอบมักคือ **Policy Templates (เช่น DynamoDBCrudPolicy)** ไม่ใช่การแนบ managed policy แบบ FullAccess",
-          "title": "Tips สำหรับการสอบ"
-        }
-      ]
-    },
-    {
       "id": "sam-cli",
-      "no": "04",
+      "no": "02",
       "title": "SAM CLI — Workflow หลัก",
       "blocks": [
         {
@@ -197,63 +104,108 @@ const topic: Topic = {
       ]
     },
     {
-      "id": "local-testing",
-      "no": "05",
-      "title": "Local Testing & Packaging ขึ้น S3",
+      "id": "resource-types",
+      "no": "03",
+      "title": "SAM Resource Types ที่ต้องรู้",
       "blocks": [
         {
           "type": "paragraph",
-          "text": "SAM CLI ทดสอบ serverless app ในเครื่องได้ผ่าน Docker (จำลอง Lambda runtime) ทำให้ debug ก่อน deploy ได้เร็ว"
+          "text": "SAM มี resource type เฉพาะที่ขึ้นต้นด้วย **AWS::Serverless::** ซึ่งย่อ resource หลายตัวให้เหลือสั้น แต่ละตัว map ไปยัง service ที่ต่างกัน"
         },
         {
-          "type": "comparison",
-          "headers": [
-            "คำสั่ง",
-            "ใช้เมื่อไหร่"
-          ],
-          "rows": [
-            [
-              "sam local invoke",
-              "เรียก function เดียว 1 ครั้งด้วย event payload"
-            ],
-            [
-              "sam local start-api",
-              "เปิด local HTTP server จำลอง **API Gateway** เรียกผ่าน curl/browser"
-            ],
-            [
-              "sam local start-lambda",
-              "เปิด local endpoint จำลอง **Lambda service** ใช้กับ AWS SDK / integration test"
-            ],
-            [
-              "sam local generate-event",
-              "สร้าง sample event payload (เช่น S3, SQS) สำหรับป้อนให้ invoke"
-            ]
-          ]
+          "type": "subCard",
+          "title": "AWS::Serverless::Function",
+          "desc": "สร้าง **Lambda function** + IAM execution role + (ถ้ามี Events) trigger ต่างๆ รองรับ Events หลาย Type: Api, HttpApi, S3, SNS, SQS, Schedule, DynamoDB, Kinesis ฯลฯ มี property สำคัญเช่น Runtime, Handler, MemorySize, Timeout, Policies, AutoPublishAlias, DeploymentPreference"
         },
         {
-          "type": "code",
-          "text": "# จำลอง API Gateway บนเครื่อง (พอร์ต 3000)\nsam local start-api\n\n# เรียก function ครั้งเดียวด้วย event ที่ gen ขึ้น\nsam local generate-event s3 put > event.json\nsam local invoke MyFunction -e event.json\n\n# เปิด local Lambda endpoint ให้ SDK เรียก\nsam local start-lambda",
-          "lang": "bash"
+          "type": "subCard",
+          "title": "AWS::Serverless::Api",
+          "desc": "สร้าง **API Gateway REST API (v1)** feature เยอะ เช่น API keys/usage plans, request validation, WAF เต็มรูปแบบ มักถูกสร้างให้อัตโนมัติเมื่อ Function มี Event Type: Api"
         },
         {
-          "type": "heading",
-          "text": "Packaging ขึ้น S3"
+          "type": "subCard",
+          "title": "AWS::Serverless::HttpApi",
+          "desc": "สร้าง **API Gateway HTTP API (v2)** ราคา **ถูกกว่า** และ **latency ต่ำกว่า** เหมาะ proxy ไป Lambda แบบง่ายๆ feature น้อยกว่า REST API"
         },
         {
-          "type": "paragraph",
-          "text": "ตอน dev ในไฟล์ template **CodeUri ชี้ local path** เมื่อรัน **sam package/deploy** SAM จะ zip โค้ดอัปขึ้น **S3 bucket** แล้วเขียน packaged template ใหม่ให้ CodeUri เป็น **S3 URI** จากนั้น CloudFormation จึงดึง artifact จาก S3 ตอน deploy (กรณี container image จะอัปขึ้น **ECR** แทน)"
+          "type": "subCard",
+          "title": "AWS::Serverless::SimpleTable",
+          "desc": "สร้าง **DynamoDB table** แบบ minimal (กำหนด primary key) เหมาะ use case ง่าย ถ้าต้องการ GSI/LSI/streams ขั้นสูงให้ใช้ AWS::DynamoDB::Table ตรงๆ"
+        },
+        {
+          "type": "subCard",
+          "title": "AWS::Serverless::StateMachine",
+          "desc": "สร้าง **Step Functions state machine** กำหนด definition + role + logging ได้"
+        },
+        {
+          "type": "subCard",
+          "title": "AWS::Serverless::Application",
+          "desc": "นำเข้า **nested application จาก SAR** หรือ template อื่น โดยอ้าง Location/ApplicationId"
         },
         {
           "type": "callout",
-          "variant": "warn",
-          "body": "sam local ใช้ **Docker** จำลอง runtime ไม่ได้ deploy จริง อย่าสับสน: **start-api** = จำลอง API Gateway เรียกผ่าน HTTP ส่วน **start-lambda** = จำลอง Lambda service endpoint ให้ SDK/integration test เรียก ไม่ใช่ตัวเดียวกัน",
-          "title": "กับดักข้อสอบ"
+          "variant": "note",
+          "body": "Event Type ใน Function เป็นตัวกำหนด trigger เช่น Type: Schedule = EventBridge cron, Type: S3 = object event, Type: Api = REST API Gateway, Type: HttpApi = HTTP API v2"
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            "**SAM กับ DynamoDB**: ใช้ `AWS::Serverless::SimpleTable` (primary key เดียว, ไม่มี index/stream) หรือ `AWS::DynamoDB::Table` ปกติเมื่อต้องการ GSI/Streams — ให้ function เข้าถึงด้วย **Policy Template** เช่น `DynamoDBCrudPolicy` และส่งชื่อ table เข้า **Environment Variables** ด้วย `!Ref`",
+            "ตัวอย่างอ้างอิง: `Environment: Variables: TABLE_NAME: !Ref MyTable`"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "globals-policies",
+      "no": "04",
+      "title": "Globals Section & Policy Templates",
+      "blocks": [
+        {
+          "type": "heading",
+          "text": "Globals — ลดการเขียนซ้ำ"
+        },
+        {
+          "type": "paragraph",
+          "text": "**Globals** section ใช้กำหนดค่า **default ที่ resource หลายตัวใช้ร่วมกัน** รองรับ **Function, Api, HttpApi, SimpleTable** เช่นตั้ง Runtime/MemorySize/Timeout ของทุก Function ครั้งเดียว แล้ว resource แต่ละตัวยัง **override** ได้"
+        },
+        {
+          "type": "code",
+          "text": "Globals:\n  Function:\n    Runtime: nodejs20.x\n    Timeout: 30\n    MemorySize: 256\n    Environment:\n      Variables:\n        TABLE_NAME: !Ref MyTable\n  Api:\n    Cors: \"'*'\"",
+          "lang": "yaml"
+        },
+        {
+          "type": "heading",
+          "text": "Policy Templates — IAM แบบ least-privilege สำเร็จรูป"
+        },
+        {
+          "type": "paragraph",
+          "text": "**Policy Templates** คือชุด IAM permission สำเร็จรูปที่ AWS scope ไว้แล้ว ใช้ใน property **Policies** ของ Function แค่ระบุชื่อ table/bucket ก็ได้สิทธิ์ที่จำเป็นแบบ **least-privilege** โดยไม่ต้องเขียน IAM policy เอง"
+        },
+        {
+          "type": "code",
+          "text": "MyFunction:\n  Type: AWS::Serverless::Function\n  Properties:\n    Handler: app.handler\n    Policies:\n      - DynamoDBCrudPolicy:\n          TableName: !Ref MyTable\n      - S3ReadPolicy:\n          BucketName: my-bucket\n      - SQSSendMessagePolicy:\n          QueueName: !GetAtt MyQueue.QueueName",
+          "lang": "yaml"
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            "ตัวอย่าง template: **DynamoDBCrudPolicy**, **DynamoDBReadPolicy**, **S3ReadPolicy**, **S3CrudPolicy**, **SQSSendMessagePolicy**, **SNSPublishMessagePolicy**, **LambdaInvokePolicy**",
+            "ลดความเสี่ยงให้สิทธิ์เกินจำเป็น (over-permissive)",
+            "ยังใช้ raw IAM policy / managed policy ARN ผสมได้"
+          ]
+        },
+        {
+          "type": "callout",
+          "variant": "tip",
+          "body": "โจทย์ที่ถามว่า 'จะให้ Lambda เข้าถึง DynamoDB table แบบ least-privilege โดยเขียนน้อยที่สุด' คำตอบมักคือ **Policy Templates (เช่น DynamoDBCrudPolicy)** ไม่ใช่การแนบ managed policy แบบ FullAccess",
+          "title": "Tips สำหรับการสอบ"
         }
       ]
     },
     {
       "id": "codedeploy-traffic",
-      "no": "06",
+      "no": "05",
       "title": "SAM + CodeDeploy: Gradual / Canary Deployment",
       "blocks": [
         {
@@ -311,8 +263,100 @@ const topic: Topic = {
       ]
     },
     {
-      "id": "accelerate-sar",
+      "id": "local-testing",
+      "no": "06",
+      "title": "Local Testing & Packaging ขึ้น S3",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "text": "SAM CLI ทดสอบ serverless app ในเครื่องได้ผ่าน Docker (จำลอง Lambda runtime) ทำให้ debug ก่อน deploy ได้เร็ว"
+        },
+        {
+          "type": "comparison",
+          "headers": [
+            "คำสั่ง",
+            "ใช้เมื่อไหร่"
+          ],
+          "rows": [
+            [
+              "sam local invoke",
+              "เรียก function เดียว 1 ครั้งด้วย event payload"
+            ],
+            [
+              "sam local start-api",
+              "เปิด local HTTP server จำลอง **API Gateway** เรียกผ่าน curl/browser"
+            ],
+            [
+              "sam local start-lambda",
+              "เปิด local endpoint จำลอง **Lambda service** ใช้กับ AWS SDK / integration test"
+            ],
+            [
+              "sam local generate-event",
+              "สร้าง sample event payload (เช่น S3, SQS) สำหรับป้อนให้ invoke"
+            ]
+          ]
+        },
+        {
+          "type": "code",
+          "text": "# จำลอง API Gateway บนเครื่อง (พอร์ต 3000)\nsam local start-api\n\n# เรียก function ครั้งเดียวด้วย event ที่ gen ขึ้น\nsam local generate-event s3 put > event.json\nsam local invoke MyFunction -e event.json\n\n# เปิด local Lambda endpoint ให้ SDK เรียก\nsam local start-lambda",
+          "lang": "bash"
+        },
+        {
+          "type": "heading",
+          "text": "Packaging ขึ้น S3"
+        },
+        {
+          "type": "paragraph",
+          "text": "ตอน dev ในไฟล์ template **CodeUri ชี้ local path** เมื่อรัน **sam package/deploy** SAM จะ zip โค้ดอัปขึ้น **S3 bucket** แล้วเขียน packaged template ใหม่ให้ CodeUri เป็น **S3 URI** จากนั้น CloudFormation จึงดึง artifact จาก S3 ตอน deploy (กรณี container image จะอัปขึ้น **ECR** แทน)"
+        },
+        {
+          "type": "callout",
+          "variant": "warn",
+          "body": "sam local ใช้ **Docker** จำลอง runtime ไม่ได้ deploy จริง อย่าสับสน: **start-api** = จำลอง API Gateway เรียกผ่าน HTTP ส่วน **start-lambda** = จำลอง Lambda service endpoint ให้ SDK/integration test เรียก ไม่ใช่ตัวเดียวกัน",
+          "title": "กับดักข้อสอบ"
+        }
+      ]
+    },
+    {
+      "id": "multiple-environments",
       "no": "07",
+      "title": "Multiple Environments (samconfig & Parameters)",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "text": "ต้องการ deploy template เดียวไปหลาย environment (dev/test/prod) ทำได้หลายแบบร่วมกัน"
+        },
+        {
+          "type": "heading",
+          "text": "samconfig.toml / samconfig.yaml"
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            "ไฟล์ config ระดับ project อยู่ที่ **root ของ project** (ข้าง template.yaml) default ชื่อ **`samconfig.toml`** (รองรับ **YAML** ด้วย) และใช้ **`--config-file`** ระบุไฟล์อื่นได้",
+            "จัดโครงสร้างเป็น **environment -> command -> parameters** เช่น `[default.deploy.parameters]`, `[prod.deploy.parameters]` (environment เริ่มต้นชื่อ **`default`**)",
+            "เลือก environment ด้วย **`--config-env prod`** เช่น `sam deploy --config-env prod`",
+            "ใส่ค่าที่ใช้ร่วมทุกคำสั่งไว้ที่ **`global`** | ค่าของคำสั่งเฉพาะ (เช่น deploy) **ชนะ** global | ค่าที่ระบุใน **command line ชนะ** ไฟล์ config"
+          ]
+        },
+        {
+          "type": "heading",
+          "text": "Parameters, Mappings & Conditions ใน template"
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            "ใช้ **`Parameters`** (เช่น `Stage`) ส่งค่าตอน deploy ผ่าน `--parameter-overrides Stage=prod` หรือใส่ `parameter_overrides` ใน samconfig",
+            "ใช้ **`Mappings`/`Conditions`** เลือกค่าตาม environment (เช่น memory/timeout ต่างกันใน prod)",
+            "**ตั้งชื่อ stack ต่างกัน** ต่อ environment (`--stack-name my-app-prod`) เพื่อสร้าง resource แยกชุด | หรือใช้ **คนละ AWS account** ต่อ environment (แนะนำสำหรับ prod)",
+            "ใช้ `AutoPublishAlias: !Ref Stage` เพื่อให้ alias ตรงกับ stage"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "accelerate-sar",
+      "no": "08",
       "title": "SAM Accelerate & Serverless Application Repository (SAR)",
       "blocks": [
         {
@@ -359,7 +403,7 @@ const topic: Topic = {
     },
     {
       "id": "sam-vs-cdk",
-      "no": "08",
+      "no": "09",
       "title": "SAM vs CDK & สรุปก่อนสอบ",
       "blocks": [
         {
@@ -672,6 +716,17 @@ const topic: Topic = {
       ],
       "answerIndex": 0,
       "explanation": "SAR รองรับทั้ง public และ private application ผู้เผยแพร่กำหนด sharing policy ให้เฉพาะ AWS account ที่ระบุหรือทั้ง AWS Organization เข้าถึงได้ จึงแชร์ภายในองค์กรได้โดยไม่ต้อง public"
+    },
+    {
+      "q": "ต้อง deploy SAM application เดียวกันไปยัง environment prod โดยใช้ค่า config ต่างจาก default ควรใช้ option ใดของ sam deploy?",
+      "options": [
+        "--config-env prod",
+        "--stage prod",
+        "--profile-env prod",
+        "--template-env prod"
+      ],
+      "answerIndex": 0,
+      "explanation": "samconfig.toml แบ่งเป็น environment (เช่น [prod.deploy.parameters]) และเลือกด้วย --config-env. Default environment ชื่อ default"
     }
   ]
 };

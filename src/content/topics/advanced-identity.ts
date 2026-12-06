@@ -330,45 +330,8 @@ const topic: Topic = {
       ]
     },
     {
-      "id": "iam-passrole",
-      "no": "08",
-      "title": "การ Pass Role ให้ AWS Service (iam:PassRole)",
-      "blocks": [
-        {
-          "type": "paragraph",
-          "text": "หลาย service ต้องการ IAM role เพื่อทำงานแทนเรา เช่น EC2 instance profile, Lambda execution role, ECS task role, CodePipeline service role เมื่อ user กำหนด role ให้ service ตอนสร้าง/แก้ไข resource เรียกว่าการ **pass role** — user คนนั้นต้องมีสิทธิ์ **`iam:PassRole`** บน role นั้น"
-        },
-        {
-          "type": "bulletList",
-          "items": [
-            "`iam:PassRole` ป้องกันการ **privilege escalation** — ถ้าไม่มีสิทธิ์นี้ user ที่มีสิทธิ์น้อยอาจสร้าง EC2 แล้วผูก role ระดับ Admin เพื่อยกระดับสิทธิ์ตัวเอง",
-            "มักให้คู่กับ **`iam:GetRole`** เพื่อให้ดูรายละเอียดของ role ได้ (เช่น ใน console)",
-            "ควรจำกัด `Resource` เป็น ARN ของ role ที่อนุญาต และใช้ condition `iam:PassedToService` เพื่อบอกว่า pass ได้เฉพาะให้ service ไหน"
-          ]
-        },
-        {
-          "type": "code",
-          "lang": "json",
-          "text": "{\n  \"Version\": \"2012-10-17\",\n  \"Statement\": [\n    {\n      \"Effect\": \"Allow\",\n      \"Action\": [\"ec2:RunInstances\", \"ec2:AssociateIamInstanceProfile\"],\n      \"Resource\": \"*\"\n    },\n    {\n      \"Effect\": \"Allow\",\n      \"Action\": [\"iam:PassRole\", \"iam:GetRole\"],\n      \"Resource\": \"arn:aws:iam::123456789012:role/S3ReadOnlyForEC2\",\n      \"Condition\": {\n        \"StringEquals\": { \"iam:PassedToService\": \"ec2.amazonaws.com\" }\n      }\n    }\n  ]\n}"
-        },
-        {
-          "type": "heading",
-          "text": "Pass role ให้ service ใดก็ได้หรือไม่?"
-        },
-        {
-          "type": "paragraph",
-          "text": "**ไม่ได้** — role จะถูก pass ให้ service ได้ก็ต่อเมื่อ **trust policy** ของ role อนุญาตให้ service principal นั้น assume เช่น role ที่ trust `ec2.amazonaws.com` ใช้กับ Lambda ไม่ได้ ถ้าต้องการให้ Lambda ใช้ต้อง trust `lambda.amazonaws.com`"
-        },
-        {
-          "type": "code",
-          "lang": "json",
-          "text": "// Trust policy: อนุญาตเฉพาะ EC2\n{\n  \"Version\": \"2012-10-17\",\n  \"Statement\": [\n    {\n      \"Effect\": \"Allow\",\n      \"Principal\": { \"Service\": \"ec2.amazonaws.com\" },\n      \"Action\": \"sts:AssumeRole\"\n    }\n  ]\n}"
-        }
-      ]
-    },
-    {
       "id": "permission-boundaries",
-      "no": "09",
+      "no": "08",
       "title": "Permission Boundaries เชิงลึก",
       "blocks": [
         {
@@ -401,6 +364,43 @@ const topic: Topic = {
           "variant": "tip",
           "title": "Tips สำหรับการสอบ",
           "body": "จำสั้นๆ: **SCP = เพดานระดับ account/OU**, **Permission boundary = เพดานระดับ user/role**, **Session policy = เพดานระดับ session** — ทั้งสามจำกัดได้อย่างเดียว ไม่ให้สิทธิ์"
+        }
+      ]
+    },
+    {
+      "id": "iam-passrole",
+      "no": "09",
+      "title": "การ Pass Role ให้ AWS Service (iam:PassRole)",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "text": "หลาย service ต้องการ IAM role เพื่อทำงานแทนเรา เช่น EC2 instance profile, Lambda execution role, ECS task role, CodePipeline service role เมื่อ user กำหนด role ให้ service ตอนสร้าง/แก้ไข resource เรียกว่าการ **pass role** — user คนนั้นต้องมีสิทธิ์ **`iam:PassRole`** บน role นั้น"
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            "`iam:PassRole` ป้องกันการ **privilege escalation** — ถ้าไม่มีสิทธิ์นี้ user ที่มีสิทธิ์น้อยอาจสร้าง EC2 แล้วผูก role ระดับ Admin เพื่อยกระดับสิทธิ์ตัวเอง",
+            "มักให้คู่กับ **`iam:GetRole`** เพื่อให้ดูรายละเอียดของ role ได้ (เช่น ใน console)",
+            "ควรจำกัด `Resource` เป็น ARN ของ role ที่อนุญาต และใช้ condition `iam:PassedToService` เพื่อบอกว่า pass ได้เฉพาะให้ service ไหน"
+          ]
+        },
+        {
+          "type": "code",
+          "lang": "json",
+          "text": "{\n  \"Version\": \"2012-10-17\",\n  \"Statement\": [\n    {\n      \"Effect\": \"Allow\",\n      \"Action\": [\"ec2:RunInstances\", \"ec2:AssociateIamInstanceProfile\"],\n      \"Resource\": \"*\"\n    },\n    {\n      \"Effect\": \"Allow\",\n      \"Action\": [\"iam:PassRole\", \"iam:GetRole\"],\n      \"Resource\": \"arn:aws:iam::123456789012:role/S3ReadOnlyForEC2\",\n      \"Condition\": {\n        \"StringEquals\": { \"iam:PassedToService\": \"ec2.amazonaws.com\" }\n      }\n    }\n  ]\n}"
+        },
+        {
+          "type": "heading",
+          "text": "Pass role ให้ service ใดก็ได้หรือไม่?"
+        },
+        {
+          "type": "paragraph",
+          "text": "**ไม่ได้** — role จะถูก pass ให้ service ได้ก็ต่อเมื่อ **trust policy** ของ role อนุญาตให้ service principal นั้น assume เช่น role ที่ trust `ec2.amazonaws.com` ใช้กับ Lambda ไม่ได้ ถ้าต้องการให้ Lambda ใช้ต้อง trust `lambda.amazonaws.com`"
+        },
+        {
+          "type": "code",
+          "lang": "json",
+          "text": "// Trust policy: อนุญาตเฉพาะ EC2\n{\n  \"Version\": \"2012-10-17\",\n  \"Statement\": [\n    {\n      \"Effect\": \"Allow\",\n      \"Principal\": { \"Service\": \"ec2.amazonaws.com\" },\n      \"Action\": \"sts:AssumeRole\"\n    }\n  ]\n}"
         }
       ]
     },
@@ -477,8 +477,31 @@ const topic: Topic = {
       ]
     },
     {
-      "id": "exam-tips",
+      "id": "iam-best-practices",
       "no": "11",
+      "title": "IAM Security Best Practices",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "text": "รวมหลักการที่ AWS แนะนำและมักเป็นคำตอบถูกในข้อสอบ"
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            "ให้ **คน** ใช้ **federation + temporary credentials** และให้ **workload** ใช้ **IAM role** (ไม่ฝัง access key ในโค้ด/instance)",
+            "เปิด **MFA** (โดยเฉพาะ **root user**) และ **หลีกเลี่ยงการใช้ root** ในงานประจำวัน",
+            "ใช้ **least privilege**: เริ่มจาก AWS managed policy แล้วปรับให้แคบลง และห้ามให้ `\"*\"` กับ service โดยไม่จำเป็น",
+            "ใช้ **IAM Access Analyzer** สร้าง policy จาก access activity และตรวจ public/cross-account access",
+            "**ตรวจและลบ** user, role, permission, credential ที่ไม่ได้ใช้เป็นประจำ",
+            "ใช้ **condition** ใน policy เพื่อจำกัดเพิ่ม และตรวจ **denied calls ใน CloudTrail**",
+            "**หนึ่ง role ต่อหนึ่ง application/Lambda** ไม่ใช้ role ร่วมกัน"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "exam-tips",
+      "no": "12",
       "title": "สรุป Exam Tips",
       "blocks": [
         {
@@ -512,29 +535,6 @@ const topic: Topic = {
           "body": "Hybrid + trust กับ on-prem → **AWS Managed Microsoft AD**. ใช้ AD เดิมโดย proxy ไม่ย้ายข้อมูล → **AD Connector**. ไม่มี on-prem AD ต้องการของถูก → **Simple AD**"
         }
       ]
-    },
-    {
-      "id": "iam-best-practices",
-      "title": "IAM Security Best Practices",
-      "blocks": [
-        {
-          "type": "paragraph",
-          "text": "รวมหลักการที่ AWS แนะนำและมักเป็นคำตอบถูกในข้อสอบ"
-        },
-        {
-          "type": "bulletList",
-          "items": [
-            "ให้ **คน** ใช้ **federation + temporary credentials** และให้ **workload** ใช้ **IAM role** (ไม่ฝัง access key ในโค้ด/instance)",
-            "เปิด **MFA** (โดยเฉพาะ **root user**) และ **หลีกเลี่ยงการใช้ root** ในงานประจำวัน",
-            "ใช้ **least privilege**: เริ่มจาก AWS managed policy แล้วปรับให้แคบลง และห้ามให้ `\"*\"` กับ service โดยไม่จำเป็น",
-            "ใช้ **IAM Access Analyzer** สร้าง policy จาก access activity และตรวจ public/cross-account access",
-            "**ตรวจและลบ** user, role, permission, credential ที่ไม่ได้ใช้เป็นประจำ",
-            "ใช้ **condition** ใน policy เพื่อจำกัดเพิ่ม และตรวจ **denied calls ใน CloudTrail**",
-            "**หนึ่ง role ต่อหนึ่ง application/Lambda** ไม่ใช้ role ร่วมกัน"
-          ]
-        }
-      ],
-      "no": "12"
     }
   ],
   "questions": [

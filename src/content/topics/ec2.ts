@@ -11,8 +11,34 @@ const topic: Topic = {
   "readMin": 11,
   "sections": [
     {
+      "id": "aws-budgets",
+      "title": "AWS Budgets & Billing Alerts",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "text": "ก่อนเริ่มใช้งาน EC2 ควรตั้ง **AWS Budgets** เพื่อกันค่าใช้จ่ายบานปลาย โดย root user ต้องเปิดสิทธิ์ให้ IAM user เข้าดู Billing ก่อน (**IAM User and Role Access to Billing Information** ใน Account settings) แล้วตั้ง budget จาก Billing console"
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            "**Budget types**: Cost budget, Usage budget, Reservation (RI) utilization/coverage, Savings Plans utilization/coverage",
+            "แจ้งเตือนได้ทั้ง **Actual** (ใช้จริงเกิน threshold) และ **Forecasted** (คาดการณ์ว่าจะเกิน) ส่งไป **email และ/หรือ SNS topic**",
+            "**Budget Actions** — ทำงานอัตโนมัติเมื่อถึง threshold เช่น แนบ IAM policy ที่ deny การสร้าง resource ใหม่ หรือสั่ง stop EC2/RDS instances",
+            "ข้อมูล budget อัปเดตได้ **วันละไม่เกิน 3 ครั้ง** (ห่างกันราว 8-12 ชม.) จึงมี delay ระหว่างการใช้งานกับการแจ้งเตือน"
+          ]
+        },
+        {
+          "type": "callout",
+          "variant": "tip",
+          "title": "Tips สำหรับการสอบ",
+          "body": "Budgets = **ตั้งเป้า + แจ้งเตือน/สั่ง action ตามเกณฑ์** ส่วน **Cost Explorer** = วิเคราะห์/ดูย้อนหลัง และ **Billing alarm ใน CloudWatch** = alarm บน metric `EstimatedCharges` (us-east-1)"
+        }
+      ],
+      "no": "01"
+    },
+    {
       "id": "ec2-overview",
-      "no": "01",
+      "no": "02",
       "title": "ภาพรวม EC2 (Elastic Compute Cloud)",
       "blocks": [
         {
@@ -42,7 +68,7 @@ const topic: Topic = {
     },
     {
       "id": "instance-types",
-      "no": "02",
+      "no": "03",
       "title": "Instance Types & Families",
       "blocks": [
         {
@@ -74,31 +100,6 @@ const topic: Topic = {
           "variant": "tip",
           "body": "จำตัวย่อง่ายๆ: **C** = Compute, **R** = RAM (memory), **I** = IOPS/storage, **M** = Main/balanced, **T** = Tiny burstable โจทย์มักถามว่า workload แบบ X ควรใช้ family ใด",
           "title": "Tips สำหรับการสอบ"
-        }
-      ]
-    },
-    {
-      "id": "ami",
-      "no": "03",
-      "title": "AMI (Amazon Machine Image)",
-      "blocks": [
-        {
-          "type": "paragraph",
-          "text": "**AMI** คือ template ที่กำหนด OS, software, configuration ที่จะใช้ launch instance ออกมา การใช้ **custom AMI** ที่ติดตั้ง software ไว้ล่วงหน้า (**pre-baking**) ช่วยให้ boot เร็วขึ้นและลดการรัน User Data ทุกครั้ง"
-        },
-        {
-          "type": "bulletList",
-          "items": [
-            "**Public AMI** — AWS จัดเตรียมไว้ เช่น Amazon Linux 2",
-            "**Custom AMI** — คุณสร้างและ maintain เอง",
-            "**AWS Marketplace AMI** — ซื้อจาก vendor (อาจมี software license รวมมา)"
-          ]
-        },
-        {
-          "type": "callout",
-          "variant": "warn",
-          "body": "**AMI เป็น region-specific** ถ้าจะใช้ใน region อื่นต้อง **copy AMI ข้าม region** ก่อน หลายคนเข้าใจผิดว่า AMI ใช้ได้ทุก region เลย — ผิด!",
-          "title": "กับดักข้อสอบ"
         }
       ]
     },
@@ -237,11 +238,11 @@ const topic: Topic = {
     {
       "id": "key-pairs",
       "no": "07",
-      "title": "Key Pairs (SSH Access)",
+      "title": "Key Pairs & SSH เข้า EC2",
       "blocks": [
         {
           "type": "paragraph",
-          "text": "**Key pairs** ใช้สำหรับ SSH เข้า EC2 instance (Linux) AWS เก็บ **public key** ไว้บน instance ส่วน **private key (.pem)** เป็นของคุณ"
+          "text": "**SSH (Secure Shell)** คือ protocol ควบคุม **Linux/Mac instance ระยะไกลผ่าน TCP port 22** ส่วน Windows instance (ไม่ใช่ SSH) ใช้ **RDP port 3389** ตัว key pair ประกอบด้วย **public key** (AWS เก็บบน instance) และ **private key (.pem)** (อยู่กับคุณ)"
         },
         {
           "type": "callout",
@@ -255,16 +256,132 @@ const topic: Topic = {
           "lang": "bash"
         },
         {
+          "type": "heading",
+          "text": "เลือก client ตาม OS"
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            "**Linux / macOS**: `ssh` ใน terminal; ต้อง `chmod 0400 key.pem` มิฉะนั้นจะเจอ **\"UNPROTECTED PRIVATE KEY FILE! ... bad permissions\"** และ key ถูก ignore",
+            "**Windows 10 / 11**: ใช้ **OpenSSH client ที่มีใน PowerShell/Command Prompt** (`ssh -i key.pem ec2-user@IP`) หรือ **WSL2** ได้เหมือน Linux",
+            "**Windows รุ่นเก่า**: ใช้ **PuTTY** ต้องแปลง `.pem` เป็น **`.ppk`** ด้วย **PuTTYgen**",
+            "หรือเลี่ยง SSH client ไปใช้ **EC2 Instance Connect** / **Session Manager**"
+          ]
+        },
+        {
+          "type": "code",
+          "lang": "bash",
+          "text": "ssh -i my-key.pem ec2-user@ec2-203-0-113-25.compute-1.amazonaws.com\n# default user: Amazon Linux = ec2-user, Ubuntu = ubuntu, Debian = admin, RHEL/SUSE = ec2-user หรือ root"
+        },
+        {
+          "type": "heading",
+          "text": "SSH Troubleshooting (ออกสอบบ่อย)"
+        },
+        {
+          "type": "comparison",
+          "headers": [
+            "อาการ",
+            "สาเหตุที่เป็นไปได้",
+            "วิธีแก้"
+          ],
+          "rows": [
+            [
+              "**Connection timed out**",
+              "**Security Group ไม่เปิด port 22** จาก IP ของเรา (สาเหตุอันดับ 1), NACL บล็อก, route table ไม่มี route ไป IGW, instance ไม่มี public IPv4, firewall ของบริษัทบล็อก 22",
+              "เพิ่ม inbound rule SSH (22) จาก IP ของเรา ตรวจ route/NACL; ถ้า IP เปลี่ยนบ่อยให้ใช้ช่วง CIDR ที่ถูกต้อง"
+            ],
+            [
+              "**Connection refused**",
+              "instance เข้าถึงได้แต่ **sshd ไม่ทำงาน/ไม่ได้ listen** ที่ port นั้น",
+              "ตรวจ service บน instance (ไม่ใช่ปัญหา SG)"
+            ],
+            [
+              "**Permission denied (publickey)**",
+              "ใช้ **username ผิด** (เช่นใช้ ec2-user กับ Ubuntu), ใช้ key ผิดไฟล์, สิทธิ์โฟลเดอร์ `.ssh` ผิด",
+              "ใช้ default username ของ AMI และ key pair ที่ตรงกับตอน launch"
+            ],
+            [
+              "**Unprotected private key file**",
+              "permission ของ .pem กว้างเกินไป",
+              "`chmod 0400 key.pem`"
+            ],
+            [
+              "**Host key verification failed**",
+              "IP เปลี่ยน (เช่นเปลี่ยน Elastic IP) ทำให้ `known_hosts` ไม่ตรง",
+              "ลบ entry เก่าใน `known_hosts`"
+            ]
+          ]
+        },
+        {
+          "type": "callout",
+          "variant": "warn",
+          "title": "กับดักข้อสอบ",
+          "body": "**Timeout = network (SG/NACL/route)**, **Refused = application**, **Permission denied = key/username** — และถ้าทำ private key หาย บน **EBS-backed instance** กู้ได้โดย stop instance แล้ว detach root volume ไปแนบกับ instance ชั่วคราวเพื่อแก้ `authorized_keys` (instance-store root volume กู้ไม่ได้)"
+        },
+        {
           "type": "callout",
           "variant": "tip",
-          "body": "ถ้าต้องการ SSH โดยไม่ต้องจัดการ key pair หรือเปิด port 22 ให้ใช้ **SSM Session Manager** (ไม่ต้องมี SSH key, ไม่ต้องเปิด inbound port, ใช้ IAM คุมสิทธิ์) — เป็นคำตอบยอดนิยมเรื่อง secure access",
-          "title": "Tips สำหรับการสอบ"
+          "title": "Tips สำหรับการสอบ",
+          "body": "ถ้าต้องการเข้า instance โดย **ไม่ต้องจัดการ key pair หรือเปิด port 22** ให้ใช้ **SSM Session Manager** (ไม่ต้องมี SSH key / inbound port, คุมสิทธิ์ด้วย IAM, log ลง CloudTrail/CloudWatch ได้)"
         }
       ]
     },
     {
+      "id": "ec2-instance-connect",
+      "title": "EC2 Instance Connect",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "text": "**EC2 Instance Connect** ให้เชื่อมต่อ Linux instance ผ่าน SSH โดย **ไม่ต้องจัดการ SSH key เอง** — ใช้ **IAM policy/principal** ควบคุมว่าใครเข้าได้ และทุก connection request ถูก log ลง **CloudTrail** ไม่มีค่าใช้จ่ายเพิ่ม"
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            "เมื่อกด Connect (console แบบ browser-based หรือ CLI `aws ec2-instance-connect ssh`) API จะ **push public key ชั่วคราวไปยัง instance metadata ซึ่งอยู่ได้ 60 วินาที** แล้ว sshd อ่าน key นั้นเพื่อ authenticate (ใช้ `AuthorizedKeysCommand`)",
+            "ต้องมี package `ec2-instance-connect` บน instance — **ติดตั้งมาให้แล้วใน Amazon Linux 2 / 2023 และ Ubuntu** AMI รุ่นใหม่ (Windows ไม่รองรับ)",
+            "IAM user ต้องมีสิทธิ์ **`ec2-instance-connect:SendSSHPublicKey`**",
+            "**ยังต้องเปิด Security Group port 22** (inbound) สำหรับ browser-based client ต้องอนุญาต IP range ของ EC2 Instance Connect service ใน region นั้น",
+            "สำหรับ instance ใน **private subnet ที่ไม่มี public IP** ใช้ **EC2 Instance Connect Endpoint** (เชื่อมต่อผ่าน VPC endpoint โดยไม่ต้องมี IGW/public IP)"
+          ]
+        },
+        {
+          "type": "callout",
+          "variant": "warn",
+          "title": "กับดักข้อสอบ",
+          "body": "EC2 Instance Connect **ไม่ได้ทำให้ไม่ต้องเปิด port 22** — ถ้า SG ไม่เปิด 22 จะ timeout เหมือนเดิม (ต่างจาก **Session Manager** ที่ไม่ต้องเปิด inbound port เลย)"
+        }
+      ],
+      "no": "08"
+    },
+    {
+      "id": "instance-roles",
+      "title": "EC2 Instance Roles (IAM Role บน EC2)",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "text": "แอป/CLI บน EC2 ที่ต้องเรียก AWS API (เช่น `aws iam list-users`) **ต้องไม่ใช้ `aws configure` ใส่ access key บน instance** แต่ให้ **attach IAM Role** แทน ผ่าน **Instance Profile** (container ที่ส่ง role ให้ EC2; Console สร้างให้อัตโนมัติ)"
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            "สร้าง role ที่ trust `ec2.amazonaws.com` + แนบ permission policy (เช่น `IAMReadOnlyAccess`) -> เลือก **Actions > Security > Modify IAM role** บน instance (เปลี่ยน/ถอด role ได้ขณะ instance รัน)",
+            "CLI/SDK บน instance ดึง **temporary credentials** จาก **IMDS** (`/latest/meta-data/iam/security-credentials/<role>`) และ **หมุนให้อัตโนมัติ** (ดูหัวข้อ IMDS ด้านล่าง)",
+            "แก้ permission ของ role แล้ว **มีผลทันที** ไม่ต้อง restart",
+            "ตรวจ identity ที่ใช้อยู่ด้วย `aws sts get-caller-identity`"
+          ]
+        },
+        {
+          "type": "callout",
+          "variant": "tip",
+          "title": "Tips สำหรับการสอบ",
+          "body": "โจทย์ \"แอปบน EC2 ต้องเข้าถึง S3/DynamoDB อย่างปลอดภัย\" -> **IAM Role (instance profile)** ไม่ใช่ access key ใน code/user data/AMI"
+        }
+      ],
+      "no": "09"
+    },
+    {
       "id": "purchasing-options",
-      "no": "08",
+      "no": "10",
       "title": "Purchasing Options",
       "blocks": [
         {
@@ -364,11 +481,11 @@ const topic: Topic = {
           ]
         }
       ],
-      "no": "09"
+      "no": "11"
     },
     {
       "id": "placement-groups",
-      "no": "10",
+      "no": "12",
       "title": "Placement Groups",
       "blocks": [
         {
@@ -429,7 +546,7 @@ const topic: Topic = {
     },
     {
       "id": "eip-eni",
-      "no": "11",
+      "no": "13",
       "title": "Elastic IP & ENI",
       "blocks": [
         {
@@ -473,7 +590,7 @@ const topic: Topic = {
     },
     {
       "id": "imds",
-      "no": "12",
+      "no": "14",
       "title": "Instance Metadata Service (IMDS)",
       "blocks": [
         {
@@ -533,6 +650,31 @@ const topic: Topic = {
           "type": "callout",
           "variant": "warn",
           "body": "IMDS **ไม่ใช้ HTTPS** และไม่ใช้ port พิเศษ — มันคือ HTTP ที่ **169.254.169.254** เสมอ. อย่าสับสนว่า v2 เปลี่ยนเป็น HTTPS — v2 แค่เพิ่ม **token** เท่านั้น",
+          "title": "กับดักข้อสอบ"
+        }
+      ]
+    },
+    {
+      "id": "ami",
+      "no": "15",
+      "title": "AMI (สรุป — รายละเอียดดูบท EC2 Data Management)",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "text": "**AMI** คือ template ที่กำหนด OS, software, configuration ที่จะใช้ launch instance ออกมา การใช้ **custom AMI** ที่ติดตั้ง software ไว้ล่วงหน้า (**pre-baking**) ช่วยให้ boot เร็วขึ้นและลดการรัน User Data ทุกครั้ง"
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            "**Public AMI** — AWS จัดเตรียมไว้ เช่น Amazon Linux 2",
+            "**Custom AMI** — คุณสร้างและ maintain เอง",
+            "**AWS Marketplace AMI** — ซื้อจาก vendor (อาจมี software license รวมมา)"
+          ]
+        },
+        {
+          "type": "callout",
+          "variant": "warn",
+          "body": "**AMI เป็น region-specific** ถ้าจะใช้ใน region อื่นต้อง **copy AMI ข้าม region** ก่อน หลายคนเข้าใจผิดว่า AMI ใช้ได้ทุก region เลย — ผิด!",
           "title": "กับดักข้อสอบ"
         }
       ]
@@ -791,6 +933,61 @@ const topic: Topic = {
       ],
       "answerIndex": 3,
       "explanation": "**Unlimited mode** ให้ burst ต่อเนื่องได้โดยคิดค่า **surplus credits** ส่ง **standard mode** จะถูกจำกัด CPU เมื่อ credits หมด"
+    },
+    {
+      "q": "นักพัฒนา SSH เข้า EC2 แล้วได้ \"WARNING: UNPROTECTED PRIVATE KEY FILE! Permissions 0644 are too open\" แก้อย่างไร?",
+      "options": [
+        "เปิด port 22 ใน Security Group",
+        "chmod 0400 บนไฟล์ .pem",
+        "สร้าง key pair ใหม่เสมอ",
+        "เปลี่ยนไปใช้ HTTPS"
+      ],
+      "answerIndex": 1,
+      "explanation": "SSH จะ ignore private key ที่ผู้อื่นอ่านได้ ต้องตั้ง permission เป็น `0400` (หรือ 0600)"
+    },
+    {
+      "q": "SSH ไปยัง Ubuntu instance แล้วได้ \"Permission denied (publickey)\" ทั้งที่ใช้ key ถูกต้องและ SG เปิด port 22 สาเหตุที่เป็นไปได้มากที่สุดคือ?",
+      "options": [
+        "ใช้ username ec2-user แทนที่จะเป็น ubuntu",
+        "Route table ไม่มี IGW",
+        "NACL บล็อก port 22",
+        "Instance ไม่มี public IP"
+      ],
+      "answerIndex": 0,
+      "explanation": "ถ้า network ผ่านแล้ว (ไม่ timeout) แต่ได้ Permission denied (publickey) มักเป็น username ผิด (Amazon Linux = ec2-user, Ubuntu = ubuntu) หรือ key ผิดไฟล์"
+    },
+    {
+      "q": "ข้อใดอธิบาย EC2 Instance Connect ได้ถูกต้อง?",
+      "options": [
+        "ใช้ IAM ควบคุมสิทธิ์ และ push public key ชั่วคราว (60 วินาที) ไปยัง instance แต่ SG ยังต้องเปิด port 22",
+        "ไม่ต้องเปิด port ใดๆ ใน Security Group เลย",
+        "ใช้ได้กับ Windows instance ผ่าน RDP",
+        "ต้องดาวน์โหลด .pem ใหม่ทุกครั้ง"
+      ],
+      "answerIndex": 0,
+      "explanation": "EC2 Instance Connect ส่ง one-time public key ไปที่ instance metadata (อยู่ 60 วินาที) ต้องมี `ec2-instance-connect:SendSSHPublicKey` และ SG ยังต้องอนุญาต port 22 — ส่วน Session Manager คือตัวที่ไม่ต้องเปิด inbound port"
+    },
+    {
+      "q": "แอปบน EC2 ต้องเรียก S3 API วิธีที่ถูกต้องในการให้ credentials คือ?",
+      "options": [
+        "รัน aws configure บน instance ด้วย access key ของ admin",
+        "แนบ IAM Role ผ่าน instance profile กับ instance",
+        "เก็บ access key ใน user data",
+        "ฝัง access key ใน AMI"
+      ],
+      "answerIndex": 1,
+      "explanation": "IAM Role ผ่าน instance profile ให้ temporary credentials ที่หมุนอัตโนมัติผ่าน IMDS ไม่มี long-term secret บนเครื่อง"
+    },
+    {
+      "q": "ต้องการให้ระบบแจ้งเตือนเมื่อ \"คาดการณ์ว่า\" ค่าใช้จ่ายรายเดือนจะเกินงบ และ (ถ้าต้องการ) สั่ง action อัตโนมัติ ควรใช้อะไร?",
+      "options": [
+        "AWS Budgets ที่ตั้ง Forecasted alert และ Budget Actions",
+        "CloudTrail",
+        "AWS Config",
+        "Cost Explorer เท่านั้น"
+      ],
+      "answerIndex": 0,
+      "explanation": "AWS Budgets รองรับ alert ทั้ง Actual และ Forecasted ส่งไป email/SNS และมี Budget Actions (เช่น แนบ IAM/SCP policy หรือ stop instance)"
     }
   ]
 };

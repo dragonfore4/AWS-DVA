@@ -51,8 +51,89 @@ const topic: Topic = {
       ]
     },
     {
-      "id": "template-structure",
+      "id": "stack-lifecycle",
       "no": "02",
+      "title": "สร้าง Update และลบ Stack (Console, CLI, Designer)",
+      "blocks": [
+        {
+          "type": "heading",
+          "text": "Create Stack"
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            "Console: Create stack -> เลือก template (upload ไฟล์ -> เก็บใน S3, ระบุ S3 URL, หรือ **Infrastructure Composer / Designer**) -> ใส่ **Stack name** และ Parameters -> **Stack options** (tags, **IAM service role**, rollback configuration, notification, stack policy, termination protection) -> Review -> Create",
+            "ดูความคืบหน้าที่แท็บ **Events**, resource ที่สร้างที่แท็บ **Resources**, ค่า output ที่แท็บ **Outputs**; **tags ของ stack ถูกส่งต่อให้ resource ที่รองรับ tag**",
+            "**ขนาด template**: ส่งตรง (inline/`--template-body`) ได้สูงสุด **51,200 bytes**; ถ้าใหญ่กว่านั้นต้องอัปโหลดไป **S3** (`--template-url`) ซึ่งรองรับสูงสุด **1 MB**",
+            "**Resources สูงสุด 500 ต่อ template**, Parameters สูงสุด 200 ตัว — เกินให้แตกเป็น nested stacks"
+          ]
+        },
+        {
+          "type": "code",
+          "lang": "bash",
+          "text": "# สร้าง stack\naws cloudformation create-stack --stack-name my-stack \\\n  --template-body file://template.yaml \\\n  --parameters ParameterKey=InstanceType,ParameterValue=t3.micro \\\n  --capabilities CAPABILITY_IAM\n\n# create หรือ update ในคำสั่งเดียว (สร้าง change set แล้ว execute ให้)\naws cloudformation deploy --template-file template.yaml \\\n  --stack-name my-stack --parameter-overrides InstanceType=t3.small \\\n  --capabilities CAPABILITY_IAM\n\n# preview change set โดยยังไม่ execute\naws cloudformation deploy ... --no-execute-changeset\n\naws cloudformation delete-stack --stack-name my-stack"
+        },
+        {
+          "type": "heading",
+          "text": "Update Stack"
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            "แก้ template (หรือ parameter) แล้ว update — CloudFormation เทียบกับ template เดิมและแก้เฉพาะ resource ที่เปลี่ยน",
+            "พฤติกรรมของแต่ละ property มี 3 แบบ: **Update with No Interruption** (ไม่กระทบ, physical ID เดิม), **Some Interruption** (หยุดชั่วคราว เช่น เปลี่ยน instance type ของ EC2) และ **Replacement** (สร้าง resource ใหม่ **physical ID ใหม่** แล้วลบของเก่า เช่น เปลี่ยน AZ ของ EC2/Port ของ RDS) — เช็กได้ใน docs ของแต่ละ resource หรือดูล่วงหน้าด้วย **Change Set**",
+            "`aws cloudformation deploy` เป็นคำสั่งระดับสูง: ทำ **create-change-set + execute** ให้ (ใช้ได้ทั้งสร้างและ update) ถ้าไม่มีการเปลี่ยนแปลงจะจบแบบไม่ error (เว้นแต่ใส่ `--fail-on-empty-changeset`)"
+          ]
+        },
+        {
+          "type": "heading",
+          "text": "Delete Stack"
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            "ลบ stack = **ลบ resource ทั้งหมดใน stack** (ยกเว้นที่ตั้ง **DeletionPolicy** เป็น Retain/Snapshot) — ถ้าลบ resource ใดไม่ได้ stack จะเป็น `DELETE_FAILED` (เช่น S3 bucket ที่ยังมี object, security group ที่ยังถูกใช้)",
+            "ถ้าเปิด **termination protection** ต้องปิดก่อนจึงจะลบได้",
+            "เหตุผลที่ต้องจัด resource เป็น stack: ลบ environment ทั้งชุดได้ในครั้งเดียว ไม่มี resource ตกค้าง (ลดค่าใช้จ่าย)"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "yaml-crash-course",
+      "no": "03",
+      "title": "YAML Crash Course",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "text": "CloudFormation template เขียนเป็น **YAML** (อ่านง่ายกว่า JSON และมี **comment**) หรือ JSON ก็ได้ — ในคอร์สใช้ YAML เป็นหลัก ควรรู้ syntax พื้นฐาน 5 อย่าง"
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            "**Key-value pair**: `Name: value` (ต้องมีช่องว่างหลัง `:`)",
+            "**Nesting ด้วย indentation** (ใช้ space เท่านั้น **ห้ามใช้ tab**) — ย่อหน้าผิดคือ error ที่พบบ่อยที่สุด",
+            "**Array/List**: ขึ้นต้นด้วย `- ` ต่อรายการ หรือเขียนแบบ inline `[a, b, c]`",
+            "**Multi-line string**: `|` เก็บบรรทัดใหม่ตามเดิม (ใช้กับ UserData script), `>` พับบรรทัดเป็น space เดียว",
+            "**Comment**: ขึ้นต้นด้วย `#` (JSON ไม่มี comment)"
+          ]
+        },
+        {
+          "type": "code",
+          "lang": "yaml",
+          "text": "Resources:\n  MyInstance:                # nesting = indentation\n    Type: AWS::EC2::Instance\n    Properties:\n      InstanceType: t3.micro\n      SecurityGroups:        # list\n        - !Ref SG1\n        - !Ref SG2\n      UserData:\n        Fn::Base64: !Sub |   # multi-line string\n          #!/bin/bash\n          echo \"Hello ${AWS::StackName}\""
+        },
+        {
+          "type": "callout",
+          "variant": "note",
+          "title": "ฟังก์ชันแบบย่อ (short form)",
+          "body": "ใน YAML เขียน intrinsic function ได้ 2 แบบ: **long form** `Fn::Base64: ...` หรือ **short form** `!Ref`, `!Sub`, `!GetAtt`, `!Join` ฯลฯ — ข้อควรระวัง: **ห้ามซ้อน short form ของฟังก์ชันเดียวกันติดกัน** (เช่น `!GetAtt !GetAtt`) ให้ใช้ long form ชั้นนอกแทน"
+        }
+      ]
+    },
+    {
+      "id": "template-structure",
+      "no": "04",
       "title": "Template Structure (โครงสร้าง Template)",
       "blocks": [
         {
@@ -118,7 +199,7 @@ const topic: Topic = {
     },
     {
       "id": "parameters-mappings",
-      "no": "03",
+      "no": "05",
       "title": "Parameters และ Mappings",
       "blocks": [
         {
@@ -160,8 +241,80 @@ const topic: Topic = {
       ]
     },
     {
+      "id": "outputs-exports",
+      "no": "06",
+      "title": "Outputs & Exports (Cross-Stack Reference)",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "text": "section **Outputs** (optional) ประกาศค่าที่อยากให้เห็นหลัง stack สร้างเสร็จ — ดูได้ใน console/CLI (`describe-stacks`) หรือ **Export** ออกไปให้ stack อื่นนำไปใช้ เช่น VPC ID, Subnet ID, Security Group ID แยก stack เครือข่ายออกจาก stack แอป"
+        },
+        {
+          "type": "code",
+          "lang": "yaml",
+          "text": "# Stack A (network)\nOutputs:\n  VpcId:\n    Description: VPC ID\n    Value: !Ref MyVPC\n    Export:\n      Name: NetworkStack-VpcId   # ต้อง unique ใน Region/บัญชี\n\n# Stack B (app)\nResources:\n  MySG:\n    Type: AWS::EC2::SecurityGroup\n    Properties:\n      GroupDescription: App SG\n      VpcId: !ImportValue NetworkStack-VpcId"
+        },
+        {
+          "type": "paragraph",
+          "text": "ใช้ **Outputs + Export** เพื่อแชร์ค่า (เช่น VPC ID, SecurityGroup ID) ข้าม stack แล้ว stack อื่นดึงด้วย **Fn::ImportValue** เหมาะเมื่อ stack มี lifecycle แยกกันแต่ต้องพึ่งพากัน"
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            "ชื่อ Export **ต้อง unique ภายใน Region/บัญชีเดียวกัน**",
+            "ห้ามลบ/แก้ค่าที่ถูก Export อยู่ ถ้ายังมี stack อื่น ImportValue อยู่ -> จะ update/delete ไม่ได้",
+            "Cross-stack reference ทำงานภายใน **Region เดียวกันและบัญชีเดียวกัน** เท่านั้น"
+          ]
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            "ใช้ **Fn::ImportValue** ได้เฉพาะค่าที่ถูก **Export** ไว้ (Output ที่ไม่ Export stack อื่นเรียกไม่ได้) และเป็น **ค่าที่ resolve แล้ว** — ใส่ใน template ของ stack ปลายทางด้วย `!ImportValue ชื่อExport`",
+            "Template มี Outputs ได้สูงสุด **200** รายการ",
+            "เทียบกับ Nested Stack: Cross-stack = แชร์ค่าระหว่าง stack ที่ lifecycle แยกกัน; Nested = reuse component (ดูหัวข้อ Stacks & Nested Stacks)"
+          ]
+        },
+        {
+          "type": "callout",
+          "variant": "warn",
+          "body": "ถ้า output value ถูก **Export** และมี stack อื่นกำลัง **Fn::ImportValue** อยู่ คุณจะ **ลบหรือแก้ค่านั้นไม่ได้** ต้องไปลบ/แก้ stack ฝั่งที่ import ก่อน ข้อสอบชอบให้เลือกว่าทำไม update stack ล้มเหลว",
+          "title": "กับดักข้อสอบ: Export ที่ถูกใช้อยู่"
+        }
+      ]
+    },
+    {
+      "id": "conditions",
+      "no": "07",
+      "title": "Conditions (เงื่อนไขการสร้าง resource)",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "text": "**Conditions** ใช้ควบคุมการสร้าง resource หรือกำหนดค่า property ตามเงื่อนไข เช่น สร้างต่างกันระหว่าง dev/prod หรือสร้างเฉพาะบาง Region เงื่อนไขประเมินจาก Parameters, Mappings หรือ condition อื่น"
+        },
+        {
+          "type": "code",
+          "text": "Parameters:\n  EnvType:\n    Type: String\n    AllowedValues: [dev, prod]\nConditions:\n  IsProduction: !Equals [!Ref EnvType, prod]\nResources:\n  ProdOnlyBucket:\n    Type: AWS::S3::Bucket\n    Condition: IsProduction",
+          "lang": "yaml"
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            "ผูกเงื่อนไขกับ resource ด้วย key **Condition:** ในตัว resource",
+            "condition functions ใช้ได้: **Fn::And, Fn::Or, Fn::Not, Fn::Equals**",
+            "ใช้ **Fn::If** เพื่อเลือกค่า property ตามเงื่อนไข (เลือกค่า ไม่ใช่สร้าง resource)"
+          ]
+        },
+        {
+          "type": "callout",
+          "variant": "tip",
+          "body": "Scenario 'อยากให้ template เดียวใช้ได้ทั้ง dev และ prod และสร้างบาง resource เฉพาะ prod' -> คำตอบคือใช้ **Conditions** ร่วมกับ **Parameters** ไม่ใช่แยกหลาย template",
+          "title": "Tips สำหรับการสอบ"
+        }
+      ]
+    },
+    {
       "id": "intrinsic-functions",
-      "no": "04",
+      "no": "08",
       "title": "Intrinsic Functions (ฟังก์ชันในตัว)",
       "blocks": [
         {
@@ -212,7 +365,7 @@ const topic: Topic = {
     },
     {
       "id": "pseudo-parameters",
-      "no": "05",
+      "no": "09",
       "title": "Pseudo Parameters (ตัวแปรในตัว AWS)",
       "blocks": [
         {
@@ -261,37 +414,8 @@ const topic: Topic = {
       ]
     },
     {
-      "id": "conditions",
-      "no": "06",
-      "title": "Conditions (เงื่อนไขการสร้าง resource)",
-      "blocks": [
-        {
-          "type": "paragraph",
-          "text": "**Conditions** ใช้ควบคุมการสร้าง resource หรือกำหนดค่า property ตามเงื่อนไข เช่น สร้างต่างกันระหว่าง dev/prod หรือสร้างเฉพาะบาง Region เงื่อนไขประเมินจาก Parameters, Mappings หรือ condition อื่น"
-        },
-        {
-          "type": "code",
-          "text": "Parameters:\n  EnvType:\n    Type: String\n    AllowedValues: [dev, prod]\nConditions:\n  IsProduction: !Equals [!Ref EnvType, prod]\nResources:\n  ProdOnlyBucket:\n    Type: AWS::S3::Bucket\n    Condition: IsProduction",
-          "lang": "yaml"
-        },
-        {
-          "type": "bulletList",
-          "items": [
-            "ผูกเงื่อนไขกับ resource ด้วย key **Condition:** ในตัว resource",
-            "condition functions ใช้ได้: **Fn::And, Fn::Or, Fn::Not, Fn::Equals**",
-            "ใช้ **Fn::If** เพื่อเลือกค่า property ตามเงื่อนไข (เลือกค่า ไม่ใช่สร้าง resource)"
-          ]
-        },
-        {
-          "type": "callout",
-          "variant": "tip",
-          "body": "Scenario 'อยากให้ template เดียวใช้ได้ทั้ง dev และ prod และสร้างบาง resource เฉพาะ prod' -> คำตอบคือใช้ **Conditions** ร่วมกับ **Parameters** ไม่ใช่แยกหลาย template",
-          "title": "Tips สำหรับการสอบ"
-        }
-      ]
-    },
-    {
       "id": "rollbacks",
+      "no": "10",
       "title": "Rollbacks & Stack Failure Options",
       "blocks": [
         {
@@ -310,202 +434,37 @@ const topic: Topic = {
           "title": "Tips สำหรับการสอบ",
           "body": "\"stack ค้างที่ UPDATE_ROLLBACK_FAILED\" -> แก้สาเหตุ แล้ว **ContinueUpdateRollback**  |  \"ต้องการดู resource ที่ create fail\" -> **ปิด rollback** (preserve resources)"
         }
-      ],
-      "no": "07"
-    },
-    {
-      "id": "stack-notifications",
-      "title": "Stack Notifications",
-      "blocks": [
-        {
-          "type": "paragraph",
-          "text": "**Stack Notifications** ส่ง **stack events** ไปยัง **SNS topic** (ต่อ Email, Lambda ฯลฯ ได้) เปิดผ่าน stack options ตอน create/update และตั้งแต่นั้นทุก event ของ stack จะถูกส่งไปที่ topic"
-        },
-        {
-          "type": "bulletList",
-          "items": [
-            "ถ้าต้องการ **กรองเฉพาะบาง event** ให้ **สร้าง Lambda subscribe topic** แล้วกรองใน Lambda ก่อนเรียก SNS หรือ service อื่นต่อ",
-            "ค่า **`AWS::NotificationARNs`** (pseudo parameter) คือรายการ SNS topic ที่ผูกกับ stack"
-          ]
-        }
-      ],
-      "no": "08"
-    },
-    {
-      "id": "change-sets",
-      "title": "Change Sets",
-      "blocks": [
-        {
-          "type": "heading",
-          "text": "Change Sets"
-        },
-        {
-          "type": "paragraph",
-          "text": "**Change Sets** ให้เรา preview ว่าการ update stack จะกระทบ resources อย่างไรก่อนลงมือจริง โดยเฉพาะบอกว่า resource ไหนจะถูก **replace (สร้างใหม่)** เพราะการ replace อาจทำให้ข้อมูลหาย/downtime แต่ change set **ไม่บอก** ว่า update จะสำเร็จหรือไม่"
-        },
-        {
-          "type": "bulletList",
-          "items": [
-            "ขั้นตอน: **สร้าง change set** -> **ดูรายการเปลี่ยนแปลง** -> **execute** (หรือลบทิ้ง)",
-            "ช่วยเห็นว่า resource ไหนจะ **ถูก replace** หรือถูกแก้ ก่อนกระทบ production"
-          ]
-        },
-        {
-          "type": "callout",
-          "variant": "warn",
-          "body": "Change Set บอกแค่ 'จะเกิดการเปลี่ยนแปลงอะไร' (รวมถึง replacement) แต่ **ไม่รับประกันว่า update จะสำเร็จ** อย่าเลือกตัวเลือกที่บอกว่า change set ตรวจสอบความสำเร็จล่วงหน้า",
-          "title": "กับดักข้อสอบ: Change Set ไม่รับประกันสำเร็จ"
-        }
-      ],
-      "no": "09"
-    },
-    {
-      "id": "stacks-nested-crossstack",
-      "no": "10",
-      "title": "Stacks, Nested Stacks และ Cross-Stack (Export/ImportValue)",
-      "blocks": [
-        {
-          "type": "paragraph",
-          "text": "**Stack** คือกลุ่ม resources ที่ถูกจัดการเป็นหน่วยเดียวจาก template เดียว เมื่อลบ stack resources ทั้งหมดจะถูกลบตามไปด้วย (ยกเว้นที่ตั้ง DeletionPolicy ไว้)"
-        },
-        {
-          "type": "heading",
-          "text": "Cross-Stack (Export + Fn::ImportValue)"
-        },
-        {
-          "type": "paragraph",
-          "text": "ใช้ **Outputs + Export** เพื่อแชร์ค่า (เช่น VPC ID, SecurityGroup ID) ข้าม stack แล้ว stack อื่นดึงด้วย **Fn::ImportValue** เหมาะเมื่อ stack มี lifecycle แยกกันแต่ต้องพึ่งพากัน"
-        },
-        {
-          "type": "bulletList",
-          "items": [
-            "ชื่อ Export **ต้อง unique ภายใน Region/บัญชีเดียวกัน**",
-            "ห้ามลบ/แก้ค่าที่ถูก Export อยู่ ถ้ายังมี stack อื่น ImportValue อยู่ -> จะ update/delete ไม่ได้",
-            "Cross-stack reference ทำงานภายใน **Region เดียวกันและบัญชีเดียวกัน** เท่านั้น"
-          ]
-        },
-        {
-          "type": "heading",
-          "text": "Nested Stacks"
-        },
-        {
-          "type": "paragraph",
-          "text": "**Nested Stacks** คือ stack ที่เป็นส่วนหนึ่งของ stack อื่น (parent) ใช้ resource type **AWS::CloudFormation::Stack** เหมาะกับการ reuse component ที่ใช้ซ้ำบ่อย เช่น Load Balancer config, security group มาตรฐาน"
-        },
-        {
-          "type": "comparison",
-          "headers": [
-            "ประเด็น",
-            "Cross-Stack (Export/Import)",
-            "Nested Stacks"
-          ],
-          "rows": [
-            [
-              "จุดประสงค์",
-              "แชร์ค่า/ทรัพยากรที่ stack อื่นต้องพึ่งพา (มี lifecycle แยก)",
-              "Reuse component ซ้ำ ๆ ที่เป็นของ stack หลัก"
-            ],
-            [
-              "ความเป็นเจ้าของ",
-              "แต่ละ stack มีเจ้าของ/ทีมต่างกันได้",
-              "parent เป็นเจ้าของ nested ทั้งหมด"
-            ],
-            [
-              "กลไก",
-              "Outputs Export + Fn::ImportValue",
-              "AWS::CloudFormation::Stack (TemplateURL ไป S3)"
-            ],
-            [
-              "เมื่อไรเลือก",
-              "ค่าที่ใช้ร่วมหลาย stack เช่น VPC ID กลาง",
-              "อยากแยก template ใหญ่เป็นชิ้น reusable"
-            ]
-          ]
-        },
-        {
-          "type": "callout",
-          "variant": "warn",
-          "body": "ถ้า output value ถูก **Export** และมี stack อื่นกำลัง **Fn::ImportValue** อยู่ คุณจะ **ลบหรือแก้ค่านั้นไม่ได้** ต้องไปลบ/แก้ stack ฝั่งที่ import ก่อน ข้อสอบชอบให้เลือกว่าทำไม update stack ล้มเหลว",
-          "title": "กับดักข้อสอบ: Export ที่ถูกใช้อยู่"
-        }
       ]
     },
     {
-      "id": "stacksets",
+      "id": "service-role",
       "no": "11",
-      "title": "StackSets",
+      "title": "IAM Service Role ของ CloudFormation",
       "blocks": [
         {
           "type": "paragraph",
-          "text": "**StackSets** ใช้ deploy stack เดียวกันไปยัง **หลายบัญชี (accounts) และหลาย Region พร้อมกัน** จากจุดเดียว เมื่อ update template ตัว StackSet จะอัปเดต stack instances ทั้งหมดในทุก account/region ที่ผูกไว้"
+          "text": "โดย default CloudFormation ใช้ **สิทธิ์ของผู้ที่สั่ง** (session จาก user/role ของเรา) สร้าง/แก้/ลบ resource ถ้าต้องการให้ **CloudFormation ใช้ IAM role เฉพาะ** แทน ให้สร้าง **service role** (trust policy = `cloudformation.amazonaws.com`) แล้วระบุตอน create/update stack (`--role-arn`)"
         },
         {
           "type": "bulletList",
           "items": [
-            "เหมาะกับองค์กรที่ใช้ **AWS Organizations** ต้องการ baseline เหมือนกันทุกบัญชี เช่น IAM roles, security config",
-            "มี **administrator account** (ที่สร้าง StackSet) และ **target accounts** (ที่ stack ไป deploy)",
-            "รองรับ **automatic deployment** ไปยังบัญชีใหม่ที่เพิ่มเข้ามาใน Organization (ผ่าน service-managed permissions)",
-            "เมื่อลบ stack instances จาก StackSet จะลบ resources ในทุก target ที่เลือก"
+            "ใช้ **แยกสิทธิ์**: ผู้ใช้อาจมีสิทธิ์แค่ใช้ CloudFormation และ **`iam:PassRole`** ส่ง role ให้ stack แต่ **ไม่ต้องมีสิทธิ์สร้าง resource เอง** (least privilege) เช่น ทีม dev สั่ง deploy ได้แต่ไม่มีสิทธิ์ลบ VPC โดยตรง",
+            "ผู้สั่งต้องมีสิทธิ์ **`iam:PassRole`** บน role นั้น",
+            "เมื่อผูก service role กับ stack แล้ว CloudFormation จะ **ใช้ role นี้กับทุก operation** ของ stack (create/update/delete) และ **เอาออกจาก stack ไม่ได้** (เปลี่ยนเป็น role อื่นได้) — ผู้ใช้คนอื่นที่แก้ stack นี้ได้ก็ใช้ role นี้ได้ แม้ไม่มี PassRole จึงต้อง least privilege",
+            "ถ้าไม่ระบุ service role จะใช้สิทธิ์ของผู้เรียกเอง"
           ]
         },
         {
           "type": "callout",
           "variant": "tip",
-          "body": "Scenario 'deploy resource เดียวกันไปหลาย account/region ทีเดียว' -> คำตอบคือ **StackSets** ไม่ใช่ nested stacks หรือ cross-stack",
-          "title": "Tips สำหรับการสอบ"
+          "title": "Tips สำหรับการสอบ",
+          "body": "\"ให้ user สร้าง stack ได้ทั้งที่ user ไม่มีสิทธิ์สร้าง resource เหล่านั้นโดยตรง\" -> **CloudFormation service role + iam:PassRole**  |  อย่าสับสนกับ **Capabilities (CAPABILITY_IAM)** ที่เป็นการยอมรับว่า template จะสร้าง IAM resource"
         }
       ]
     },
     {
-      "id": "drift",
-      "title": "Drift Detection",
-      "blocks": [
-        {
-          "type": "heading",
-          "text": "Drift Detection"
-        },
-        {
-          "type": "paragraph",
-          "text": "**Drift Detection** ตรวจว่า resource จริงถูกแก้ไข 'นอก CloudFormation' (เช่นกดแก้ใน Console / CLI) จนต่างจาก template หรือไม่ ถ้าต่างเรียกว่า **drift** ใช้หาว่าใครไปแก้ config มือเปล่า แต่ไม่ใช่ทุก resource ที่รองรับ drift detection"
-        },
-        {
-          "type": "bulletList",
-          "items": [
-            "ทำได้ทั้งทั้ง stack หรือรายละเอียดรายตัว resource ผลลัพธ์บอก **property ที่ต่างจาก template (expected vs actual)**",
-            "ไม่ใช่ทุก resource type รองรับ drift detection"
-          ]
-        }
-      ],
-      "no": "12"
-    },
-    {
-      "id": "stack-policies",
-      "title": "Stack Policies & Termination Protection",
-      "blocks": [
-        {
-          "type": "paragraph",
-          "text": "**Stack Policy** คือ JSON ที่กำหนดว่า **update action ใดทำได้กับ resource ใด** ระหว่าง stack update ใช้เป็นตาข่ายกันพลาดไม่ให้ resource สำคัญ (เช่น database) ถูกแก้/replace โดยไม่ตั้งใจ"
-        },
-        {
-          "type": "bulletList",
-          "items": [
-            "ตอนสร้าง stack **ยังไม่มี stack policy** จึง update ได้ทุกอย่าง แต่ **เมื่อตั้งแล้ว ทุก resource ถูกป้องกันโดย default** (ต้อง `Allow` ที่ต้องการอย่างชัดเจน)",
-            "มี stack policy ได้ **ฉบับเดียวต่อ stack** และลบไม่ได้ (ถ้าไม่ต้องการ ให้แก้เป็น Allow ทั้งหมด)",
-            "stack policy ใช้ **เฉพาะตอน update** ไม่ใช่การคุมสิทธิ์ (ใช้ **IAM** สำหรับคุมสิทธิ์)",
-            "**Termination protection** กัน **การลบ stack** (คนละเรื่องกับ stack policy ที่กัน update) และมีผลกับ nested stack ด้วย"
-          ]
-        },
-        {
-          "type": "callout",
-          "variant": "warn",
-          "title": "กับดักข้อสอบ",
-          "body": "\"ป้องกันไม่ให้ production database ถูก update\" -> **Stack Policy**  |  \"ป้องกันการลบ stack ทั้งก้อน\" -> **Termination Protection**  |  \"ป้องกันการลบ resource เดี่ยวๆ\" -> **DeletionPolicy**"
-        }
-      ],
-      "no": "13"
-    },
-    {
       "id": "capabilities-iam",
+      "no": "12",
       "title": "Capabilities (CAPABILITY_IAM)",
       "blocks": [
         {
@@ -521,12 +480,11 @@ const topic: Topic = {
             "**`CAPABILITY_AUTO_EXPAND`**: ใช้เมื่อ template มี **macro / nested application (SAM)** ที่ต้องขยายก่อน deploy"
           ]
         }
-      ],
-      "no": "14"
+      ]
     },
     {
       "id": "deletion-policy",
-      "no": "15",
+      "no": "13",
       "title": "DeletionPolicy, UpdateReplacePolicy และ DependsOn",
       "blocks": [
         {
@@ -576,9 +534,223 @@ const topic: Topic = {
       ]
     },
     {
-      "id": "cfn-init-signal-custom",
+      "id": "stack-policies",
+      "no": "14",
+      "title": "Stack Policy & Termination Protection",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "text": "**Stack Policy** คือ JSON ที่กำหนดว่า **update action ใดทำได้กับ resource ใด** ระหว่าง stack update ใช้เป็นตาข่ายกันพลาดไม่ให้ resource สำคัญ (เช่น database) ถูกแก้/replace โดยไม่ตั้งใจ"
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            "ตอนสร้าง stack **ยังไม่มี stack policy** จึง update ได้ทุกอย่าง แต่ **เมื่อตั้งแล้ว ทุก resource ถูกป้องกันโดย default** (ต้อง `Allow` ที่ต้องการอย่างชัดเจน)",
+            "มี stack policy ได้ **ฉบับเดียวต่อ stack** และลบไม่ได้ (ถ้าไม่ต้องการ ให้แก้เป็น Allow ทั้งหมด)",
+            "stack policy ใช้ **เฉพาะตอน update** ไม่ใช่การคุมสิทธิ์ (ใช้ **IAM** สำหรับคุมสิทธิ์)",
+            "**Termination protection** กัน **การลบ stack** (คนละเรื่องกับ stack policy ที่กัน update) และมีผลกับ nested stack ด้วย"
+          ]
+        },
+        {
+          "type": "code",
+          "lang": "json",
+          "text": "{\n  \"Statement\": [\n    { \"Effect\": \"Allow\", \"Action\": \"Update:*\", \"Principal\": \"*\", \"Resource\": \"*\" },\n    { \"Effect\": \"Deny\", \"Action\": \"Update:Replace\", \"Principal\": \"*\",\n      \"Resource\": \"LogicalResourceId/ProductionDatabase\" }\n  ]\n}"
+        },
+        {
+          "type": "callout",
+          "variant": "warn",
+          "title": "กับดักข้อสอบ",
+          "body": "\"ป้องกันไม่ให้ production database ถูก update\" -> **Stack Policy**  |  \"ป้องกันการลบ stack ทั้งก้อน\" -> **Termination Protection**  |  \"ป้องกันการลบ resource เดี่ยวๆ\" -> **DeletionPolicy**"
+        }
+      ]
+    },
+    {
+      "id": "custom-resources",
+      "no": "15",
+      "title": "Custom Resources",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "text": "**Custom Resource** (`AWS::CloudFormation::CustomResource` หรือ `Custom::<ชื่อ>`) ให้เราเขียน **provisioning logic เอง** ที่ CloudFormation จะเรียกตอน create / update / delete stack ใช้กับสิ่งที่ CloudFormation ยังไม่รองรับ เช่น resource ภายนอก AWS, empty S3 bucket ก่อนลบ, ดึงค่า dynamic (เช่น AMI ล่าสุด)"
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            "ต้องมี property **`ServiceToken`** = ARN ของ **Lambda function** (Lambda-backed — พบมากสุด) หรือ **SNS topic** (ต้องอยู่ **Region เดียวกับ stack**)",
+            "Flow: CloudFormation ส่ง request (`RequestType` = Create/Update/Delete พร้อม `ResourceProperties` และ **`ResponseURL` เป็น pre-signed S3 URL**) -> function ทำงาน -> ส่ง response `SUCCESS`/`FAILED` (+ `PhysicalResourceId`, `Data`) กลับไปที่ ResponseURL -> CloudFormation ทำต่อ",
+            "ใน Lambda ใช้ library **`cfn-response`** (inline Node.js/Python) ช่วยส่ง response; ถ้า **ไม่ส่ง response กลับ** stack จะค้างจนครบ timeout (default **1 ชั่วโมง** ปรับสั้นลงได้ด้วย `ServiceTimeout`) แล้ว fail",
+            "ค่าที่ส่งกลับใน `Data` ดึงใช้ใน template ด้วย **`Fn::GetAtt`**; ขนาด response สูงสุด **4,096 bytes**",
+            "ต้องจัดการ **Delete** request ให้ถูกต้องด้วย (ไม่งั้น stack ลบไม่ได้) และถ้ามี secret ให้ใช้ `NoEcho`"
+          ]
+        },
+        {
+          "type": "code",
+          "lang": "yaml",
+          "text": "Resources:\n  EmptyBucketOnDelete:\n    Type: Custom::EmptyBucket\n    Properties:\n      ServiceToken: !GetAtt EmptyBucketFunction.Arn   # Lambda ARN\n      BucketName: !Ref MyBucket"
+        },
+        {
+          "type": "callout",
+          "variant": "tip",
+          "title": "Tips สำหรับการสอบ",
+          "body": "\"ทำสิ่งที่ CloudFormation ไม่รองรับ / ล้าง S3 bucket ก่อนลบ stack / เรียก API ภายนอกตอน deploy\" -> **Custom Resource (Lambda-backed)**  |  \"stack ค้างตอนลบเพราะ Lambda ไม่ส่ง response\" -> ตรวจว่าส่ง SUCCESS/FAILED ไป ResponseURL (cfn-response) ครบทั้ง Create/Update/Delete"
+        }
+      ]
+    },
+    {
+      "id": "stacksets",
       "no": "16",
-      "title": "cfn-init, cfn-signal, cfn-hup, CreationPolicy, WaitCondition และ Custom Resources",
+      "title": "StackSets",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "text": "**StackSets** ใช้ deploy stack เดียวกันไปยัง **หลายบัญชี (accounts) และหลาย Region พร้อมกัน** จากจุดเดียว เมื่อ update template ตัว StackSet จะอัปเดต stack instances ทั้งหมดในทุก account/region ที่ผูกไว้"
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            "เหมาะกับองค์กรที่ใช้ **AWS Organizations** ต้องการ baseline เหมือนกันทุกบัญชี เช่น IAM roles, security config",
+            "มี **administrator account** (ที่สร้าง StackSet) และ **target accounts** (ที่ stack ไป deploy)",
+            "รองรับ **automatic deployment** ไปยังบัญชีใหม่ที่เพิ่มเข้ามาใน Organization (ผ่าน service-managed permissions)",
+            "เมื่อลบ stack instances จาก StackSet จะลบ resources ในทุก target ที่เลือก"
+          ]
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            "**Permission model**: **self-managed** (สร้าง IAM role เอง: `AWSCloudFormationStackSetAdministrationRole` ในบัญชี admin และ `AWSCloudFormationStackSetExecutionRole` ในบัญชีเป้าหมาย) หรือ **service-managed** (ใช้ AWS Organizations, สร้าง role ให้อัตโนมัติ และ auto-deploy ไปบัญชีใหม่ได้)",
+            "**Stack instance** = stack หนึ่งตัวใน account+Region หนึ่ง; ตั้ง **maximum concurrent accounts / failure tolerance** เพื่อคุมการ rollout เป็นรอบ ๆ",
+            "Quota: **1,000 stack sets** ต่อ administrator account, **100,000 stack instances** ต่อ stack set"
+          ]
+        },
+        {
+          "type": "callout",
+          "variant": "tip",
+          "body": "Scenario 'deploy resource เดียวกันไปหลาย account/region ทีเดียว' -> คำตอบคือ **StackSets** ไม่ใช่ nested stacks หรือ cross-stack",
+          "title": "Tips สำหรับการสอบ"
+        }
+      ]
+    },
+    {
+      "id": "stacks-nested-crossstack",
+      "no": "17",
+      "title": "Stacks & Nested Stacks",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "text": "**Stack** คือกลุ่ม resources ที่ถูกจัดการเป็นหน่วยเดียวจาก template เดียว เมื่อลบ stack resources ทั้งหมดจะถูกลบตามไปด้วย (ยกเว้นที่ตั้ง DeletionPolicy ไว้)"
+        },
+        {
+          "type": "heading",
+          "text": "Nested Stacks"
+        },
+        {
+          "type": "paragraph",
+          "text": "**Nested Stacks** คือ stack ที่เป็นส่วนหนึ่งของ stack อื่น (parent) ใช้ resource type **AWS::CloudFormation::Stack** เหมาะกับการ reuse component ที่ใช้ซ้ำบ่อย เช่น Load Balancer config, security group มาตรฐาน"
+        },
+        {
+          "type": "comparison",
+          "headers": [
+            "ประเด็น",
+            "Cross-Stack (Export/Import)",
+            "Nested Stacks"
+          ],
+          "rows": [
+            [
+              "จุดประสงค์",
+              "แชร์ค่า/ทรัพยากรที่ stack อื่นต้องพึ่งพา (มี lifecycle แยก)",
+              "Reuse component ซ้ำ ๆ ที่เป็นของ stack หลัก"
+            ],
+            [
+              "ความเป็นเจ้าของ",
+              "แต่ละ stack มีเจ้าของ/ทีมต่างกันได้",
+              "parent เป็นเจ้าของ nested ทั้งหมด"
+            ],
+            [
+              "กลไก",
+              "Outputs Export + Fn::ImportValue",
+              "AWS::CloudFormation::Stack (TemplateURL ไป S3)"
+            ],
+            [
+              "เมื่อไรเลือก",
+              "ค่าที่ใช้ร่วมหลาย stack เช่น VPC ID กลาง",
+              "อยากแยก template ใหญ่เป็นชิ้น reusable"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "change-sets",
+      "no": "18",
+      "title": "Change Sets",
+      "blocks": [
+        {
+          "type": "heading",
+          "text": "Change Sets"
+        },
+        {
+          "type": "paragraph",
+          "text": "**Change Sets** ให้เรา preview ว่าการ update stack จะกระทบ resources อย่างไรก่อนลงมือจริง โดยเฉพาะบอกว่า resource ไหนจะถูก **replace (สร้างใหม่)** เพราะการ replace อาจทำให้ข้อมูลหาย/downtime แต่ change set **ไม่บอก** ว่า update จะสำเร็จหรือไม่"
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            "ขั้นตอน: **สร้าง change set** -> **ดูรายการเปลี่ยนแปลง** -> **execute** (หรือลบทิ้ง)",
+            "ช่วยเห็นว่า resource ไหนจะ **ถูก replace** หรือถูกแก้ ก่อนกระทบ production"
+          ]
+        },
+        {
+          "type": "callout",
+          "variant": "warn",
+          "body": "Change Set บอกแค่ 'จะเกิดการเปลี่ยนแปลงอะไร' (รวมถึง replacement) แต่ **ไม่รับประกันว่า update จะสำเร็จ** อย่าเลือกตัวเลือกที่บอกว่า change set ตรวจสอบความสำเร็จล่วงหน้า",
+          "title": "กับดักข้อสอบ: Change Set ไม่รับประกันสำเร็จ"
+        }
+      ]
+    },
+    {
+      "id": "drift",
+      "no": "19",
+      "title": "Drift Detection",
+      "blocks": [
+        {
+          "type": "heading",
+          "text": "Drift Detection"
+        },
+        {
+          "type": "paragraph",
+          "text": "**Drift Detection** ตรวจว่า resource จริงถูกแก้ไข 'นอก CloudFormation' (เช่นกดแก้ใน Console / CLI) จนต่างจาก template หรือไม่ ถ้าต่างเรียกว่า **drift** ใช้หาว่าใครไปแก้ config มือเปล่า แต่ไม่ใช่ทุก resource ที่รองรับ drift detection"
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            "ทำได้ทั้งทั้ง stack หรือรายละเอียดรายตัว resource ผลลัพธ์บอก **property ที่ต่างจาก template (expected vs actual)**",
+            "ไม่ใช่ทุก resource type รองรับ drift detection"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "stack-notifications",
+      "no": "20",
+      "title": "Stack Notifications",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "text": "**Stack Notifications** ส่ง **stack events** ไปยัง **SNS topic** (ต่อ Email, Lambda ฯลฯ ได้) เปิดผ่าน stack options ตอน create/update และตั้งแต่นั้นทุก event ของ stack จะถูกส่งไปที่ topic"
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            "ถ้าต้องการ **กรองเฉพาะบาง event** ให้ **สร้าง Lambda subscribe topic** แล้วกรองใน Lambda ก่อนเรียก SNS หรือ service อื่นต่อ",
+            "ค่า **`AWS::NotificationARNs`** (pseudo parameter) คือรายการ SNS topic ที่ผูกกับ stack"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "cfn-init-signal-custom",
+      "no": "21",
+      "title": "cfn-init, cfn-signal, cfn-hup, CreationPolicy และ WaitCondition (Helper Scripts)",
       "blocks": [
         {
           "type": "paragraph",
@@ -603,11 +775,6 @@ const topic: Topic = {
           "type": "subCard",
           "title": "WaitCondition",
           "desc": "อีกวิธีรอ signal โดยใช้ resource AWS::CloudFormation::WaitCondition + WaitConditionHandle — แต่ปัจจุบัน **CreationPolicy เป็นวิธีที่แนะนำ** สำหรับรอ EC2/ASG"
-        },
-        {
-          "type": "subCard",
-          "title": "Custom Resources",
-          "desc": "**Custom Resources** (Type: Custom:: หรือ AWS::CloudFormation::CustomResource) ให้รัน logic เองตอน create/update/delete มักหนุนหลังด้วย **Lambda** (หรือ SNS) — ใช้กับสิ่งที่ CloudFormation ไม่ support เช่น empty S3 bucket ก่อนลบ, เรียก 3rd-party API, ดึงข้อมูล dynamic"
         },
         {
           "type": "code",
@@ -656,7 +823,7 @@ const topic: Topic = {
         {
           "type": "callout",
           "variant": "tip",
-          "body": "จำ flow: **cfn-init** (ติดตั้ง config) -> **cfn-signal** (รายงานผล) -> **CreationPolicy** (รอ signal ก่อนถือว่าสำเร็จ) และ Scenario 'ลบ object ใน S3 ก่อนลบ stack' หรือ 'ทำสิ่งที่ CloudFormation ไม่รองรับ' -> ใช้ **Custom Resource (Lambda-backed)**",
+          "body": "จำ flow: **cfn-init** (ติดตั้ง config) -> **cfn-signal** (รายงานผล) -> **CreationPolicy** (รอ signal ก่อนถือว่าสำเร็จ) — ข้อมูลที่ cfn-signal ส่งได้สูงสุด 4,096 bytes",
           "title": "Tips สำหรับการสอบ"
         }
       ]
@@ -981,6 +1148,39 @@ const topic: Topic = {
       ],
       "answerIndex": 1,
       "explanation": "เมื่อมี stack policy แล้ว **update ที่ไม่ได้ Allow ชัดเจนจะถูก deny โดย default** (ก่อนตั้ง stack policy จะ update ได้ทุกอย่าง)"
+    },
+    {
+      "q": "ทีม security ต้องการให้ developer สร้าง CloudFormation stack ที่ประกอบด้วย VPC และ EC2 ได้ โดย developer เองไม่มีสิทธิ์สร้าง resource เหล่านั้นโดยตรง ควรทำอย่างไร",
+      "options": [
+        "สร้าง CloudFormation service role ที่มีสิทธิ์เหล่านั้น และให้ developer มีสิทธิ์ iam:PassRole บน role นั้น",
+        "ให้ developer ใช้ CAPABILITY_IAM เมื่อ create stack",
+        "ใส่ stack policy ที่ Allow ทุก action",
+        "เปิด termination protection ให้ stack"
+      ],
+      "answerIndex": 0,
+      "explanation": "Service role ทำให้ CloudFormation ใช้สิทธิ์ของ role นั้นแทนสิทธิ์ผู้เรียก โดยผู้สั่งต้องมี iam:PassRole CAPABILITY_IAM เป็นเพียงการยอมรับว่า template สร้าง IAM resource ไม่ได้ให้สิทธิ์ ส่วน stack policy/termination protection คุมการ update/ลบ"
+    },
+    {
+      "q": "Custom resource แบบ Lambda-backed ใน CloudFormation ต้องทำอะไรเมื่อประมวลผลเสร็จ เพื่อให้ stack operation เดินหน้าต่อ",
+      "options": [
+        "ส่ง response SUCCESS หรือ FAILED ไปยัง pre-signed S3 URL (ResponseURL) ที่ได้รับใน request",
+        "เขียนค่าลง SSM Parameter Store",
+        "ส่ง message ไป SQS queue ของ stack",
+        "ไม่ต้องทำอะไร CloudFormation poll สถานะเอง"
+      ],
+      "answerIndex": 0,
+      "explanation": "CloudFormation ส่ง request พร้อม ResponseURL (pre-signed S3 URL) และรอ response ถ้าไม่ได้รับจะรอจน timeout (default 1 ชั่วโมง) แล้ว fail จึงต้องตอบกลับให้ครบทั้ง Create/Update/Delete (ใน Lambda ใช้ cfn-response)"
+    },
+    {
+      "q": "คำสั่ง aws cloudformation deploy ทำงานอย่างไร",
+      "options": [
+        "สร้าง change set แล้ว execute ให้ (ใช้ได้ทั้ง create และ update stack)",
+        "อัปโหลด template ไป S3 เท่านั้น ไม่สร้าง stack",
+        "ลบ stack เดิมแล้วสร้างใหม่ทุกครั้ง",
+        "ทำ drift detection แล้วแก้ resource ให้ตรง template"
+      ],
+      "answerIndex": 0,
+      "explanation": "deploy เป็นคำสั่งระดับสูงที่สร้าง change set และ execute (ใส่ --no-execute-changeset เพื่อดูก่อน) ถ้าชื่อ stack ไม่มีอยู่จะสร้างใหม่ ถ้ามีอยู่จะ update"
     }
   ]
 };

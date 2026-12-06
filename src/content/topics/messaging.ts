@@ -2,7 +2,7 @@ import type { Topic } from "../types";
 
 const topic: Topic = {
   "slug": "messaging",
-  "no": "17",
+  "no": "16",
   "title": "Integration & Messaging — SQS, SNS, Kinesis",
   "subtitle": "SQS, SNS, Kinesis decoupling & messaging",
   "category": "integration",
@@ -93,8 +93,51 @@ const topic: Topic = {
       ]
     },
     {
-      "id": "sqs-visibility-retention",
+      "id": "sqs-access-policy",
       "no": "03",
+      "title": "SQS Queue Access Policy (Resource-based Policy)",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "text": "**SQS Access Policy** คือ **resource-based policy** (JSON) ที่ผูกกับ queue เหมือน S3 bucket policy ใช้ในสามกรณีหลัก: (1) **cross-account access** ให้ account อื่นส่ง/รับ message, (2) ให้ **AWS service** (S3, SNS, EventBridge) เขียน message เข้า queue, และ (3) จำกัดเงื่อนไข เช่น IP หรือ `aws:SourceArn` ถ้า user/role อยู่ **account เดียวกับ queue** ใช้แค่ IAM policy ก็พอ ไม่ต้องมี queue policy"
+        },
+        {
+          "type": "heading",
+          "text": "ตัวอย่าง: ให้ S3 bucket ส่ง event เข้า queue"
+        },
+        {
+          "type": "code",
+          "lang": "json",
+          "text": "{\n  \"Version\": \"2012-10-17\",\n  \"Statement\": [{\n    \"Effect\": \"Allow\",\n    \"Principal\": { \"Service\": \"s3.amazonaws.com\" },\n    \"Action\": \"sqs:SendMessage\",\n    \"Resource\": \"arn:aws:sqs:us-east-1:111122223333:MyQueue\",\n    \"Condition\": {\n      \"ArnLike\": { \"aws:SourceArn\": \"arn:aws:s3:::my-bucket\" },\n      \"StringEquals\": { \"aws:SourceAccount\": \"111122223333\" }\n    }\n  }]\n}"
+        },
+        {
+          "type": "heading",
+          "text": "ตัวอย่าง: Cross-account"
+        },
+        {
+          "type": "code",
+          "lang": "json",
+          "text": "{\n  \"Version\": \"2012-10-17\",\n  \"Statement\": [{\n    \"Effect\": \"Allow\",\n    \"Principal\": { \"AWS\": \"arn:aws:iam::999988887777:role/producer\" },\n    \"Action\": [\"sqs:SendMessage\", \"sqs:ReceiveMessage\"],\n    \"Resource\": \"arn:aws:sqs:us-east-1:111122223333:MyQueue\"\n  }]\n}"
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            "**`aws:SourceArn` / `aws:SourceAccount`** ใช้ป้องกัน confused deputy — อนุญาตเฉพาะ bucket/topic ที่ระบุเท่านั้น ไม่ใช่ทั้ง service",
+            "ตั้ง/แก้ policy ผ่าน console หรือ `SetQueueAttributes` (attribute `Policy`) / `AddPermission`",
+            "**Cross-account ใช้ไม่ได้กับบาง action** เช่น `CreateQueue`, `DeleteQueue`, `ListQueues`, `SetQueueAttributes`, `AddPermission`, `RemovePermission`, `TagQueue` (ต้องทำด้วย principal ใน account เจ้าของ queue)"
+          ]
+        },
+        {
+          "type": "callout",
+          "variant": "warn",
+          "title": "กับดักข้อสอบ: queue เข้ารหัสด้วย SSE-KMS",
+          "body": "ถ้า queue ใช้ **SSE-KMS ด้วย customer managed key** ผู้ส่ง (เช่น S3, SNS หรือ producer ต่าง account) ต้องมีสิทธิ์ใช้ KMS key ด้วย (`kms:GenerateDataKey`, `kms:Decrypt` ใน key policy) ไม่เช่นนั้นจะส่งไม่ได้แม้ queue policy จะอนุญาตแล้ว"
+        }
+      ]
+    },
+    {
+      "id": "sqs-visibility-retention",
+      "no": "04",
       "title": "Visibility Timeout, Retention และ Delay Queue",
       "blocks": [
         {
@@ -119,7 +162,7 @@ const topic: Topic = {
     },
     {
       "id": "sqs-dlq-polling",
-      "no": "04",
+      "no": "05",
       "title": "DLQ, Redrive Policy และ Long vs Short Polling",
       "blocks": [
         {
@@ -150,7 +193,7 @@ const topic: Topic = {
     },
     {
       "id": "sqs-large-fifo",
-      "no": "05",
+      "no": "06",
       "title": "Message Size, Extended Client และ FIFO Dedup/Group",
       "blocks": [
         {
@@ -181,58 +224,6 @@ const topic: Topic = {
           "title": "กับดักข้อสอบ"
         }
       ]
-    },
-    {
-      "id": "messaging-security-scaling",
-      "title": "Security, Scaling & Publishers",
-      "blocks": [
-        {
-          "type": "heading",
-          "text": "Security (SQS / SNS / Kinesis)"
-        },
-        {
-          "type": "bulletList",
-          "items": [
-            "**In-flight**: ใช้ **HTTPS**  |  **At-rest**: **SSE-SQS** หรือ **SSE-KMS** (SQS/SNS) และ **KMS** (Kinesis)  |  **Client-side encryption** ทำเองได้",
-            "**Access control**: **IAM policy** และ **resource-based policy** (เช่น SQS access policy สำหรับ **cross-account** หรือให้ SNS/S3 ส่งข้อความเข้า queue)",
-            "**Kinesis** รองรับ **VPC endpoint** เพื่อไม่ต้องออก internet"
-          ]
-        },
-        {
-          "type": "heading",
-          "text": "SQS + ASG"
-        },
-        {
-          "type": "bulletList",
-          "items": [
-            "Scale ASG ตามความยาว queue: ส่ง **`ApproximateNumberOfMessages`** (หรือต่อ instance) -> **CloudWatch alarm** -> **scaling policy** ของ ASG"
-          ]
-        },
-        {
-          "type": "heading",
-          "text": "Lambda กับ SQS"
-        },
-        {
-          "type": "bulletList",
-          "items": [
-            "ตั้ง **visibility timeout ของ queue = อย่างน้อย 6 เท่าของ timeout ฟังก์ชัน** (บวก batch window)",
-            "**Standard queue**: Lambda เริ่ม **5 batch พร้อมกัน** แล้วเพิ่มได้ถึง **300 concurrent invokes ต่อนาที** สูงสุด **1,250** (ใช้ **provisioned mode** ถ้าต้องมากกว่านั้น) และตั้ง **Maximum concurrency** จำกัดได้  |  **FIFO**: scale ตามจำนวน **message group** ที่ active"
-          ]
-        },
-        {
-          "type": "heading",
-          "text": "SNS publishers & S3 events"
-        },
-        {
-          "type": "bulletList",
-          "items": [
-            "ผู้ publish เข้า SNS ได้ เช่น **CloudWatch alarm, ASG, S3, CloudFormation, AWS Budgets**",
-            "ส่ง **S3 event ไปหลาย queue** ได้ด้วย **SNS fan-out** (S3 ส่งเข้า topic เดียว แล้ว topic แยกไปหลาย SQS) เพราะ S3 event rule ซ้ำ event+prefix เดียวกันไม่ได้",
-            "**SNS mobile push**: ใช้ platform application + endpoint (GCM/FCM, APNS, ADM)"
-          ]
-        }
-      ],
-      "no": "06"
     },
     {
       "id": "sns-fanout",
@@ -558,6 +549,58 @@ const topic: Topic = {
         }
       ],
       "no": "13"
+    },
+    {
+      "id": "messaging-security-scaling",
+      "title": "Security, Scaling & Publishers",
+      "blocks": [
+        {
+          "type": "heading",
+          "text": "Security (SQS / SNS / Kinesis)"
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            "**In-flight**: ใช้ **HTTPS**  |  **At-rest**: **SSE-SQS** หรือ **SSE-KMS** (SQS/SNS) และ **KMS** (Kinesis)  |  **Client-side encryption** ทำเองได้",
+            "**Access control**: **IAM policy** และ **resource-based policy** (เช่น SQS access policy สำหรับ **cross-account** หรือให้ SNS/S3 ส่งข้อความเข้า queue)",
+            "**Kinesis** รองรับ **VPC endpoint** เพื่อไม่ต้องออก internet"
+          ]
+        },
+        {
+          "type": "heading",
+          "text": "SQS + ASG"
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            "Scale ASG ตามความยาว queue: ส่ง **`ApproximateNumberOfMessages`** (หรือต่อ instance) -> **CloudWatch alarm** -> **scaling policy** ของ ASG"
+          ]
+        },
+        {
+          "type": "heading",
+          "text": "Lambda กับ SQS"
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            "ตั้ง **visibility timeout ของ queue = อย่างน้อย 6 เท่าของ timeout ฟังก์ชัน** (บวก batch window)",
+            "**Standard queue**: Lambda เริ่ม **5 batch พร้อมกัน** แล้วเพิ่มได้ถึง **300 concurrent invokes ต่อนาที** สูงสุด **1,250** (ใช้ **provisioned mode** ถ้าต้องมากกว่านั้น) และตั้ง **Maximum concurrency** จำกัดได้  |  **FIFO**: scale ตามจำนวน **message group** ที่ active"
+          ]
+        },
+        {
+          "type": "heading",
+          "text": "SNS publishers & S3 events"
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            "ผู้ publish เข้า SNS ได้ เช่น **CloudWatch alarm, ASG, S3, CloudFormation, AWS Budgets**",
+            "ส่ง **S3 event ไปหลาย queue** ได้ด้วย **SNS fan-out** (S3 ส่งเข้า topic เดียว แล้ว topic แยกไปหลาย SQS) เพราะ S3 event rule ซ้ำ event+prefix เดียวกันไม่ได้",
+            "**SNS mobile push**: ใช้ platform application + endpoint (GCM/FCM, APNS, ADM)"
+          ]
+        }
+      ],
+      "no": "14"
     }
   ],
   "questions": [
@@ -879,6 +922,17 @@ const topic: Topic = {
       ],
       "answerIndex": 0,
       "explanation": "AWS แนะนำ **visibility timeout ≥ 6 เท่าของ function timeout** (บวก batch window) เพื่อให้มีเวลา retry เมื่อโดน throttle โดยข้อความไม่กลับมาเร็วเกินไป"
+    },
+    {
+      "q": "S3 bucket ถูกตั้ง event notification ให้ส่งไปยัง SQS queue ใน account เดียวกัน แต่การตั้งค่าล้มเหลวด้วย permission error สิ่งที่ต้องแก้คืออะไร?",
+      "options": [
+        "เพิ่ม IAM role ให้ S3 bucket assume เพื่อเรียก SQS",
+        "เพิ่ม SQS access policy (resource-based) ให้ principal s3.amazonaws.com ทำ sqs:SendMessage โดยจำกัด aws:SourceArn เป็น bucket นั้น",
+        "เปลี่ยน queue เป็น FIFO",
+        "เปิด long polling"
+      ],
+      "answerIndex": 1,
+      "explanation": "การให้ AWS service เขียนเข้า SQS ต้องใช้ **SQS access policy (resource-based policy)** ที่ระบุ service principal และควรใส่ `aws:SourceArn`/`aws:SourceAccount` ป้องกัน confused deputy; IAM role ฝั่ง S3 ไม่ใช่วิธีที่ใช้; FIFO ไม่เกี่ยว (และ S3 ส่งเข้า FIFO ไม่ได้); long polling เกี่ยวกับฝั่ง consumer. ถ้า queue ใช้ SSE-KMS แบบ CMK ต้องให้สิทธิ์ KMS ด้วย."
     }
   ]
 };

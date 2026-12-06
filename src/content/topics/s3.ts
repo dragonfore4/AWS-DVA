@@ -57,6 +57,7 @@ const topic: Topic = {
     },
     {
       "id": "s3-consistency",
+      "no": "02",
       "title": "S3 Consistency Model",
       "blocks": [
         {
@@ -68,7 +69,6 @@ const topic: Topic = {
           ]
         }
       ],
-      "no": "02"
     },
     {
       "id": "s3-security",

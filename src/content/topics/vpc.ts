@@ -380,32 +380,8 @@ const topic: Topic = {
       ]
     },
     {
-      "id": "three-tier",
-      "no": "09",
-      "title": "Three-Tier Architecture",
-      "blocks": [
-        {
-          "type": "paragraph",
-          "text": "สถาปัตยกรรมมาตรฐานที่รวมแนวคิด VPC ทั้งหมดเข้าด้วยกัน แบ่งเป็น 3 ชั้นเพื่อความปลอดภัยและ scalability"
-        },
-        {
-          "type": "bulletList",
-          "items": [
-            "**Tier 1 - Public/Web tier**: public subnet วาง **Elastic Load Balancer (ELB)** รับ traffic จาก internet ผ่าน Route 53",
-            "**Tier 2 - Application tier**: private subnet วาง EC2/Auto Scaling Group รับคำขอจาก ELB ออก internet ผ่าน NAT Gateway",
-            "**Tier 3 - Database tier**: private subnet วาง **RDS / ElastiCache** เข้าถึงได้เฉพาะจาก application tier เท่านั้น"
-          ]
-        },
-        {
-          "type": "callout",
-          "variant": "note",
-          "body": "กระจาย subnet ของแต่ละ tier ข้าม **หลาย AZ** เพื่อ high availability และใช้ Security Group แบบ chain (ELB SG -> App SG -> DB SG) เพื่อจำกัด traffic ระหว่าง tier"
-        }
-      ]
-    },
-    {
       "id": "cheat-sheet",
-      "no": "10",
+      "no": "09",
       "title": "VPC Cheat Sheet",
       "blocks": [
         {
@@ -433,6 +409,30 @@ const topic: Topic = {
           "type": "callout",
           "variant": "tip",
           "body": "Tip สุดท้าย: คำถามเกี่ยวกับ 'ทำไมเข้า internet ไม่ได้' ให้ไล่ตามลำดับ -> Route table -> IGW/NAT -> NACL -> Security Group -> Public IP เพราะข้อสอบมักซ่อนปัญหาไว้ในขั้นใดขั้นหนึ่งของห่วงโซ่นี้"
+        }
+      ]
+    },
+    {
+      "id": "three-tier",
+      "no": "10",
+      "title": "Three-Tier Architecture",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "text": "สถาปัตยกรรมมาตรฐานที่รวมแนวคิด VPC ทั้งหมดเข้าด้วยกัน แบ่งเป็น 3 ชั้นเพื่อความปลอดภัยและ scalability"
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            "**Tier 1 - Public/Web tier**: public subnet วาง **Elastic Load Balancer (ELB)** รับ traffic จาก internet ผ่าน Route 53",
+            "**Tier 2 - Application tier**: private subnet วาง EC2/Auto Scaling Group รับคำขอจาก ELB ออก internet ผ่าน NAT Gateway",
+            "**Tier 3 - Database tier**: private subnet วาง **RDS / ElastiCache** เข้าถึงได้เฉพาะจาก application tier เท่านั้น"
+          ]
+        },
+        {
+          "type": "callout",
+          "variant": "note",
+          "body": "กระจาย subnet ของแต่ละ tier ข้าม **หลาย AZ** เพื่อ high availability และใช้ Security Group แบบ chain (ELB SG -> App SG -> DB SG) เพื่อจำกัด traffic ระหว่าง tier"
         }
       ]
     }

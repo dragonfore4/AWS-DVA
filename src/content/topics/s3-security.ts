@@ -202,6 +202,15 @@ const topic: Topic = {
           "desc": "บันทึก log ทุก request ที่เข้าถึง bucket ไปเก็บใน **bucket ปลายทางอีกใบ** (ห้ามชี้กลับ bucket เดิมเพราะจะเกิด loop) ใช้สำหรับ audit และวิเคราะห์การเข้าถึง"
         },
         {
+          "type": "bulletList",
+          "items": [
+            "Access Logs ส่งแบบ **best-effort** — ส่วนใหญ่มาถึงภายในไม่กี่ชั่วโมง แต่ **ไม่รับประกันว่าครบหรือตรงเวลา** (อาจล่าช้า ซ้ำ หรือไม่มาเลย) จึงไม่ใช่ audit trail ที่สมบูรณ์ — ถ้าต้องการบันทึก API call ครบถ้วนให้ใช้ **CloudTrail data events**",
+            "ปลายทางแบบ S3: **bucket ต้องอยู่ Region และ account เดียวกับ source bucket**, log เป็น text แบบ space-delimited, **ไม่มีค่าบริการส่ง log** จ่ายเฉพาะค่า storage ของไฟล์ log (query ได้ด้วย **Athena**)",
+            "ปัจจุบันเลือกส่งไป **CloudWatch Logs** ได้ด้วย (structured JSON, query ด้วย Logs Insights, เข้ารหัสด้วย KMS ได้, รวมข้าม account/Region ได้) แต่คิดค่า ingestion ตามเรท CloudWatch vended logs",
+            "การเปิด/เปลี่ยน logging ใช้เวลาสักพักกว่าจะมีผลเต็มที่ (ประมาณ 1 ชั่วโมง)"
+          ]
+        },
+        {
           "type": "callout",
           "variant": "warn",
           "body": "MFA Delete **ตั้งค่าได้ผ่าน CLI เท่านั้น** และ **เฉพาะ root user** ถ้าโจทย์บอกว่า IAM admin ใช้ Console เปิด MFA Delete ไม่ได้ นั่นคือพฤติกรรมปกติ ไม่ใช่ bug และอย่าลืมว่าต้อง **เปิด Versioning ก่อน**",
@@ -210,8 +219,98 @@ const topic: Topic = {
       ]
     },
     {
-      "id": "object-lock-vault-lock",
+      "id": "presigned-urls",
       "no": "07",
+      "title": "S3 Pre-Signed URLs",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "text": "**Pre-Signed URL** คือ URL ชั่วคราวที่สร้างขึ้นเพื่อให้ผู้รับ download หรือ upload object ได้โดย **สืบทอดสิทธิ์ (permissions) ของผู้สร้าง URL** มีอายุจำกัด (expiration) ใช้สำหรับให้สิทธิ์ชั่วคราวแก่ผู้ที่ไม่มี AWS credentials"
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            "ผู้ที่ได้ pre-signed URL จะมี **สิทธิ์เท่ากับ IAM principal ที่สร้าง URL** สำหรับ GET หรือ PUT นั้น",
+            "กำหนด **expiration** ได้: ผ่าน **S3 Console** = 1 นาที ถึง 12 ชั่วโมง, ผ่าน **CLI/SDK** = สูงสุด **168 ชั่วโมง (7 วัน)**",
+            "Use case: ให้เฉพาะ user ที่ login แล้วดาวน์โหลดไฟล์จาก bucket ที่ private, ให้ user อัปโหลดไฟล์ไปยัง path ที่กำหนด, ให้ดาวน์โหลด premium content ชั่วคราว",
+            "สร้างได้ด้วย **AWS SDK หรือ CLI**"
+          ]
+        },
+        {
+          "type": "callout",
+          "variant": "tip",
+          "body": "เมื่อโจทย์ต้องการให้ผู้ใช้ที่ไม่มี AWS account ดาวน์โหลด/อัปโหลด object แบบ private ชั่วคราว และให้ใช้สิทธิ์ของ application/user ที่สร้าง URL คำตอบคือ **Pre-Signed URL** จำตัวเลขสำคัญ: CLI/SDK สร้างได้ยาวสุด **7 วัน (168 ชม.)**",
+          "title": "Tip ข้อสอบ"
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            "**CLI**: `aws s3 presign s3://bucket/key` ค่า default หมดอายุ **3600 วินาที (1 ชม.)** ปรับด้วย **`--expires-in`** ได้สูงสุด **604800 วินาที (7 วัน)**",
+            "presigned URL ใช้สิทธิ์ของ **ผู้ที่สร้าง URL** (ถ้าสิทธิ์ของผู้สร้างถูกเพิกถอน URL ก็ใช้ไม่ได้)"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "access-points",
+      "no": "08",
+      "title": "S3 Access Points",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "text": "**S3 Access Points** ช่วยให้จัดการ access control ของ bucket ขนาดใหญ่ที่มีหลาย use case ได้ง่ายขึ้น แทนที่จะมี bucket policy เดียวที่ซับซ้อนมาก เราสร้าง access point แยกตาม use case โดยแต่ละ access point มี **DNS name และ policy ของตัวเอง**"
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            "แต่ละ access point มี **own access point policy** (คล้าย bucket policy) จัดการง่ายในระดับขนาดใหญ่",
+            "ตัวอย่าง: access point หนึ่งให้สิทธิ์ R/W ที่ prefix /finance อีกอันให้ R/W ที่ /sales",
+            "มี **DNS name เฉพาะ** (Internet origin หรือ VPC origin)",
+            "**VPC Origin:** จำกัดให้เข้าถึง access point ได้จากภายใน VPC เท่านั้น ต้องสร้าง **VPC Endpoint** เพื่อเข้าถึง และ VPC Endpoint Policy ต้องอนุญาตการเข้าถึง target bucket + access point"
+          ]
+        },
+        {
+          "type": "callout",
+          "variant": "note",
+          "body": "Access Point ช่วยให้ security policy เรียบง่ายขึ้น เราย้าย logic การให้สิทธิ์ที่ซับซ้อนจาก bucket policy เดียวไปยัง access point policy หลายๆ ตัว แต่ละตัวดูแล use case ของตัวเอง",
+          "title": "หมายเหตุ"
+        }
+      ]
+    },
+    {
+      "id": "object-lambda",
+      "no": "09",
+      "title": "S3 Object Lambda",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "text": "**S3 Object Lambda** ใช้ **AWS Lambda function** เพื่อ **แปลงข้อมูลของ object ตอนที่ถูกเรียก (GET/HEAD/LIST)** ก่อนส่งกลับไปยัง application โดยใช้ข้อมูลจริงเพียงชุดเดียวใน S3 แต่ให้แต่ละ application เห็นมุมมองข้อมูลที่ต่างกันได้ ทำงานร่วมกับ **S3 Access Point** เสมอ"
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            "ต้องสร้าง **S3 Access Point** ก่อน แล้วสร้าง **Object Lambda Access Point** ที่ชี้ไปยัง access point นั้น",
+            "Use case: **redact** ข้อมูลส่วนบุคคล (PII) สำหรับ analytics, **convert** รูปแบบไฟล์ (XML→JSON), **resize/watermark** รูปภาพแบบ on-the-fly, เติมข้อมูลจากฐานข้อมูลอื่น",
+            "ข้อดี: ไม่ต้องเก็บข้อมูลหลายชุด (single source of truth) ลดการทำ derivative copies"
+          ]
+        },
+        {
+          "type": "callout",
+          "variant": "note",
+          "title": "สถานะ service (พ.ย. 2025)",
+          "body": "AWS แจ้งว่าตั้งแต่ **7 พฤศจิกายน 2025** S3 Object Lambda เปิดให้เฉพาะ **ลูกค้าเดิมที่ใช้อยู่แล้ว** (และ APN partner บางราย) ลูกค้าใหม่เปิดใช้ไม่ได้ — แต่ยังเป็นหัวข้อในคอร์ส/ข้อสอบ ให้จำ concept: Lambda แปลงข้อมูลตอน GET/LIST/HEAD ผ่าน **Object Lambda Access Point** ที่ผูกกับ supporting access point (ตรวจสอบจาก docs.aws.amazon.com/AmazonS3/latest/userguide/transforming-objects.html)"
+        },
+        {
+          "type": "callout",
+          "variant": "tip",
+          "body": "ถ้าโจทย์บอกว่า \"ต้องการให้ analytics app เห็นข้อมูลที่ลบ PII ออก แต่ marketing app เห็นข้อมูลเต็ม โดยใช้ object เดียวกัน ไม่อยากทำสำเนาหลายชุด\" คำตอบคือ **S3 Object Lambda** (ใช้ Lambda redact ตอน GET) อย่าสับสนกับ Access Point ธรรมดา ซึ่งแค่จัดการ access ไม่ได้แปลงข้อมูล",
+          "title": "Tip ข้อสอบ"
+        }
+      ]
+    },
+    {
+      "id": "object-lock-vault-lock",
+      "no": "10",
       "title": "S3 Object Lock & Glacier Vault Lock (WORM)",
       "blocks": [
         {
@@ -281,90 +380,6 @@ const topic: Topic = {
           "variant": "warn",
           "title": "กับดักข้อสอบ",
           "body": "ถ้าโจทย์บอกว่า **\"ห้ามใครลบได้เลยแม้แต่ root\"** -> **Compliance mode**; ถ้า **\"admin บางคนต้อง override ได้\"** -> **Governance mode**; ถ้า **\"ไม่รู้ว่าต้องเก็บนานเท่าไร\"** -> **Legal Hold**; ถ้าเป็น **Glacier vault + policy ที่แก้ไม่ได้อีก** -> **Glacier Vault Lock** และอย่าลืมว่า Object Lock ต้อง **เปิด Versioning** เสมอ"
-        }
-      ]
-    },
-    {
-      "id": "presigned-urls",
-      "no": "08",
-      "title": "S3 Pre-Signed URLs",
-      "blocks": [
-        {
-          "type": "paragraph",
-          "text": "**Pre-Signed URL** คือ URL ชั่วคราวที่สร้างขึ้นเพื่อให้ผู้รับ download หรือ upload object ได้โดย **สืบทอดสิทธิ์ (permissions) ของผู้สร้าง URL** มีอายุจำกัด (expiration) ใช้สำหรับให้สิทธิ์ชั่วคราวแก่ผู้ที่ไม่มี AWS credentials"
-        },
-        {
-          "type": "bulletList",
-          "items": [
-            "ผู้ที่ได้ pre-signed URL จะมี **สิทธิ์เท่ากับ IAM principal ที่สร้าง URL** สำหรับ GET หรือ PUT นั้น",
-            "กำหนด **expiration** ได้: ผ่าน **S3 Console** = 1 นาที ถึง 12 ชั่วโมง, ผ่าน **CLI/SDK** = สูงสุด **168 ชั่วโมง (7 วัน)**",
-            "Use case: ให้เฉพาะ user ที่ login แล้วดาวน์โหลดไฟล์จาก bucket ที่ private, ให้ user อัปโหลดไฟล์ไปยัง path ที่กำหนด, ให้ดาวน์โหลด premium content ชั่วคราว",
-            "สร้างได้ด้วย **AWS SDK หรือ CLI**"
-          ]
-        },
-        {
-          "type": "callout",
-          "variant": "tip",
-          "body": "เมื่อโจทย์ต้องการให้ผู้ใช้ที่ไม่มี AWS account ดาวน์โหลด/อัปโหลด object แบบ private ชั่วคราว และให้ใช้สิทธิ์ของ application/user ที่สร้าง URL คำตอบคือ **Pre-Signed URL** จำตัวเลขสำคัญ: CLI/SDK สร้างได้ยาวสุด **7 วัน (168 ชม.)**",
-          "title": "Tip ข้อสอบ"
-        },
-        {
-          "type": "bulletList",
-          "items": [
-            "**CLI**: `aws s3 presign s3://bucket/key` ค่า default หมดอายุ **3600 วินาที (1 ชม.)** ปรับด้วย **`--expires-in`** ได้สูงสุด **604800 วินาที (7 วัน)**",
-            "presigned URL ใช้สิทธิ์ของ **ผู้ที่สร้าง URL** (ถ้าสิทธิ์ของผู้สร้างถูกเพิกถอน URL ก็ใช้ไม่ได้)"
-          ]
-        }
-      ]
-    },
-    {
-      "id": "access-points",
-      "no": "09",
-      "title": "S3 Access Points",
-      "blocks": [
-        {
-          "type": "paragraph",
-          "text": "**S3 Access Points** ช่วยให้จัดการ access control ของ bucket ขนาดใหญ่ที่มีหลาย use case ได้ง่ายขึ้น แทนที่จะมี bucket policy เดียวที่ซับซ้อนมาก เราสร้าง access point แยกตาม use case โดยแต่ละ access point มี **DNS name และ policy ของตัวเอง**"
-        },
-        {
-          "type": "bulletList",
-          "items": [
-            "แต่ละ access point มี **own access point policy** (คล้าย bucket policy) จัดการง่ายในระดับขนาดใหญ่",
-            "ตัวอย่าง: access point หนึ่งให้สิทธิ์ R/W ที่ prefix /finance อีกอันให้ R/W ที่ /sales",
-            "มี **DNS name เฉพาะ** (Internet origin หรือ VPC origin)",
-            "**VPC Origin:** จำกัดให้เข้าถึง access point ได้จากภายใน VPC เท่านั้น ต้องสร้าง **VPC Endpoint** เพื่อเข้าถึง และ VPC Endpoint Policy ต้องอนุญาตการเข้าถึง target bucket + access point"
-          ]
-        },
-        {
-          "type": "callout",
-          "variant": "note",
-          "body": "Access Point ช่วยให้ security policy เรียบง่ายขึ้น เราย้าย logic การให้สิทธิ์ที่ซับซ้อนจาก bucket policy เดียวไปยัง access point policy หลายๆ ตัว แต่ละตัวดูแล use case ของตัวเอง",
-          "title": "หมายเหตุ"
-        }
-      ]
-    },
-    {
-      "id": "object-lambda",
-      "no": "10",
-      "title": "S3 Object Lambda",
-      "blocks": [
-        {
-          "type": "paragraph",
-          "text": "**S3 Object Lambda** ใช้ **AWS Lambda function** เพื่อ **แปลงข้อมูลของ object ตอนที่ถูกเรียก (GET/HEAD/LIST)** ก่อนส่งกลับไปยัง application โดยใช้ข้อมูลจริงเพียงชุดเดียวใน S3 แต่ให้แต่ละ application เห็นมุมมองข้อมูลที่ต่างกันได้ ทำงานร่วมกับ **S3 Access Point** เสมอ"
-        },
-        {
-          "type": "bulletList",
-          "items": [
-            "ต้องสร้าง **S3 Access Point** ก่อน แล้วสร้าง **Object Lambda Access Point** ที่ชี้ไปยัง access point นั้น",
-            "Use case: **redact** ข้อมูลส่วนบุคคล (PII) สำหรับ analytics, **convert** รูปแบบไฟล์ (XML→JSON), **resize/watermark** รูปภาพแบบ on-the-fly, เติมข้อมูลจากฐานข้อมูลอื่น",
-            "ข้อดี: ไม่ต้องเก็บข้อมูลหลายชุด (single source of truth) ลดการทำ derivative copies"
-          ]
-        },
-        {
-          "type": "callout",
-          "variant": "tip",
-          "body": "ถ้าโจทย์บอกว่า \"ต้องการให้ analytics app เห็นข้อมูลที่ลบ PII ออก แต่ marketing app เห็นข้อมูลเต็ม โดยใช้ object เดียวกัน ไม่อยากทำสำเนาหลายชุด\" คำตอบคือ **S3 Object Lambda** (ใช้ Lambda redact ตอน GET) อย่าสับสนกับ Access Point ธรรมดา ซึ่งแค่จัดการ access ไม่ได้แปลงข้อมูล",
-          "title": "Tip ข้อสอบ"
         }
       ]
     },
@@ -654,6 +669,17 @@ const topic: Topic = {
       ],
       "answerIndex": 0,
       "explanation": "**Glacier Vault Lock** เมื่อ lock policy แล้ว (initiate + complete ภายใน 24 ชม.) policy จะ **immutable** ไม่มีใครแก้ไขหรือลบได้ เหมาะกับ compliance IAM policy และ Vault Access Policy ทั่วไปยังถูก admin แก้ไขได้ภายหลัง; Lifecycle rule ใช้ย้าย/หมดอายุ object ไม่ได้ป้องกันการลบ"
+    },
+    {
+      "q": "ทีมเปิด S3 Server Access Logging ให้ bucket ข้อมูลลูกค้า แล้วพบว่าบาง request ไม่ปรากฏใน log ที่ส่งไป target bucket ข้อใดอธิบายได้ถูกต้องที่สุด",
+      "options": [
+        "Access Logs ส่งแบบ best-effort จึงไม่รับประกันว่าจะมีครบทุก request และอาจล่าช้าได้",
+        "ต้องเปิด versioning บน target bucket จึงจะได้ log ครบ",
+        "เป็นเพราะ target bucket อยู่คนละ Region จึงทำให้ log บางส่วนหาย แต่ถ้า Region เดียวกันจะครบ 100%",
+        "Access Logs บันทึกเฉพาะ request ที่ล้มเหลว (4xx/5xx)"
+      ],
+      "answerIndex": 0,
+      "explanation": "S3 Server Access Logs delivery เป็นแบบ **best-effort** — ส่วนใหญ่ถึงภายในไม่กี่ชั่วโมงแต่ไม่รับประกันความครบถ้วนหรือเวลา (target bucket ต้องอยู่ Region เดียวกันเป็นเงื่อนไขการตั้งค่าอยู่แล้ว) ถ้าต้องการ audit ครบถ้วนให้ใช้ CloudTrail data events"
     }
   ]
 };

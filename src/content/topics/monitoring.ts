@@ -2,7 +2,7 @@ import type { Topic } from "../types";
 
 const topic: Topic = {
   "slug": "monitoring",
-  "no": "16",
+  "no": "17",
   "title": "Monitoring, Troubleshooting & Audit",
   "subtitle": "CloudWatch, EventBridge, X-Ray & CloudTrail",
   "category": "monitoring",
@@ -132,8 +132,104 @@ const topic: Topic = {
       ]
     },
     {
-      "id": "cloudwatch-emf",
+      "id": "cloudwatch-logs-livetail-agent",
       "no": "03",
+      "title": "Logs Live Tail, CloudWatch Agent vs Logs Agent & Metric Filters",
+      "blocks": [
+        {
+          "type": "heading",
+          "text": "CloudWatch Logs Live Tail"
+        },
+        {
+          "type": "paragraph",
+          "text": "**Live Tail** ให้ดู log event ที่เพิ่ง ingest เข้ามาแบบ **near real-time** (คล้าย `tail -f`) เหมาะกับ debug ตอน incident โดยไม่ต้องรอ query ด้วย Logs Insights เปิดได้จาก console (Logs > Live tail), หน้า Log Groups, หน้า Logs Insights หรือ CLI"
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            "เลือกได้สูงสุด **10 log groups** ต่อ session (console); ถ้าเลือก group เดียวกรองตาม log stream ได้",
+            "**filter pattern** แสดงเฉพาะ event ที่ตรงเงื่อนไข (case-sensitive) และ **highlight** คำที่สนใจได้ (เช่น filter `Error` แล้ว highlight `404`)",
+            "CLI: `aws logs start-live-tail --log-group-identifiers <log-group-ARN>` (โหมด `print-only` หรือ `interactive`); API คือ `StartLiveTail`",
+            "session อยู่ได้สูงสุด **3 ชั่วโมง**; ถ้ามี event ตรง filter เกิน **500 events/วินาที** จะแสดงเป็น sample",
+            "ใช้ได้เฉพาะ log group ที่เป็น **Standard log class** และ **คิดเงินตามเวลา session ต่อนาที**"
+          ]
+        },
+        {
+          "type": "heading",
+          "text": "CloudWatch Agent (Unified) vs CloudWatch Logs Agent"
+        },
+        {
+          "type": "comparison",
+          "headers": [
+            "หัวข้อ",
+            "CloudWatch Logs Agent (เก่า)",
+            "CloudWatch Agent / Unified Agent (ใหม่)"
+          ],
+          "rows": [
+            [
+              "สิ่งที่เก็บ",
+              "**เฉพาะ logs**",
+              "**logs + metrics** ระดับ OS (RAM, disk, swap, netstat, process) + custom metrics (StatsD/collectd) และ traces (OpenTelemetry/X-Ray)"
+            ],
+            [
+              "Config",
+              "ไฟล์ INI (`awslogs.conf`)",
+              "JSON (ใช้ wizard สร้างได้) และเก็บส่วนกลางใน **SSM Parameter Store**"
+            ],
+            [
+              "แพลตฟอร์ม",
+              "Linux เป็นหลัก",
+              "Linux, Windows, on-premises, ECS/EKS"
+            ],
+            [
+              "สถานะ",
+              "legacy ไม่แนะนำให้ใช้กับงานใหม่",
+              "**แนะนำ** สำหรับ deployment ใหม่"
+            ]
+          ]
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            "ทั้งสองแบบต้องให้ **IAM role/instance profile** ที่ส่งข้อมูลเข้า CloudWatch ได้ (สำหรับ unified agent ใช้ managed policy **`CloudWatchAgentServerPolicy`**; ถ้าดึง config จาก SSM ต้องมี `CloudWatchAgentAdminPolicy` ฝั่งที่เขียน parameter)",
+            "metric ที่ agent ส่งเข้ามาเป็น **custom metrics** (namespace default `CWAgent`) จึงมีค่าใช้จ่ายแบบ custom metric",
+            "on-premises server ต้องใช้ IAM user/credentials แทน instance profile"
+          ]
+        },
+        {
+          "type": "heading",
+          "text": "Logs Metric Filters"
+        },
+        {
+          "type": "paragraph",
+          "text": "**Metric Filter** แปลง pattern ใน log ให้เป็น CloudWatch metric (เช่น นับ `ERROR` เป็น metric `ErrorCount`) แล้วผูก **CloudWatch Alarm** ได้ — ตัวอย่างนิยม: alarm เมื่อพบ error เกิน threshold แล้วแจ้งผ่าน SNS"
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            "องค์ประกอบ: **filter pattern**, **metric name/namespace**, **metric value** (เช่น 1 ต่อ match หรือค่าตัวเลขจาก log), **default value** (ค่าที่ report เมื่อมี log เข้ามาแต่ไม่ match — ตั้งเป็น 0 กัน metric ขาดช่วง) และ **dimensions/unit** ที่เลือกได้",
+            "**ไม่ย้อนหลัง** — publish เฉพาะ event ที่เกิดหลังสร้าง filter",
+            "ถ้า assign **dimensions** จะตั้ง default value ไม่ได้",
+            "รองรับเฉพาะ log group แบบ **Standard class**; ตรวจ pattern ล่วงหน้าได้ด้วยปุ่ม test pattern บน console",
+            "กรองแบบ JSON ใช้ได้ เช่น `{ $.statusCode = 500 }`"
+          ]
+        },
+        {
+          "type": "code",
+          "lang": "bash",
+          "text": "aws logs put-metric-filter \\\n  --log-group-name /my/app \\\n  --filter-name ErrorCount \\\n  --filter-pattern \"ERROR\" \\\n  --metric-transformations metricName=ErrorCount,metricNamespace=MyApp,metricValue=1,defaultValue=0"
+        },
+        {
+          "type": "callout",
+          "variant": "tip",
+          "title": "Tips สำหรับการสอบ",
+          "body": "อยากได้ alarm จากข้อความใน log (เช่น 'Exception') → **Metric Filter + Alarm**; อยากให้แอปประกาศ metric เองใน log → **EMF**; อยากเห็น log สด ๆ ตอน debug → **Live Tail**"
+        }
+      ]
+    },
+    {
+      "id": "cloudwatch-emf",
+      "no": "04",
       "title": "CloudWatch Embedded Metric Format (EMF)",
       "blocks": [
         {
@@ -171,7 +267,7 @@ const topic: Topic = {
     },
     {
       "id": "cloudwatch-contributor-insights",
-      "no": "04",
+      "no": "05",
       "title": "CloudWatch Contributor Insights",
       "blocks": [
         {
@@ -202,7 +298,7 @@ const topic: Topic = {
     },
     {
       "id": "cloudwatch-alarms-dashboards",
-      "no": "05",
+      "no": "06",
       "title": "CloudWatch Alarms & Dashboards",
       "blocks": [
         {
@@ -246,7 +342,7 @@ const topic: Topic = {
     },
     {
       "id": "cloudwatch-synthetics",
-      "no": "06",
+      "no": "07",
       "title": "CloudWatch Synthetics Canaries",
       "blocks": [
         {
@@ -309,7 +405,7 @@ const topic: Topic = {
     },
     {
       "id": "eventbridge",
-      "no": "07",
+      "no": "08",
       "title": "Amazon EventBridge (ครอบคลุมเน้น)",
       "blocks": [
         {
@@ -407,8 +503,36 @@ const topic: Topic = {
       ]
     },
     {
+      "id": "eventbridge-multi-account",
+      "no": "09",
+      "title": "EventBridge: Multi-Account/Region Aggregation",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "text": "องค์กรที่มีหลาย AWS account มักต้องการ **รวม event ไว้ที่ account กลาง** (เช่น security/monitoring account) โดยใช้ **cross-account event bus** ของ EventBridge"
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            "**Receiver (account กลาง)**: แก้ **resource-based policy ของ event bus** ให้อนุญาต account ที่ระบุ, ทั้ง **AWS Organization** (ใช้ org ID) หรือทุก account",
+            "**Sender (แต่ละ account)**: สร้าง **rule** ที่มี **target = event bus ของ account กลาง** (ใน console เลือก 'Event bus in a different account or Region' ใส่ ARN)",
+            "**Receiver** สร้าง rule บน bus นั้นเพื่อ match event ที่ได้รับ (ควรใส่ field `account` ใน event pattern เพื่อกัน rule match event จากต่าง account โดยไม่ตั้งใจ)",
+            "ถ้า sender ได้สิทธิ์ผ่าน Organizations หรือสร้าง target ใหม่ต้องมี **IAM role** ให้ส่ง event ได้ (console สร้างให้อัตโนมัติ, CLI ต้องสร้างเอง)",
+            "ส่งข้ามได้ทั้ง **ต่าง account และต่าง Region** (Region ปลายทางต้องรองรับ) ค่าใช้จ่ายคิดที่ **account ผู้ส่ง** (custom event) ผู้รับไม่เสียเงิน",
+            "**ไม่ forward ต่อเป็นทอด**: event ที่รับมาจาก account อื่นแล้วส่งต่อไป account/bus ที่สาม จะไม่ถูกส่งต่อ"
+          ]
+        },
+        {
+          "type": "callout",
+          "variant": "tip",
+          "title": "Tips สำหรับการสอบ",
+          "body": "โจทย์ 'รวม event จากหลาย account/Region มาประมวลผลที่เดียว' → **EventBridge cross-account event bus** (receiver ตั้ง bus policy, sender ตั้ง rule ชี้ target เป็น bus ปลายทาง)"
+        }
+      ]
+    },
+    {
       "id": "eventbridge-pipes",
-      "no": "08",
+      "no": "10",
       "title": "Amazon EventBridge Pipes",
       "blocks": [
         {
@@ -475,7 +599,7 @@ const topic: Topic = {
     },
     {
       "id": "xray-concepts",
-      "no": "09",
+      "no": "11",
       "title": "AWS X-Ray: Concepts & Tracing (เน้น)",
       "blocks": [
         {
@@ -539,8 +663,87 @@ const topic: Topic = {
       ]
     },
     {
+      "id": "xray-instrumentation",
+      "no": "12",
+      "title": "X-Ray: Instrumentation, Sampling Rules & APIs",
+      "blocks": [
+        {
+          "type": "heading",
+          "text": "Instrument แอปอย่างไร"
+        },
+        {
+          "type": "paragraph",
+          "text": "X-Ray ต้องการให้แอป **ส่ง trace data** ซึ่งทำได้ 3 ระดับ: **auto instrumentation** (ไม่แก้โค้ด เช่น Java agent, ADOT Lambda layer), **library instrumentation** (เพิ่มโค้ดเล็กน้อย) และ **manual instrumentation** (สร้าง segment/subsegment เอง) ด้วย **X-Ray SDK** (Java, Node.js, Python, .NET, Go, Ruby) หรือ **ADOT/OpenTelemetry**"
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            "**X-Ray SDK** ให้ interceptor/middleware สำหรับ incoming HTTP request, **client handler** ที่ครอบ AWS SDK client (เช่น DynamoDB, S3), HTTP client และ SQL client — ทุก downstream call กลายเป็น **subsegment**",
+            "SDK ไม่ส่งตรงไป X-Ray แต่ส่ง segment เป็น **UDP port 2000** ไปที่ **X-Ray daemon** ซึ่ง buffer แล้ว upload เป็น batch (ลด API call)",
+            "**Trace ID** รูปแบบ `1-<epoch เวลา 8 hex>-<random 24 hex>` ส่งต่อใน HTTP header **`X-Amzn-Trace-Id`**; segment document ใหญ่สุด **64 KB**",
+            "**X-Ray SDK และ daemon เข้าสู่ maintenance mode ตั้งแต่ 25 ก.พ. 2026** (ออกเฉพาะ security fix) — AWS แนะนำย้ายไป **OpenTelemetry/ADOT**; CloudWatch agent เวอร์ชันใหม่ก็รับ trace จาก OTel/X-Ray SDK ส่งต่อ X-Ray ได้ แต่เนื้อหา SDK/daemon ยังอยู่ในแนวข้อสอบ"
+          ]
+        },
+        {
+          "type": "heading",
+          "text": "Sampling Rules"
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            "default rule: **reservoir 1 request/วินาที + rate 5%** ของ request ที่เกินมา (reservoir = จำนวน request ที่เก็บแน่ ๆ ต่อวินาที; rate = % ที่เก็บหลังจาก reservoir หมด)",
+            "แต่ละ rule มี **Priority (1–9999)** — evaluate จากเลขน้อยไปมาก และใช้ **rule แรกที่ match** (match ด้วย service name, service type, host, HTTP method, URL path, resource ARN ใช้ wildcard `*`/`?` ได้)",
+            "ตั้ง rule ที่ **X-Ray console/API** (เก็บใน service) ไม่ต้องแก้โค้ดหรือ redeploy และ X-Ray แบ่ง quota ให้แต่ละ instance เอง — ถ้าเก็บ rule เป็นไฟล์ local ในโค้ด แต่ละ instance sampling แยกกัน ทำให้ % รวมสูงเกิน",
+            "sampling เป็นแบบ **parent-based**: service แรกที่รับ request (เช่น API Gateway) ตัดสินใจ แล้ว downstream ทำตาม ดังนั้น rule ต้องตั้งที่ service ต้นทาง",
+            "ใช้ได้กับ Lambda ที่เปิด active tracing, API Gateway stage, AppSync, Step Functions — **Lambda ปรับ sampling rate เองไม่ได้** (ใช้ 1/s + 5%)"
+          ]
+        },
+        {
+          "type": "heading",
+          "text": "X-Ray APIs"
+        },
+        {
+          "type": "comparison",
+          "headers": [
+            "กลุ่ม",
+            "API",
+            "หมายเหตุ"
+          ],
+          "rows": [
+            [
+              "ส่งข้อมูล",
+              "`PutTraceSegments`, `PutTelemetryRecords`",
+              "daemon/SDK เรียก — policy **`AWSXRayDaemonWriteAccess`**"
+            ],
+            [
+              "Sampling",
+              "`GetSamplingRules`, `GetSamplingTargets`, `GetSamplingStatisticSummaries`",
+              "SDK/daemon ดึง rule และ quota"
+            ],
+            [
+              "อ่านข้อมูล",
+              "`GetServiceGraph`, `GetTraceSummaries`, `BatchGetTraces`, `GetTraceGraph`",
+              "policy **`AWSXrayReadOnlyAccess`**; `GetTraceSummaries` รับ filter expression"
+            ],
+            [
+              "CLI",
+              "`aws xray put-trace-segments`, `aws xray get-service-graph`, `aws xray batch-get-traces`",
+              "ใช้ทดสอบ/ดึงข้อมูล"
+            ]
+          ]
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            "`GetTraceSummaries` คืน ID/สรุปของ trace ตามช่วงเวลาและ filter แล้วค่อยใช้ **`BatchGetTraces`** ดึง trace เต็ม (segment ครบ)",
+            "**Annotation** (indexed, สูงสุด 50 ต่อ trace; key เป็น alphanumeric/underscore; value เป็น string/number/boolean) ใช้ใน filter expression; **metadata** ไม่ index เก็บ object/array ได้"
+          ]
+        }
+      ]
+    },
+    {
       "id": "xray-daemon-integration",
-      "no": "10",
+      "no": "13",
       "title": "X-Ray: Daemon, Sampling & Integrations",
       "blocks": [
         {
@@ -630,8 +833,36 @@ const topic: Topic = {
       ]
     },
     {
+      "id": "xray-beanstalk-ecs",
+      "no": "14",
+      "title": "X-Ray บน Elastic Beanstalk & ECS",
+      "blocks": [
+        {
+          "type": "subCard",
+          "title": "Elastic Beanstalk",
+          "desc": "platform ของ Beanstalk **มี X-Ray daemon ติดมาให้** แค่เปิด: Console > Configuration > Software > **X-Ray daemon = Enabled** หรือใส่ไฟล์ `.ebextensions/xray-daemon.config` ที่มี `option_settings: aws:elasticbeanstalk:xray: XRayEnabled: true` daemon ใช้สิทธิ์ของ **instance profile** (ต้องมี permission ส่ง trace) และแอปต้อง **instrument ด้วย X-Ray SDK** เอง (ไม่ใช่แค่เปิด daemon); ไม่รองรับ Multicontainer Docker (ECS) platform"
+        },
+        {
+          "type": "subCard",
+          "title": "Amazon ECS / Fargate",
+          "desc": "ไม่มี daemon ให้ ต้องรัน **X-Ray daemon (หรือ ADOT Collector) เป็น container** ใน task: **sidecar container** ใน task definition เดียวกัน (ใช้ได้ทั้ง EC2 และ Fargate) หรือ daemon container ต่อ host (EC2) เปิด **UDP 2000** ให้แอปส่ง segment; ตั้ง `AWS_XRAY_DAEMON_ADDRESS` ถ้า daemon ไม่ได้อยู่ที่ `127.0.0.1:2000` และให้ **task role** มี `AWSXRayDaemonWriteAccess` (permission อยู่ที่ task role ไม่ใช่ execution role)"
+        },
+        {
+          "type": "subCard",
+          "title": "ภาพรวม compute อื่น",
+          "desc": "**Lambda**: เปิด Active tracing (`--tracing-config Mode=Active`) AWS จัดการ daemon ให้, **EC2/on-premises**: ติดตั้ง daemon เอง + IAM role, **API Gateway**: เปิด tracing ที่ stage"
+        },
+        {
+          "type": "callout",
+          "variant": "tip",
+          "title": "Tips สำหรับการสอบ",
+          "body": "X-Ray ไม่มี trace → เช็ค 3 อย่าง: (1) instrument โค้ดด้วย SDK แล้วหรือยัง (2) daemon รันอยู่และเข้าถึงได้ผ่าน UDP 2000 (3) IAM role มี `xray:PutTraceSegments` / `PutTelemetryRecords`"
+        }
+      ]
+    },
+    {
       "id": "cloudtrail",
-      "no": "11",
+      "no": "15",
       "title": "AWS CloudTrail (Audit & Governance)",
       "blocks": [
         {
@@ -707,13 +938,84 @@ const topic: Topic = {
       ]
     },
     {
+      "id": "cloudtrail-eventbridge",
+      "no": "16",
+      "title": "CloudTrail + EventBridge Integration",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "text": "CloudTrail ส่ง event ไปยัง **default event bus ของ EventBridge** ได้ ทำให้ **react ต่อ API call แบบ near real-time** (เช่น แจ้งเตือนเมื่อมีคนเรียก `DeleteBucket`, `StopInstances`, หรือแก้ security group) โดย `detail-type` เป็น `AWS API Call via CloudTrail` (นอกจากนี้มี `AWS Console Signin via CloudTrail`, `AWS Insight via CloudTrail` ฯลฯ)"
+        },
+        {
+          "type": "code",
+          "lang": "json",
+          "text": "{\n  \"source\": [\"aws.s3\"],\n  \"detail-type\": [\"AWS API Call via CloudTrail\"],\n  \"detail\": {\n    \"eventSource\": [\"s3.amazonaws.com\"],\n    \"eventName\": [\"DeleteBucket\"]\n  }\n}"
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            "ต้อง **เปิด CloudTrail trail (logging)** อยู่ จึงจะมี event ส่งเข้า EventBridge; **data events** (เช่น S3 object-level) ต้องตั้ง trail ให้บันทึก data event นั้นก่อน",
+            "CloudTrail ส่งเข้า **default bus เท่านั้น** — ถ้าจะใช้ custom bus ต้องสร้าง rule บน default bus เพื่อ forward",
+            "write management events match ด้วย rule ปกติ; **read-only management events** ต้องตั้ง rule state เป็น `ENABLED_WITH_ALL_CLOUDTRAIL_MANAGEMENT_EVENTS`",
+            "target ที่ใช้บ่อย: SNS (แจ้งเตือน), Lambda (auto-remediate), SQS, Step Functions"
+          ]
+        },
+        {
+          "type": "code",
+          "lang": "text",
+          "text": "ใครสักคน  --API call-->  CloudTrail  --> EventBridge (default bus) --rule--> SNS / Lambda"
+        },
+        {
+          "type": "callout",
+          "variant": "warn",
+          "title": "กับดักข้อสอบ: CloudTrail ไม่ใช่ real-time alerting ในตัว",
+          "body": "CloudTrail เองส่ง log ไป S3 ภายในประมาณ 5 นาทีและไม่ alarm เอง ถ้าโจทย์ต้อง 'แจ้งเตือนเมื่อมีใครเรียก API X' ให้ต่อ **CloudTrail → EventBridge rule → SNS/Lambda** (หรือ CloudTrail → CloudWatch Logs + metric filter + alarm)"
+        }
+      ]
+    },
+    {
       "id": "service-comparison",
-      "no": "12",
+      "no": "17",
       "title": "สรุปเปรียบเทียบ & เลือกบริการให้ถูก",
       "blocks": [
         {
           "type": "paragraph",
           "text": "ส่วนนี้เป็นสรุปไว้ตัดสินใจเร็วในห้องสอบ โจทย์ DVA-C02 มักให้ scenario แล้วถามว่าควรใช้บริการไหน ความต่างของแต่ละบริการคือ keyword หลัก"
+        },
+        {
+          "type": "comparison",
+          "headers": [
+            "",
+            "CloudTrail",
+            "CloudWatch",
+            "X-Ray"
+          ],
+          "rows": [
+            [
+              "ตอบคำถาม",
+              "**ใครทำอะไร** (API calls, audit)",
+              "**ระบบสุขภาพดีไหม** (metrics, logs, alarms)",
+              "**request ช้า/พังตรงไหน** ข้าม service"
+            ],
+            [
+              "ข้อมูล",
+              "API event history (90 วัน; trail ส่งไป S3)",
+              "Metrics, logs, events, dashboard",
+              "Trace, segment, service map"
+            ],
+            [
+              "ขอบเขต",
+              "ระดับ account/region/organization",
+              "ระดับ resource/แอป",
+              "ระดับ request ตลอดทาง (end-to-end)"
+            ],
+            [
+              "keyword",
+              "who, audit, compliance, deleted",
+              "CPU, memory, alarm, log",
+              "latency, bottleneck, microservices"
+            ]
+          ]
         },
         {
           "type": "comparison",
@@ -1159,6 +1461,94 @@ const topic: Topic = {
       ],
       "answerIndex": 0,
       "explanation": "การ **เขียน** trace ใช้ `PutTraceSegments`/`PutTelemetryRecords` ซึ่งอยู่ใน **AWSXRayDaemonWriteAccess** ส่ง ReadOnly ใช้ดู trace"
+    },
+    {
+      "q": "วิศวกรต้องการดู log ของ Lambda 3 function แบบสด ๆ พร้อม highlight คำว่า timeout ขณะแก้ incident โดยไม่ต้องรอ query ควรใช้อะไร?",
+      "options": [
+        "CloudWatch Logs Insights",
+        "CloudWatch Logs Live Tail",
+        "Export log to S3 แล้วใช้ Athena",
+        "Metric filter + alarm"
+      ],
+      "answerIndex": 1,
+      "explanation": "**Live Tail** แสดง log event ที่เพิ่ง ingest แบบ near real-time รองรับ filter/highlight และเลือกได้สูงสุด 10 log groups; Logs Insights เป็น query ย้อนหลัง, export S3 ช้า, metric filter ให้เป็น metric ไม่ใช่การดู log."
+    },
+    {
+      "q": "ต้องการให้ EC2 ส่งทั้ง log ไฟล์และ metric ระดับ OS เช่น memory และ disk ไป CloudWatch ควรติดตั้งอะไร?",
+      "options": [
+        "CloudWatch Logs agent (awslogs) แบบเก่า",
+        "CloudWatch unified agent",
+        "X-Ray daemon",
+        "เปิด detailed monitoring ของ EC2"
+      ],
+      "answerIndex": 1,
+      "explanation": "**unified CloudWatch agent** ส่งได้ทั้ง logs และ system metrics (RAM, disk, swap ฯลฯ) และเก็บ config ใน SSM Parameter Store ได้; Logs agent เก่าส่งได้เฉพาะ logs; detailed monitoring แค่เพิ่มความถี่ของ metric พื้นฐาน (ไม่มี memory)."
+    },
+    {
+      "q": "สร้าง metric filter นับคำว่า ERROR ใน log group ที่มี log เก่าอยู่แล้ว 10,000 บรรทัด ผลคืออะไร?",
+      "options": [
+        "metric นับ ERROR ของทุกบรรทัดเก่าด้วย",
+        "metric นับเฉพาะ log event ที่เข้ามาหลังสร้าง filter",
+        "filter จะ error เพราะ log group มีข้อมูลอยู่แล้ว",
+        "metric นับย้อนหลังได้ 7 วัน"
+      ],
+      "answerIndex": 1,
+      "explanation": "Metric filter **ไม่ทำงานย้อนหลัง** publish เฉพาะ event ที่เกิดหลังสร้าง filter; ถ้าต้องวิเคราะห์ log เก่าให้ใช้ Logs Insights."
+    },
+    {
+      "q": "องค์กรมีหลาย AWS account ต้องการรวม event ของทุก account มา rule เดียวใน monitoring account ควรทำอย่างไร?",
+      "options": [
+        "ให้ monitoring account ตั้ง bus policy อนุญาต account/organization และให้แต่ละ account สร้าง rule ที่มี target เป็น event bus ของ monitoring account",
+        "สร้าง IAM user ใน monitoring account ให้แต่ละ account เรียก PutEvents ด้วย access key",
+        "ใช้ CloudWatch Logs subscription filter ข้าม account เท่านั้น",
+        "ใช้ SNS topic เดียวกันทุก account โดยไม่ต้องตั้ง policy"
+      ],
+      "answerIndex": 0,
+      "explanation": "EventBridge รองรับ cross-account/cross-Region event bus: receiver แก้ resource-based policy ของ bus (ระบุ account หรือ organization ID) ส่วน sender สร้าง rule ให้ target เป็น event bus ปลายทาง (มี IAM role)."
+    },
+    {
+      "q": "X-Ray sampling rule หลายอันตรงกับ request เดียวกัน SDK จะใช้ rule ใด?",
+      "options": [
+        "rule ที่มี reservoir มากที่สุด",
+        "rule ที่สร้างล่าสุด",
+        "rule ที่ match และมีค่า priority ต่ำที่สุด (เลขน้อยสุด)",
+        "ใช้ทุก rule รวมกัน"
+      ],
+      "answerIndex": 2,
+      "explanation": "X-Ray evaluate rule ตาม **priority จากน้อยไปมาก** และใช้ rule แรกที่ match (default rule มี priority ต่ำสุดในความสำคัญ คือใช้เมื่อไม่ match rule อื่น)."
+    },
+    {
+      "q": "แอปบน Elastic Beanstalk ไม่มี trace ใน X-Ray ทั้งที่เปิด option X-Ray daemon แล้ว สาเหตุที่ควรตรวจต่อไปคืออะไร?",
+      "options": [
+        "แอปยังไม่ได้ instrument ด้วย X-Ray SDK หรือ instance profile ไม่มีสิทธิ์ส่ง trace",
+        "ต้องเปิด Active tracing แบบ Lambda",
+        "ต้องใช้ X-Ray daemon บน Port 80",
+        "ต้องย้ายไป Multicontainer Docker"
+      ],
+      "answerIndex": 0,
+      "explanation": "Beanstalk เปิด daemon ให้ แต่แอปต้อง instrument ด้วย SDK เอง และ daemon ใช้สิทธิ์จาก instance profile (ต้องมี xray:PutTraceSegments/PutTelemetryRecords)."
+    },
+    {
+      "q": "ต้องการแจ้งเตือนทาง SNS ทันทีเมื่อมีใครเรียก API DeleteBucket ในบัญชี ควรออกแบบอย่างไร?",
+      "options": [
+        "CloudWatch alarm บน metric ของ S3",
+        "EventBridge rule บน default bus ที่ match detail-type 'AWS API Call via CloudTrail' และ eventName DeleteBucket แล้ว target เป็น SNS",
+        "X-Ray sampling rule",
+        "AWS Config rule อย่างเดียว"
+      ],
+      "answerIndex": 1,
+      "explanation": "CloudTrail (ต้องมี trail เปิดอยู่) ส่ง API event เข้า EventBridge default bus; สร้าง rule match eventName แล้วส่งไป SNS/Lambda."
+    },
+    {
+      "q": "Annotation ใน X-Ray ต่างจาก metadata อย่างไรในเชิงการใช้งานกับ filter expression และ limit?",
+      "options": [
+        "Annotation ไม่ index; metadata index",
+        "ทั้งคู่ index และไม่มี limit",
+        "Annotation index ใช้ filter ได้ (สูงสุด 50 ต่อ trace); metadata ไม่ index",
+        "Metadata ใช้ filter ได้เท่านั้น"
+      ],
+      "answerIndex": 2,
+      "explanation": "Annotation เป็น key-value ที่ X-Ray index (string/number/boolean) ใช้ใน filter expression ได้ สูงสุด 50 annotations ต่อ trace ส่วน metadata ไม่ index และเก็บ object/array ได้."
     }
   ]
 };

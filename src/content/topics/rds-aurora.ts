@@ -161,82 +161,43 @@ const topic: Topic = {
       ]
     },
     {
-      "id": "rds-security",
+      "id": "multi-az-cluster-blue-green",
       "no": "04",
-      "title": "RDS Security",
+      "title": "Multi-AZ DB Cluster & Blue/Green Deployments",
       "blocks": [
         {
-          "type": "heading",
-          "text": "Encryption"
-        },
-        {
-          "type": "bulletList",
-          "items": [
-            "**At-rest encryption** ใช้ **AWS KMS (AES-256)** ต้องเลือกตอนสร้าง database (launch time)",
-            "**In-flight / in-transit encryption** ใช้ **SSL/TLS** เพื่อเข้ารหัสข้อมูลที่วิ่งระหว่าง client กับ DB",
-            "ถ้า **master ไม่ได้เข้ารหัส** Read Replica ก็ **ไม่สามารถเข้ารหัสได้**",
-            "วิธีเข้ารหัส DB ที่ไม่ได้เข้ารหัสตอนแรก: ทำ **snapshot** ของ DB แล้ว **copy snapshot โดยเปิด encryption** จากนั้น **restore** จาก encrypted snapshot นั้น"
-          ]
-        },
-        {
-          "type": "heading",
-          "text": "Access Management"
-        },
-        {
-          "type": "bulletList",
-          "items": [
-            "**Security Groups** ควบคุม network access (เปิด/ปิด port และ IP/SG ที่เข้าถึงได้)",
-            "**IAM Database Authentication** — ใช้ได้กับ MySQL, PostgreSQL และ MariaDB: ดึง **authentication token** ที่มีอายุ **15 นาที** จาก IAM แทนการใช้ username/password",
-            "**IAM policies** ควบคุมว่าใครจัดการ RDS (management actions) ได้",
-            "ค่า traditional username/password ยังใช้ login เข้า DB ได้ตามปกติ"
-          ]
-        },
-        {
-          "type": "callout",
-          "variant": "tip",
-          "body": "ข้อดีของ **IAM Database Authentication** คือ network traffic ไป-มากับ RDS ถูกเข้ารหัสด้วย SSL, สามารถ **จัดการ users แบบรวมศูนย์ผ่าน IAM** แทนที่จะกระจาย credentials ในหลายที่ และใช้ **IAM Roles** ของ EC2 ในการ authenticate เข้า DB ได้ ทำให้ไม่ต้อง hardcode password — โจทย์มักถามว่าจะหลีกเลี่ยงการเก็บ DB password อย่างไร",
-          "title": "Tip ข้อสอบ: IAM Authentication กับ EC2/Lambda"
+          "type": "paragraph",
+          "text": "นอกจาก Multi-AZ DB instance (1 standby ที่อ่านไม่ได้) แล้ว RDS ยังมี **Multi-AZ DB cluster** (รองรับ RDS MySQL และ PostgreSQL) ซึ่งมี **writer 1 ตัว + reader 2 ตัว กระจาย 3 AZ** ใน Region เดียวกัน ใช้ **semisynchronous replication** (ต้องได้ ack จาก reader อย่างน้อย 1 ตัวจึง commit) reader ทั้งสองเป็น failover target และ **อ่านข้อมูลได้** ด้วย จึงได้ทั้ง HA และเพิ่ม read capacity พร้อม write latency ต่ำกว่า Multi-AZ DB instance"
         },
         {
           "type": "callout",
           "variant": "warn",
-          "body": "จำให้แม่น: **encrypted master => encrypted replica ได้** แต่ **unencrypted master => ทำให้ replica encrypted ไม่ได้** และไม่สามารถเปลี่ยน DB ที่ไม่เข้ารหัสให้กลายเป็นเข้ารหัสได้โดยตรง ต้องไปผ่าน snapshot + copy with encryption เท่านั้น",
-          "title": "กับดักข้อสอบ: ลืมเรื่อง encrypt replica"
-        }
-      ]
-    },
-    {
-      "id": "rds-proxy",
-      "no": "05",
-      "title": "RDS Proxy",
-      "blocks": [
+          "title": "อย่าสับสนกับ Aurora",
+          "body": "**Multi-AZ DB cluster ไม่เหมือน Aurora DB cluster** — Multi-AZ DB cluster ยังเป็น RDS engine ปกติ (MySQL/PostgreSQL) ที่ใช้ native replication ของ engine ส่วน Aurora ใช้ shared cluster storage 6 copies"
+        },
+        {
+          "type": "heading",
+          "text": "RDS Blue/Green Deployments"
+        },
         {
           "type": "paragraph",
-          "text": "**RDS Proxy** เป็น **fully managed database proxy** สำหรับ RDS ที่ช่วยทำ **connection pooling** โดยรวม connection จากหลาย application มา share กัน ทำให้ลดจำนวน connection ที่กระแทกตรงไปยัง database ลดการใช้ CPU/RAM ของ DB"
+          "text": "ใช้ทำการเปลี่ยนแปลง DB (เช่น major/minor engine upgrade, เปลี่ยน parameter group) อย่างปลอดภัย โดย RDS สร้าง **green environment** (staging) คัดลอกจาก **blue environment** (production) และ sync ข้อมูลอัตโนมัติ"
         },
         {
           "type": "bulletList",
           "items": [
-            "ทำ **connection pooling** ลดจำนวน open connections ไปยัง DB",
-            "เป็น **Serverless, autoscaling, Highly Available** (ทำงานข้ามหลาย AZ)",
-            "ลด **failover time** ลงได้ถึง **66%**",
-            "รองรับ RDS (MySQL, PostgreSQL, MariaDB), Aurora (MySQL, PostgreSQL) และ MS SQL Server",
-            "**ไม่มี code changes** ฝั่ง application (แค่เปลี่ยน endpoint ไปชี้ที่ proxy)",
-            "บังคับใช้ **IAM Authentication** และเก็บ credentials ใน **AWS Secrets Manager** ได้",
-            "**ไม่สามารถเข้าถึงได้จาก public internet** (เข้าถึงผ่าน VPC เท่านั้น)"
+            "รองรับ RDS for MariaDB, MySQL และ PostgreSQL (และ Aurora)",
+            "green เป็น **read-only โดย default** ระหว่างทดสอบ",
+            "**Switchover** ใช้เวลาโดยทั่วไป **ไม่ถึง 1 นาที** ไม่มี data loss และ **ไม่ต้องแก้ application** เพราะ endpoint/ชื่อของ blue ถูกย้ายไปที่ green",
+            "blue เดิมถูกเปลี่ยนชื่อเป็น `-old1` และไม่ถูกลบ ไว้ทำ regression test ได้",
+            "ใช้ร่วมกับ RDS Proxy ได้ เพื่อลด downtime ตอน switchover"
           ]
-        },
-        {
-          "type": "callout",
-          "variant": "tip",
-          "body": "ถ้าโจทย์มี **AWS Lambda** ที่ scale ขึ้นจำนวนมากแล้วเปิด connection ถล่ม RDS จน **\"too many connections\"** หรือ DB connection หมด คำตอบคือ **RDS Proxy** เพราะมันรวม (pool) และ reuse connections ระหว่าง Lambda invocations หลายตัว ลด failover time และจัดการ IAM auth ให้ด้วย",
-          "title": "Tip ข้อสอบ: RDS Proxy + Lambda"
         }
       ]
     },
     {
       "id": "aurora",
-      "no": "06",
+      "no": "05",
       "title": "Amazon Aurora",
       "blocks": [
         {
@@ -298,8 +259,120 @@ const topic: Topic = {
       ]
     },
     {
-      "id": "elasticache-overview",
+      "id": "rds-security",
+      "no": "06",
+      "title": "RDS Security",
+      "blocks": [
+        {
+          "type": "heading",
+          "text": "Encryption"
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            "**At-rest encryption** ใช้ **AWS KMS (AES-256)** ต้องเลือกตอนสร้าง database (launch time)",
+            "**In-flight / in-transit encryption** ใช้ **SSL/TLS** เพื่อเข้ารหัสข้อมูลที่วิ่งระหว่าง client กับ DB",
+            "ถ้า **master ไม่ได้เข้ารหัส** Read Replica ก็ **ไม่สามารถเข้ารหัสได้**",
+            "วิธีเข้ารหัส DB ที่ไม่ได้เข้ารหัสตอนแรก: ทำ **snapshot** ของ DB แล้ว **copy snapshot โดยเปิด encryption** จากนั้น **restore** จาก encrypted snapshot นั้น"
+          ]
+        },
+        {
+          "type": "heading",
+          "text": "Access Management"
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            "**Security Groups** ควบคุม network access (เปิด/ปิด port และ IP/SG ที่เข้าถึงได้)",
+            "**IAM Database Authentication** — ใช้ได้กับ MySQL, PostgreSQL และ MariaDB: ดึง **authentication token** ที่มีอายุ **15 นาที** จาก IAM แทนการใช้ username/password",
+            "**IAM policies** ควบคุมว่าใครจัดการ RDS (management actions) ได้",
+            "ค่า traditional username/password ยังใช้ login เข้า DB ได้ตามปกติ"
+          ]
+        },
+        {
+          "type": "callout",
+          "variant": "tip",
+          "body": "ข้อดีของ **IAM Database Authentication** คือ network traffic ไป-มากับ RDS ถูกเข้ารหัสด้วย SSL, สามารถ **จัดการ users แบบรวมศูนย์ผ่าน IAM** แทนที่จะกระจาย credentials ในหลายที่ และใช้ **IAM Roles** ของ EC2 ในการ authenticate เข้า DB ได้ ทำให้ไม่ต้อง hardcode password — โจทย์มักถามว่าจะหลีกเลี่ยงการเก็บ DB password อย่างไร",
+          "title": "Tip ข้อสอบ: IAM Authentication กับ EC2/Lambda"
+        },
+        {
+          "type": "callout",
+          "variant": "warn",
+          "body": "จำให้แม่น: **encrypted master => encrypted replica ได้** แต่ **unencrypted master => ทำให้ replica encrypted ไม่ได้** และไม่สามารถเปลี่ยน DB ที่ไม่เข้ารหัสให้กลายเป็นเข้ารหัสได้โดยตรง ต้องไปผ่าน snapshot + copy with encryption เท่านั้น",
+          "title": "กับดักข้อสอบ: ลืมเรื่อง encrypt replica"
+        }
+      ]
+    },
+    {
+      "id": "backups-ssl",
       "no": "07",
+      "title": "Backups, Restore & บังคับ SSL",
+      "blocks": [
+        {
+          "type": "heading",
+          "text": "Automated Backups vs Manual Snapshots"
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            "**Automated backups**: RDS ทำ snapshot รายวัน + เก็บ **transaction log** ไว้ ทำให้ **Point-in-Time Restore** ไปยังเวลาใดก็ได้ภายใน **retention period** (ตั้งได้ **1–35 วัน**, ตั้งเป็น 0 = ปิด)",
+            "**Manual snapshot**: สั่งเอง **เก็บได้นานเท่าที่ต้องการ** และไม่ถูกลบเมื่อลบ DB instance",
+            "การ restore จะ **สร้าง DB instance ใหม่** ไม่ได้ทับตัวเดิม"
+          ]
+        },
+        {
+          "type": "heading",
+          "text": "บังคับให้เชื่อมต่อด้วย SSL/TLS"
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            "**RDS for PostgreSQL**: ตั้ง parameter **`rds.force_ssl = 1`** ใน **custom parameter group** (default เป็น 1 ตั้งแต่ PostgreSQL 15 ขึ้นไป, เวอร์ชัน 14 ลงไป default = 0) ต้อง **reboot** instance หลังเปลี่ยน parameter group",
+            "**RDS for MySQL**: ใช้ `GRANT ... REQUIRE SSL` กับ user",
+            "**TDE (Transparent Data Encryption)** ใช้ได้กับ **Oracle และ SQL Server**"
+          ]
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            "RDS อัปโหลด **transaction log ไป S3 ทุก 5 นาที** จึง restore ได้ถึงเวลาล่าสุดที่ `LatestRestorableTime` (ต่างจาก snapshot รายวันอย่างเดียว)",
+            "ถ้าอยากให้ **read replica เป็น Multi-AZ ด้วย** เพื่อ DR ก็ทำได้ (replica เป็น Multi-AZ แยกจาก primary)"
+          ]
+        }
+      ],
+    },
+    {
+      "id": "rds-proxy",
+      "no": "08",
+      "title": "RDS Proxy",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "text": "**RDS Proxy** เป็น **fully managed database proxy** สำหรับ RDS ที่ช่วยทำ **connection pooling** โดยรวม connection จากหลาย application มา share กัน ทำให้ลดจำนวน connection ที่กระแทกตรงไปยัง database ลดการใช้ CPU/RAM ของ DB"
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            "ทำ **connection pooling** ลดจำนวน open connections ไปยัง DB",
+            "เป็น **Serverless, autoscaling, Highly Available** (ทำงานข้ามหลาย AZ)",
+            "ลด **failover time** ลงได้ถึง **66%**",
+            "รองรับ RDS (MySQL, PostgreSQL, MariaDB), Aurora (MySQL, PostgreSQL) และ MS SQL Server",
+            "**ไม่มี code changes** ฝั่ง application (แค่เปลี่ยน endpoint ไปชี้ที่ proxy)",
+            "บังคับใช้ **IAM Authentication** และเก็บ credentials ใน **AWS Secrets Manager** ได้",
+            "**ไม่สามารถเข้าถึงได้จาก public internet** (เข้าถึงผ่าน VPC เท่านั้น)"
+          ]
+        },
+        {
+          "type": "callout",
+          "variant": "tip",
+          "body": "ถ้าโจทย์มี **AWS Lambda** ที่ scale ขึ้นจำนวนมากแล้วเปิด connection ถล่ม RDS จน **\"too many connections\"** หรือ DB connection หมด คำตอบคือ **RDS Proxy** เพราะมันรวม (pool) และ reuse connections ระหว่าง Lambda invocations หลายตัว ลด failover time และจัดการ IAM auth ให้ด้วย",
+          "title": "Tip ข้อสอบ: RDS Proxy + Lambda"
+        }
+      ]
+    },
+    {
+      "id": "elasticache-overview",
+      "no": "09",
       "title": "Amazon ElastiCache Overview (Redis vs Memcached)",
       "blocks": [
         {
@@ -368,7 +441,7 @@ const topic: Topic = {
     },
     {
       "id": "caching-strategies",
-      "no": "08",
+      "no": "10",
       "title": "ElastiCache Caching Strategies",
       "blocks": [
         {
@@ -436,7 +509,7 @@ const topic: Topic = {
     },
     {
       "id": "elasticache-redis-features",
-      "no": "09",
+      "no": "11",
       "title": "Redis Replication, Auth & MemoryDB",
       "blocks": [
         {
@@ -475,44 +548,6 @@ const topic: Topic = {
           "title": "Tip ข้อสอบ: ElastiCache vs MemoryDB"
         }
       ]
-    },
-    {
-      "id": "backups-ssl",
-      "title": "Backups, Restore & บังคับ SSL",
-      "blocks": [
-        {
-          "type": "heading",
-          "text": "Automated Backups vs Manual Snapshots"
-        },
-        {
-          "type": "bulletList",
-          "items": [
-            "**Automated backups**: RDS ทำ snapshot รายวัน + เก็บ **transaction log** ไว้ ทำให้ **Point-in-Time Restore** ไปยังเวลาใดก็ได้ภายใน **retention period** (ตั้งได้ **1–35 วัน**, ตั้งเป็น 0 = ปิด)",
-            "**Manual snapshot**: สั่งเอง **เก็บได้นานเท่าที่ต้องการ** และไม่ถูกลบเมื่อลบ DB instance",
-            "การ restore จะ **สร้าง DB instance ใหม่** ไม่ได้ทับตัวเดิม"
-          ]
-        },
-        {
-          "type": "heading",
-          "text": "บังคับให้เชื่อมต่อด้วย SSL/TLS"
-        },
-        {
-          "type": "bulletList",
-          "items": [
-            "**RDS for PostgreSQL**: ตั้ง parameter **`rds.force_ssl = 1`** ใน **custom parameter group** (default เป็น 1 ตั้งแต่ PostgreSQL 15 ขึ้นไป, เวอร์ชัน 14 ลงไป default = 0) ต้อง **reboot** instance หลังเปลี่ยน parameter group",
-            "**RDS for MySQL**: ใช้ `GRANT ... REQUIRE SSL` กับ user",
-            "**TDE (Transparent Data Encryption)** ใช้ได้กับ **Oracle และ SQL Server**"
-          ]
-        },
-        {
-          "type": "bulletList",
-          "items": [
-            "RDS อัปโหลด **transaction log ไป S3 ทุก 5 นาที** จึง restore ได้ถึงเวลาล่าสุดที่ `LatestRestorableTime` (ต่างจาก snapshot รายวันอย่างเดียว)",
-            "ถ้าอยากให้ **read replica เป็น Multi-AZ ด้วย** เพื่อ DR ก็ทำได้ (replica เป็น Multi-AZ แยกจาก primary)"
-          ]
-        }
-      ],
-      "no": "10"
     }
   ],
   "questions": [
@@ -779,6 +814,28 @@ const topic: Topic = {
       ],
       "answerIndex": 3,
       "explanation": "**Automated backups** เก็บ snapshot รายวันพร้อม transaction log จึง restore ไปเวลาใดก็ได้ภายใน retention period (1–35 วัน) ผลลัพธ์เป็น DB instance ตัวใหม่"
+    },
+    {
+      "q": "ทีมต้องการ upgrade major version ของ RDS for MySQL production โดยทดสอบบนสำเนาก่อน และสลับใช้งานโดยแทบไม่มี downtime และไม่ต้องแก้ connection string ควรใช้อะไร?",
+      "options": [
+        "สร้าง Read Replica แล้ว promote เอง แล้วแก้ endpoint ในแอป",
+        "RDS Blue/Green Deployments",
+        "เปิด Multi-AZ แล้ว reboot with failover",
+        "Restore snapshot เป็น instance ใหม่แล้วแก้ DNS เอง"
+      ],
+      "answerIndex": 1,
+      "explanation": "Blue/Green Deployments สร้าง green (staging) ที่ sync กับ blue ให้ ทดสอบ/upgrade ได้ แล้ว switchover โดยทั่วไปไม่ถึง 1 นาที ไม่มี data loss และไม่ต้องเปลี่ยน endpoint ในแอป"
+    },
+    {
+      "q": "ข้อใดอธิบาย RDS Multi-AZ DB cluster ได้ถูกต้อง?",
+      "options": [
+        "1 writer + 1 standby ที่อ่านไม่ได้ ใน 2 AZ",
+        "1 writer + 2 reader ใน 3 AZ ใช้ semisynchronous replication และ reader อ่านข้อมูลได้",
+        "เหมือน Aurora ใช้ shared storage 6 copies",
+        "มีเฉพาะ RDS Oracle และ SQL Server"
+      ],
+      "answerIndex": 1,
+      "explanation": "Multi-AZ DB cluster (RDS MySQL/PostgreSQL) มี writer 1 + reader 2 กระจาย 3 AZ, semisynchronous replication, reader เป็นทั้ง failover target และรับ read traffic ได้ ไม่ใช่ Aurora"
     }
   ]
 };

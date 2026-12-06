@@ -11,23 +11,8 @@ const topic: Topic = {
   "readMin": 22,
   "sections": [
     {
-      "id": "cli-dry-run",
-      "title": "CLI: --dry-run & ตรวจสอบสิทธิ์",
-      "blocks": [
-        {
-          "type": "bulletList",
-          "items": [
-            "**`--dry-run`** (เช่น `aws ec2 run-instances --dry-run`): ทดสอบว่า **มีสิทธิ์** ทำคำสั่งนั้นหรือไม่ **โดยไม่ลงมือทำจริง** — ถ้ามีสิทธิ์จะได้ error **`DryRunOperation`**, ถ้าไม่มีสิทธิ์ได้ **`UnauthorizedOperation`**",
-            "**`aws sts decode-authorization-message --encoded-message <msg>`**: ถอดรหัสข้อความ error ที่ถูกเข้ารหัส เพื่อดูว่าถูกปฏิเสธเพราะ policy ใด (ต้องมีสิทธิ์ `sts:DecodeAuthorizationMessage`)",
-            "**IAM Policy Simulator**: ทดสอบผลของ policy ก่อนนำไปใช้จริง"
-          ]
-        }
-      ],
-      "no": "01"
-    },
-    {
       "id": "imds",
-      "no": "02",
+      "no": "01",
       "title": "EC2 Instance Metadata Service (IMDS)",
       "blocks": [
         {
@@ -57,7 +42,7 @@ const topic: Topic = {
     },
     {
       "id": "imds-versions",
-      "no": "03",
+      "no": "02",
       "title": "IMDSv1 vs IMDSv2 (Token-based)",
       "blocks": [
         {
@@ -113,7 +98,7 @@ const topic: Topic = {
     },
     {
       "id": "cli-profiles",
-      "no": "04",
+      "no": "03",
       "title": "AWS CLI Named Profiles",
       "blocks": [
         {
@@ -139,7 +124,7 @@ const topic: Topic = {
     },
     {
       "id": "cli-mfa",
-      "no": "05",
+      "no": "04",
       "title": "AWS CLI with MFA",
       "blocks": [
         {
@@ -169,7 +154,7 @@ const topic: Topic = {
     },
     {
       "id": "sdk-overview",
-      "no": "06",
+      "no": "05",
       "title": "AWS SDK Overview - เรียก API แบบ Programmatic",
       "blocks": [
         {
@@ -189,6 +174,37 @@ const topic: Topic = {
           "type": "callout",
           "variant": "note",
           "body": "ใช้ SDK เมื่อต้องการฝังการเรียก AWS API ลงในแอปพลิเคชันของคุณ ส่วน CLI เหมาะกับงาน scripting/automation บน command line"
+        }
+      ]
+    },
+    {
+      "id": "credentials-chain",
+      "no": "06",
+      "title": "Default Credentials Provider Chain",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "text": "เมื่อ SDK/CLI ต้องการ credentials มันจะค้นหาตาม **ลำดับ (chain)** ที่กำหนดไว้ และ**ใช้ชุดแรกที่เจอ** การเข้าใจลำดับนี้สำคัญมากเพราะเป็นกับดักข้อสอบยอดนิยม"
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            "1. **Command line options** (เช่น --region, --profile) [สำหรับ CLI]",
+            "2. **Environment variables** - AWS_ACCESS_KEY_ID, AWS_SECRET_ACCESS_KEY, AWS_SESSION_TOKEN",
+            "3. **CLI credentials/config file** - ~/.aws/credentials และ ~/.aws/config",
+            "4. **Container credentials** - สำหรับ ECS tasks (task role)",
+            "5. **EC2 Instance Profile credentials** - ผ่าน IMDS (ลำดับสุดท้าย)"
+          ]
+        },
+        {
+          "type": "callout",
+          "variant": "warn",
+          "body": "กับดักข้อสอบสุดคลาสสิก: ถ้า EC2 instance มี IAM Role attached แต่มี **environment variables** ตั้ง credentials ของ IAM user ไว้ด้วย -> SDK จะใช้ **environment variables ก่อน** (ลำดับสูงกว่า) ไม่ใช่ instance role! ถ้า env vars สิทธิ์ไม่พอจะเจอ AccessDenied ทั้งที่ role มีสิทธิ์"
+        },
+        {
+          "type": "callout",
+          "variant": "tip",
+          "body": "แนวทางที่ปลอดภัยที่สุดบน EC2/ECS/Lambda คือ **ใช้ IAM Roles** อย่าใส่ access key ใน env vars หรือไฟล์ เพราะ role ให้ temporary credentials ที่ rotate อัตโนมัติและไม่มี secret ค้างในระบบ"
         }
       ]
     },
@@ -244,39 +260,8 @@ const topic: Topic = {
       ]
     },
     {
-      "id": "credentials-chain",
-      "no": "08",
-      "title": "Default Credentials Provider Chain",
-      "blocks": [
-        {
-          "type": "paragraph",
-          "text": "เมื่อ SDK/CLI ต้องการ credentials มันจะค้นหาตาม **ลำดับ (chain)** ที่กำหนดไว้ และ**ใช้ชุดแรกที่เจอ** การเข้าใจลำดับนี้สำคัญมากเพราะเป็นกับดักข้อสอบยอดนิยม"
-        },
-        {
-          "type": "bulletList",
-          "items": [
-            "1. **Command line options** (เช่น --region, --profile) [สำหรับ CLI]",
-            "2. **Environment variables** - AWS_ACCESS_KEY_ID, AWS_SECRET_ACCESS_KEY, AWS_SESSION_TOKEN",
-            "3. **CLI credentials/config file** - ~/.aws/credentials และ ~/.aws/config",
-            "4. **Container credentials** - สำหรับ ECS tasks (task role)",
-            "5. **EC2 Instance Profile credentials** - ผ่าน IMDS (ลำดับสุดท้าย)"
-          ]
-        },
-        {
-          "type": "callout",
-          "variant": "warn",
-          "body": "กับดักข้อสอบสุดคลาสสิก: ถ้า EC2 instance มี IAM Role attached แต่มี **environment variables** ตั้ง credentials ของ IAM user ไว้ด้วย -> SDK จะใช้ **environment variables ก่อน** (ลำดับสูงกว่า) ไม่ใช่ instance role! ถ้า env vars สิทธิ์ไม่พอจะเจอ AccessDenied ทั้งที่ role มีสิทธิ์"
-        },
-        {
-          "type": "callout",
-          "variant": "tip",
-          "body": "แนวทางที่ปลอดภัยที่สุดบน EC2/ECS/Lambda คือ **ใช้ IAM Roles** อย่าใส่ access key ใน env vars หรือไฟล์ เพราะ role ให้ temporary credentials ที่ rotate อัตโนมัติและไม่มี secret ค้างในระบบ"
-        }
-      ]
-    },
-    {
       "id": "sigv4",
-      "no": "09",
+      "no": "08",
       "title": "AWS Signature Version 4 (SigV4)",
       "blocks": [
         {
@@ -303,6 +288,21 @@ const topic: Topic = {
           "body": "เกร็ดสอบ: ถ้าโจทย์ถามว่าจะเรียก AWS API จาก HTTP client ทั่วไป (ไม่ใช่ SDK) ต้องทำอะไร -> คำตอบคือ **sign request ด้วย SigV4** ส่วนเมื่อใช้ SDK/CLI การ sign เป็นอัตโนมัติอยู่แล้ว"
         }
       ]
+    },
+    {
+      "id": "cli-dry-run",
+      "no": "09",
+      "title": "CLI: --dry-run & ตรวจสอบสิทธิ์",
+      "blocks": [
+        {
+          "type": "bulletList",
+          "items": [
+            "**`--dry-run`** (เช่น `aws ec2 run-instances --dry-run`): ทดสอบว่า **มีสิทธิ์** ทำคำสั่งนั้นหรือไม่ **โดยไม่ลงมือทำจริง** — ถ้ามีสิทธิ์จะได้ error **`DryRunOperation`**, ถ้าไม่มีสิทธิ์ได้ **`UnauthorizedOperation`**",
+            "**`aws sts decode-authorization-message --encoded-message <msg>`**: ถอดรหัสข้อความ error ที่ถูกเข้ารหัส เพื่อดูว่าถูกปฏิเสธเพราะ policy ใด (ต้องมีสิทธิ์ `sts:DecodeAuthorizationMessage`)",
+            "**IAM Policy Simulator**: ทดสอบผลของ policy ก่อนนำไปใช้จริง"
+          ]
+        }
+      ],
     }
   ],
   "questions": [

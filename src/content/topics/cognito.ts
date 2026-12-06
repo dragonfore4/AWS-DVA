@@ -202,8 +202,119 @@ const topic: Topic = {
       ]
     },
     {
-      "id": "identity-pools",
+      "id": "alb-user-auth",
       "no": "06",
+      "title": "ALB User Authentication & API Gateway Integration",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "text": "CUP integrate กับ service หน้าบ้านได้เพื่อ offload การ authenticate ก่อนถึง backend"
+        },
+        {
+          "type": "heading",
+          "text": "API Gateway"
+        },
+        {
+          "type": "paragraph",
+          "text": "ใช้ **Cognito User Pools authorizer** ที่ติดมากับ API Gateway เพื่อ validate JWT token อัตโนมัติ โดยไม่ต้องเขียน Lambda authorizer เอง — ง่ายและไม่ต้องดูแลโค้ด ถ้าต้องการ logic ซับซ้อนกว่านั้นค่อยใช้ Lambda authorizer"
+        },
+        {
+          "type": "heading",
+          "text": "Application Load Balancer (ALB) User Authentication"
+        },
+        {
+          "type": "paragraph",
+          "text": "ALB ทำ authentication แทน backend ได้ด้วย listener rule action **`authenticate-cognito`** (ใช้กับ Cognito User Pool) หรือ **`authenticate-oidc`** (ใช้กับ OIDC-compliant IdP ใดๆ) แล้วตามด้วย action `forward` ไปยัง target group — backend ไม่ต้องเขียน login เอง การ login ผ่าน **Social IdP** (Amazon/Facebook/Google) หรือ **corporate identity** (SAML/OIDC) ทำผ่าน federation ของ User Pool ที่ผูกกับ ALB"
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            "**ต้องใช้ HTTPS listener เท่านั้น** (ทั้ง authenticate-cognito และ authenticate-oidc)",
+            "ฝั่ง Cognito ต้องมี **User Pool, App client (ตั้ง generate client secret + authorization code grant + scope ที่ตรงกับ ALB), และ User Pool domain**; scope ต้องได้ ID token (เช่น `openid`)",
+            "ต้องเพิ่ม callback URL `https://<ALB DNS หรือ CNAME>/oauth2/idpresponse` ใน app client (ตัวพิมพ์เล็กทั้งหมด)",
+            "ALB ต้องติดต่อ IdP token endpoint / user info endpoint ได้ — ถ้า ALB อยู่ใน private/ไม่มี public IP ต้องมี **NAT gateway** และ security group/NACL ต้องอนุญาต",
+            "ALB เก็บ session ด้วย cookie `AWSELB...` (ค่า default **SessionTimeout = 7 วัน** ปรับได้ต่ำสุด 1 วินาที) และ client ต้อง login ให้เสร็จภายใน **15 นาที** ไม่งั้นได้ HTTP 401"
+          ]
+        },
+        {
+          "type": "comparison",
+          "headers": [
+            "OnUnauthenticatedRequest",
+            "พฤติกรรมเมื่อ user ยังไม่ login",
+            "เหมาะกับ"
+          ],
+          "rows": [
+            [
+              "`authenticate` (default)",
+              "redirect ไป IdP เพื่อ login",
+              "แอปที่บังคับ login"
+            ],
+            [
+              "`allow`",
+              "ส่ง request ต่อไป backend โดยไม่มี user claims",
+              "หน้าที่มีทั้งแบบ personalized และ public"
+            ],
+            [
+              "`deny`",
+              "ตอบ HTTP 401 Unauthorized",
+              "AJAX/SPA ที่เรียก API ทุกไม่กี่วินาที"
+            ]
+          ]
+        },
+        {
+          "type": "heading",
+          "text": "Headers ที่ ALB ส่งไปให้ target"
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            "**`x-amzn-oidc-data`** — user claims ในรูป **JWT ที่ ALB เซ็นด้วย ES256** (ต้อง verify signature และตรวจว่า `signer` ใน header ตรงกับ ARN ของ ALB; public key ดึงจาก `https://public-keys.auth.elb.<region>.amazonaws.com/<key-id>`)",
+            "**`x-amzn-oidc-accesstoken`** — access token จาก token endpoint (plaintext, unsigned)",
+            "**`x-amzn-oidc-identity`** — ค่า `sub` จาก user info endpoint (plaintext, unsigned)",
+            "ควรจำกัด security group ของ target ให้รับ traffic เฉพาะจาก ALB เพื่อกัน header ปลอม"
+          ]
+        },
+        {
+          "type": "code",
+          "text": "[{\n  \"Type\": \"authenticate-cognito\",\n  \"Order\": 1,\n  \"AuthenticateCognitoConfig\": {\n    \"UserPoolArn\": \"arn:aws:cognito-idp:ap-southeast-1:111122223333:userpool/ap-southeast-1_abc\",\n    \"UserPoolClientId\": \"abcdefghijklmnopqrstuvwxyz\",\n    \"UserPoolDomain\": \"my-domain\",\n    \"SessionCookieName\": \"AWSELBAuthSessionCookie\",\n    \"SessionTimeout\": 604800,\n    \"Scope\": \"openid\",\n    \"OnUnauthenticatedRequest\": \"authenticate\"\n  }\n},\n{ \"Type\": \"forward\", \"Order\": 2, \"TargetGroupArn\": \"arn:aws:elasticloadbalancing:...:targetgroup/my-tg/123\" }]",
+          "lang": "json"
+        },
+        {
+          "type": "comparison",
+          "headers": [
+            "บริการหน้าบ้าน",
+            "วิธี integrate กับ CUP",
+            "ข้อดี"
+          ],
+          "rows": [
+            [
+              "API Gateway",
+              "Cognito User Pools authorizer",
+              "validate JWT ในตัว ไม่ต้องเขียนโค้ด"
+            ],
+            [
+              "API Gateway",
+              "Lambda authorizer",
+              "ยืดหยุ่น custom logic ได้เต็มที่"
+            ],
+            [
+              "ALB",
+              "action authenticate-cognito / authenticate-oidc",
+              "authenticate ที่ระดับ LB ไม่แตะ backend (ต้อง HTTPS listener)"
+            ]
+          ]
+        },
+        {
+          "type": "callout",
+          "variant": "tip",
+          "body": "validate Cognito JWT ที่ API Gateway แบบ **ไม่ต้องเขียน code** → **Cognito User Pools authorizer**. ต้องการ login ผ่าน Cognito/Google/SAML ที่หน้า **ALB** โดย app ไม่แตะ login → **authenticate-cognito** บน HTTPS listener. ใช้ IdP ที่ไม่ใช่ Cognito → **authenticate-oidc**",
+          "title": "Tips สำหรับการสอบ"
+        }
+      ]
+    },
+    {
+      "id": "identity-pools",
+      "no": "07",
       "title": "Cognito Identity Pools - AWS Credentials",
       "blocks": [
         {
@@ -246,7 +357,7 @@ const topic: Topic = {
     },
     {
       "id": "iam-policy-variables",
-      "no": "07",
+      "no": "08",
       "title": "IAM Role Mapping & Policy Variables",
       "blocks": [
         {
@@ -276,70 +387,6 @@ const topic: Topic = {
           "variant": "warn",
           "body": "ห้าม **ฝัง IAM access key ระยะยาวในแอป mobile** เด็ดขาด ถ้าโจทย์ถามวิธี secure ให้ mobile app เข้า AWS resources คำตอบที่ถูกคือ **Identity Pool + temporary credentials จาก STS** เสมอ",
           "title": "กับดักข้อสอบ"
-        }
-      ]
-    },
-    {
-      "id": "integration",
-      "no": "08",
-      "title": "Integration: API Gateway & ALB",
-      "blocks": [
-        {
-          "type": "paragraph",
-          "text": "CUP integrate กับ service หน้าบ้านได้เพื่อ offload การ authenticate ก่อนถึง backend"
-        },
-        {
-          "type": "heading",
-          "text": "API Gateway"
-        },
-        {
-          "type": "paragraph",
-          "text": "ใช้ **Cognito User Pools authorizer** ที่ติดมากับ API Gateway เพื่อ validate JWT token อัตโนมัติ โดยไม่ต้องเขียน Lambda authorizer เอง — ง่ายและไม่ต้องดูแลโค้ด ถ้าต้องการ logic ซับซ้อนกว่านั้นค่อยใช้ Lambda authorizer"
-        },
-        {
-          "type": "heading",
-          "text": "Application Load Balancer (ALB)"
-        },
-        {
-          "type": "paragraph",
-          "text": "ALB รองรับ listener rule action **authenticate-cognito** ที่เชื่อมกับ CUP (หรือ OIDC IdP ผ่าน authenticate-oidc) เพื่อบังคับ user login ก่อนเข้าถึง target — เป็นการ authenticate ที่ระดับ load balancer"
-        },
-        {
-          "type": "comparison",
-          "headers": [
-            "บริการหน้าบ้าน",
-            "วิธี integrate กับ CUP",
-            "ข้อดี"
-          ],
-          "rows": [
-            [
-              "API Gateway",
-              "Cognito User Pools authorizer",
-              "validate JWT ในตัว ไม่ต้องเขียนโค้ด"
-            ],
-            [
-              "API Gateway",
-              "Lambda authorizer",
-              "ยืดหยุ่น custom logic ได้เต็มที่"
-            ],
-            [
-              "ALB",
-              "action authenticate-cognito",
-              "authenticate ที่ระดับ LB ไม่แตะ backend"
-            ]
-          ]
-        },
-        {
-          "type": "callout",
-          "variant": "tip",
-          "body": "ถ้าโจทย์ต้องการ validate Cognito JWT ที่ API Gateway แบบ **ไม่ต้องเขียน code** ให้เลือก **Cognito User Pools authorizer** ไม่ใช่ Lambda authorizer",
-          "title": "Tips สำหรับการสอบ"
-        },
-        {
-          "type": "bulletList",
-          "items": [
-            "**ALB + Cognito**: rule แบบ `authenticate-cognito` ต้องใช้ **HTTPS listener** และตั้ง **`OnUnauthenticatedRequest`** ได้ 3 แบบ: **authenticate** (default), **deny**, **allow**"
-          ]
         }
       ]
     },
@@ -670,6 +717,39 @@ const topic: Topic = {
       ],
       "answerIndex": 2,
       "explanation": "กับดักที่พบบ่อยคือสับสนหน้าที่: CUP = authentication ออก JWT, CIP = authorization ออก AWS credentials ตัวเลือกอื่นกลับหน้าที่กันหรืออ้างถึงบริการ deprecated (Cognito Sync)"
+    },
+    {
+      "q": "ต้องการให้ผู้ใช้ login ผ่าน Cognito User Pool ที่หน้า Application Load Balancer โดยแอปหลังบ้านไม่ต้องเขียนโค้ด login ต้องตั้งค่า ALB อย่างไร?",
+      "options": [
+        "ใช้ listener rule action authenticate-cognito บน HTTPS listener แล้ว forward ไป target group",
+        "ใช้ authenticate-cognito บน HTTP listener พอ",
+        "ติดตั้ง Lambda authorizer ที่ ALB",
+        "ใช้ Identity Pool เป็น listener action"
+      ],
+      "answerIndex": 0,
+      "explanation": "authenticate-cognito และ authenticate-oidc รองรับเฉพาะ HTTPS listener ต้องมี User Pool, app client (client secret + authorization code grant) และ User Pool domain พร้อม callback URL https://<ALB DNS>/oauth2/idpresponse. Lambda authorizer เป็นของ API Gateway."
+    },
+    {
+      "q": "ALB ที่ตั้ง authenticate-cognito ส่งข้อมูล user ไปให้ target ใน header ใดที่เป็น JWT ซึ่ง ALB เซ็นให้ และต้อง verify ก่อนใช้งาน?",
+      "options": [
+        "x-amzn-oidc-identity",
+        "x-amzn-oidc-accesstoken",
+        "x-amzn-oidc-data",
+        "Authorization"
+      ],
+      "answerIndex": 2,
+      "explanation": "x-amzn-oidc-data คือ user claims ในรูป JWT เซ็นด้วย ES256 โดย ALB (ตรวจ signer = ARN ของ ALB และดึง public key จาก endpoint ของ ELB ตาม region). อีกสอง header เป็น plaintext ที่ไม่ได้เซ็น."
+    },
+    {
+      "q": "SPA ที่เรียก API ผ่าน ALB ซ้ำๆ ต้องการให้ request ที่ยังไม่ login ได้ HTTP 401 แทนการ redirect ไปหน้า login ควรตั้ง OnUnauthenticatedRequest เป็นค่าใด?",
+      "options": [
+        "authenticate",
+        "allow",
+        "deny",
+        "redirect"
+      ],
+      "answerIndex": 2,
+      "explanation": "deny ตอบ 401 สำหรับ request ที่ไม่มีข้อมูลการ authenticate (authenticate = redirect ไป IdP เป็น default, allow = ส่งต่อโดยไม่มี claims)."
     }
   ]
 };

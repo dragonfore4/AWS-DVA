@@ -315,3 +315,31 @@ Checked for all 711 questions: stem and explanation unchanged, option set unchan
 - **Order not compared inside:** only CloudFront, CloudFormation and `cli-sdk` were reordered. Other topics matched the majority or deviated slightly (CI/CD puts CodePipeline after CodeDeploy; the notes put it first). Left as is.
 - **EC2 unlimited defaults:** confirmed (T3, T3a, T4g launch as `unlimited`; T2 does not). Not checked: the exact CodeDeploy custom-config wording.
 - Everything here still rests on one-learner notes plus AWS docs, not on Udemy's real lecture list.
+
+---
+
+## Round 5 — Re-order to the lecture-by-lecture outline (Dec 2026)
+
+Every topic file was re-ordered to follow a full lecture outline of the course, and missing lectures were added. Result: 779 quiz questions; `npm run build` passes; structural check (topic/section numbering, unique ids, `answerIndex` in range) found 0 problems.
+
+**Order change:** *Integration & Messaging* (16) now comes before *Monitoring* (17), as in the course.
+
+**Added or split** (per topic): IAM (CloudShell, access keys/CLI setup, MFA split out); EC2 (Budgets, SSH troubleshooting, Instance Connect, Instance Roles); EBS/EFS (snapshot archive, Recycle Bin, Image Builder, EFS mount targets); ELB/ASG (sticky sessions, cross-zone, SSL split out; termination policy); RDS (Multi-AZ DB cluster, Blue/Green); Containers (ECS rolling updates, solutions architectures, ECR lifecycle/replication); Beanstalk (version lifecycle, Beanstalk & CloudFormation, cloning/migrations, `sqsd`/`cron.yaml`); CloudFormation (create/update/delete, YAML crash course, Service Role, custom resources); Messaging (SQS access policy); Monitoring (Live Tail, agents, metric filters, EventBridge multi-account, X-Ray instrumentation/sampling/APIs/Beanstalk/ECS, CloudTrail–EventBridge, CloudTrail vs CloudWatch vs X-Ray); Lambda (ALB, event/context, monitoring, EFS, dependencies, CloudFormation, CodeDeploy, Function URL, best practices); DynamoDB (API names, CLI pagination, S3 export/import); API Gateway (OpenAPI, monitoring/logging/tracing, architecture); SAM (multiple environments); Cognito (ALB authentication expanded); Step Functions (Activity Tasks); Security (Encryption SDK CLI, KMS & Lambda, S3 Bucket Key, CFN dynamic references, Logs encryption, CodeBuild security, Nitro Enclaves).
+
+**Facts changed (verified against docs.aws.amazon.com):**
+
+| Where | Said | Now |
+|---|---|---|
+| `lambda.ts` | Max timeout 900 s (15 min) | 1,800 s (30 min); old value noted, quiz fixed |
+| `security-encryption.ts` | Old KMS request quotas | 10,000 req/s default shared (20,000 / 100,000 in some regions), adjustable |
+| `s3-security.ts` | Object Lambda current | Existing customers only since 7 Nov 2025 |
+| `monitoring.ts` | X-Ray SDK/daemon current | Maintenance mode since 25 Feb 2026; OpenTelemetry recommended |
+
+**Course vs. outline:** Termination Protection is merged into the Stack Policy section and Mappings into Parameters in `cloudformation.ts`. Global Tables (not in the outline) stays in `dynamodb.ts`. WAF, Amazon Q Developer and CloudShell stay at the end of `other-services.ts` because they are on the official in-scope list.
+
+**Written from memory, not confirmed against docs (re-check before relying on them):**
+- IAM/EC2/ELB: ALB/NLB/GWLB/CLB cross-zone defaults and charges; "2 access keys per user"; Instance Refresh defaults (90% min healthy); sticky-session cookie range (1 s–7 days); AWS CLI v2 install details; Instance Connect details beyond the 60-second key.
+- DynamoDB/API Gateway/CI-CD/CDK: Streams IAM permission names; DynamoDB encryption key types; `--page-size` default 1000; CodeDeploy `register-on-premises-instance`; API Gateway execution-log group name; `cdk watch` hotswap note.
+- Monitoring/Lambda: X-Ray on ECS (sidecar, UDP 2000); legacy Logs agent; `CloudWatchAgentServerPolicy` / `CloudWatchAgentAdminPolicy` names.
+- Beanstalk/ECS/CFN: Beanstalk stack/logical names (`awseb-e-…-stack`, `AWSEBAutoScalingGroup`); cloning keeps the same load balancer type (inference); `ECS_ENABLE_TASK_IAM_ROLE`.
+- Other: ACM EventBridge expiry-warning event.

@@ -138,8 +138,84 @@ const topic: Topic = {
       ]
     },
     {
-      "id": "codebuild-buildspec",
+      "id": "codepipeline",
       "no": "03",
+      "title": "CodePipeline (Orchestration)",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "text": "**CodePipeline** เป็นเครื่องมือ orchestrate workflow CI/CD แบบ visual — ร้อย stage ต่างๆ เข้าด้วยกัน: **Source → Build → Test → Deploy** (และ stage อื่นๆ ที่กำหนดเอง) เป็น backbone ที่เชื่อม CodeCommit/CodeBuild/CodeDeploy เข้าด้วยกัน"
+        },
+        {
+          "type": "heading",
+          "text": "องค์ประกอบหลัก"
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            "**Stages** — ขั้นตอนใน pipeline (Source, Build, Deploy ฯลฯ) แต่ละ stage มี action ได้หลายตัว (sequential/parallel)",
+            "**Artifacts** — output ของแต่ละ stage ถูกเก็บใน **Amazon S3** แล้วส่งต่อเป็น input ให้ stage ถัดไป (ผ่าน artifact store ที่เป็น S3 bucket)",
+            "**Manual Approval** — เพิ่ม action ประเภท approval เพื่อให้คนกดอนุมัติก่อนไป stage ถัดไป (= Continuous Delivery)",
+            "**EventBridge** — trigger pipeline เมื่อมี event (เช่น push เข้า CodeCommit) เป็นวิธีที่แนะนำแทน polling"
+          ]
+        },
+        {
+          "type": "callout",
+          "variant": "warn",
+          "body": "ถ้า pipeline ทำงาน fail ให้ตรวจ CloudWatch Events/EventBridge และ IAM Role/Service Role ของ CodePipeline ก่อน. ถ้า stage ไม่ trigger เมื่อ push code คำตอบมักเป็น EventBridge rule (ไม่ใช่ periodic polling). ปัญหา 'pipeline ทำไม่ได้บาง action' มักเป็น permission ใน service role",
+          "title": "กับดักข้อสอบ: pipeline หยุดที่ stage หนึ่ง"
+        },
+        {
+          "type": "callout",
+          "variant": "tip",
+          "body": "Artifacts ระหว่าง stage เก็บใน S3 เสมอ (ต้องให้ S3 bucket encryption/permission ถูก). ใช้ EventBridge เพื่อ start pipeline แบบ event-driven. Manual approval action เป็นกุญแจของ Continuous Delivery",
+          "title": "Tips สำหรับการสอบ"
+        }
+      ]
+    },
+    {
+      "id": "codepipeline-triggers-actions",
+      "title": "CodePipeline: Triggers, Action Types & Troubleshooting",
+      "blocks": [
+        {
+          "type": "heading",
+          "text": "วิธี trigger pipeline"
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            "**Events (EventBridge / connection)**: **แนะนำ** ตรวจจับการเปลี่ยนแปลงทันที  |  **Webhooks**: สำหรับ GitHub/Bitbucket/GitLab ผ่าน connection  |  **Polling**: ไม่แนะนำ (ใช้กับ S3/CodeCommit แบบเดิม)"
+          ]
+        },
+        {
+          "type": "heading",
+          "text": "Action types"
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            "**Source**: CodeCommit, S3, ECR, GitHub/Bitbucket  |  **Build**: CodeBuild, Jenkins  |  **Test**: CodeBuild, Device Farm",
+            "**Deploy**: CloudFormation, CodeDeploy, ECS, Elastic Beanstalk, S3  |  **Invoke**: Lambda, Step Functions",
+            "**Manual approval**: ผู้อนุมัติต้องมี `codepipeline:GetPipeline` และ `codepipeline:PutApprovalResult` (ใส่ที่ **source stage ไม่ได้**)",
+            "**CloudFormation action**: `CREATE_UPDATE`, `DELETE_ONLY` ฯลฯ ใช้ deploy stack จาก pipeline"
+          ]
+        },
+        {
+          "type": "heading",
+          "text": "Troubleshooting"
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            "pipeline/stage/action fail จะส่ง **EventBridge event** ให้ตั้ง alarm/notification ได้  |  **CloudTrail** บันทึก API call ของ pipeline เพื่อ audit"
+          ]
+        }
+      ],
+      "no": "04"
+    },
+    {
+      "id": "codebuild-buildspec",
+      "no": "05",
       "title": "CodeBuild & buildspec.yml (จุดออกสอบหนัก)",
       "blocks": [
         {
@@ -215,8 +291,8 @@ const topic: Topic = {
     },
     {
       "id": "codedeploy-appspec",
-      "no": "04",
-      "title": "CodeDeploy & appspec.yml + Lifecycle Hooks",
+      "no": "06",
+      "title": "CodeDeploy: appspec.yml, Deployment Types & Configs",
       "blocks": [
         {
           "type": "paragraph",
@@ -272,6 +348,53 @@ const topic: Topic = {
           ]
         },
         {
+          "type": "callout",
+          "variant": "note",
+          "body": "สำหรับ Lambda/ECS, appspec.yml ใช้ระบุ resource (function/task definition) และ hooks ต่างกัน เช่น Lambda มี BeforeAllowTraffic, AfterAllowTraffic; ECS มี BeforeInstall, AfterInstall, AfterAllowTestTraffic, BeforeAllowTraffic, AfterAllowTraffic. EC2 hooks (BeforeInstall/ApplicationStart) ใช้ไม่ได้กับ Lambda/ECS",
+          "title": "appspec สำหรับ Lambda / ECS"
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            "**EC2/on-prem**: ไฟล์ต้องชื่อ **`appspec.yml`** (YAML) และอยู่ที่ **root ของ revision/source** ไม่เช่นนั้น deployment fail (ใช้ section `files` + `hooks`) | **Lambda/ECS**: ใช้ YAML หรือ JSON ก็ได้ (`Resources` + `Hooks`)",
+            "**On-premises**: ต้องลง CodeDeploy agent และ **register instance** (`aws deploy register-on-premises-instance`) | **Deployment group** ระบุเป้าหมายด้วย **tag** ได้"
+          ]
+        },
+        {
+          "type": "heading",
+          "text": "Rollback"
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            "Rollback เกิดได้ทั้ง **อัตโนมัติ** (เมื่อ deployment fail หรือ CloudWatch Alarm trigger) หรือ **manual**",
+            "CodeDeploy rollback = deploy revision ที่ดี \"ก่อนหน้า\" ใหม่อีกครั้ง (re-deploy last known good) ไม่ใช่การ restore snapshot"
+          ]
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            "**CodeDeploy กับ ECS** ทำ **blue/green เท่านั้น** (ไม่มี in-place) config สำเร็จรูป เช่น `ECSLinear10PercentEvery3Minutes`, `ECSCanary10Percent5Minutes`, `ECSAllAtOnce`",
+            "**CodeDeploy กับ Lambda** (เปลี่ยน traffic ระหว่าง version ผ่าน alias) เช่น `LambdaLinear10PercentEvery3Minutes`, `LambdaCanary10Percent5Minutes`, `LambdaAllAtOnce`",
+            "**CodePipeline Manual Approval**: หยุด pipeline รอคนอนุมัติ ผู้อนุมัติต้องมีสิทธิ์ **codepipeline:PutApprovalResult**",
+            "**CodeDeploy agent** บน EC2 ต้องมี instance profile ที่อ่าน **S3** (ดึง bundle) ได้",
+            "error **InvalidSignatureException – Signature expired** มักเกิดจาก **นาฬิกา instance คลาดเคลื่อน (clock skew)**"
+          ]
+        },
+        {
+          "type": "callout",
+          "variant": "tip",
+          "body": "Canary/Linear ใช้กับ Lambda และ ECS (traffic shifting). HalfAtATime/OneAtATime/AllAtOnce ใช้กับ EC2/On-prem. ถ้าโจทย์ถามว่า script ตรวจ health หลัง deploy ใส่ที่ hook ไหน = ValidateService. ถ้า backup ก่อนติดตั้ง = BeforeInstall",
+          "title": "Tips สำหรับการสอบ"
+        }
+      ]
+    },
+    {
+      "id": "codedeploy-ec2-asg",
+      "no": "07",
+      "title": "CodeDeploy for EC2 & Auto Scaling Group (Lifecycle Hooks)",
+      "blocks": [
+        {
           "type": "heading",
           "text": "Lifecycle Hooks สำหรับ EC2/On-prem (ออกสอบบ่อยที่สุด)"
         },
@@ -294,29 +417,6 @@ const topic: Topic = {
           "lang": "yaml"
         },
         {
-          "type": "callout",
-          "variant": "note",
-          "body": "สำหรับ Lambda/ECS, appspec.yml ใช้ระบุ resource (function/task definition) และ hooks ต่างกัน เช่น Lambda มี BeforeAllowTraffic, AfterAllowTraffic; ECS มี BeforeInstall, AfterInstall, AfterAllowTestTraffic, BeforeAllowTraffic, AfterAllowTraffic. EC2 hooks (BeforeInstall/ApplicationStart) ใช้ไม่ได้กับ Lambda/ECS",
-          "title": "appspec สำหรับ Lambda / ECS"
-        },
-        {
-          "type": "heading",
-          "text": "Rollback"
-        },
-        {
-          "type": "bulletList",
-          "items": [
-            "Rollback เกิดได้ทั้ง **อัตโนมัติ** (เมื่อ deployment fail หรือ CloudWatch Alarm trigger) หรือ **manual**",
-            "CodeDeploy rollback = deploy revision ที่ดี \"ก่อนหน้า\" ใหม่อีกครั้ง (re-deploy last known good) ไม่ใช่การ restore snapshot"
-          ]
-        },
-        {
-          "type": "callout",
-          "variant": "tip",
-          "body": "Canary/Linear ใช้กับ Lambda และ ECS (traffic shifting). HalfAtATime/OneAtATime/AllAtOnce ใช้กับ EC2/On-prem. ถ้าโจทย์ถามว่า script ตรวจ health หลัง deploy ใส่ที่ hook ไหน = ValidateService. ถ้า backup ก่อนติดตั้ง = BeforeInstall",
-          "title": "Tips สำหรับการสอบ"
-        },
-        {
           "type": "heading",
           "text": "CodeDeploy บน EC2 / ASG"
         },
@@ -329,88 +429,20 @@ const topic: Topic = {
             "**ผูกกับ ASG**: instance ใหม่ที่ ASG เปิดจะถูก deploy อัตโนมัติ  |  **blue/green** จะสร้าง **ASG ใหม่** และ **ต้องมี Load Balancer**",
             "ใน hook script ใช้ตัวแปร **`DEPLOYMENT_GROUP_NAME`** ได้"
           ]
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            "**Auto Scaling lifecycle hooks**: CodeDeploy ติดตั้งให้เองใน ASG — **launch hook** (เปิดตลอด) deploy revision ให้ instance ใหม่ขณะอยู่ `Pending:Wait` **ก่อนเข้า InService** ถ้า deploy ล้มเหลวจะ **ABANDON** (ASG ยุติ instance แล้วเปิดใหม่) | **termination hook** (optional) รัน lifecycle events เช่น `ApplicationStop` ก่อน instance ถูก terminate",
+            "**In-place + ELB**: CodeDeploy จะ **deregister instance ออกจาก load balancer** ระหว่าง deploy แล้ว register กลับหลัง ValidateService",
+            "**Blue/green บน EC2**: เลือก **copy ASG** หรือ **manually provision instances** | traffic เปลี่ยนที่ **load balancer** | มีตัวเลือกให้ **terminate instances เดิมหลังรอตามเวลา**"
+          ]
         }
       ]
-    },
-    {
-      "id": "codepipeline",
-      "no": "05",
-      "title": "CodePipeline (Orchestration)",
-      "blocks": [
-        {
-          "type": "paragraph",
-          "text": "**CodePipeline** เป็นเครื่องมือ orchestrate workflow CI/CD แบบ visual — ร้อย stage ต่างๆ เข้าด้วยกัน: **Source → Build → Test → Deploy** (และ stage อื่นๆ ที่กำหนดเอง) เป็น backbone ที่เชื่อม CodeCommit/CodeBuild/CodeDeploy เข้าด้วยกัน"
-        },
-        {
-          "type": "heading",
-          "text": "องค์ประกอบหลัก"
-        },
-        {
-          "type": "bulletList",
-          "items": [
-            "**Stages** — ขั้นตอนใน pipeline (Source, Build, Deploy ฯลฯ) แต่ละ stage มี action ได้หลายตัว (sequential/parallel)",
-            "**Artifacts** — output ของแต่ละ stage ถูกเก็บใน **Amazon S3** แล้วส่งต่อเป็น input ให้ stage ถัดไป (ผ่าน artifact store ที่เป็น S3 bucket)",
-            "**Manual Approval** — เพิ่ม action ประเภท approval เพื่อให้คนกดอนุมัติก่อนไป stage ถัดไป (= Continuous Delivery)",
-            "**EventBridge** — trigger pipeline เมื่อมี event (เช่น push เข้า CodeCommit) เป็นวิธีที่แนะนำแทน polling"
-          ]
-        },
-        {
-          "type": "callout",
-          "variant": "warn",
-          "body": "ถ้า pipeline ทำงาน fail ให้ตรวจ CloudWatch Events/EventBridge และ IAM Role/Service Role ของ CodePipeline ก่อน. ถ้า stage ไม่ trigger เมื่อ push code คำตอบมักเป็น EventBridge rule (ไม่ใช่ periodic polling). ปัญหา 'pipeline ทำไม่ได้บาง action' มักเป็น permission ใน service role",
-          "title": "กับดักข้อสอบ: pipeline หยุดที่ stage หนึ่ง"
-        },
-        {
-          "type": "callout",
-          "variant": "tip",
-          "body": "Artifacts ระหว่าง stage เก็บใน S3 เสมอ (ต้องให้ S3 bucket encryption/permission ถูก). ใช้ EventBridge เพื่อ start pipeline แบบ event-driven. Manual approval action เป็นกุญแจของ Continuous Delivery",
-          "title": "Tips สำหรับการสอบ"
-        }
-      ]
-    },
-    {
-      "id": "codepipeline-triggers-actions",
-      "title": "CodePipeline: Triggers, Action Types & Troubleshooting",
-      "blocks": [
-        {
-          "type": "heading",
-          "text": "วิธี trigger pipeline"
-        },
-        {
-          "type": "bulletList",
-          "items": [
-            "**Events (EventBridge / connection)**: **แนะนำ** ตรวจจับการเปลี่ยนแปลงทันที  |  **Webhooks**: สำหรับ GitHub/Bitbucket/GitLab ผ่าน connection  |  **Polling**: ไม่แนะนำ (ใช้กับ S3/CodeCommit แบบเดิม)"
-          ]
-        },
-        {
-          "type": "heading",
-          "text": "Action types"
-        },
-        {
-          "type": "bulletList",
-          "items": [
-            "**Source**: CodeCommit, S3, ECR, GitHub/Bitbucket  |  **Build**: CodeBuild, Jenkins  |  **Test**: CodeBuild, Device Farm",
-            "**Deploy**: CloudFormation, CodeDeploy, ECS, Elastic Beanstalk, S3  |  **Invoke**: Lambda, Step Functions",
-            "**Manual approval**: ผู้อนุมัติต้องมี `codepipeline:GetPipeline` และ `codepipeline:PutApprovalResult` (ใส่ที่ **source stage ไม่ได้**)",
-            "**CloudFormation action**: `CREATE_UPDATE`, `DELETE_ONLY` ฯลฯ ใช้ deploy stack จาก pipeline"
-          ]
-        },
-        {
-          "type": "heading",
-          "text": "Troubleshooting"
-        },
-        {
-          "type": "bulletList",
-          "items": [
-            "pipeline/stage/action fail จะส่ง **EventBridge event** ให้ตั้ง alarm/notification ได้  |  **CloudTrail** บันทึก API call ของ pipeline เพื่อ audit"
-          ]
-        }
-      ],
-      "no": "06"
     },
     {
       "id": "codeartifact",
-      "no": "07",
+      "no": "08",
       "title": "CodeArtifact (Package Management)",
       "blocks": [
         {
@@ -436,7 +468,7 @@ const topic: Topic = {
     },
     {
       "id": "codeguru-codestar",
-      "no": "08",
+      "no": "09",
       "title": "CodeGuru & CodeStar (ยุติบริการแล้ว)",
       "blocks": [
         {
@@ -484,23 +516,6 @@ const topic: Topic = {
           "title": "Tips สำหรับการสอบ"
         }
       ]
-    },
-    {
-      "id": "deploy-configs-ecs-lambda",
-      "title": "CodeDeploy: ECS/Lambda Deployment Configs & Manual Approval",
-      "blocks": [
-        {
-          "type": "bulletList",
-          "items": [
-            "**CodeDeploy กับ ECS** ทำ **blue/green เท่านั้น** (ไม่มี in-place) config สำเร็จรูป เช่น `ECSLinear10PercentEvery3Minutes`, `ECSCanary10Percent5Minutes`, `ECSAllAtOnce`",
-            "**CodeDeploy กับ Lambda** (เปลี่ยน traffic ระหว่าง version ผ่าน alias) เช่น `LambdaLinear10PercentEvery3Minutes`, `LambdaCanary10Percent5Minutes`, `LambdaAllAtOnce`",
-            "**CodePipeline Manual Approval**: หยุด pipeline รอคนอนุมัติ ผู้อนุมัติต้องมีสิทธิ์ **codepipeline:PutApprovalResult**",
-            "**CodeDeploy agent** บน EC2 ต้องมี instance profile ที่อ่าน **S3** (ดึง bundle) ได้",
-            "error **InvalidSignatureException – Signature expired** มักเกิดจาก **นาฬิกา instance คลาดเคลื่อน (clock skew)**"
-          ]
-        }
-      ],
-      "no": "09"
     }
   ],
   "questions": [
@@ -789,6 +804,28 @@ const topic: Topic = {
       ],
       "answerIndex": 3,
       "explanation": "**Linear** เพิ่ม traffic ทีละเท่า ๆ กันตามช่วงเวลา (10% ทุก 3 นาที) ส่วน **Canary** ส่งเปอร์เซ็นต์เล็กน้อยก่อน แล้วย้ายที่เหลือทีเดียว และชื่อที่ขึ้นต้น ECS ใช้กับ ECS"
+    },
+    {
+      "q": "CodeDeploy deploy ไปยัง Auto Scaling group แบบ in-place ที่อยู่หลัง ELB ระหว่าง deploy CodeDeploy จัดการ instance กับ load balancer อย่างไร?",
+      "options": [
+        "ไม่ทำอะไร",
+        "deregister instance ออกจาก load balancer ระหว่าง deploy แล้ว register กลับหลัง deploy",
+        "ลบ load balancer ทิ้ง",
+        "ย้าย instance ไป AZ อื่น"
+      ],
+      "answerIndex": 1,
+      "explanation": "ถ้า deployment group ผูกกับ load balancer CodeDeploy จะนำ instance ออกจาก LB ระหว่าง deploy และนำกลับเมื่อเสร็จ"
+    },
+    {
+      "q": "ไฟล์ appspec ของ CodeDeploy สำหรับ EC2/On-premises ต้องตั้งชื่อและวางไว้ที่ใด?",
+      "options": [
+        "ชื่อ appspec.yml วางที่ root ของ revision",
+        "ชื่อใดก็ได้ วางที่ใดก็ได้ใน bundle",
+        "ชื่อ appspec.json วางใน /etc",
+        "วางใน S3 bucket แยกต่างหาก"
+      ],
+      "answerIndex": 0,
+      "explanation": "EC2/On-prem ต้องใช้ appspec.yml ที่ root ของ revision มิฉะนั้น deployment fail"
     }
   ]
 };

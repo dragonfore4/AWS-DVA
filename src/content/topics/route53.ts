@@ -124,8 +124,50 @@ const topic: Topic = {
       ]
     },
     {
-      "id": "alias-vs-cname",
+      "id": "ttl",
       "no": "05",
+      "title": "TTL (Time To Live)",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "text": "**TTL** คือระยะเวลา (วินาที) ที่ client/DNS resolver จะ **cache** คำตอบ DNS ไว้ก่อนถาม Route 53 ใหม่ เป็นข้อบังคับสำหรับทุก record ยกเว้น Alias"
+        },
+        {
+          "type": "comparison",
+          "headers": [
+            "ประเด็น",
+            "High TTL (เช่น 24 ชม.)",
+            "Low TTL (เช่น 60 วินาที)"
+          ],
+          "rows": [
+            [
+              "Traffic ไป Route 53",
+              "น้อย (ประหยัด)",
+              "มาก (แพงขึ้น)"
+            ],
+            [
+              "ความเร็วในการ update record",
+              "ช้า (เป็นไปได้ที่ client มีข้อมูลเก่า)",
+              "เร็ว (update มีผลเร็ว)"
+            ],
+            [
+              "เหมาะกับ",
+              "record ที่ไม่ค่อยเปลี่ยน",
+              "record ที่เปลี่ยนบ่อย"
+            ]
+          ]
+        },
+        {
+          "type": "callout",
+          "variant": "tip",
+          "body": "แนวปฏิบัติที่ดีคือลด TTL ลงล่วงหน้า (เช่นเป็น 60s) ก่อนวางแผนเปลี่ยน record เพื่อให้ client cache ข้อมูลเก่าสั้นที่สุด เมื่อเปลี่ยนเสร็จค่อยปรับ TTL กลับขึ้นได้ สำหรับ Alias records ไม่ต้องตั้ง TTL เพราะ Route 53 จัดการให้",
+          "title": "Tip: ลด TTL ก่อนเปลี่ยน record"
+        }
+      ]
+    },
+    {
+      "id": "alias-vs-cname",
+      "no": "06",
       "title": "Alias Records vs CNAME (จุดออกสอบสำคัญ)",
       "blocks": [
         {
@@ -204,48 +246,6 @@ const topic: Topic = {
       ]
     },
     {
-      "id": "ttl",
-      "no": "06",
-      "title": "TTL (Time To Live)",
-      "blocks": [
-        {
-          "type": "paragraph",
-          "text": "**TTL** คือระยะเวลา (วินาที) ที่ client/DNS resolver จะ **cache** คำตอบ DNS ไว้ก่อนถาม Route 53 ใหม่ เป็นข้อบังคับสำหรับทุก record ยกเว้น Alias"
-        },
-        {
-          "type": "comparison",
-          "headers": [
-            "ประเด็น",
-            "High TTL (เช่น 24 ชม.)",
-            "Low TTL (เช่น 60 วินาที)"
-          ],
-          "rows": [
-            [
-              "Traffic ไป Route 53",
-              "น้อย (ประหยัด)",
-              "มาก (แพงขึ้น)"
-            ],
-            [
-              "ความเร็วในการ update record",
-              "ช้า (เป็นไปได้ที่ client มีข้อมูลเก่า)",
-              "เร็ว (update มีผลเร็ว)"
-            ],
-            [
-              "เหมาะกับ",
-              "record ที่ไม่ค่อยเปลี่ยน",
-              "record ที่เปลี่ยนบ่อย"
-            ]
-          ]
-        },
-        {
-          "type": "callout",
-          "variant": "tip",
-          "body": "แนวปฏิบัติที่ดีคือลด TTL ลงล่วงหน้า (เช่นเป็น 60s) ก่อนวางแผนเปลี่ยน record เพื่อให้ client cache ข้อมูลเก่าสั้นที่สุด เมื่อเปลี่ยนเสร็จค่อยปรับ TTL กลับขึ้นได้ สำหรับ Alias records ไม่ต้องตั้ง TTL เพราะ Route 53 จัดการให้",
-          "title": "Tip: ลด TTL ก่อนเปลี่ยน record"
-        }
-      ]
-    },
-    {
       "id": "routing-policies",
       "no": "07",
       "title": "Routing Policies (8 แบบ)",
@@ -303,8 +303,35 @@ const topic: Topic = {
       ]
     },
     {
-      "id": "health-checks",
+      "id": "weighted-geoproximity-details",
       "no": "08",
+      "title": "Weighted & Geoproximity: รายละเอียด",
+      "blocks": [
+        {
+          "type": "bulletList",
+          "items": [
+            "**Weighted**: record ต้อง **ชื่อและ type เดียวกัน** น้ำหนัก **0 = ไม่ได้ traffic** และถ้า **ทุก record = 0** traffic จะกระจายเท่า ๆ กัน",
+            "**Geoproximity bias**: ขยายพื้นที่ **+1 ถึง +99**, ลดพื้นที่ **-1 ถึง -99** (ต้องใช้ **Traffic Flow**)",
+            "**Alias record** มี health check ในตัวผ่าน **Evaluate Target Health**"
+          ]
+        },
+        {
+          "type": "heading",
+          "text": "Health Check & Traffic Flow"
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            "**Request interval**: default **30 วินาที** หรือ **Fast = 10 วินาที** (**คิดเงินเพิ่ม**) และตั้งแล้วเปลี่ยนไม่ได้ ส่วน **failure threshold** คือจำนวนครั้งติดกันที่ต้องผ่าน/ไม่ผ่านก่อนเปลี่ยนสถานะ",
+            "Health check ของ HTTP/HTTPS ใช้ได้กับ **endpoint ที่ public** และ firewall ต้องอนุญาต IP ของ Route 53 health checker",
+            "**Traffic Flow**: ตัวแก้ไขแบบ visual สร้าง **traffic policy** (มี version) เพื่อวาง routing หลายชั้น เช่น geolocation + failover ได้"
+          ]
+        }
+      ],
+    },
+    {
+      "id": "health-checks",
+      "no": "09",
       "title": "Route 53 Health Checks",
       "blocks": [
         {
@@ -341,7 +368,7 @@ const topic: Topic = {
     },
     {
       "id": "third-party-and-cli",
-      "no": "09",
+      "no": "10",
       "title": "3rd Party Domains & CLI",
       "blocks": [
         {
@@ -369,33 +396,6 @@ const topic: Topic = {
           "title": "สรุปจุดออกสอบสำคัญ"
         }
       ]
-    },
-    {
-      "id": "weighted-geoproximity-details",
-      "title": "Weighted & Geoproximity: รายละเอียด",
-      "blocks": [
-        {
-          "type": "bulletList",
-          "items": [
-            "**Weighted**: record ต้อง **ชื่อและ type เดียวกัน** น้ำหนัก **0 = ไม่ได้ traffic** และถ้า **ทุก record = 0** traffic จะกระจายเท่า ๆ กัน",
-            "**Geoproximity bias**: ขยายพื้นที่ **+1 ถึง +99**, ลดพื้นที่ **-1 ถึง -99** (ต้องใช้ **Traffic Flow**)",
-            "**Alias record** มี health check ในตัวผ่าน **Evaluate Target Health**"
-          ]
-        },
-        {
-          "type": "heading",
-          "text": "Health Check & Traffic Flow"
-        },
-        {
-          "type": "bulletList",
-          "items": [
-            "**Request interval**: default **30 วินาที** หรือ **Fast = 10 วินาที** (**คิดเงินเพิ่ม**) และตั้งแล้วเปลี่ยนไม่ได้ ส่วน **failure threshold** คือจำนวนครั้งติดกันที่ต้องผ่าน/ไม่ผ่านก่อนเปลี่ยนสถานะ",
-            "Health check ของ HTTP/HTTPS ใช้ได้กับ **endpoint ที่ public** และ firewall ต้องอนุญาต IP ของ Route 53 health checker",
-            "**Traffic Flow**: ตัวแก้ไขแบบ visual สร้าง **traffic policy** (มี version) เพื่อวาง routing หลายชั้น เช่น geolocation + failover ได้"
-          ]
-        }
-      ],
-      "no": "10"
     }
   ],
   "questions": [

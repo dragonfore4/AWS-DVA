@@ -41,6 +41,12 @@ const topic: Topic = {
           "variant": "warn",
           "body": "IAM User สามารถไม่อยู่ใน group ใดเลย หรืออยู่หลาย group พร้อมกันก็ได้ และ **Group บรรจุได้แต่ Users เท่านั้น ไม่สามารถบรรจุ Group อื่นได้** ข้อสอบชอบหลอกว่า 'nest group ได้'",
           "title": "กับดักข้อสอบ: User ไม่จำเป็นต้องอยู่ใน Group"
+        },
+        {
+          "type": "callout",
+          "variant": "note",
+          "title": "Console หลาย session พร้อมกัน",
+          "body": "AWS Management Console รองรับ **multi-session** — sign in ได้ **สูงสุด 5 identities พร้อมกันใน browser เดียว** (root / IAM user / federated role ผสมกันได้ ต่าง account หรือ account เดียวกันก็ได้) แต่ละ identity เปิดเป็น tab console แยก ต้อง **opt-in** ด้วย \"Turn on multi-session\" ใน account menu (URL จะมี subdomain เช่น `000000000000-aaaaaaaa.us-east-1.console.aws.amazon.com`) — ทางเลือกเดิมคือใช้ Incognito/คนละ browser/profile"
         }
       ]
     },
@@ -159,51 +165,8 @@ const topic: Topic = {
       ]
     },
     {
-      "id": "iam-roles",
-      "no": "04",
-      "title": "IAM Roles สำหรับ Services (EC2 & AWS Services)",
-      "blocks": [
-        {
-          "type": "paragraph",
-          "text": "**IAM Role** คือ identity ที่ไม่มี credentials ถาวร แต่ให้ entity (เช่น EC2 instance, Lambda, ECS task หรือ user) **สวมบทบาท (assume)** เพื่อรับ **credentials ชั่วคราว (temporary credentials)** ผ่าน **AWS STS (Security Token Service)**"
-        },
-        {
-          "type": "paragraph",
-          "text": "**หลักการสำคัญ:** เมื่อต้องการให้ AWS service (เช่น EC2) เรียก AWS API อื่น **ห้ามฝัง access key ลงใน instance** เด็ดขาด ให้ผูก **IAM Role** กับ instance แทน ระบบจะหมุน credentials ให้อัตโนมัติและปลอดภัยกว่า"
-        },
-        {
-          "type": "heading",
-          "text": "องค์ประกอบของ Role"
-        },
-        {
-          "type": "bulletList",
-          "items": [
-            "**Trust policy** (assume role policy) — กำหนดว่าใคร (principal) สวมบท role นี้ได้ เช่น ec2.amazonaws.com",
-            "**Permissions policy** — กำหนดว่า role นี้ทำอะไรได้บ้างหลังถูกสวมบท",
-            "การ assume ทำผ่าน **sts:AssumeRole** ได้ credentials ชั่วคราวมีอายุจำกัด"
-          ]
-        },
-        {
-          "type": "code",
-          "text": "// Trust policy: อนุญาตให้ EC2 service สวมบท role นี้\n{\n  \"Version\": \"2012-10-17\",\n  \"Statement\": [\n    {\n      \"Effect\": \"Allow\",\n      \"Principal\": { \"Service\": \"ec2.amazonaws.com\" },\n      \"Action\": \"sts:AssumeRole\"\n    }\n  ]\n}",
-          "lang": "json"
-        },
-        {
-          "type": "callout",
-          "variant": "warn",
-          "body": "เมื่อแก้ permission ของ role ที่ผูกกับ EC2 instance อยู่ การเปลี่ยนแปลงจะ **มีผลทันที (effective immediately)** ไม่ต้อง restart instance ข้อสอบชอบหลอกว่า 'ต้อง reboot' หรือ 'ต้องสร้าง instance ใหม่'",
-          "title": "กับดักข้อสอบ: เปลี่ยน Role แล้ว effect ทันที"
-        },
-        {
-          "type": "callout",
-          "variant": "note",
-          "body": "EC2 instance ดึง credentials ของ role ผ่าน **Instance Metadata Service (IMDS)** — แนะนำให้ใช้ **IMDSv2** (session-based) ซึ่งปลอดภัยกว่า IMDSv1 และป้องกัน SSRF attack ได้ดีกว่า"
-        }
-      ]
-    },
-    {
       "id": "identity-vs-resource",
-      "no": "05",
+      "no": "04",
       "title": "Identity-based vs Resource-based Policies",
       "blocks": [
         {
@@ -254,7 +217,7 @@ const topic: Topic = {
     },
     {
       "id": "evaluation-logic",
-      "no": "06",
+      "no": "05",
       "title": "Policy Evaluation Logic & Explicit Deny",
       "blocks": [
         {
@@ -293,7 +256,7 @@ const topic: Topic = {
     },
     {
       "id": "permission-boundaries",
-      "no": "07",
+      "no": "06",
       "title": "Permission Boundaries",
       "blocks": [
         {
@@ -321,30 +284,43 @@ const topic: Topic = {
       ]
     },
     {
-      "id": "mfa-access-keys",
-      "no": "08",
-      "title": "MFA & Access Keys",
+      "id": "mfa",
+      "no": "07",
+      "title": "MFA (Multi-Factor Authentication)",
       "blocks": [
         {
           "type": "paragraph",
-          "text": "**MFA (Multi-Factor Authentication)** เพิ่มชั้นความปลอดภัยโดยต้องใช้รหัสจากอุปกรณ์ MFA ร่วมกับรหัสผ่าน AWS แนะนำให้เปิด MFA ทั้ง **root account** และ IAM users ที่มีสิทธิ์สูง"
+          "text": "**MFA** = **password (สิ่งที่คุณรู้) + security device (สิ่งที่คุณมี)** ถ้า password ถูกขโมย/แฮก แต่ไม่มีอุปกรณ์ MFA ผู้โจมตีก็ยังเข้าบัญชีไม่ได้ AWS แนะนำให้เปิด MFA ทั้ง **root account** (บังคับสำหรับ root ของทุก account type) และ IAM users โดยเฉพาะที่มีสิทธิ์สูง"
         },
         {
           "type": "heading",
-          "text": "ประเภทอุปกรณ์ MFA"
+          "text": "ประเภทอุปกรณ์ MFA (ตาม IAM docs ปัจจุบัน)"
         },
         {
           "type": "bulletList",
           "items": [
-            "**Virtual MFA device** — แอป เช่น Google Authenticator, Authy (รองรับหลายบัญชีในเครื่องเดียว)",
-            "**Universal 2nd Factor (U2F) Security Key** — เช่น YubiKey (รองรับหลาย root/IAM users ในกุญแจเดียว)",
-            "**Hardware Key Fob MFA Device** — จาก third party",
-            "**Hardware Key Fob MFA Device for AWS GovCloud (US)**"
+            "**Passkeys และ security keys (FIDO)** — phishing-resistant, **AWS แนะนำเป็นอันดับแรก** แบ่งเป็น **security key** แบบ physical เช่น **YubiKey** (กุญแจเดียวรองรับหลาย root/IAM users) และ **synced passkey** ผ่าน credential manager (Google, Apple, Microsoft, 1Password, Bitwarden ฯลฯ) — เปิดได้จาก **Console เท่านั้น** (ไม่ใช่ CLI/API)",
+            "**Virtual authenticator app (TOTP)** — เช่น Google Authenticator, Authy รองรับหลาย token ในเครื่องเดียว",
+            "**Hardware TOTP token** — key fob / display card ที่ seed ถูกแชร์กับ AWS (ซื้อจากแหล่งที่ AWS ระบุ; รุ่นสำหรับ AWS GovCloud (US) แยกต่างหาก)",
+            "**SMS MFA — AWS เลิกรองรับแล้ว** (ข้อสอบเก่าอาจยังมีตัวเลือกนี้)"
           ]
         },
         {
-          "type": "heading",
-          "text": "Access Keys & วิธีเข้าถึง AWS"
+          "type": "callout",
+          "variant": "tip",
+          "title": "Tips สำหรับการสอบ",
+          "body": "**root user และ IAM user ลงทะเบียน MFA ได้สูงสุด 8 devices** (เดิม 1 device) ใช้อันใดอันหนึ่ง sign in ได้ — ลดความเสี่ยงเมื่ออุปกรณ์หาย. ข้อสอบมักถามว่า \"ป้องกันกรณี password รั่ว\" -> **MFA**. จำ: security key/passkey **ส่งเข้า STS API เพื่อขอ temporary credentials (`--serial-number` + `--token-code`) ไม่ได้** ต้องใช้ `aws login`"
+        }
+      ]
+    },
+    {
+      "id": "access-keys-cli-sdk",
+      "no": "08",
+      "title": "Access Keys, AWS CLI & SDK",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "text": "มี **3 วิธี** เข้าถึง AWS: (1) **Management Console** — password + MFA, (2) **AWS CLI** — command line ด้วย access keys, (3) **AWS SDK** — เรียก API จากโค้ดในภาษาต่างๆ ด้วย access keys (CLI และ SDK ต่างก็ยิง **AWS public API** เหมือนกัน)"
         },
         {
           "type": "bulletList",
@@ -360,51 +336,131 @@ const topic: Topic = {
           "variant": "warn",
           "body": "อย่าฝัง **access keys ลงในโค้ดหรือ EC2 instance** — ถ้าโค้ดรันบน EC2/Lambda/ECS ให้ใช้ **IAM Role** แทนเสมอ ข้อสอบ scenario มักให้เลือกระหว่าง 'ฝัง access key' กับ 'ใช้ IAM role' — คำตอบที่ถูกต้องคือ **IAM Role**",
           "title": "กับดักข้อสอบ"
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            "IAM user มี **access key ได้สูงสุด 2 ชุด** (เพื่อให้ทำ **key rotation** ได้: สร้างชุดใหม่ -> เปลี่ยนแอป -> deactivate ชุดเก่า -> ลบ)",
+            "Secret Access Key **ดูได้ตอนสร้างครั้งเดียว** ทำหายต้องสร้างใหม่",
+            "ใช้ **Credentials Report / Access Advisor** ตรวจ key ที่ไม่ได้ใช้ (ดูหัวข้อถัดๆ ไป)"
+          ]
+        },
+        {
+          "type": "heading",
+          "text": "AWS CLI"
+        },
+        {
+          "type": "paragraph",
+          "text": "**AWS CLI** คือเครื่องมือ command line ที่ให้สั่งงาน AWS ผ่าน terminal และเขียนเป็น script ได้ ปัจจุบันใช้ **AWS CLI v2** (ใช้ชื่อคำสั่ง `aws` เหมือน v1 — เป็น open-source บน GitHub) ติดตั้งได้บน **Linux** (zip installer / snap), **macOS** (pkg) และ **Windows** (MSI) ตรวจสอบด้วย `aws --version`"
+        },
+        {
+          "type": "heading",
+          "text": "ตั้งค่า CLI ด้วย aws configure"
+        },
+        {
+          "type": "code",
+          "lang": "bash",
+          "text": "aws configure\n# AWS Access Key ID [None]: AKIA...\n# AWS Secret Access Key [None]: ****\n# Default region name [None]: us-east-1\n# Default output format [None]: json\n\n# ตัวอย่างคำสั่ง\naws iam list-users\naws s3 ls\naws sts get-caller-identity"
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            "ค่าถูกเก็บใน **`~/.aws/credentials`** (access key / secret) และ **`~/.aws/config`** (region, output) — บน Windows คือ `%UserProfile%\\.aws\\`",
+            "ไม่ตั้ง region ใน CLI -> ใช้ค่า default ของ profile; ถ้ายังไม่มี คำสั่งส่วนใหญ่จะ error ว่าไม่พบ region",
+            "ต้องเป็น **region-specific** — ใส่ `--region` เพื่อ override ได้ (IAM เป็น global จึงไม่กระทบ)",
+            "ถ้ามีหลาย account ใช้ **named profile**: `aws configure --profile dev` แล้วเรียก `--profile dev` (รายละเอียดที่บท CLI/SDK ขั้นสูง)"
+          ]
+        },
+        {
+          "type": "callout",
+          "variant": "warn",
+          "title": "กับดักข้อสอบ",
+          "body": "**ห้ามรัน `aws configure` ใส่ access key บน EC2 instance** — credentials จะค้างอยู่บนเครื่องและใครเข้าถึง instance ก็ขโมยได้ ให้ **attach IAM Role (instance profile)** แทน CLI/SDK บน EC2 จะใช้ role credentials อัตโนมัติ (credential chain: env vars -> credentials file -> container/instance role)"
         }
       ]
     },
     {
-      "id": "best-practices",
+      "id": "cloudshell",
       "no": "09",
-      "title": "IAM Best Practices & Least Privilege",
+      "title": "AWS CloudShell",
       "blocks": [
+        {
+          "type": "paragraph",
+          "text": "**AWS CloudShell** คือ **browser-based shell** ที่เปิดจาก Console (ไอคอน terminal ที่ navigation bar) ใช้ **credentials ของ identity ที่ sign in อยู่** จึง **ไม่ต้องตั้ง access key / `aws configure`** — เหมาะสำหรับลองคำสั่ง CLI เร็วๆ โดยไม่ต้องติดตั้งอะไรในเครื่อง ไม่มีค่าใช้จ่ายเพิ่ม (จ่ายเฉพาะ resource ที่สร้าง)"
+        },
         {
           "type": "bulletList",
           "items": [
-            "**อย่าใช้ root account** ยกเว้นตอน setup บัญชีครั้งแรก",
-            "**หนึ่งคน = หนึ่ง IAM user** ห้ามแชร์ user ร่วมกัน",
-            "**จัด permission ผ่าน Groups** เพื่อบริหารง่าย",
-            "ใช้ **strong password policy** และเปิด **MFA**",
-            "ใช้ **IAM Roles** สำหรับ AWS services (EC2/Lambda) แทน access key",
-            "ใช้ access keys เฉพาะกับ programmatic access ที่จำเป็น และ **หมุนเวียน (rotate) เป็นระยะ**",
-            "**หลัก least privilege (สิทธิ์น้อยที่สุดเท่าที่จำเป็น)** — ให้เฉพาะสิทธิ์ที่ต้องใช้จริง",
-            "ตรวจสอบสิทธิ์ด้วย **Credentials Report** และ **Access Advisor** สม่ำเสมอ",
-            "อย่าแชร์ IAM users/access keys"
+            "มี **AWS CLI**, Python, Node.js, git, jq ฯลฯ ติดตั้งไว้ให้แล้ว เลือก shell ได้ Bash / PowerShell / Zsh",
+            "เป็น **region-specific** — เปิด CloudShell ใน region ไหนก็เป็น environment แยกของ region นั้น",
+            "**Persistent storage 1 GB ต่อ region** ที่ `$HOME` (ฟรี) ส่วนนอก `$HOME` หายเมื่อจบ session; **ข้อมูลถูกเก็บ 120 วัน** หลัง session สุดท้ายของ region นั้น แล้วถูกลบ",
+            "**Session หมดเวลาเมื่อไม่มี interaction 20-30 นาที** (process ที่รันอยู่ไม่นับ) และสิ้นสุดเองหลังรันต่อเนื่องราว 12 ชั่วโมง",
+            "รันพร้อมกันได้สูงสุด **10 shells ต่อ region**; อัปโหลด/ดาวน์โหลดไฟล์ผ่านเมนู Actions ได้ ออก internet ได้แต่ **ไม่มี inbound / ไม่มี public IP**",
+            "มี **CloudShell VPC environment** (สูงสุด 2 ต่อ IAM principal) สำหรับเข้าถึง resource ใน VPC — แบบนี้ **ไม่มี persistent storage**"
           ]
         },
         {
           "type": "callout",
           "variant": "tip",
-          "body": "คำว่า **least privilege** มักเป็นคำตอบที่ถูกเมื่อโจทย์ถามว่า 'แนวทางที่ปลอดภัยที่สุด/แนะนำที่สุด' ในการให้สิทธิ์ — เลือก policy ที่ให้สิทธิ์เฉพาะ action/resource ที่ต้องใช้ ไม่ใช่ `\"Action\": \"*\"` หรือ AdministratorAccess",
-          "title": "Tips สำหรับการสอบ"
+          "title": "Tips สำหรับการสอบ",
+          "body": "สิทธิ์ใน CloudShell = **สิทธิ์ของ IAM identity ที่ login** (ควบคุมด้วย IAM policy เช่น managed policy `AWSCloudShellFullAccess`) ถ้าโจทย์ถาม \"รัน CLI โดยไม่ต้องติดตั้ง/ตั้งค่า credentials\" ตอบ **CloudShell** CloudShell อยู่ใน DVA-C02 in-scope list"
+        }
+      ]
+    },
+    {
+      "id": "iam-roles",
+      "no": "10",
+      "title": "IAM Roles สำหรับ Services (EC2 & AWS Services)",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "text": "**IAM Role** คือ identity ที่ไม่มี credentials ถาวร แต่ให้ entity (เช่น EC2 instance, Lambda, ECS task หรือ user) **สวมบทบาท (assume)** เพื่อรับ **credentials ชั่วคราว (temporary credentials)** ผ่าน **AWS STS (Security Token Service)**"
+        },
+        {
+          "type": "paragraph",
+          "text": "**หลักการสำคัญ:** เมื่อต้องการให้ AWS service (เช่น EC2) เรียก AWS API อื่น **ห้ามฝัง access key ลงใน instance** เด็ดขาด ให้ผูก **IAM Role** กับ instance แทน ระบบจะหมุน credentials ให้อัตโนมัติและปลอดภัยกว่า"
         },
         {
           "type": "heading",
-          "text": "Account Password Policy (IAM users)"
+          "text": "องค์ประกอบของ Role"
         },
         {
           "type": "bulletList",
           "items": [
-            "ค่า default: รหัสยาว **อย่างน้อย 8 ตัว** และต้องมี **อย่างน้อย 3 ใน 4 ชนิด** (พิมพ์ใหญ่, พิมพ์เล็ก, ตัวเลข, สัญลักษณ์) ไม่เคยหมดอายุ",
-            "**Custom policy** ตั้งได้: ความยาวขั้นต่ำ **6–128 ตัว**, บังคับชนิดอักขระ, **หมดอายุ (expiration)**, **ห้ามใช้รหัสซ้ำ (reuse prevention)**, และให้ user เปลี่ยนรหัสของตัวเองได้",
-            "**ไม่ครอบคลุม root user และ access keys** ถ้ารหัสหมดอายุ user จะล็อกอิน Console ไม่ได้ แต่ยังใช้ access key ได้"
+            "**Trust policy** (assume role policy) — กำหนดว่าใคร (principal) สวมบท role นี้ได้ เช่น ec2.amazonaws.com",
+            "**Permissions policy** — กำหนดว่า role นี้ทำอะไรได้บ้างหลังถูกสวมบท",
+            "การ assume ทำผ่าน **sts:AssumeRole** ได้ credentials ชั่วคราวมีอายุจำกัด"
+          ]
+        },
+        {
+          "type": "code",
+          "text": "// Trust policy: อนุญาตให้ EC2 service สวมบท role นี้\n{\n  \"Version\": \"2012-10-17\",\n  \"Statement\": [\n    {\n      \"Effect\": \"Allow\",\n      \"Principal\": { \"Service\": \"ec2.amazonaws.com\" },\n      \"Action\": \"sts:AssumeRole\"\n    }\n  ]\n}",
+          "lang": "json"
+        },
+        {
+          "type": "callout",
+          "variant": "warn",
+          "body": "เมื่อแก้ permission ของ role ที่ผูกกับ EC2 instance อยู่ การเปลี่ยนแปลงจะ **มีผลทันที (effective immediately)** ไม่ต้อง restart instance ข้อสอบชอบหลอกว่า 'ต้อง reboot' หรือ 'ต้องสร้าง instance ใหม่'",
+          "title": "กับดักข้อสอบ: เปลี่ยน Role แล้ว effect ทันที"
+        },
+        {
+          "type": "callout",
+          "variant": "note",
+          "body": "EC2 instance ดึง credentials ของ role ผ่าน **Instance Metadata Service (IMDS)** — แนะนำให้ใช้ **IMDSv2** (session-based) ซึ่งปลอดภัยกว่า IMDSv1 และป้องกัน SSRF attack ได้ดีกว่า"
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            "Role ที่ใช้กับ EC2 ถูกส่งผ่าน **Instance Profile** (console สร้างให้อัตโนมัติ; ผ่าน CLI ต้องสร้างเอง)",
+            "Service ที่ใช้ role บ่อย: **EC2 instance roles**, **Lambda function roles**, **CloudFormation roles**",
+            "**Role session duration**: default **1 ชั่วโมง** ขอได้ 15 นาที ถึง max session duration ของ role (**1–12 ชั่วโมง**) — ใช้ `--duration-seconds`"
           ]
         }
       ]
     },
     {
       "id": "credentials-report-access-advisor",
-      "no": "10",
+      "no": "11",
       "title": "IAM Credentials Report & Access Advisor",
       "blocks": [
         {
@@ -450,9 +506,48 @@ const topic: Topic = {
       ]
     },
     {
+      "id": "best-practices",
+      "no": "12",
+      "title": "IAM Best Practices & Least Privilege",
+      "blocks": [
+        {
+          "type": "bulletList",
+          "items": [
+            "**อย่าใช้ root account** ยกเว้นตอน setup บัญชีครั้งแรก",
+            "**หนึ่งคน = หนึ่ง IAM user** ห้ามแชร์ user ร่วมกัน",
+            "**จัด permission ผ่าน Groups** เพื่อบริหารง่าย",
+            "ใช้ **strong password policy** และเปิด **MFA**",
+            "ใช้ **IAM Roles** สำหรับ AWS services (EC2/Lambda) แทน access key",
+            "ใช้ access keys เฉพาะกับ programmatic access ที่จำเป็น และ **หมุนเวียน (rotate) เป็นระยะ**",
+            "**หลัก least privilege (สิทธิ์น้อยที่สุดเท่าที่จำเป็น)** — ให้เฉพาะสิทธิ์ที่ต้องใช้จริง",
+            "ตรวจสอบสิทธิ์ด้วย **Credentials Report** และ **Access Advisor** สม่ำเสมอ",
+            "อย่าแชร์ IAM users/access keys"
+          ]
+        },
+        {
+          "type": "callout",
+          "variant": "tip",
+          "body": "คำว่า **least privilege** มักเป็นคำตอบที่ถูกเมื่อโจทย์ถามว่า 'แนวทางที่ปลอดภัยที่สุด/แนะนำที่สุด' ในการให้สิทธิ์ — เลือก policy ที่ให้สิทธิ์เฉพาะ action/resource ที่ต้องใช้ ไม่ใช่ `\"Action\": \"*\"` หรือ AdministratorAccess",
+          "title": "Tips สำหรับการสอบ"
+        },
+        {
+          "type": "heading",
+          "text": "Account Password Policy (IAM users)"
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            "ค่า default: รหัสยาว **อย่างน้อย 8 ตัว** และต้องมี **อย่างน้อย 3 ใน 4 ชนิด** (พิมพ์ใหญ่, พิมพ์เล็ก, ตัวเลข, สัญลักษณ์) ไม่เคยหมดอายุ",
+            "**Custom policy** ตั้งได้: ความยาวขั้นต่ำ **6–128 ตัว**, บังคับชนิดอักขระ, **หมดอายุ (expiration)**, **ห้ามใช้รหัสซ้ำ (reuse prevention)**, และให้ user เปลี่ยนรหัสของตัวเองได้",
+            "**ไม่ครอบคลุม root user และ access keys** ถ้ารหัสหมดอายุ user จะล็อกอิน Console ไม่ได้ แต่ยังใช้ access key ได้"
+          ]
+        }
+      ]
+    },
+    {
       "id": "shared-responsibility",
-      "no": "11",
-      "title": "Shared Responsibility & CLI ที่ควรรู้",
+      "no": "13",
+      "title": "Shared Responsibility Model สำหรับ IAM & สรุป CLI ที่ควรรู้",
       "blocks": [
         {
           "type": "paragraph",
@@ -477,6 +572,12 @@ const topic: Topic = {
           "variant": "tip",
           "body": "ถ้าโจทย์ถามว่า 'ใครรับผิดชอบการตั้งค่า least privilege และหมุน access key' คำตอบคือ **ลูกค้า (customer)** ไม่ใช่ AWS — AWS ดูแลแค่ความปลอดภัยของตัว IAM infrastructure เท่านั้น",
           "title": "Tips สำหรับการสอบ"
+        },
+        {
+          "type": "callout",
+          "variant": "note",
+          "title": "สรุป IAM (IAM Summary)",
+          "body": "**Users** = คน, **Groups** = กลุ่ม users (ห้าม nest), **Roles** = identity สำหรับ AWS service/ข้าม account, **Policies** = JSON กำหนดสิทธิ์ (explicit deny ชนะเสมอ), **MFA** ป้องกัน password รั่ว, **Access keys** สำหรับ CLI/SDK (หรือใช้ **CloudShell**), เครื่องมือ audit คือ **Credentials Report** (ระดับ account) และ **Access Advisor** (ระดับ user/role) — ยึด **least privilege**"
         }
       ]
     }
@@ -745,6 +846,61 @@ const topic: Topic = {
       ],
       "answerIndex": 1,
       "explanation": "**Account password policy** เป็นที่ตั้ง expiration และ reuse prevention ของรหัสผ่าน IAM user ได้ ส่วน MFA เป็นการยืนยันตัวตนเพิ่ม ไม่ได้กำหนดอายุรหัส และ policy นี้ **ไม่มีผลกับ root user หรือ access keys**"
+    },
+    {
+      "q": "ข้อใดเกี่ยวกับ MFA ใน IAM ที่ตรงกับเอกสาร AWS ปัจจุบัน?",
+      "options": [
+        "รองรับ SMS text message MFA เป็นตัวเลือกหลัก",
+        "ลงทะเบียน MFA device ได้ครั้งละ 1 เครื่องต่อ user เท่านั้น",
+        "รองรับ passkeys/security keys และ authenticator app และลงทะเบียนได้สูงสุด 8 devices",
+        "MFA ใช้ได้เฉพาะกับ root user"
+      ],
+      "answerIndex": 2,
+      "explanation": "AWS รองรับ passkeys/security keys (FIDO), virtual authenticator app และ hardware TOTP token ลงทะเบียนได้สูงสุด **8 devices** ต่อ root/IAM user ส่วน **SMS MFA เลิกรองรับแล้ว**"
+    },
+    {
+      "q": "นักพัฒนาต้องการลองรันคำสั่ง AWS CLI อย่างรวดเร็วจาก Console โดยไม่ติดตั้งอะไรและไม่ต้องสร้าง access key ควรใช้อะไร?",
+      "options": [
+        "AWS CloudShell",
+        "EC2 Instance Connect",
+        "AWS Cloud9 ที่ฝัง access key",
+        "SSH ไปที่ bastion host"
+      ],
+      "answerIndex": 0,
+      "explanation": "CloudShell เป็น browser-based shell ที่มี CLI ติดตั้งแล้วและใช้ credentials ของ identity ที่ sign in อยู่ จึงไม่ต้องตั้ง `aws configure`"
+    },
+    {
+      "q": "ข้อมูลใน $HOME ของ AWS CloudShell มีลักษณะอย่างไร?",
+      "options": [
+        "เก็บถาวรไม่จำกัดและใช้ร่วมทุก region",
+        "เก็บ 1 GB ต่อ region และถูกลบหากไม่ใช้งาน region นั้นเกิน 120 วัน",
+        "หายทุกครั้งที่ session หมดเวลา",
+        "เก็บใน S3 bucket ของผู้ใช้"
+      ],
+      "answerIndex": 1,
+      "explanation": "CloudShell ให้ persistent storage **1 GB ต่อ region** ฟรี เก็บไว้ **120 วัน** หลัง session สุดท้ายของ region นั้น (หมดเวลาเมื่อ idle 20-30 นาที ไม่ได้ลบข้อมูล)"
+    },
+    {
+      "q": "IAM user หนึ่งคนมี access key ได้สูงสุดกี่ชุด และเหตุผลที่เป็นเช่นนั้นคืออะไร?",
+      "options": [
+        "1 ชุด เพื่อความปลอดภัย",
+        "2 ชุด เพื่อให้หมุน key (rotation) ได้โดยไม่ downtime",
+        "5 ชุด สำหรับแต่ละ region",
+        "ไม่จำกัด"
+      ],
+      "answerIndex": 1,
+      "explanation": "IAM user มี access key ได้ 2 ชุด เพื่อสร้างชุดใหม่ สลับแอปไปใช้ แล้ว deactivate/ลบชุดเก่า"
+    },
+    {
+      "q": "ผู้ดูแลต้องเปิด console หลาย identity พร้อมกันใน browser เดียว ข้อใดถูกต้อง?",
+      "options": [
+        "ทำไม่ได้ ต้องใช้ browser แยกเสมอ",
+        "เปิด multi-session ได้สูงสุด 5 identities พร้อมกัน ต้อง opt-in",
+        "เปิดได้ไม่จำกัดโดย default",
+        "ใช้ได้เฉพาะ IAM user ใน account เดียวกัน"
+      ],
+      "answerIndex": 1,
+      "explanation": "Console multi-session รองรับสูงสุด 5 identities (root/IAM/federated role ต่าง account ได้) ต้อง opt-in ผ่าน \"Turn on multi-session\""
     }
   ]
 };

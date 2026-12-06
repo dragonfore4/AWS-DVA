@@ -7,7 +7,7 @@ const topic: Topic = {
   "subtitle": "Security & Encryption",
   "category": "security",
   "icon": "Lock",
-  "summary": "KMS, envelope encryption, key policies, Parameter Store vs Secrets Manager, rotation, ACM, CloudHSM",
+  "summary": "KMS, envelope encryption, Bucket Key, key policies, Parameter Store vs Secrets Manager, CloudFormation dynamic references, CloudHSM, Nitro Enclaves",
   "readMin": 11,
   "sections": [
     {
@@ -39,6 +39,12 @@ const topic: Topic = {
           "variant": "tip",
           "body": "จำว่า **ACM** = certificate สำหรับ in-flight (TLS), **KMS** = key สำหรับ at-rest (server-side). ถ้าโจทย์พูดถึง HTTPS/TLS ให้นึกถึง ACM ก่อน; ถ้าพูดถึงเข้ารหัสข้อมูลที่เก็บบน S3/EBS/RDS ให้นึกถึง KMS",
           "title": "Tips สำหรับการสอบ"
+        },
+        {
+          "type": "callout",
+          "variant": "note",
+          "body": "รายละเอียดของ **ACM** (public/private certificate, auto-renew, CloudFront ต้องใช้ us-east-1) อยู่ในหัวข้อ **Other Services** ท้ายคอร์ส",
+          "title": "อ้างอิง: ACM"
         }
       ]
     },
@@ -109,6 +115,12 @@ const topic: Topic = {
           ]
         },
         {
+          "type": "bulletList",
+          "items": [
+            "**ECC key** ใช้ได้เฉพาะ **sign / verify** (ไม่ใช้ encrypt/decrypt) ส่วน **RSA** ใช้ encrypt/decrypt หรือ sign/verify อย่างใดอย่างหนึ่งต่อ key"
+          ]
+        },
+        {
           "type": "callout",
           "variant": "tip",
           "body": "ถ้าโจทย์ต้องการ **control การ rotation เอง / ปรับ key policy / import key material เอง / audit ละเอียด** ให้เลือก **Customer Managed Key**. ถ้าโจทย์แค่ต้องการ encryption พื้นฐานไม่ต้องการ control ให้ใช้ AWS Managed Key (ฟรี)",
@@ -117,95 +129,8 @@ const topic: Topic = {
       ]
     },
     {
-      "id": "envelope-encryption",
-      "no": "03",
-      "title": "Envelope Encryption & Data Keys",
-      "blocks": [
-        {
-          "type": "paragraph",
-          "text": "เพราะ KMS Encrypt API จำกัดที่ **4 KB** การเข้ารหัสไฟล์ใหญ่ (เช่น 1 GB) ต้องใช้ **Envelope Encryption** คือใช้ KMS สร้าง **Data Key** แล้วเอา Data Key ไปเข้ารหัสข้อมูลจริงที่ฝั่ง client เอง ส่วน Data Key ที่ encrypted แล้วก็เก็บคู่ไปกับ ciphertext"
-        },
-        {
-          "type": "heading",
-          "text": "GenerateDataKey flow (Encrypt ข้อมูลใหญ่)"
-        },
-        {
-          "type": "bulletList",
-          "items": [
-            "เรียก **GenerateDataKey** API → KMS คืนมา 2 อย่าง: **Plaintext Data Key (DEK)** และ **Encrypted Data Key**",
-            "ใช้ Plaintext Data Key เข้ารหัสไฟล์ใหญ่ที่ฝั่ง client (เร็ว ไม่ติดลิมิต 4 KB)",
-            "ทิ้ง Plaintext Data Key ออกจาก memory ทันทีหลังใช้เสร็จ",
-            "เก็บ **Encrypted Data Key** ฝังไว้กับ ciphertext (envelope)",
-            "ตอนถอดรหัส: เรียก **Decrypt** บน Encrypted Data Key เพื่อได้ Plaintext Data Key กลับมา แล้วใช้ถอดไฟล์"
-          ]
-        },
-        {
-          "type": "callout",
-          "variant": "note",
-          "body": "มี API พี่น้องชื่อ **GenerateDataKeyWithoutPlaintext** ที่คืนเฉพาะ Encrypted Data Key (ไม่คืน plaintext) เหมาะกับกรณีที่ยังไม่ต้องใช้ key ทันที จะ decrypt ตอนหลังเมื่อจำเป็น",
-          "title": "GenerateDataKeyWithoutPlaintext"
-        },
-        {
-          "type": "heading",
-          "text": "AWS Encryption SDK & Data Key Caching"
-        },
-        {
-          "type": "paragraph",
-          "text": "**AWS Encryption SDK** เป็น library ที่ทำ envelope encryption ให้อัตโนมัติ (มีทั้ง Java, Python, C, JavaScript และ CLI) ฟีเจอร์เด่นคือ **Data Key Caching** ที่ reuse data key เดิมแทนการเรียก GenerateNewDataKey ทุกครั้ง — ช่วย **ลดจำนวน KMS API calls (ลดค่าใช้จ่ายและเลี่ยง throttling)** แลกกับ security ที่ลดลงเล็กน้อย ควบคุมด้วย **LocalCryptoMaterialsCache** (ตั้ง max age, max bytes, max messages)"
-        },
-        {
-          "type": "code",
-          "text": "# Envelope encryption ด้วย AWS CLI\n# 1) สร้าง data key (ได้ทั้ง plaintext และ ciphertext blob)\naws kms generate-data-key \\\n  --key-id alias/my-cmk \\\n  --key-spec AES_256\n\n# 2) เข้ารหัสข้อมูลเล็ก (<=4KB) ตรงๆ ด้วย KMS\naws kms encrypt \\\n  --key-id alias/my-cmk \\\n  --plaintext fileb://secret.txt \\\n  --output text --query CiphertextBlob | base64 --decode > secret.enc\n\n# 3) ถอดรหัส\naws kms decrypt \\\n  --ciphertext-blob fileb://secret.enc \\\n  --output text --query Plaintext | base64 --decode",
-          "lang": "bash"
-        },
-        {
-          "type": "callout",
-          "variant": "tip",
-          "body": "เจอคำว่า **ข้อมูลใหญ่กว่า 4 KB / encrypt ไฟล์ขนาดใหญ่** ให้ตอบ **GenerateDataKey + Envelope Encryption** ทันที. เจอคำว่า **ลดจำนวน KMS calls / ลด throttling / ลดต้นทุน** ให้ตอบ **Data Key Caching ใน Encryption SDK**",
-          "title": "Tips สำหรับการสอบ"
-        }
-      ]
-    },
-    {
-      "id": "key-policies-grants",
-      "no": "04",
-      "title": "Key Policies, IAM & Grants",
-      "blocks": [
-        {
-          "type": "paragraph",
-          "text": "ต่างจาก service อื่น การเข้าถึง KMS key ถูกควบคุมด้วย **Key Policy** เป็นหลัก (resource-based policy ที่ติดกับตัว key) — **ถ้าไม่มี Key Policy ที่อนุญาต จะไม่มีใครเข้าถึง key ได้เลย แม้จะเป็น root** ดังนั้น key policy คือ gatekeeper ตัวจริงของ KMS"
-        },
-        {
-          "type": "subCard",
-          "title": "Default Key Policy",
-          "desc": "ถ้าไม่ระบุเอง AWS ใส่ default policy ให้ที่อนุญาต **root user ของ account เข้าถึงเต็มที่** ซึ่งหมายความว่า IAM policy ในบัญชีนั้นจะถูกใช้ควบคุมการเข้าถึง key ได้ตามปกติ"
-        },
-        {
-          "type": "subCard",
-          "title": "Custom Key Policy",
-          "desc": "คุณกำหนดเองว่าใคร (users/roles) ทำอะไรได้ จำเป็นมากสำหรับ **cross-account access** — ต้องระบุ external account/role ใน key policy ของ key เจ้าของ แล้วฝั่งนั้นค่อยให้ IAM policy กับ user ของตัวเอง"
-        },
-        {
-          "type": "subCard",
-          "title": "Grants",
-          "desc": "**KMS Grants** ให้สิทธิ์แบบ temporary/programmatic delegate การใช้ key ให้ principal อื่นได้ โดยไม่ต้องแก้ key policy เหมาะกับ AWS services ที่ต้อง encrypt/decrypt แทนคุณ ลบ grant ได้เมื่อไม่ต้องการแล้ว (RetireGrant / RevokeGrant)"
-        },
-        {
-          "type": "code",
-          "text": "{\n  \"Sid\": \"Allow use of the key cross-account\",\n  \"Effect\": \"Allow\",\n  \"Principal\": {\n    \"AWS\": \"arn:aws:iam::111122223333:role/AppRole\"\n  },\n  \"Action\": [\n    \"kms:Encrypt\",\n    \"kms:Decrypt\",\n    \"kms:GenerateDataKey\",\n    \"kms:DescribeKey\"\n  ],\n  \"Resource\": \"*\"\n}",
-          "lang": "json"
-        },
-        {
-          "type": "callout",
-          "variant": "warn",
-          "body": "ถ้าจะ **แชร์ encrypted EBS snapshot / RDS snapshot ข้าม account** อย่าลืมว่าต้องเข้ารหัสด้วย **Customer Managed Key** (ไม่ใช่ AWS Managed Key เพราะ AWS Managed Key แชร์ไม่ได้) แล้วเพิ่มสิทธิ์ใน key policy ให้ target account ใช้ key ได้ มิฉะนั้นปลายทางจะ copy/ใช้ snapshot ไม่ได้",
-          "title": "กับดักข้อสอบ: Cross-account snapshot/AMI"
-        }
-      ]
-    },
-    {
       "id": "key-rotation-multiregion",
-      "no": "05",
+      "no": "03",
       "title": "Key Rotation, Multi-Region & Deletion",
       "blocks": [
         {
@@ -257,13 +182,95 @@ const topic: Topic = {
       ]
     },
     {
+      "id": "envelope-encryption",
+      "no": "04",
+      "title": "Envelope Encryption & Data Keys",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "text": "เพราะ KMS Encrypt API จำกัดที่ **4 KB** การเข้ารหัสไฟล์ใหญ่ (เช่น 1 GB) ต้องใช้ **Envelope Encryption** คือใช้ KMS สร้าง **Data Key** แล้วเอา Data Key ไปเข้ารหัสข้อมูลจริงที่ฝั่ง client เอง ส่วน Data Key ที่ encrypted แล้วก็เก็บคู่ไปกับ ciphertext"
+        },
+        {
+          "type": "heading",
+          "text": "GenerateDataKey flow (Encrypt ข้อมูลใหญ่)"
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            "เรียก **GenerateDataKey** API → KMS คืนมา 2 อย่าง: **Plaintext Data Key (DEK)** และ **Encrypted Data Key**",
+            "ใช้ Plaintext Data Key เข้ารหัสไฟล์ใหญ่ที่ฝั่ง client (เร็ว ไม่ติดลิมิต 4 KB)",
+            "ทิ้ง Plaintext Data Key ออกจาก memory ทันทีหลังใช้เสร็จ",
+            "เก็บ **Encrypted Data Key** ฝังไว้กับ ciphertext (envelope)",
+            "ตอนถอดรหัส: เรียก **Decrypt** บน Encrypted Data Key เพื่อได้ Plaintext Data Key กลับมา แล้วใช้ถอดไฟล์"
+          ]
+        },
+        {
+          "type": "callout",
+          "variant": "note",
+          "body": "มี API พี่น้องชื่อ **GenerateDataKeyWithoutPlaintext** ที่คืนเฉพาะ Encrypted Data Key (ไม่คืน plaintext) เหมาะกับกรณีที่ยังไม่ต้องใช้ key ทันที จะ decrypt ตอนหลังเมื่อจำเป็น",
+          "title": "GenerateDataKeyWithoutPlaintext"
+        },
+        {
+          "type": "heading",
+          "text": "AWS Encryption SDK & Data Key Caching"
+        },
+        {
+          "type": "paragraph",
+          "text": "**AWS Encryption SDK** เป็น library ที่ทำ envelope encryption ให้อัตโนมัติ (มีทั้ง Java, Python, C, JavaScript และ CLI) ฟีเจอร์เด่นคือ **Data Key Caching** ที่ reuse data key เดิมแทนการเรียก GenerateNewDataKey ทุกครั้ง — ช่วย **ลดจำนวน KMS API calls (ลดค่าใช้จ่ายและเลี่ยง throttling)** แลกกับ security ที่ลดลงเล็กน้อย ควบคุมด้วย **LocalCryptoMaterialsCache** (ตั้ง max age, max bytes, max messages)"
+        },
+        {
+          "type": "code",
+          "text": "# Envelope encryption ด้วย AWS CLI\n# 1) สร้าง data key (ได้ทั้ง plaintext และ ciphertext blob)\naws kms generate-data-key \\\n  --key-id alias/my-cmk \\\n  --key-spec AES_256\n\n# 2) เข้ารหัสข้อมูลเล็ก (<=4KB) ตรงๆ ด้วย KMS\naws kms encrypt \\\n  --key-id alias/my-cmk \\\n  --plaintext fileb://secret.txt \\\n  --output text --query CiphertextBlob | base64 --decode > secret.enc\n\n# 3) ถอดรหัส\naws kms decrypt \\\n  --ciphertext-blob fileb://secret.enc \\\n  --output text --query Plaintext | base64 --decode",
+          "lang": "bash"
+        },
+        {
+          "type": "callout",
+          "variant": "tip",
+          "body": "เจอคำว่า **ข้อมูลใหญ่กว่า 4 KB / encrypt ไฟล์ขนาดใหญ่** ให้ตอบ **GenerateDataKey + Envelope Encryption** ทันที. เจอคำว่า **ลดจำนวน KMS calls / ลด throttling / ลดต้นทุน** ให้ตอบ **Data Key Caching ใน Encryption SDK**",
+          "title": "Tips สำหรับการสอบ"
+        }
+      ]
+    },
+    {
+      "id": "encryption-sdk-cli",
+      "no": "05",
+      "title": "AWS Encryption SDK CLI",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "text": "**AWS Encryption CLI** คือ command-line เครื่องมือของ **AWS Encryption SDK** (สร้างบน Encryption SDK for Python รองรับ Linux/macOS/Windows) ใช้เข้ารหัส/ถอดรหัสไฟล์ใน shell หรือ script โดยไม่ต้องเขียนโค้ด และใช้ **envelope encryption** ให้อัตโนมัติ (ขอ data key จาก KMS แล้วเข้ารหัสไฟล์ฝั่ง client) ข้อมูลที่เข้ารหัสด้วย SDK ภาษาหนึ่งถอดด้วย CLI ได้ เพราะทุก implementation interoperable"
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            "ติดตั้งด้วย `pip install aws-encryption-sdk-cli` (คำสั่งคือ `aws-encryption-cli`)",
+            "ระบุ KMS key ผ่าน `--wrapping-keys key=<key ARN>` และเลือก `--encrypt` / `--decrypt`",
+            "รองรับ **encryption context** (additional authenticated data) ด้วย `--encryption-context` เพื่อผูก metadata เข้ากับ ciphertext",
+            "ผลลัพธ์เป็น **encrypted message** เดียวที่รวม ciphertext + encrypted data key (ถอดได้โดยไม่ต้องเก็บ data key แยก)",
+            "CLI เวอร์ชันก่อน 4.0.0 อยู่ในช่วง end-of-support ควรใช้เวอร์ชันล่าสุด"
+          ]
+        },
+        {
+          "type": "code",
+          "text": "# เข้ารหัสไฟล์ด้วย Encryption CLI (envelope encryption อัตโนมัติ)\naws-encryption-cli --encrypt \\\n  --input hello.txt \\\n  --wrapping-keys key=arn:aws:kms:ap-southeast-1:111122223333:key/abcd-1234 \\\n  --encryption-context purpose=demo \\\n  --metadata-output ~/metadata \\\n  --output .\n\n# ถอดรหัส\naws-encryption-cli --decrypt \\\n  --input hello.txt.encrypted \\\n  --wrapping-keys key=arn:aws:kms:ap-southeast-1:111122223333:key/abcd-1234 \\\n  --metadata-output ~/metadata \\\n  --output .",
+          "lang": "bash"
+        },
+        {
+          "type": "callout",
+          "variant": "tip",
+          "body": "ถ้าโจทย์ต้อง **เข้ารหัสไฟล์ขนาดใหญ่จาก shell/script โดยไม่เขียน envelope encryption เอง** ให้ตอบ **AWS Encryption SDK / Encryption CLI**. ถ้าเป็นข้อมูลเล็กกว่า 4 KB ใช้ `aws kms encrypt` ตรงๆ ได้",
+          "title": "Tips สำหรับการสอบ"
+        }
+      ]
+    },
+    {
       "id": "kms-quotas-throttling",
       "no": "06",
       "title": "KMS Request Quotas & Throttling",
       "blocks": [
         {
           "type": "paragraph",
-          "text": "KMS มี **shared request quota** ต่อ region ต่อ account สำหรับ cryptographic operations เมื่อเกิน quota จะได้ error **ThrottlingException** สถานการณ์นี้พบบ่อยตอนหลายบริการ decrypt พร้อมกันจำนวนมาก"
+          "text": "KMS มี **shared request quota** ต่อ region ต่อ account สำหรับ cryptographic operations (Encrypt, Decrypt, GenerateDataKey, ReEncrypt ฯลฯ ของ symmetric key รวมกัน) ค่า default ปัจจุบันคือ **10,000 req/s** (20,000 ใน ap-southeast-1, us-east-2 ฯลฯ และ **100,000** ใน us-east-1, us-west-2, eu-west-1) ส่วน RSA / ECC asymmetric ตั้งไว้ **1,000 req/s** เมื่อเกิน quota จะได้ error **ThrottlingException** (นับรวม request ที่ AWS service เรียกแทนคุณ เช่น S3 SSE-KMS; cross-account นับที่บัญชีผู้เรียก)"
         },
         {
           "type": "bulletList",
@@ -282,8 +289,172 @@ const topic: Topic = {
       ]
     },
     {
-      "id": "ssm-parameter-store",
+      "id": "kms-lambda",
       "no": "07",
+      "title": "KMS กับ Lambda",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "text": "Lambda เก็บ **environment variables** แบบเข้ารหัสด้วย KMS เสมอ (server-side encryption at rest) และมีทางเลือกเข้ารหัสฝั่ง client เพิ่มเพื่อป้องกันระหว่างส่ง (in transit)"
+        },
+        {
+          "type": "subCard",
+          "title": "Encryption at rest (default)",
+          "desc": "ใช้ **AWS managed key (aws/lambda)** ที่ Lambda สร้างให้ในบัญชีคุณ ฟรี และไม่ต้องตั้ง permission เพิ่ม ถ้าต้องการคุมเอง (rotation, ใครดู env var ได้) ให้ใช้ **Customer managed key** ผ่าน `--kms-key-arn`"
+        },
+        {
+          "type": "subCard",
+          "title": "Encryption helpers (in transit)",
+          "desc": "เปิด **Enable helpers for encryption in transit** ในคอนโซล เพื่อให้ค่า env var ถูกเข้ารหัสฝั่ง client ด้วย CMK ก่อน แล้ว **โค้ดของคุณต้อง decrypt เอง** ด้วย KMS Decrypt ดังนั้น **execution role ต้องมี `kms:Decrypt`**"
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            "ขนาด env var รวมทุกตัวไม่เกิน **4 KB**",
+            "ตอนตั้ง CMK บน function ผู้ตั้งค่าต้องมี `kms:CreateGrant` และ `kms:Encrypt` (Lambda สร้าง grant ใช้ key ให้)",
+            "ผู้ใช้ที่ไม่มี `kms:Decrypt` ยังจัดการ function ได้ แต่ **ดูค่า env var ไม่ได้**",
+            "Lambda ที่อ่าน SSM SecureString หรือ S3 object แบบ SSE-KMS ก็ต้องให้ execution role มี `kms:Decrypt` บน key นั้น"
+          ]
+        },
+        {
+          "type": "code",
+          "text": "aws lambda update-function-configuration \\\n  --function-name my-function \\\n  --kms-key-arn arn:aws:kms:ap-southeast-1:111122223333:key/abcd-1234",
+          "lang": "bash"
+        },
+        {
+          "type": "callout",
+          "variant": "warn",
+          "body": "AWS แนะนำให้เก็บ **database credentials / API key ใน Secrets Manager** แทน env var (แม้เข้ารหัสแล้ว ค่ายังเห็นได้ในคอนโซลสำหรับคนที่มีสิทธิ์ decrypt). เจอโจทย์ \"ซ่อนค่า env var จากผู้ใช้บางคน\" ให้ Deny `kms:Decrypt` บน key ที่ใช้",
+          "title": "กับดักข้อสอบ"
+        }
+      ]
+    },
+    {
+      "id": "s3-bucket-key",
+      "no": "08",
+      "title": "S3 Bucket Key",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "text": "**SSE-KMS** ปกติ S3 ต้องเรียก KMS (`GenerateDataKey`/`Decrypt`) **ทุก object ทุก request** ทำให้ค่าใช้จ่ายสูงและเสี่ยงโดน throttle เมื่อมีหลายล้าน object **S3 Bucket Key** แก้ปัญหานี้โดยให้ S3 ขอ **bucket-level key** อายุสั้นจาก KMS มาเก็บชั่วคราว แล้วใช้สร้าง data key ของแต่ละ object เอง ลดการเรียก KMS ได้ **สูงสุด ~99%**"
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            "เปิดได้ระดับ bucket (`BucketKeyEnabled: true` ใน default encryption / CloudFormation) หรือระดับ object ด้วย header `x-amz-server-side-encryption-bucket-key-enabled`",
+            "ใช้กับ **object ใหม่เท่านั้น** — object เดิมต้อง `CopyObject` ใหม่จึงจะใช้ Bucket Key",
+            "**ไม่รองรับ DSSE-KMS**",
+            "Encryption context เปลี่ยนจาก **object ARN เป็น bucket ARN** — policy ที่ผูกกับ object ARN ต้องแก้ และ CloudTrail จะบันทึก bucket ARN พร้อม event น้อยลง",
+            "ใช้ร่วมกับ SRR/CRR ได้"
+          ]
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            "บังคับ HTTPS ด้วย bucket policy: **Deny** เมื่อ `aws:SecureTransport` = `false`",
+            "อ่าน object ที่เป็น SSE-KMS ต้องมีทั้ง `s3:GetObject` และ `kms:Decrypt` บน key"
+          ]
+        },
+        {
+          "type": "callout",
+          "variant": "tip",
+          "body": "โจทย์ \"**S3 SSE-KMS ค่า KMS request สูง / โดน throttle ตอนมีหลายล้าน object**\" → เปิด **S3 Bucket Key** (ไม่ต้องแก้โค้ด client)",
+          "title": "Tips สำหรับการสอบ"
+        }
+      ]
+    },
+    {
+      "id": "key-policies-grants",
+      "no": "09",
+      "title": "Key Policies, IAM & Grants",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "text": "ต่างจาก service อื่น การเข้าถึง KMS key ถูกควบคุมด้วย **Key Policy** เป็นหลัก (resource-based policy ที่ติดกับตัว key) — **ถ้าไม่มี Key Policy ที่อนุญาต จะไม่มีใครเข้าถึง key ได้เลย แม้จะเป็น root** ดังนั้น key policy คือ gatekeeper ตัวจริงของ KMS"
+        },
+        {
+          "type": "subCard",
+          "title": "Default Key Policy",
+          "desc": "ถ้าไม่ระบุเอง AWS ใส่ default policy ให้ที่อนุญาต **root user ของ account เข้าถึงเต็มที่** ซึ่งหมายความว่า IAM policy ในบัญชีนั้นจะถูกใช้ควบคุมการเข้าถึง key ได้ตามปกติ"
+        },
+        {
+          "type": "subCard",
+          "title": "Custom Key Policy",
+          "desc": "คุณกำหนดเองว่าใคร (users/roles) ทำอะไรได้ จำเป็นมากสำหรับ **cross-account access** — ต้องระบุ external account/role ใน key policy ของ key เจ้าของ แล้วฝั่งนั้นค่อยให้ IAM policy กับ user ของตัวเอง"
+        },
+        {
+          "type": "subCard",
+          "title": "Grants",
+          "desc": "**KMS Grants** ให้สิทธิ์แบบ temporary/programmatic delegate การใช้ key ให้ principal อื่นได้ โดยไม่ต้องแก้ key policy เหมาะกับ AWS services ที่ต้อง encrypt/decrypt แทนคุณ ลบ grant ได้เมื่อไม่ต้องการแล้ว (RetireGrant / RevokeGrant)"
+        },
+        {
+          "type": "code",
+          "text": "{\n  \"Sid\": \"Allow use of the key cross-account\",\n  \"Effect\": \"Allow\",\n  \"Principal\": {\n    \"AWS\": \"arn:aws:iam::111122223333:role/AppRole\"\n  },\n  \"Action\": [\n    \"kms:Encrypt\",\n    \"kms:Decrypt\",\n    \"kms:GenerateDataKey\",\n    \"kms:DescribeKey\"\n  ],\n  \"Resource\": \"*\"\n}",
+          "lang": "json"
+        },
+        {
+          "type": "callout",
+          "variant": "warn",
+          "body": "ถ้าจะ **แชร์ encrypted EBS snapshot / RDS snapshot ข้าม account** อย่าลืมว่าต้องเข้ารหัสด้วย **Customer Managed Key** (ไม่ใช่ AWS Managed Key เพราะ AWS Managed Key แชร์ไม่ได้) แล้วเพิ่มสิทธิ์ใน key policy ให้ target account ใช้ key ได้ มิฉะนั้นปลายทางจะ copy/ใช้ snapshot ไม่ได้",
+          "title": "กับดักข้อสอบ: Cross-account snapshot/AMI"
+        }
+      ]
+    },
+    {
+      "id": "cloudhsm",
+      "no": "10",
+      "title": "AWS CloudHSM",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "text": "**CloudHSM** ต่างจาก KMS ตรงที่ AWS จัดหา **hardware (dedicated HSM device)** ให้ แต่ **คุณจัดการ encryption key เองทั้งหมด** AWS ไม่มีสิทธิ์เข้าถึง key เลย เป็น **single-tenant, FIPS 140-2 Level 3** เหมาะกับองค์กรที่ต้องการ control key เต็มที่หรือมีข้อกำหนด compliance เข้มงวด"
+        },
+        {
+          "type": "comparison",
+          "headers": [
+            "ปัจจัย",
+            "AWS KMS",
+            "CloudHSM"
+          ],
+          "rows": [
+            [
+              "Tenancy",
+              "Multi-tenant (managed service)",
+              "Single-tenant dedicated HSM"
+            ],
+            [
+              "ใครถือ key",
+              "AWS managed (คุณไม่เห็น plaintext)",
+              "คุณ control เองทั้งหมด (AWS เข้าไม่ถึง)"
+            ],
+            [
+              "Key types",
+              "Symmetric + Asymmetric (RSA/ECC)",
+              "Symmetric + Asymmetric + SSL/TLS offload"
+            ],
+            [
+              "Access",
+              "AWS API",
+              "PKCS#11, JCE, CNG (industry SDK)"
+            ],
+            [
+              "เหมาะกับ",
+              "งานทั่วไปบน AWS",
+              "compliance เข้ม / ควบคุม key เอง / cross-account แชร์ key"
+            ]
+          ]
+        },
+        {
+          "type": "callout",
+          "variant": "note",
+          "body": "KMS เชื่อมกับ CloudHSM ได้ผ่าน **Custom Key Store** ทำให้ใช้ KMS API ตามปกติแต่ key material ถูกเก็บใน CloudHSM ของคุณเอง — ได้ทั้งความสะดวกของ KMS และ control ของ HSM",
+          "title": "Custom Key Store"
+        }
+      ]
+    },
+    {
+      "id": "ssm-parameter-store",
+      "no": "11",
       "title": "SSM Parameter Store",
       "blocks": [
         {
@@ -365,7 +536,7 @@ const topic: Topic = {
     },
     {
       "id": "secrets-manager",
-      "no": "08",
+      "no": "12",
       "title": "AWS Secrets Manager & Rotation",
       "blocks": [
         {
@@ -396,7 +567,7 @@ const topic: Topic = {
     },
     {
       "id": "secrets-vs-parameter",
-      "no": "09",
+      "no": "13",
       "title": "Secrets Manager vs Parameter Store",
       "blocks": [
         {
@@ -458,104 +629,149 @@ const topic: Topic = {
       ]
     },
     {
-      "id": "cloudhsm",
-      "no": "10",
-      "title": "AWS CloudHSM",
+      "id": "cfn-secrets-ssm",
+      "no": "14",
+      "title": "CloudFormation กับ Secrets Manager & SSM (Dynamic References)",
       "blocks": [
         {
           "type": "paragraph",
-          "text": "**CloudHSM** ต่างจาก KMS ตรงที่ AWS จัดหา **hardware (dedicated HSM device)** ให้ แต่ **คุณจัดการ encryption key เองทั้งหมด** AWS ไม่มีสิทธิ์เข้าถึง key เลย เป็น **single-tenant, FIPS 140-2 Level 3** เหมาะกับองค์กรที่ต้องการ control key เต็มที่หรือมีข้อกำหนด compliance เข้มงวด"
+          "text": "อย่าใส่ password ลงใน template หรือ parameter ตรงๆ ให้ใช้ **dynamic references** `{{resolve:...}}` ซึ่ง CloudFormation จะดึงค่าจริงตอน create/update stack (ไม่เก็บค่า secret ไว้ใน template)"
         },
         {
           "type": "comparison",
           "headers": [
-            "ปัจจัย",
-            "AWS KMS",
-            "CloudHSM"
+            "รูปแบบ",
+            "ใช้ดึงอะไร",
+            "Syntax"
           ],
           "rows": [
             [
-              "Tenancy",
-              "Multi-tenant (managed service)",
-              "Single-tenant dedicated HSM"
+              "`ssm`",
+              "Parameter Store แบบ String / StringList (plaintext)",
+              "`{{resolve:ssm:parameter-name:version}}`"
             ],
             [
-              "ใครถือ key",
-              "AWS managed (คุณไม่เห็น plaintext)",
-              "คุณ control เองทั้งหมด (AWS เข้าไม่ถึง)"
+              "`ssm-secure`",
+              "Parameter Store แบบ SecureString",
+              "`{{resolve:ssm-secure:parameter-name:version}}`"
             ],
             [
-              "Key types",
-              "Symmetric + Asymmetric (RSA/ECC)",
-              "Symmetric + Asymmetric + SSL/TLS offload"
-            ],
-            [
-              "Access",
-              "AWS API",
-              "PKCS#11, JCE, CNG (industry SDK)"
-            ],
-            [
-              "เหมาะกับ",
-              "งานทั่วไปบน AWS",
-              "compliance เข้ม / ควบคุม key เอง / cross-account แชร์ key"
+              "`secretsmanager`",
+              "ค่าจาก Secrets Manager",
+              "`{{resolve:secretsmanager:secret-id:SecretString:json-key:version-stage:version-id}}`"
             ]
           ]
         },
         {
-          "type": "callout",
-          "variant": "note",
-          "body": "KMS เชื่อมกับ CloudHSM ได้ผ่าน **Custom Key Store** ทำให้ใช้ KMS API ตามปกติแต่ key material ถูกเก็บใน CloudHSM ของคุณเอง — ได้ทั้งความสะดวกของ KMS และ control ของ HSM",
-          "title": "Custom Key Store"
-        }
-      ]
-    },
-    {
-      "id": "acm",
-      "no": "11",
-      "title": "AWS Certificate Manager (ACM)",
-      "blocks": [
-        {
-          "type": "paragraph",
-          "text": "**ACM** ใช้จัดการ **TLS/SSL certificate** สำหรับ encryption in-flight (HTTPS) **ออก public certificate ฟรี** และ **auto-renew** ให้ จุดที่ออกสอบคือ certificate ของ ACM ใช้กับ service ไหนได้บ้าง และ region constraint"
-        },
-        {
           "type": "bulletList",
           "items": [
-            "Integrate กับ **ELB (ALB/NLB), CloudFront, API Gateway** — terminate TLS ที่ระดับ load balancer/edge",
-            "**Public certificate ฟรี** และ AWS จัดการ renewal อัตโนมัติ (ลดความเสี่ยง cert หมดอายุ)",
-            "รองรับ **import** certificate จากภายนอกได้ แต่ตัวที่ import เอง **ไม่ auto-renew** ต้อง renew เอง",
-            "รองรับ **ACM Private CA** สำหรับออก private certificate ภายในองค์กร"
+            "**version** ของ ssm / ssm-secure ไม่ระบุ = ใช้เวอร์ชันล่าสุดทุกครั้งที่ create/update stack",
+            "`secretsmanager` ถ้าไม่ระบุ version-stage/version-id จะใช้ **AWSCURRENT** (แนะนำให้ไม่ระบุเพื่อให้ rotation ทำงาน); ดึง secret ข้าม account ต้องใช้ **full ARN**",
+            "ใช้ได้สูงสุด **60 dynamic references ต่อ template**",
+            "`ssm-secure` ใช้ได้เฉพาะ property ที่รองรับ เช่น `AWS::RDS::DBInstance` `MasterUserPassword`, `AWS::IAM::User` `LoginProfile.Password`",
+            "ไม่รองรับใน **EC2 UserData / AWS::CloudFormation::Init** และไม่ใช้กับ **custom resource** สำหรับค่า secure",
+            "เปลี่ยนค่า secret ใน Secrets Manager อย่างเดียว **ไม่ทำให้ CloudFormation ดึงค่าใหม่** ต้อง update resource ที่อ้างอิงใน stack"
           ]
         },
         {
-          "type": "callout",
-          "variant": "warn",
-          "body": "ACM เป็น **regional service** ต้องสร้าง cert ใน region เดียวกับ resource ที่จะใช้. แต่สำหรับ **CloudFront** certificate ต้องอยู่ใน **us-east-1 (N. Virginia)** เท่านั้น เป็นกับดักที่เจอบ่อย. นอกจากนี้ **ACM ใช้กับ EC2 โดยตรงไม่ได้** ต้องผ่าน ELB/CloudFront",
-          "title": "กับดักข้อสอบ: ACM + CloudFront ต้องอยู่ us-east-1"
+          "type": "code",
+          "text": "Resources:\n  MyDB:\n    Type: AWS::RDS::DBInstance\n    Properties:\n      Engine: mysql\n      DBInstanceClass: db.t3.micro\n      AllocatedStorage: '20'\n      MasterUsername: '{{resolve:secretsmanager:prod/myapp/db:SecretString:username}}'\n      MasterUserPassword: '{{resolve:secretsmanager:prod/myapp/db:SecretString:password}}'\n  MyUser:\n    Type: AWS::IAM::User\n    Properties:\n      LoginProfile:\n        Password: '{{resolve:ssm-secure:IAMUserPassword:10}}'\n  # สร้าง secret อัตโนมัติ: AWS::SecretsManager::Secret (GenerateSecretString)\n  # + AWS::SecretsManager::SecretTargetAttachment ผูกกับ RDS",
+          "lang": "yaml"
         },
         {
           "type": "callout",
           "variant": "tip",
-          "body": "ถ้าโจทย์ต้องการ **HTTPS บน ALB/CloudFront/API Gateway แบบ managed + auto-renew + ฟรี** ให้ตอบ **ACM public certificate**. ถ้าต้องการ private internal CA ให้ตอบ **ACM Private CA**",
+          "body": "โจทย์ \"**ไม่ต้องการให้ DB password ปรากฏใน CloudFormation template**\" → ใช้ **dynamic reference** (`secretsmanager` หรือ `ssm-secure`) หรือให้ `AWS::SecretsManager::Secret` สร้าง password เองด้วย `GenerateSecretString`. ไม่ใช่ `NoEcho` อย่างเดียว",
           "title": "Tips สำหรับการสอบ"
         }
       ]
     },
     {
-      "id": "kms-s3-extras",
-      "title": "KMS & S3: ข้อควรรู้เพิ่มเติม",
+      "id": "cloudwatch-logs-encryption",
+      "no": "15",
+      "title": "CloudWatch Logs Encryption",
       "blocks": [
+        {
+          "type": "paragraph",
+          "text": "CloudWatch Logs เข้ารหัส log data at rest เสมอด้วย AES-256-GCM (default) และถ้าต้องการใช้ **KMS key ของคุณเอง** ให้ผูก key กับ **log group** (ทำที่ระดับ log group ไม่ใช่ทั้ง account)"
+        },
         {
           "type": "bulletList",
           "items": [
-            "**ECC key** ใช้ได้เฉพาะ **sign / verify** (ไม่ใช้ encrypt/decrypt) ส่วน **RSA** ใช้ encrypt/decrypt หรือ sign/verify อย่างใดอย่างหนึ่งต่อ key",
-            "บังคับ **HTTPS** กับ S3 ด้วย bucket policy condition **`aws:SecureTransport: false` -> Deny**",
-            "EC2/Lambda ที่อ่าน object แบบ **SSE-KMS** ต้องมีสิทธิ์ **s3:GetObject** และ **kms:Decrypt** บน key ด้วย",
-            "เข้ารหัส **CloudWatch Logs log group** ด้วย KMS ผ่าน `associate-kms-key`"
+            "ผูกตอนสร้าง: `aws logs create-log-group --log-group-name my-lg --kms-key-id <key-arn>`",
+            "ผูกกับ log group ที่มีอยู่: `aws logs associate-kms-key --log-group-name my-lg --kms-key-id <key-arn>` (**ทำผ่านคอนโซลกับ log group เดิมไม่ได้** ต้องใช้ CLI/API) และถอดด้วย `disassociate-kms-key`",
+            "ต้องแก้ **key policy** ให้ service principal `logs.<region>.amazonaws.com` ใช้ `kms:Encrypt`, `Decrypt`, `ReEncrypt*`, `GenerateDataKey*`, `Describe*` ได้ (จำกัดด้วย encryption context `kms:EncryptionContext:aws:logs:arn`)",
+            "รองรับเฉพาะ **symmetric KMS key**",
+            "การ associate/disassociate มีผลภายในประมาณ 5 นาที ข้อมูลที่ ingest ใหม่เท่านั้นที่ใช้ key ใหม่ ส่วนข้อมูลเก่ายังเข้ารหัสด้วย key เดิม",
+            "ถ้า **disable/ลบ key หรือเพิกถอนสิทธิ์** จะอ่าน log ที่เข้ารหัสด้วย key นั้นไม่ได้"
           ]
+        },
+        {
+          "type": "callout",
+          "variant": "warn",
+          "body": "Associate KMS key แล้ว log ยัง ingest ไม่ได้/อ่านไม่ได้ มักเกิดจาก **key policy ไม่ได้อนุญาต `logs.<region>.amazonaws.com`** ไม่ใช่เรื่อง IAM ของ Lambda",
+          "title": "กับดักข้อสอบ"
         }
-      ],
-      "no": "12"
+      ]
+    },
+    {
+      "id": "codebuild-security",
+      "no": "16",
+      "title": "CodeBuild Security",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "text": "CodeBuild มีประเด็น security ที่ออกสอบ 3 เรื่อง คือ **การเข้ารหัส**, **การเก็บ secret ใน build** และ **สิทธิ์ของ service role**"
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            "**Encryption at rest**: build artifact, cache, log และ output เข้ารหัสด้วย KMS เป็นค่า default (**AWS managed key สำหรับ S3**) หรือระบุ **customer managed key** ตอนสร้าง project (`--encryption-key`) และ service role ต้องมีสิทธิ์ใช้ key นั้น; รหัส key เก็บใน env var `CODEBUILD_KMS_KEY_ID`",
+            "**Encryption in transit**: ทุก communication ใช้ TLS",
+            "**ห้ามเก็บ secret เป็น plaintext environment variable** (เห็นได้ในคอนโซล/CLI) ให้ใช้ buildspec `env` mapping แบบ `parameter-store` หรือ `secrets-manager` แทน",
+            "ค่าจาก Parameter Store / Secrets Manager จะถูก **mask ใน build log** (match เฉพาะค่าที่ตรงเป๊ะ)",
+            "**CodeBuild service role** ต้องมี `ssm:GetParameters` (Parameter Store) หรือ `secretsmanager:GetSecretValue` (Secrets Manager) และ `kms:Decrypt` ถ้า SecureString ใช้ CMK"
+          ]
+        },
+        {
+          "type": "code",
+          "text": "version: 0.2\nenv:\n  variables:\n    STAGE: prod              # plaintext - ห้ามใส่ secret\n  parameter-store:\n    DB_HOST: /myapp/prod/db-host\n  secrets-manager:\n    DB_PASSWORD: prod/myapp/db:password   # secret-id:json-key:version-stage:version-id\nphases:\n  build:\n    commands:\n      - ./run-integration-tests.sh",
+          "lang": "yaml"
+        },
+        {
+          "type": "callout",
+          "variant": "tip",
+          "body": "โจทย์ \"CodeBuild ต้องใช้ DB password/API key โดยไม่เปิดเผยใน project config\" → **buildspec `secrets-manager` / `parameter-store`** + ให้ service role มีสิทธิ์อ่าน. คำตอบ plaintext env var เป็นกับดัก",
+          "title": "Tips สำหรับการสอบ"
+        }
+      ]
+    },
+    {
+      "id": "nitro-enclaves",
+      "no": "17",
+      "title": "AWS Nitro Enclaves",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "text": "**AWS Nitro Enclaves** คือฟีเจอร์ของ **EC2** ที่แยก **isolated virtual machine (enclave)** ออกจาก parent instance เพื่อประมวลผลข้อมูลอ่อนไหวมาก (เช่น PII, private key) โดยแม้แต่ root/admin ของ parent instance ก็เข้าถึงข้อมูลใน enclave ไม่ได้"
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            "Enclave **ไม่มี persistent storage, ไม่มี interactive access (SSH ไม่ได้), ไม่มี external networking** — สื่อสารกับ parent instance ผ่าน **local vsock** เท่านั้น",
+            "ใช้ Nitro Hypervisor แยก vCPU และ memory ออกจาก parent instance",
+            "มี **cryptographic attestation** พิสูจน์ว่าใน enclave รันโค้ดที่ได้รับอนุญาต (ตรวจ measurement เช่น PCR)",
+            "**ผสานกับ KMS**: ตั้ง key policy ด้วย condition key เช่น `kms:RecipientAttestation:ImageSha384` / `kms:RecipientAttestation:PCR0` เพื่อให้ **เฉพาะ enclave ที่ตรง measurement** เท่านั้น decrypt ได้",
+            "ไม่มีค่าใช้จ่ายเพิ่ม (จ่ายแค่ EC2 ปกติ) สร้างได้สูงสุด 4 enclave ต่อ parent instance"
+          ]
+        },
+        {
+          "type": "callout",
+          "variant": "tip",
+          "body": "โจทย์ \"ประมวลผลข้อมูลลับสุดยอดใน EC2 โดยไม่ให้ผู้ดูแล instance/แม้แต่ root เห็น + ใช้ attestation กับ KMS\" → **Nitro Enclaves**",
+          "title": "Tips สำหรับการสอบ"
+        }
+      ]
     }
   ],
   "questions": [
@@ -822,6 +1038,72 @@ const topic: Topic = {
       ],
       "answerIndex": 1,
       "explanation": "Condition **aws:SecureTransport** = false ใช้ตรวจว่า request ไม่ได้ผ่าน TLS ใช้คู่กับ Deny เพื่อบังคับ HTTPS"
+    },
+    {
+      "q": "Bucket S3 เก็บ object หลายล้านชิ้นด้วย SSE-KMS และค่าใช้จ่าย KMS request สูง รวมถึงโดน throttle ควรทำอย่างไรโดยไม่แก้โค้ด client?",
+      "options": [
+        "เปลี่ยนไปใช้ SSE-C",
+        "เปิด S3 Bucket Key บน bucket",
+        "เปลี่ยนเป็น DSSE-KMS",
+        "เพิ่ม Lambda cache ผลการ decrypt"
+      ],
+      "answerIndex": 1,
+      "explanation": "S3 Bucket Key ใช้ bucket-level key อายุสั้นสร้าง data key ของ object แทนการเรียก KMS ทุก request ลดค่า KMS request ได้สูงสุดประมาณ 99% ไม่ต้องแก้ client. DSSE-KMS ไม่รองรับ Bucket Key. Object เดิมต้อง CopyObject ใหม่จึงจะใช้ Bucket Key."
+    },
+    {
+      "q": "ต้องการสร้าง RDS ด้วย CloudFormation โดยไม่ให้ password ปรากฏใน template และใช้ค่าจาก Secrets Manager วิธีใดถูกต้อง?",
+      "options": [
+        "Parameter ที่ตั้ง NoEcho แล้วพิมพ์ password ตอน deploy",
+        "Dynamic reference {{resolve:secretsmanager:secret-id:SecretString:password}} ใน MasterUserPassword",
+        "Hardcode password ใน UserData",
+        "ใช้ Fn::ImportValue ดึง password จาก stack อื่น"
+      ],
+      "answerIndex": 1,
+      "explanation": "Dynamic reference แบบ secretsmanager (หรือ ssm-secure สำหรับ SecureString) ให้ CloudFormation ดึงค่าตอน create/update stack โดยไม่เก็บค่าใน template. ถ้าไม่ระบุ version-stage จะใช้ AWSCURRENT. ใช้ได้สูงสุด 60 references ต่อ template."
+    },
+    {
+      "q": "หลัง associate KMS key กับ CloudWatch Logs log group แล้ว log ingest ไม่สำเร็จ สาเหตุที่น่าจะเป็นที่สุดคืออะไร?",
+      "options": [
+        "Log group ต้องสร้างใหม่เท่านั้น ใช้ KMS ไม่ได้",
+        "Key policy ไม่อนุญาต service principal logs.<region>.amazonaws.com",
+        "ต้องใช้ asymmetric key",
+        "ต้องเปิด Bucket Key"
+      ],
+      "answerIndex": 1,
+      "explanation": "CloudWatch Logs ต้องมีสิทธิ์ใช้ key ผ่าน key policy สำหรับ principal logs.<region>.amazonaws.com (Encrypt, Decrypt, GenerateDataKey* ฯลฯ) และรองรับเฉพาะ symmetric key. ผูกกับ log group เดิมได้ด้วย aws logs associate-kms-key."
+    },
+    {
+      "q": "CodeBuild ต้องใช้ database password ระหว่าง build โดยไม่เปิดเผยค่าใน project settings ควรกำหนดอย่างไร?",
+      "options": [
+        "ใส่ใน env variables แบบ PLAINTEXT ของ project",
+        "ใช้ buildspec env secrets-manager (หรือ parameter-store) และให้ service role มีสิทธิ์อ่าน",
+        "ฝังใน buildspec.yml ใน repo",
+        "เก็บไว้ใน S3 artifact"
+      ],
+      "answerIndex": 1,
+      "explanation": "plaintext env var มองเห็นได้ในคอนโซลและ CLI. ควรอ้างอิง Secrets Manager/Parameter Store ใน buildspec ซึ่งค่าจะถูก mask ใน log และ CodeBuild service role ต้องมี secretsmanager:GetSecretValue หรือ ssm:GetParameters (และ kms:Decrypt ถ้าใช้ CMK)."
+    },
+    {
+      "q": "ต้องประมวลผลข้อมูล PII บน EC2 โดยแม้แต่ root ของ instance ก็เข้าถึงไม่ได้ และให้ KMS decrypt เฉพาะโค้ดที่ผ่าน attestation ควรใช้อะไร?",
+      "options": [
+        "AWS CloudHSM",
+        "AWS Nitro Enclaves",
+        "Security Group แบบเข้มงวด",
+        "EBS encryption"
+      ],
+      "answerIndex": 1,
+      "explanation": "Nitro Enclaves เป็น isolated VM ไม่มี storage/network/SSH สื่อสารกับ parent ผ่าน vsock และมี cryptographic attestation ที่ใช้กับ KMS key policy condition (kms:RecipientAttestation:*) ได้."
+    },
+    {
+      "q": "Lambda function ใช้ encryption helpers สำหรับ environment variable (encryption in transit) ต้องให้สิทธิ์อะไรกับ execution role เพื่อให้โค้ด decrypt ค่าได้?",
+      "options": [
+        "kms:Decrypt บน key ที่ใช้เข้ารหัส",
+        "kms:CreateKey",
+        "s3:GetObject",
+        "iam:PassRole"
+      ],
+      "answerIndex": 0,
+      "explanation": "ค่า env var ที่เข้ารหัสฝั่ง client ด้วย CMK ต้องถูก decrypt ในโค้ดด้วย KMS Decrypt ดังนั้น execution role ต้องมี kms:Decrypt บน key นั้น."
     }
   ]
 };

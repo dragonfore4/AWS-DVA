@@ -42,54 +42,8 @@ const topic: Topic = {
       ]
     },
     {
-      "id": "ecs-iam-roles",
-      "no": "02",
-      "title": "IAM Roles ใน ECS (กับดักข้อสอบ)",
-      "blocks": [
-        {
-          "type": "paragraph",
-          "text": "เรื่อง IAM Roles ของ ECS เป็นจุดที่ข้อสอบชอบหลอกมาก เพราะมี role หลายตัวที่ใช้คนละจุดประสงค์ ต้องแยกให้ออกชัดเจนระหว่าง role ระดับ **EC2 instance** และ role ระดับ **task**"
-        },
-        {
-          "type": "comparison",
-          "headers": [
-            "Role",
-            "Launch Type",
-            "ใช้ทำอะไร"
-          ],
-          "rows": [
-            [
-              "EC2 Instance Profile",
-              "EC2 only",
-              "ECS Agent ใช้ call ECS API, ส่ง log ไป CloudWatch, pull image จาก ECR, อ่าน secret จาก Secrets Manager/SSM"
-            ],
-            [
-              "ECS Task Role (taskRoleArn)",
-              "EC2 & Fargate",
-              "ให้สิทธิ์แก่ตัว application/container เอง เช่น call S3, DynamoDB — กำหนดในระดับ task definition แต่ละ task มี role ต่างกันได้"
-            ],
-            [
-              "ECS Task Execution Role (executionRoleArn)",
-              "EC2 & Fargate (Fargate ต้องมี)",
-              "ให้ ECS Agent pull image จาก ECR และ push log ไป CloudWatch รวมถึงดึง secrets ตอน start container"
-            ]
-          ]
-        },
-        {
-          "type": "callout",
-          "variant": "warn",
-          "body": "อย่าสับสน! **Task Role** ให้สิทธิ์แก่ application code ที่ run อยู่ใน container (เช่น write S3) ส่วน **Task Execution Role** ให้สิทธิ์แก่ ECS infrastructure ในการ pull image และ push log โจทย์มักถามว่า container ตัวหนึ่งต้อง access DynamoDB ต้องแก้อะไร -> คำตอบคือกำหนด **ECS Task Role** ใน task definition ไม่ใช่ EC2 instance role",
-          "title": "กับดักข้อสอบที่พบบ่อย"
-        },
-        {
-          "type": "callout",
-          "variant": "note",
-          "body": "บน EC2 launch type ถ้าหลาย task แชร์ instance เดียวกัน การใช้ **Task Role** ทำให้แต่ละ task มีสิทธิ์เฉพาะตัว (least privilege) ดีกว่าให้สิทธิ์ที่ EC2 instance role เพราะ role ที่ instance จะถูก share ให้ทุก task"
-        }
-      ]
-    },
-    {
       "id": "ecs-network-service",
+      "no": "02",
       "title": "ECS Network Modes, Service & Task Roles บน EC2",
       "blocks": [
         {
@@ -126,39 +80,118 @@ const topic: Topic = {
             "`ECS_CLUSTER=<name>` ใน `ecs.config` ใช้ผูก instance เข้า cluster"
           ]
         }
-      ],
-      "no": "03"
+      ]
     },
     {
-      "id": "task-definition-container",
-      "no": "04",
-      "title": "Task Definitions & Container Definitions",
+      "id": "ecs-auto-scaling",
+      "no": "03",
+      "title": "ECS Service Auto Scaling",
       "blocks": [
         {
           "type": "paragraph",
-          "text": "**Task Definition** คือ JSON metadata ที่บอก ECS ว่าจะ run container อย่างไร — เปรียบเหมือน blueprint โดยใน task definition จะมี **container definitions** (run ได้สูงสุด **10 containers** ต่อ 1 task definition) กำหนดสิ่งต่าง ๆ เช่น image name, port binding, memory/CPU, environment variables, IAM roles, logging config, data volumes"
+          "text": "**ECS Service Auto Scaling** หมายถึงการเพิ่ม/ลดจำนวน **ECS Tasks** อัตโนมัติ โดยใช้ **AWS Application Auto Scaling** (คนละตัวกับ EC2 Auto Scaling) สังเกตคำว่า service auto scaling = scale tasks"
         },
         {
           "type": "heading",
-          "text": "Port Binding: EC2 vs Fargate"
+          "text": "Metrics ที่ใช้ scale ได้"
         },
         {
           "type": "bulletList",
           "items": [
-            "**EC2 Launch Type** ใช้ได้ทั้ง static และ **Dynamic Host Port Mapping** ถ้าตั้ง **host port = 0** (หรือไม่กำหนด) ECS จะสุ่ม host port ให้ ทำให้ run หลาย container ของ image เดียวกันบน instance เดียวได้ ALB จะ route ผ่าน dynamic port ได้",
-            "**Fargate** แต่ละ task ได้ **ENI (Elastic Network Interface)** และ private IP ของตัวเอง จึงใช้ awsvpc network mode, container port ตรงกับที่ ALB ชี้ไป ไม่มีเรื่อง host port"
+            "**ECS Service Average CPU Utilization**",
+            "**ECS Service Average Memory Utilization** — scale ตาม RAM",
+            "**ALB Request Count Per Target** — metric จาก ALB"
           ]
         },
         {
-          "type": "code",
-          "text": "{\n  \"family\": \"my-web-app\",\n  \"taskRoleArn\": \"arn:aws:iam::123456789012:role/ecsTaskRole\",\n  \"executionRoleArn\": \"arn:aws:iam::123456789012:role/ecsTaskExecutionRole\",\n  \"requiresCompatibilities\": [\"FARGATE\"],\n  \"networkMode\": \"awsvpc\",\n  \"cpu\": \"256\",\n  \"memory\": \"512\",\n  \"containerDefinitions\": [\n    {\n      \"name\": \"web\",\n      \"image\": \"123456789012.dkr.ecr.us-east-1.amazonaws.com/web:latest\",\n      \"portMappings\": [{ \"containerPort\": 8080, \"protocol\": \"tcp\" }],\n      \"environment\": [{ \"name\": \"ENV\", \"value\": \"prod\" }],\n      \"secrets\": [\n        {\n          \"name\": \"DB_PASSWORD\",\n          \"valueFrom\": \"arn:aws:secretsmanager:us-east-1:123456789012:secret:db-pass\"\n        }\n      ]\n    }\n  ]\n}",
-          "lang": "json"
+          "type": "subCard",
+          "title": "Target Tracking Scaling",
+          "desc": "scale โดยตั้ง **target value** ของ CloudWatch metric (เช่น keep CPU ที่ 60%) ระบบจะปรับจำนวน task เองให้ถึง target — ง่ายและนิยมที่สุด"
+        },
+        {
+          "type": "subCard",
+          "title": "Step Scaling",
+          "desc": "scale ตาม **CloudWatch Alarm** เป็นขั้น ๆ (steps) เช่น CPU > 70% เพิ่ม 2 task, > 90% เพิ่ม 4 task ให้ control ละเอียดกว่า"
+        },
+        {
+          "type": "subCard",
+          "title": "Scheduled Scaling",
+          "desc": "scale ตาม **เวลา/ตารางที่กำหนดล่วงหน้า** เหมาะเมื่อรู้ pattern การใช้งานแน่นอน เช่น traffic พุ่งทุกวันเวลา 9 โมง"
+        },
+        {
+          "type": "callout",
+          "variant": "warn",
+          "body": "การ scale **tasks** (ECS Service Auto Scaling) ไม่ได้ scale **EC2 instances** อัตโนมัติให้ด้วย! บน EC2 launch type ต้อง scale capacity ของ instance แยกต่างหาก โดยใช้ **ECS Cluster Capacity Providers** (แนะนำ, จัดการ scaling ของ ASG ให้อัตโนมัติ) หรือ Auto Scaling Group scaling ปกติ ส่วน **Fargate** ไม่มีปัญหานี้เพราะ serverless",
+          "title": "กับดักข้อสอบ (EC2 launch type)"
+        }
+      ]
+    },
+    {
+      "id": "ecs-rolling-update",
+      "no": "04",
+      "title": "ECS Rolling Updates & Deployment Strategies",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "text": "เมื่อ update **ECS Service** (เช่น เปลี่ยน task definition revision ใหม่) ค่า default ของ deployment คือ **rolling update** (deployment controller = `ECS`) ที่ service scheduler ค่อย ๆ แทน task เก่าด้วย task ใหม่ ปริมาณ task ที่เพิ่ม/ลดคุมด้วย 2 พารามิเตอร์ใน `deploymentConfiguration`"
+        },
+        {
+          "type": "comparison",
+          "headers": [
+            "พารามิเตอร์",
+            "ความหมาย",
+            "Default (replica service)"
+          ],
+          "rows": [
+            [
+              "minimumHealthyPercent",
+              "ขอบล่างของจำนวน task ที่ต้อง RUNNING/healthy ระหว่าง deploy (% ของ desiredCount, ปัดขึ้น)",
+              "100%"
+            ],
+            [
+              "maximumPercent",
+              "ขอบบนของจำนวน task ที่ RUNNING + PENDING ระหว่าง deploy (% ของ desiredCount, ปัดลง)",
+              "200%"
+            ]
+          ]
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            "ตัวอย่าง: desiredCount=4, min=50%, max=100% -> หยุด task เก่าได้ 2 ตัวก่อนเริ่ม task ใหม่ 2 ตัว (**ไม่ต้องใช้ capacity เพิ่ม** แต่ capacity ลดลงชั่วคราว)",
+            "ตัวอย่าง: desiredCount=4, min=100%, max=200% -> เปิด task ใหม่ได้ 4 ตัวก่อนปิดของเก่า (**capacity ไม่ลด** แต่ต้องมีทรัพยากรรองรับ 2 เท่า)",
+            "บน **EC2 launch type** ถ้า instance ไม่มีที่ว่างพอสำหรับ task เพิ่ม ต้องใช้ min ต่ำลง (หรือเพิ่ม capacity) ไม่เช่นนั้น deployment ติด; **Fargate** ไม่มีปัญหานี้"
+          ]
+        },
+        {
+          "type": "heading",
+          "text": "ตรวจจับ deployment ที่ล้มเหลว"
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            "**Deployment circuit breaker** (`deploymentCircuitBreaker: {enable, rollback}`) — ถ้า task ใหม่ start ไม่สำเร็จซ้ำ ๆ จะตีว่า deployment failed และ **rollback ไปยัง deployment ล่าสุดที่สำเร็จ** อัตโนมัติ (ใช้ได้กับ rolling update เท่านั้น)",
+            "**CloudWatch alarms** (`deploymentConfiguration.alarms`) — ให้ deployment fail/rollback เมื่อ alarm ของ application metric เข้า ALARM",
+            "ใช้ร่วมกันได้ — ตัวไหนเข้าเงื่อนไขก่อนจะทำให้ deployment fail"
+          ]
+        },
+        {
+          "type": "heading",
+          "text": "Deployment strategies อื่น"
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            "ปัจจุบัน ECS controller รองรับ strategy **`ROLLING`, `BLUE_GREEN`, `LINEAR`, `CANARY`** (ตั้งผ่าน `deploymentConfiguration.strategy`) — blue/green ต้องใช้ load balancer (ALB/NLB), Service Connect หรือ VPC Lattice, มี **bake time** และ lifecycle hooks (Lambda) ให้ทดสอบ green ก่อนสลับ traffic",
+            "แบบเดิม: deployment controller **`CODE_DEPLOY`** ให้ **AWS CodeDeploy** ทำ blue/green (canary / linear / all-at-once เช่น `CodeDeployDefault.ECSCanary10Percent5Minutes`) และ **`EXTERNAL`** ใช้ controller ภายนอกจัดการเอง",
+            "ECS blue/green ใช้ resource เป็น 2 เท่าชั่วคราว แต่ rollback เร็วเพราะ blue ยังรันอยู่จนหมด bake time"
+          ]
         },
         {
           "type": "callout",
           "variant": "tip",
-          "body": "โจทย์ที่ถามว่าจะ run **multiple instances ของ container เดียวกันบน EC2 instance เดียว** ได้อย่างไร -> คำตอบคือ **Dynamic Host Port Mapping** ร่วมกับ **Application Load Balancer** (ALB support dynamic port ส่วน Classic Load Balancer ไม่ support)",
-          "title": "Tips สำหรับการสอบ"
+          "title": "Tips สำหรับการสอบ",
+          "body": "โจทย์ \"deploy ใหม่โดย **capacity ห้ามลด**\" -> `minimumHealthyPercent = 100` และ `maximumPercent > 100`  |  \"deploy ล้มเหลวแล้วอยากให้ **rollback อัตโนมัติ**\" -> **deployment circuit breaker (rollback)**  |  \"ทดสอบเวอร์ชันใหม่ด้วย traffic จริงบางส่วนก่อน\" -> **canary/linear (CodeDeploy หรือ ECS native)**"
         }
       ]
     },
@@ -205,8 +238,161 @@ const topic: Topic = {
       ]
     },
     {
-      "id": "data-volumes-efs",
+      "id": "ecs-solutions-architectures",
       "no": "06",
+      "title": "ECS Solutions Architectures (EventBridge, SQS, Monitoring)",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "text": "ข้อสอบมักให้ scenario ที่ ECS ทำงานร่วมกับ service อื่น — จำ pattern ต่อไปนี้ (ทุกแบบรันบน Fargate ได้ ไม่ต้องดูแล server)"
+        },
+        {
+          "type": "subCard",
+          "title": "ECS tasks ถูกเรียกโดย event (EventBridge)",
+          "desc": "เช่น ผู้ใช้ upload ไฟล์ขึ้น **S3** -> S3 ส่ง event ไป **Amazon EventBridge** -> EventBridge rule ตั้ง target เป็น **ECS task** (Fargate) -> task ประมวลผลไฟล์แล้วเขียนผลลง **DynamoDB** (task ใช้ **Task Role** เข้าถึง S3/DynamoDB, EventBridge ใช้ role ของตัวเองเพื่อสั่ง RunTask)"
+        },
+        {
+          "type": "subCard",
+          "title": "Scheduled tasks (EventBridge Scheduler / cron)",
+          "desc": "รัน ECS task **ตามเวลา** เช่น batch job ทุก 1 ชม. ตั้ง schedule แบบ **rate** หรือ **cron expression** ใน EventBridge (Scheduler) โดย target = ECS task — เหมาะกับงาน backup, log scan, batch ที่ไม่ต้องรันตลอดเวลา (ไม่ใช่ service)"
+        },
+        {
+          "type": "subCard",
+          "title": "SQS queue + ECS Service Auto Scaling",
+          "desc": "**ECS service** ที่ทำหน้าที่ worker อ่านงานจาก **SQS queue** แล้ว scale จำนวน task ตาม **ApproximateNumberOfMessagesVisible** (CloudWatch metric/alarm -> Application Auto Scaling) — decouple ผู้ส่งงานกับผู้ประมวลผลและ scale ตามปริมาณงานจริง"
+        },
+        {
+          "type": "subCard",
+          "title": "Monitor ECS ด้วย EventBridge events",
+          "desc": "ECS ส่ง event ไป EventBridge เมื่อสถานะเปลี่ยน เช่น **Task state change**, **Service action**, **Deployment state change**, **Container instance state change** — ตั้ง rule จับ event เช่น task หยุดผิดปกติ (`STOPPED`) แล้วส่งไป **SNS / Lambda** แจ้งเตือนทีม"
+        },
+        {
+          "type": "subCard",
+          "title": "ALB + ECS Service (web/microservices)",
+          "desc": "ผู้ใช้ -> **ALB** -> ECS service หลาย task (หลาย AZ) พร้อม **dynamic port mapping** บน EC2 หรือ awsvpc บน Fargate (ดูหัวข้อ Load Balancer Integration)"
+        },
+        {
+          "type": "callout",
+          "variant": "tip",
+          "title": "Tips สำหรับการสอบ",
+          "body": "งานที่ต้อง **รันตามเวลา** -> EventBridge schedule/cron -> ECS task  |  งานที่ **เกิดจาก event** (เช่น S3 upload) -> EventBridge rule -> ECS task  |  worker ที่ scale ตาม **จำนวน message ใน queue** -> ECS service + SQS + Application Auto Scaling  |  ECS ไม่ได้ trigger เอง ต้องมี EventBridge เป็นตัวสั่ง RunTask"
+        }
+      ]
+    },
+    {
+      "id": "task-definition-container",
+      "no": "07",
+      "title": "Task Definitions & Container Definitions",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "text": "**Task Definition** คือ JSON metadata ที่บอก ECS ว่าจะ run container อย่างไร — เปรียบเหมือน blueprint โดยใน task definition จะมี **container definitions** (run ได้สูงสุด **10 containers** ต่อ 1 task definition) กำหนดสิ่งต่าง ๆ เช่น image name, port binding, memory/CPU, environment variables, IAM roles, logging config, data volumes"
+        },
+        {
+          "type": "heading",
+          "text": "Port Binding: EC2 vs Fargate"
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            "**EC2 Launch Type** ใช้ได้ทั้ง static และ **Dynamic Host Port Mapping** ถ้าตั้ง **host port = 0** (หรือไม่กำหนด) ECS จะสุ่ม host port ให้ ทำให้ run หลาย container ของ image เดียวกันบน instance เดียวได้ ALB จะ route ผ่าน dynamic port ได้",
+            "**Fargate** แต่ละ task ได้ **ENI (Elastic Network Interface)** และ private IP ของตัวเอง จึงใช้ awsvpc network mode, container port ตรงกับที่ ALB ชี้ไป ไม่มีเรื่อง host port"
+          ]
+        },
+        {
+          "type": "code",
+          "text": "{\n  \"family\": \"my-web-app\",\n  \"taskRoleArn\": \"arn:aws:iam::123456789012:role/ecsTaskRole\",\n  \"executionRoleArn\": \"arn:aws:iam::123456789012:role/ecsTaskExecutionRole\",\n  \"requiresCompatibilities\": [\"FARGATE\"],\n  \"networkMode\": \"awsvpc\",\n  \"cpu\": \"256\",\n  \"memory\": \"512\",\n  \"containerDefinitions\": [\n    {\n      \"name\": \"web\",\n      \"image\": \"123456789012.dkr.ecr.us-east-1.amazonaws.com/web:latest\",\n      \"portMappings\": [{ \"containerPort\": 8080, \"protocol\": \"tcp\" }],\n      \"environment\": [{ \"name\": \"ENV\", \"value\": \"prod\" }],\n      \"secrets\": [\n        {\n          \"name\": \"DB_PASSWORD\",\n          \"valueFrom\": \"arn:aws:secretsmanager:us-east-1:123456789012:secret:db-pass\"\n        }\n      ]\n    }\n  ]\n}",
+          "lang": "json"
+        },
+        {
+          "type": "callout",
+          "variant": "tip",
+          "body": "โจทย์ที่ถามว่าจะ run **multiple instances ของ container เดียวกันบน EC2 instance เดียว** ได้อย่างไร -> คำตอบคือ **Dynamic Host Port Mapping** ร่วมกับ **Application Load Balancer** (ALB support dynamic port ส่วน Classic Load Balancer ไม่ support)",
+          "title": "Tips สำหรับการสอบ"
+        }
+      ]
+    },
+    {
+      "id": "ecs-iam-roles",
+      "no": "08",
+      "title": "IAM Roles ใน ECS (กับดักข้อสอบ)",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "text": "เรื่อง IAM Roles ของ ECS เป็นจุดที่ข้อสอบชอบหลอกมาก เพราะมี role หลายตัวที่ใช้คนละจุดประสงค์ ต้องแยกให้ออกชัดเจนระหว่าง role ระดับ **EC2 instance** และ role ระดับ **task**"
+        },
+        {
+          "type": "comparison",
+          "headers": [
+            "Role",
+            "Launch Type",
+            "ใช้ทำอะไร"
+          ],
+          "rows": [
+            [
+              "EC2 Instance Profile",
+              "EC2 only",
+              "ECS Agent ใช้ call ECS API, ส่ง log ไป CloudWatch, pull image จาก ECR, อ่าน secret จาก Secrets Manager/SSM"
+            ],
+            [
+              "ECS Task Role (taskRoleArn)",
+              "EC2 & Fargate",
+              "ให้สิทธิ์แก่ตัว application/container เอง เช่น call S3, DynamoDB — กำหนดในระดับ task definition แต่ละ task มี role ต่างกันได้"
+            ],
+            [
+              "ECS Task Execution Role (executionRoleArn)",
+              "EC2 & Fargate (Fargate ต้องมี)",
+              "ให้ ECS Agent pull image จาก ECR และ push log ไป CloudWatch รวมถึงดึง secrets ตอน start container"
+            ]
+          ]
+        },
+        {
+          "type": "callout",
+          "variant": "warn",
+          "body": "อย่าสับสน! **Task Role** ให้สิทธิ์แก่ application code ที่ run อยู่ใน container (เช่น write S3) ส่วน **Task Execution Role** ให้สิทธิ์แก่ ECS infrastructure ในการ pull image และ push log โจทย์มักถามว่า container ตัวหนึ่งต้อง access DynamoDB ต้องแก้อะไร -> คำตอบคือกำหนด **ECS Task Role** ใน task definition ไม่ใช่ EC2 instance role",
+          "title": "กับดักข้อสอบที่พบบ่อย"
+        },
+        {
+          "type": "callout",
+          "variant": "note",
+          "body": "บน EC2 launch type ถ้าหลาย task แชร์ instance เดียวกัน การใช้ **Task Role** ทำให้แต่ละ task มีสิทธิ์เฉพาะตัว (least privilege) ดีกว่าให้สิทธิ์ที่ EC2 instance role เพราะ role ที่ instance จะถูก share ให้ทุก task"
+        }
+      ]
+    },
+    {
+      "id": "env-vars-secrets",
+      "no": "09",
+      "title": "Environment Variables & Secrets",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "text": "container ใน ECS รับ config ผ่าน **environment variables** ได้หลายแบบ: hardcoded (เช่น URL), จาก **SSM Parameter Store**, และจาก **Secrets Manager** สำหรับ sensitive data"
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            "**Environment variables (plain)** — กำหนดตรง ๆ ใน task definition ผ่าน field `environment` สำหรับค่าที่ไม่เป็นความลับ",
+            "**SSM Parameter Store** — ใช้ field `secrets` ดึง parameter (รวม SecureString) มาเป็น env var ตอน start container เหมาะกับ API keys, config, password ทั่วไป",
+            "**Secrets Manager** — ใช้ field `secrets` เช่นกัน เหมาะกับ DB credentials ที่ต้องการ **automatic rotation**",
+            "ECS ดึง secret ตอน **container start** โดยใช้ **Task Execution Role** ที่ต้องมีสิทธิ์อ่าน parameter/secret และ decrypt KMS"
+          ]
+        },
+        {
+          "type": "code",
+          "text": "\"secrets\": [\n  {\n    \"name\": \"DB_PASSWORD\",\n    \"valueFrom\": \"arn:aws:ssm:us-east-1:123456789012:parameter/prod/db-password\"\n  },\n  {\n    \"name\": \"API_KEY\",\n    \"valueFrom\": \"arn:aws:secretsmanager:us-east-1:123456789012:secret:prod/api-key\"\n  }\n]",
+          "lang": "json"
+        },
+        {
+          "type": "callout",
+          "variant": "tip",
+          "body": "ต้องการ **rotation อัตโนมัติ** ของ DB credentials -> **Secrets Manager** เก็บ config/secret ทั่วไปแบบประหยัด (ฟรีระดับ standard parameter) -> **SSM Parameter Store** ทั้งคู่ inject เข้า container ผ่าน field `secrets` และต้องให้สิทธิ์ที่ **Task Execution Role**",
+          "title": "Tips สำหรับการสอบ"
+        }
+      ]
+    },
+    {
+      "id": "data-volumes-efs",
+      "no": "10",
       "title": "Data Volumes & EFS",
       "blocks": [
         {
@@ -237,83 +423,39 @@ const topic: Topic = {
       ]
     },
     {
-      "id": "ecs-auto-scaling",
-      "no": "07",
-      "title": "ECS Service Auto Scaling",
+      "id": "ecs-task-placement",
+      "no": "11",
+      "title": "ECS Task Placement (EC2 launch type)",
       "blocks": [
         {
-          "type": "paragraph",
-          "text": "**ECS Service Auto Scaling** หมายถึงการเพิ่ม/ลดจำนวน **ECS Tasks** อัตโนมัติ โดยใช้ **AWS Application Auto Scaling** (คนละตัวกับ EC2 Auto Scaling) สังเกตคำว่า service auto scaling = scale tasks"
-        },
-        {
           "type": "heading",
-          "text": "Metrics ที่ใช้ scale ได้"
+          "text": "Task Placement (EC2 launch type)"
         },
         {
           "type": "bulletList",
           "items": [
-            "**ECS Service Average CPU Utilization**",
-            "**ECS Service Average Memory Utilization** — scale ตาม RAM",
-            "**ALB Request Count Per Target** — metric จาก ALB"
+            "**Strategies**: **binpack** (อัดให้เต็ม instance เพื่อประหยัดค่า), **random**, **spread** (กระจายตาม AZ/instance เพื่อ availability)",
+            "**Constraints**: **distinctInstance** (ห้าม task อยู่ instance เดียวกัน), **memberOf** (เงื่อนไขด้วย Cluster Query Language)",
+            "**Fargate** ไม่ต้องกังวลเรื่อง placement"
           ]
         },
         {
-          "type": "subCard",
-          "title": "Target Tracking Scaling",
-          "desc": "scale โดยตั้ง **target value** ของ CloudWatch metric (เช่น keep CPU ที่ 60%) ระบบจะปรับจำนวน task เองให้ถึง target — ง่ายและนิยมที่สุด"
-        },
-        {
-          "type": "subCard",
-          "title": "Step Scaling",
-          "desc": "scale ตาม **CloudWatch Alarm** เป็นขั้น ๆ (steps) เช่น CPU > 70% เพิ่ม 2 task, > 90% เพิ่ม 4 task ให้ control ละเอียดกว่า"
-        },
-        {
-          "type": "subCard",
-          "title": "Scheduled Scaling",
-          "desc": "scale ตาม **เวลา/ตารางที่กำหนดล่วงหน้า** เหมาะเมื่อรู้ pattern การใช้งานแน่นอน เช่น traffic พุ่งทุกวันเวลา 9 โมง"
-        },
-        {
-          "type": "callout",
-          "variant": "warn",
-          "body": "การ scale **tasks** (ECS Service Auto Scaling) ไม่ได้ scale **EC2 instances** อัตโนมัติให้ด้วย! บน EC2 launch type ต้อง scale capacity ของ instance แยกต่างหาก โดยใช้ **ECS Cluster Capacity Providers** (แนะนำ, จัดการ scaling ของ ASG ให้อัตโนมัติ) หรือ Auto Scaling Group scaling ปกติ ส่วน **Fargate** ไม่มีปัญหานี้เพราะ serverless",
-          "title": "กับดักข้อสอบ (EC2 launch type)"
-        }
-      ]
-    },
-    {
-      "id": "env-vars-secrets",
-      "no": "08",
-      "title": "Environment Variables & Secrets",
-      "blocks": [
-        {
-          "type": "paragraph",
-          "text": "container ใน ECS รับ config ผ่าน **environment variables** ได้หลายแบบ: hardcoded (เช่น URL), จาก **SSM Parameter Store**, และจาก **Secrets Manager** สำหรับ sensitive data"
-        },
-        {
           "type": "bulletList",
           "items": [
-            "**Environment variables (plain)** — กำหนดตรง ๆ ใน task definition ผ่าน field `environment` สำหรับค่าที่ไม่เป็นความลับ",
-            "**SSM Parameter Store** — ใช้ field `secrets` ดึง parameter (รวม SecureString) มาเป็น env var ตอน start container เหมาะกับ API keys, config, password ทั่วไป",
-            "**Secrets Manager** — ใช้ field `secrets` เช่นกัน เหมาะกับ DB credentials ที่ต้องการ **automatic rotation**",
-            "ECS ดึง secret ตอน **container start** โดยใช้ **Task Execution Role** ที่ต้องมีสิทธิ์อ่าน parameter/secret และ decrypt KMS"
+            "Placement ทำงานตอน **launch task ใหม่** และตอน **terminate task**",
+            "ขั้นตอนเลือก instance: ตรวจ CPU/memory/port ที่ต้องการ -> กรองด้วย **constraints** -> กรองด้วย **strategies** -> เลือก instance — strategy ใส่ต่อกันได้หลายตัว เช่น `spread` ตาม AZ แล้วค่อย `binpack` ตาม memory"
           ]
         },
         {
           "type": "code",
-          "text": "\"secrets\": [\n  {\n    \"name\": \"DB_PASSWORD\",\n    \"valueFrom\": \"arn:aws:ssm:us-east-1:123456789012:parameter/prod/db-password\"\n  },\n  {\n    \"name\": \"API_KEY\",\n    \"valueFrom\": \"arn:aws:secretsmanager:us-east-1:123456789012:secret:prod/api-key\"\n  }\n]",
-          "lang": "json"
-        },
-        {
-          "type": "callout",
-          "variant": "tip",
-          "body": "ต้องการ **rotation อัตโนมัติ** ของ DB credentials -> **Secrets Manager** เก็บ config/secret ทั่วไปแบบประหยัด (ฟรีระดับ standard parameter) -> **SSM Parameter Store** ทั้งคู่ inject เข้า container ผ่าน field `secrets` และต้องให้สิทธิ์ที่ **Task Execution Role**",
-          "title": "Tips สำหรับการสอบ"
+          "lang": "json",
+          "text": "\"placementStrategy\": [\n  { \"type\": \"spread\", \"field\": \"attribute:ecs.availability-zone\" },\n  { \"type\": \"binpack\", \"field\": \"memory\" }\n],\n\"placementConstraints\": [\n  { \"type\": \"memberOf\", \"expression\": \"attribute:ecs.instance-type =~ t3.*\" }\n]"
         }
       ]
     },
     {
       "id": "ecr",
-      "no": "09",
+      "no": "12",
       "title": "Amazon ECR — Container Registry",
       "blocks": [
         {
@@ -326,6 +468,17 @@ const topic: Topic = {
             "**Authentication** ใช้ผ่าน **IAM** — ต้องมีสิทธิ์ IAM ก่อนจึงจะ push/pull ได้ (ปัญหาเรื่อง pull image fail บ่อยมาจาก IAM permission ไม่พอ)",
             "**Image Scanning** — scan หา **vulnerabilities** ใน image ได้ มี **Basic scanning** (CVE จาก open source) และ **Enhanced scanning** (powered by **Amazon Inspector** สแกนลึกทั้ง OS และ language packages, scan on push หรือ continuous)",
             "support **lifecycle policies** ลบ image เก่าอัตโนมัติ และ image versioning / immutable tags"
+          ]
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            "**Lifecycle policy** = กฎลบ image อัตโนมัติ เช่น เก็บ image ล่าสุดแค่ N ตัว หรือลบ untagged image ที่เก่ากว่า X วัน (ทดสอบ rule ก่อน apply ได้ — ช่วยลดค่า storage)",
+            "**Tag immutability** — ห้าม push ทับ tag เดิม (กันการ overwrite เช่น `latest` ที่ทำให้ deploy ผิดเวอร์ชัน)",
+            "**Repository policy** (resource-based) — ให้ account/role อื่น pull ได้ (cross-account) นอกเหนือจาก IAM; ไม่ต้องเปิด public",
+            "**Replication** แบบ **cross-Region และ cross-account** ตั้งที่ระดับ registry — เหมาะกับ DR และลด latency ของการ pull",
+            "**Pull through cache** — cache image จาก upstream registry (เช่น Docker Hub, ECR Public) ไว้ใน private ECR และ sync ให้ทันสมัยเป็นระยะ",
+            "**Scan on push** เปิดได้ต่อ repository; image เข้ารหัส at-rest ด้วย SSE-S3 (default) หรือ KMS"
           ]
         },
         {
@@ -343,7 +496,7 @@ const topic: Topic = {
     },
     {
       "id": "eks-overview",
-      "no": "10",
+      "no": "13",
       "title": "Amazon EKS Overview",
       "blocks": [
         {
@@ -410,7 +563,7 @@ const topic: Topic = {
     },
     {
       "id": "copilot-apprunner",
-      "no": "11",
+      "no": "14",
       "title": "AWS Copilot & App Runner",
       "blocks": [
         {
@@ -437,7 +590,7 @@ const topic: Topic = {
     },
     {
       "id": "exam-summary",
-      "no": "12",
+      "no": "15",
       "title": "สรุปก่อนสอบ (Cheat Sheet)",
       "blocks": [
         {
@@ -459,36 +612,6 @@ const topic: Topic = {
           "body": "จำลำดับการ decode โจทย์: (1) ดูว่าต้อง manage infra ไหม -> Fargate vs EC2 (2) ปัญหาสิทธิ์ -> แยก Task Role / Execution Role / Instance Role (3) storage -> EFS (4) scaling -> tasks vs capacity (5) เครื่องมือ deploy -> App Runner/Copilot"
         }
       ]
-    },
-    {
-      "id": "ecs-placement-rolling",
-      "title": "ECS Task Placement & Rolling Update",
-      "blocks": [
-        {
-          "type": "heading",
-          "text": "Task Placement (EC2 launch type)"
-        },
-        {
-          "type": "bulletList",
-          "items": [
-            "**Strategies**: **binpack** (อัดให้เต็ม instance เพื่อประหยัดค่า), **random**, **spread** (กระจายตาม AZ/instance เพื่อ availability)",
-            "**Constraints**: **distinctInstance** (ห้าม task อยู่ instance เดียวกัน), **memberOf** (เงื่อนไขด้วย Cluster Query Language)",
-            "**Fargate** ไม่ต้องกังวลเรื่อง placement"
-          ]
-        },
-        {
-          "type": "heading",
-          "text": "Rolling update ของ ECS service"
-        },
-        {
-          "type": "bulletList",
-          "items": [
-            "**minimumHealthyPercent** และ **maximumPercent** กำหนดว่าระหว่าง deploy ต้องคง task ที่ healthy อย่างน้อยเท่าไร และเกินได้สูงสุดเท่าไร",
-            "ตั้ง minimumHealthyPercent = 100 เพื่อไม่ให้ capacity ลดลงระหว่าง deploy (ต้องมี maximumPercent > 100)"
-          ]
-        }
-      ],
-      "no": "13"
     }
   ],
   "questions": [
@@ -766,6 +889,50 @@ const topic: Topic = {
       ],
       "answerIndex": 2,
       "explanation": "Fargate ให้ ephemeral storage ขั้นต่ำ **20 GiB** และ **เพิ่มได้ถึง 200 GiB** ด้วย `ephemeralStorage` ใน task definition"
+    },
+    {
+      "q": "ต้องการ deploy task definition revision ใหม่ให้ ECS service (desiredCount = 4) โดย **จำนวน task ที่ healthy ต้องไม่ต่ำกว่า 4 ตลอดการ deploy** ควรตั้ง deploymentConfiguration อย่างไร",
+      "options": [
+        "minimumHealthyPercent = 50, maximumPercent = 100",
+        "minimumHealthyPercent = 100, maximumPercent = 200",
+        "minimumHealthyPercent = 0, maximumPercent = 100",
+        "minimumHealthyPercent = 100, maximumPercent = 100"
+      ],
+      "answerIndex": 1,
+      "explanation": "min = 100% ทำให้ task healthy ไม่ต่ำกว่า desiredCount และต้องมี max > 100% (เช่น default 200%) เพื่อให้ scheduler เปิด task ใหม่ก่อนปิดของเก่าได้ ถ้า max = 100% ด้วย scheduler จะหยุดหรือเริ่ม task ไม่ได้ deployment จะติด"
+    },
+    {
+      "q": "ทีมต้องการให้ ECS rolling deployment ที่ task ใหม่ start ไม่ขึ้นซ้ำ ๆ ถูกยกเลิกและย้อนกลับไปเวอร์ชันก่อนหน้าอัตโนมัติ โดยไม่ต้องเขียน script เพิ่ม ควรใช้อะไร",
+      "options": [
+        "เปิด ECS deployment circuit breaker พร้อม rollback",
+        "ตั้ง placement constraint distinctInstance",
+        "เปลี่ยน network mode เป็น awsvpc",
+        "ใช้ EC2 Auto Scaling lifecycle hook"
+      ],
+      "answerIndex": 0,
+      "explanation": "Deployment circuit breaker (enable + rollback) ตรวจว่า deployment ไปไม่ถึง steady state แล้วตีว่า failed และ rollback ไป deployment ล่าสุดที่สำเร็จให้อัตโนมัติ ใช้ได้กับ rolling update (ECS controller)"
+    },
+    {
+      "q": "บริษัทต้องรัน batch job บน container ทุกคืนเวลา 02:00 โดยไม่ต้องการให้มี container รันค้างทั้งวัน ควรออกแบบอย่างไร",
+      "options": [
+        "ECS Service ที่ desiredCount = 1 ตลอดเวลา",
+        "Amazon EventBridge schedule (cron) ที่มี target เป็น ECS task บน Fargate",
+        "ECS Daemon service บนทุก instance",
+        "CloudFront scheduled invalidation"
+      ],
+      "answerIndex": 1,
+      "explanation": "EventBridge (Scheduler/rule) รองรับ cron/rate expression และตั้ง target เป็น ECS task ให้ RunTask ตามเวลา แล้ว task จบเองเมื่อทำงานเสร็จ จ่ายเฉพาะเวลาที่รัน"
+    },
+    {
+      "q": "ทีมต้องการลดค่า storage ของ Amazon ECR โดยลบ image ที่ไม่มี tag และเก่ากว่า 30 วันออกอัตโนมัติ ควรใช้ฟีเจอร์ใด",
+      "options": [
+        "ECR image scanning",
+        "ECR lifecycle policy",
+        "ECR tag immutability",
+        "ECR pull through cache"
+      ],
+      "answerIndex": 1,
+      "explanation": "ECR lifecycle policy กำหนดกฎ (เช่น ลบ untagged image ที่เก่ากว่า X วัน หรือเก็บแค่ N image ล่าสุด) ให้ลบ image อัตโนมัติ"
     }
   ]
 };

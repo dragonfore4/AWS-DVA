@@ -207,8 +207,134 @@ const topic: Topic = {
       ]
     },
     {
-      "id": "lsi-gsi-indexes",
+      "id": "basic-operations",
       "no": "05",
+      "title": "Basic Operations (APIs): Put/Get/Update/Delete, Query, Scan & Batch",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "text": "**Basic Operations (APIs)** ของ DynamoDB แบ่งเป็นกลุ่ม **Write**, **Read** และ **Batch**"
+        },
+        {
+          "type": "heading",
+          "text": "Write: PutItem / UpdateItem / DeleteItem"
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            "**PutItem**: สร้าง item ใหม่ หรือ **แทนที่ทั้ง item** ถ้า primary key เดิมมีอยู่ (ใช้ WCU)",
+            "**UpdateItem**: แก้ **เฉพาะ attribute** ของ item ที่มีอยู่ หรือสร้าง item ใหม่ถ้ายังไม่มี (upsert) รองรับ **Atomic Counter**",
+            "**DeleteItem**: ลบ item เดียว (เลือกใส่ condition ได้) | **DeleteTable**: ลบทั้ง table เร็วกว่า DeleteItem ทีละตัวมาก"
+          ]
+        },
+        {
+          "type": "heading",
+          "text": "Read: GetItem / Query / Scan"
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            "**GetItem**: อ่านตาม primary key (ต้องระบุ key ครบ) default เป็น **eventually consistent**, ตั้ง `ConsistentRead=true` เพื่อ strongly consistent (ใช้ RCU เป็น 2 เท่า)",
+            "**ProjectionExpression** เลือกเฉพาะ attribute ที่ต้องการ (ใช้ได้กับ GetItem, Query, Scan)"
+          ]
+        },
+        {
+          "type": "heading",
+          "text": "Query Operation"
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            "**Query** ดึง items ตาม **partition key value** (ต้องระบุ =) และ optional sort key condition (=, <, <=, >, >=, between, begins_with)",
+            "**FilterExpression**: กรองผลลัพธ์ **ฝั่ง server หลังจาก Query อ่านข้อมูลเสร็จ แต่ก่อนส่งกลับมาหาเรา** ใช้ได้เฉพาะ **non-key attributes** (ห้ามใส่ partition key / sort key ใน filter) และ **ไม่ลด RCU ที่ใช้** เพราะ filter หลังอ่านแล้ว ส่วนข้อจำกัด 1 MB นับก่อน filter",
+            "Query มีประสิทธิภาพดีกว่า Scan มาก เพราะอ่านเฉพาะ partition ที่เกี่ยวข้อง",
+            "Query ได้สูงสุด 1 MB ของข้อมูลต่อครั้ง ใช้ **pagination** เพื่ออ่านต่อ"
+          ]
+        },
+        {
+          "type": "heading",
+          "text": "Scan Operation"
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            "**Scan** อ่าน **ทั้ง table** แล้วค่อย filter ออก -> ใช้ RCU เยอะ ช้า ไม่มีประสิทธิภาพ",
+            "อ่านได้สูงสุด 1 MB ต่อครั้ง ต้องใช้ pagination ต่อ",
+            "เพิ่มความเร็วด้วย **Parallel Scan** (หลาย worker scan พร้อมกัน) แต่จะใช้ RCU มากขึ้น",
+            "ใช้ **ProjectionExpression** เพื่อเลือกเฉพาะ attribute ที่ต้องการ (ลดข้อมูลที่ส่งกลับ) และ **FilterExpression** เพื่อกรองผลลัพธ์ก่อนส่งกลับ (กรองที่ server หลังอ่านแล้ว จึงไม่ประหยัด RCU)"
+          ]
+        },
+        {
+          "type": "heading",
+          "text": "Batch Operations (BatchGetItem / BatchWriteItem)"
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            "**BatchGetItem**: อ่านได้สูงสุด **100 items** และ **16 MB** ต่อ call (ข้ามหลาย table ได้) ถ้าเกินหรือโดน throttle จะคืนผลบางส่วนพร้อม **UnprocessedKeys** ให้ retry ส่วนที่เหลือ (ขอเกิน 100 items -> `ValidationException`)",
+            "**BatchWriteItem**: **PutRequest / DeleteRequest** สูงสุด **25 requests** และ **16 MB** ต่อ call, แต่ละ item ไม่เกิน **400 KB** ทำ **UpdateItem ไม่ได้**, ทำหลาย operation กับ item เดียวกันใน batch เดียวไม่ได้ ส่วนที่ทำไม่สำเร็จจะอยู่ใน **UnprocessedItems** ต้อง retry ด้วย **exponential backoff**",
+            "Batch **ไม่ใช่ transaction**: บาง item อาจสำเร็จ บาง item ล้มเหลว (ถ้าต้อง all-or-nothing ใช้ **TransactWriteItems**)"
+          ]
+        },
+        {
+          "type": "paragraph",
+          "text": "**ProjectionExpression** = ระบุ attribute ที่จะ return กลับมา (เหมือน SELECT columns). **FilterExpression** = กรอง item หลังอ่าน (ใช้ได้กับ non-key attribute, ไม่ช่วยประหยัด RCU). **Pagination** = เมื่อผลลัพธ์เกิน 1 MB จะมี LastEvaluatedKey ให้ส่งต่อใน ExclusiveStartKey ครั้งถัดไป"
+        },
+        {
+          "type": "callout",
+          "variant": "warn",
+          "body": "ถ้าโจทย์บอกว่า performance ช้า/ใช้ RCU เยอะเพราะอ่านทั้ง table -> สาเหตุคือใช้ **Scan**. แก้โดยเปลี่ยนเป็น **Query** หรือออกแบบ index (GSI/LSI) ให้ query ได้. อย่าตอบว่าเพิ่ม RCU เป็นทางแก้หลัก",
+          "title": "กับดักข้อสอบ: Scan vs Query"
+        }
+      ]
+    },
+    {
+      "id": "conditional-writes",
+      "no": "06",
+      "title": "Conditional Writes & Atomic Counters",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "text": "DynamoDB รองรับการเขียนแบบมีเงื่อนไขเพื่อป้องกัน race condition และ data corruption โดยใช้ **ConditionExpression**"
+        },
+        {
+          "type": "heading",
+          "text": "Conditional Writes"
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            "ใช้ **ConditionExpression** ใน PutItem/UpdateItem/DeleteItem/BatchWriteItem ให้เขียนเฉพาะเมื่อเงื่อนไขเป็นจริง",
+            "ฟังก์ชันที่ใช้ได้: **attribute_exists**, **attribute_not_exists**, **attribute_type**, **contains**, **begins_with**, size",
+            "ถ้าเงื่อนไขไม่ผ่านจะได้ ConditionalCheckFailedException และไม่เสีย write capacity เต็ม"
+          ]
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            "**Conditional Delete/Update** ใช้ได้เหมือนกัน เช่น ลบเฉพาะ item ที่ `status = \"inactive\"`",
+            "ใช้ **attribute_not_exists(partitionKey)** เพื่อบังคับให้ PutItem เป็น **create-only** (ไม่เขียนทับ item เดิม)",
+            "**Conditional write ไม่ใช่ filter**: ต่างจาก FilterExpression ของ Query/Scan ที่กรองผลลัพธ์ตอนอ่าน"
+          ]
+        },
+        {
+          "type": "heading",
+          "text": "Atomic Counters"
+        },
+        {
+          "type": "paragraph",
+          "text": "**Atomic Counter** ใช้ UpdateItem กับ **UpdateExpression** แบบ ADD (เช่น SET attr = attr + :val) เพื่อเพิ่ม/ลดค่า number attribute แบบ atomic โดยไม่ต้องอ่านก่อน เหมาะกับ use case เช่น นับจำนวน website visits, view count ทำงานได้แม้มี concurrent updates"
+        },
+        {
+          "type": "code",
+          "text": "# Conditional write: เขียนเฉพาะเมื่อ item ยังไม่มี (ป้องกันการเขียนทับ)\naws dynamodb put-item \\\n  --table-name Users \\\n  --item '{\"UserId\": {\"S\": \"u123\"}, \"Name\": {\"S\": \"Alice\"}}' \\\n  --condition-expression \"attribute_not_exists(UserId)\"\n\n# Atomic counter: เพิ่ม view count ขึ้น 1 แบบ atomic\naws dynamodb update-item \\\n  --table-name Pages \\\n  --key '{\"PageId\": {\"S\": \"home\"}}' \\\n  --update-expression \"SET ViewCount = ViewCount + :inc\" \\\n  --expression-attribute-values '{\":inc\": {\"N\": \"1\"}}'",
+          "lang": "bash"
+        }
+      ]
+    },
+    {
+      "id": "lsi-gsi-indexes",
+      "no": "07",
       "title": "Secondary Indexes: LSI vs GSI",
       "blocks": [
         {
@@ -280,85 +406,35 @@ const topic: Topic = {
       ]
     },
     {
-      "id": "query-vs-scan",
-      "no": "06",
-      "title": "Query vs Scan (PartiQL)",
+      "id": "partiql",
+      "no": "08",
+      "title": "PartiQL (SQL-compatible Query Language)",
       "blocks": [
         {
-          "type": "heading",
-          "text": "Query Operation"
-        },
-        {
-          "type": "bulletList",
-          "items": [
-            "**Query** ดึง items ตาม **partition key value** (ต้องระบุ =) และ optional sort key condition (=, <, <=, >, >=, between, begins_with)",
-            "**FilterExpression**: กรองผลลัพธ์ **ฝั่ง server หลังจาก Query อ่านข้อมูลเสร็จ แต่ก่อนส่งกลับมาหาเรา** ใช้ได้เฉพาะ **non-key attributes** (ห้ามใส่ partition key / sort key ใน filter) และ **ไม่ลด RCU ที่ใช้** เพราะ filter หลังอ่านแล้ว ส่วนข้อจำกัด 1 MB นับก่อน filter",
-            "Query มีประสิทธิภาพดีกว่า Scan มาก เพราะอ่านเฉพาะ partition ที่เกี่ยวข้อง",
-            "Query ได้สูงสุด 1 MB ของข้อมูลต่อครั้ง ใช้ **pagination** เพื่ออ่านต่อ"
-          ]
-        },
-        {
-          "type": "heading",
-          "text": "Scan Operation"
-        },
-        {
-          "type": "bulletList",
-          "items": [
-            "**Scan** อ่าน **ทั้ง table** แล้วค่อย filter ออก -> ใช้ RCU เยอะ ช้า ไม่มีประสิทธิภาพ",
-            "อ่านได้สูงสุด 1 MB ต่อครั้ง ต้องใช้ pagination ต่อ",
-            "เพิ่มความเร็วด้วย **Parallel Scan** (หลาย worker scan พร้อมกัน) แต่จะใช้ RCU มากขึ้น",
-            "ใช้ **ProjectionExpression** เพื่อเลือกเฉพาะ attribute ที่ต้องการ (ลดข้อมูลที่ส่งกลับ) และ **FilterExpression** เพื่อกรองผลลัพธ์ก่อนส่งกลับ (กรองที่ server หลังอ่านแล้ว จึงไม่ประหยัด RCU)"
-          ]
-        },
-        {
-          "type": "heading",
-          "text": "Batch Operations (BatchGetItem / BatchWriteItem)"
-        },
-        {
-          "type": "bulletList",
-          "items": [
-            "**BatchGetItem**: อ่านได้สูงสุด **100 items** และ **16 MB** ต่อ call (ข้ามหลาย table ได้) ถ้าเกินหรือโดน throttle จะคืนผลบางส่วนพร้อม **UnprocessedKeys** ให้ retry ส่วนที่เหลือ (ขอเกิน 100 items -> `ValidationException`)",
-            "**BatchWriteItem**: **PutRequest / DeleteRequest** สูงสุด **25 requests** และ **16 MB** ต่อ call, แต่ละ item ไม่เกิน **400 KB** ทำ **UpdateItem ไม่ได้**, ทำหลาย operation กับ item เดียวกันใน batch เดียวไม่ได้ ส่วนที่ทำไม่สำเร็จจะอยู่ใน **UnprocessedItems** ต้อง retry ด้วย **exponential backoff**",
-            "Batch **ไม่ใช่ transaction**: บาง item อาจสำเร็จ บาง item ล้มเหลว (ถ้าต้อง all-or-nothing ใช้ **TransactWriteItems**)"
-          ]
-        },
-        {
           "type": "paragraph",
-          "text": "**ProjectionExpression** = ระบุ attribute ที่จะ return กลับมา (เหมือน SELECT columns). **FilterExpression** = กรอง item หลังอ่าน (ใช้ได้กับ non-key attribute, ไม่ช่วยประหยัด RCU). **Pagination** = เมื่อผลลัพธ์เกิน 1 MB จะมี LastEvaluatedKey ให้ส่งต่อใน ExclusiveStartKey ครั้งถัดไป"
+          "text": "**PartiQL** เป็น SQL-compatible query language สำหรับ DynamoDB รองรับ **SELECT, INSERT, UPDATE, DELETE** ใช้ได้ทั้งใน **console, NoSQL Workbench, CLI และ API** (**ExecuteStatement / BatchExecuteStatement / ExecuteTransaction**) ไม่มี JOIN"
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            "`SELECT * FROM Orders WHERE OrderId = '123'` — ถ้าระบุ partition key ใน WHERE จะทำเป็น **Query**; ถ้าไม่ระบุจะเป็น **Scan ทั้ง table**",
+            "ใช้ได้กับ **index** ด้วย: `FROM \"Orders\".\"MyGSI\"`",
+            "รองรับ **batch** (สูงสุด 25 statements ต่อ BatchExecuteStatement) และ **transaction** (ExecuteTransaction)"
+          ]
         },
         {
           "type": "callout",
-          "variant": "warn",
-          "body": "ถ้าโจทย์บอกว่า performance ช้า/ใช้ RCU เยอะเพราะอ่านทั้ง table -> สาเหตุคือใช้ **Scan**. แก้โดยเปลี่ยนเป็น **Query** หรือออกแบบ index (GSI/LSI) ให้ query ได้. อย่าตอบว่าเพิ่ม RCU เป็นทางแก้หลัก",
-          "title": "กับดักข้อสอบ: Scan vs Query"
-        },
-        {
-          "type": "paragraph",
-          "text": "**PartiQL** เป็น SQL-compatible query language สำหรับ DynamoDB รองรับ SELECT, INSERT, UPDATE, DELETE ผ่าน syntax คล้าย SQL (แต่ยังไม่มี JOIN) ใช้ได้ทั้งใน console, CLI, API"
+          "variant": "tip",
+          "body": "โจทย์ที่ถามว่าจะ query DynamoDB ด้วย syntax แบบ SQL โดยไม่ต้องเรียนรู้ API เฉพาะ -> **PartiQL** (ไม่ใช่ Athena ซึ่งใช้กับข้อมูลใน S3)",
+          "title": "Tips: PartiQL"
         }
       ]
     },
     {
-      "id": "writes-conditions-counters",
-      "no": "07",
-      "title": "Conditional Writes, Optimistic Locking & Atomic Counters",
+      "id": "optimistic-locking",
+      "no": "09",
+      "title": "Optimistic Locking",
       "blocks": [
-        {
-          "type": "paragraph",
-          "text": "DynamoDB รองรับการเขียนแบบมีเงื่อนไขเพื่อป้องกัน race condition และ data corruption โดยใช้ **ConditionExpression**"
-        },
-        {
-          "type": "heading",
-          "text": "Conditional Writes"
-        },
-        {
-          "type": "bulletList",
-          "items": [
-            "ใช้ **ConditionExpression** ใน PutItem/UpdateItem/DeleteItem/BatchWriteItem ให้เขียนเฉพาะเมื่อเงื่อนไขเป็นจริง",
-            "ฟังก์ชันที่ใช้ได้: **attribute_exists**, **attribute_not_exists**, **attribute_type**, **contains**, **begins_with**, size",
-            "ถ้าเงื่อนไขไม่ผ่านจะได้ ConditionalCheckFailedException และไม่เสีย write capacity เต็ม"
-          ]
-        },
         {
           "type": "heading",
           "text": "Optimistic Locking (Version Attribute)"
@@ -368,17 +444,12 @@ const topic: Topic = {
           "text": "**Optimistic Locking** ใช้ **version number attribute** เพื่อให้แน่ใจว่า item ไม่ถูกแก้โดยคนอื่นก่อนที่เราจะ update/delete. แต่ละ write จะตรวจว่า version ตรงกับที่อ่านมาหรือไม่ (ใช้ ConditionExpression เทียบ version) ถ้าตรงจึงเขียนและเพิ่ม version ขึ้น 1 ถ้าไม่ตรงแสดงว่ามีคนแก้ไปแล้ว -> เขียนล้มเหลว"
         },
         {
-          "type": "heading",
-          "text": "Atomic Counters"
-        },
-        {
-          "type": "paragraph",
-          "text": "**Atomic Counter** ใช้ UpdateItem กับ **UpdateExpression** แบบ ADD (เช่น SET attr = attr + :val) เพื่อเพิ่ม/ลดค่า number attribute แบบ atomic โดยไม่ต้องอ่านก่อน เหมาะกับ use case เช่น นับจำนวน website visits, view count ทำงานได้แม้มี concurrent updates"
-        },
-        {
-          "type": "code",
-          "text": "# Conditional write: เขียนเฉพาะเมื่อ item ยังไม่มี (ป้องกันการเขียนทับ)\naws dynamodb put-item \\\n  --table-name Users \\\n  --item '{\"UserId\": {\"S\": \"u123\"}, \"Name\": {\"S\": \"Alice\"}}' \\\n  --condition-expression \"attribute_not_exists(UserId)\"\n\n# Atomic counter: เพิ่ม view count ขึ้น 1 แบบ atomic\naws dynamodb update-item \\\n  --table-name Pages \\\n  --key '{\"PageId\": {\"S\": \"home\"}}' \\\n  --update-expression \"SET ViewCount = ViewCount + :inc\" \\\n  --expression-attribute-values '{\":inc\": {\"N\": \"1\"}}'",
-          "lang": "bash"
+          "type": "bulletList",
+          "items": [
+            "เก็บ **version attribute** ใน item (เช่น `version = 1`) | ตอน update ใส่ `ConditionExpression: version = :expected` และ `SET version = version + 1`",
+            "ถ้ามีคนแก้ไปก่อน จะได้ **ConditionalCheckFailedException** -> อ่านใหม่แล้ว retry",
+            "ไม่ใช้ lock จริง จึงเหมาะกับ workload ที่ conflict ไม่บ่อย | **DynamoDB Mapper (Java `@DynamoDBVersionAttribute`)** รองรับให้อัตโนมัติ"
+          ]
         },
         {
           "type": "callout",
@@ -389,70 +460,8 @@ const topic: Topic = {
       ]
     },
     {
-      "id": "ttl-streams",
-      "no": "08",
-      "title": "TTL & DynamoDB Streams",
-      "blocks": [
-        {
-          "type": "heading",
-          "text": "Time To Live (TTL)"
-        },
-        {
-          "type": "bulletList",
-          "items": [
-            "**TTL** ลบ item โดยอัตโนมัติหลังจากเวลาที่กำหนด (expiry timestamp ใน Unix epoch seconds)",
-            "การลบเกิดขึ้นภายในประมาณ **48 ชั่วโมง** หลังหมดอายุ (ไม่ใช่ทันที)",
-            "TTL **ไม่ใช้ WCU** (ไม่มีค่าใช้จ่าย capacity ในการลบ)",
-            "Item ที่ถูก TTL ลบ จะถูกลบจาก LSI/GSI ด้วย และส่ง event เข้า DynamoDB Streams (REMOVE)",
-            "Use case: reduce stored data, session data, regulatory/compliance, expire ข้อมูลเก่า"
-          ]
-        },
-        {
-          "type": "callout",
-          "variant": "warn",
-          "body": "TTL ลบ item ภายใน **48 ชม.** หลังหมดอายุ ไม่ใช่ทันที! application อาจยังเห็น expired item อยู่ ถ้าต้องการให้ query ไม่เห็น expired item ควรใช้ **FilterExpression** กรอง item ที่หมดอายุออกฝั่ง app เอง",
-          "title": "กับดักข้อสอบ: TTL ไม่ลบทันที"
-        },
-        {
-          "type": "heading",
-          "text": "DynamoDB Streams"
-        },
-        {
-          "type": "paragraph",
-          "text": "**DynamoDB Streams** เป็น ordered stream ของ item-level modifications (create/update/delete) ใน table ใช้สำหรับ react ต่อการเปลี่ยนแปลงแบบ real-time ข้อมูลใน stream เก็บไว้ **24 ชั่วโมง**"
-        },
-        {
-          "type": "bulletList",
-          "items": [
-            "ใช้ร่วมกับ **Lambda triggers** (Event Source Mapping) เพื่อประมวลผลเมื่อข้อมูลเปลี่ยน",
-            "หรืออ่านผ่าน **Kinesis Client Library (KCL)** applications",
-            "Use cases: ส่ง notification, สร้าง analytics, replicate ข้าม region, อัปเดต ElasticSearch/OpenSearch, derived tables"
-          ]
-        },
-        {
-          "type": "heading",
-          "text": "StreamViewType (ข้อมูลที่ส่งใน stream)"
-        },
-        {
-          "type": "bulletList",
-          "items": [
-            "**KEYS_ONLY**: เฉพาะ key attributes ของ item ที่เปลี่ยน",
-            "**NEW_IMAGE**: item ทั้งตัวหลังการเปลี่ยนแปลง",
-            "**OLD_IMAGE**: item ทั้งตัวก่อนการเปลี่ยนแปลง",
-            "**NEW_AND_OLD_IMAGES**: ทั้งก่อนและหลัง"
-          ]
-        },
-        {
-          "type": "callout",
-          "variant": "tip",
-          "body": "ถ้าโจทย์ต้องการ **trigger Lambda เมื่อมีข้อมูลใหม่/เปลี่ยน** ใน DynamoDB (เช่น ส่ง welcome email เมื่อมี user ใหม่) -> เปิด **DynamoDB Streams** แล้วต่อ **Lambda trigger** ผ่าน Event Source Mapping. ต้องเปิด Streams ก่อน Lambda ถึงจะอ่าน records ตั้งแต่ตอนนั้นเป็นต้นไป (records ก่อนหน้าจะไม่เห็น)",
-          "title": "Tips: Streams + Lambda"
-        }
-      ]
-    },
-    {
       "id": "dax-caching",
-      "no": "09",
+      "no": "10",
       "title": "DynamoDB Accelerator (DAX)",
       "blocks": [
         {
@@ -503,8 +512,305 @@ const topic: Topic = {
       ]
     },
     {
+      "id": "dynamodb-streams",
+      "no": "11",
+      "title": "DynamoDB Streams",
+      "blocks": [
+        {
+          "type": "heading",
+          "text": "DynamoDB Streams"
+        },
+        {
+          "type": "paragraph",
+          "text": "**DynamoDB Streams** เป็น ordered stream ของ item-level modifications (create/update/delete) ใน table ใช้สำหรับ react ต่อการเปลี่ยนแปลงแบบ real-time ข้อมูลใน stream เก็บไว้ **24 ชั่วโมง**"
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            "ใช้ร่วมกับ **Lambda triggers** (Event Source Mapping) เพื่อประมวลผลเมื่อข้อมูลเปลี่ยน",
+            "หรืออ่านผ่าน **Kinesis Client Library (KCL)** applications",
+            "Use cases: ส่ง notification, สร้าง analytics, replicate ข้าม region, อัปเดต ElasticSearch/OpenSearch, derived tables"
+          ]
+        },
+        {
+          "type": "heading",
+          "text": "StreamViewType (ข้อมูลที่ส่งใน stream)"
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            "**KEYS_ONLY**: เฉพาะ key attributes ของ item ที่เปลี่ยน",
+            "**NEW_IMAGE**: item ทั้งตัวหลังการเปลี่ยนแปลง",
+            "**OLD_IMAGE**: item ทั้งตัวก่อนการเปลี่ยนแปลง",
+            "**NEW_AND_OLD_IMAGES**: ทั้งก่อนและหลัง"
+          ]
+        },
+        {
+          "type": "callout",
+          "variant": "tip",
+          "body": "ถ้าโจทย์ต้องการ **trigger Lambda เมื่อมีข้อมูลใหม่/เปลี่ยน** ใน DynamoDB (เช่น ส่ง welcome email เมื่อมี user ใหม่) -> เปิด **DynamoDB Streams** แล้วต่อ **Lambda trigger** ผ่าน Event Source Mapping. ต้องเปิด Streams ก่อน Lambda ถึงจะอ่าน records ตั้งแต่ตอนนั้นเป็นต้นไป (records ก่อนหน้าจะไม่เห็น)",
+          "title": "Tips: Streams + Lambda"
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            "**Shard**: Streams ถูกแบ่งเป็น shard (จัดการอัตโนมัติ) ต่างจาก Kinesis Data Streams ที่ตั้ง shard เอง",
+            "Records ที่ **ไม่ถูกเก็บย้อนหลัง** — จะเห็นเฉพาะการเปลี่ยนแปลงหลังเปิด Streams",
+            "Lambda ต้องมี IAM permission อ่าน stream (`dynamodb:GetRecords`, `GetShardIterator`, `DescribeStream`, `ListStreams`) | สำหรับเก็บนานกว่า 24 ชม. หรือ fan-out มากให้ใช้ **Kinesis Data Streams for DynamoDB**"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "dynamodb-ttl",
+      "no": "12",
+      "title": "Time To Live (TTL)",
+      "blocks": [
+        {
+          "type": "heading",
+          "text": "Time To Live (TTL)"
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            "**TTL** ลบ item โดยอัตโนมัติหลังจากเวลาที่กำหนด (expiry timestamp ใน Unix epoch seconds)",
+            "การลบเกิดขึ้นภายในประมาณ **48 ชั่วโมง** หลังหมดอายุ (ไม่ใช่ทันที)",
+            "TTL **ไม่ใช้ WCU** (ไม่มีค่าใช้จ่าย capacity ในการลบ)",
+            "Item ที่ถูก TTL ลบ จะถูกลบจาก LSI/GSI ด้วย และส่ง event เข้า DynamoDB Streams (REMOVE)",
+            "Use case: reduce stored data, session data, regulatory/compliance, expire ข้อมูลเก่า"
+          ]
+        },
+        {
+          "type": "callout",
+          "variant": "warn",
+          "body": "TTL ลบ item ภายใน **48 ชม.** หลังหมดอายุ ไม่ใช่ทันที! application อาจยังเห็น expired item อยู่ ถ้าต้องการให้ query ไม่เห็น expired item ควรใช้ **FilterExpression** กรอง item ที่หมดอายุออกฝั่ง app เอง",
+          "title": "กับดักข้อสอบ: TTL ไม่ลบทันที"
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            "เปิด TTL ที่ **attribute ชื่อที่เรากำหนด** ซึ่งต้องเป็นชนิด **Number** (Unix epoch seconds)",
+            "Item ที่ **หมดอายุแล้วแต่ยังไม่ถูกลบ** ยังอ่าน/เขียนได้ปกติ | ถ้ามี **Streams** เปิดอยู่ record ที่ถูก TTL ลบจะมี `userIdentity.principalId = dynamodb.amazonaws.com`",
+            "ใช้ **PITR/backup** ก็ได้เพื่อกู้ item ที่ถูก TTL ลบ"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "dynamodb-cli",
+      "no": "13",
+      "title": "CLI: Pagination & Options",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "text": "คำสั่ง `aws dynamodb` (เช่น `scan`, `query`) รองรับ option ที่ควบคุมปริมาณข้อมูลและการแบ่งหน้า"
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            "**`--projection-expression`**: เลือกเฉพาะ attribute ที่ต้องการให้คืนกลับ",
+            "**`--filter-expression`**: กรองผลลัพธ์ฝั่ง server หลังอ่านแล้ว (ไม่ประหยัด RCU)",
+            "**`--page-size`**: จำนวน item ต่อ **API call** (default 1000) — ใช้ลด timeout เมื่อ table ใหญ่ CLI ยังดึงครบทุกหน้าให้",
+            "**`--max-items`**: จำนวน item สูงสุดที่ **CLI คืนทั้งหมด** — ถ้ามีเหลือ จะคืน **`NextToken`**",
+            "**`--starting-token`**: ใส่ `NextToken` จากครั้งก่อนเพื่ออ่านต่อ",
+            "ต่างจาก API ดิบที่ใช้ `Limit` + `LastEvaluatedKey` / `ExclusiveStartKey`"
+          ]
+        },
+        {
+          "type": "callout",
+          "variant": "tip",
+          "body": "`--max-items`/`--starting-token`/`NextToken` เป็น **ของ AWS CLI** ส่วน `Limit`/`LastEvaluatedKey`/`ExclusiveStartKey` เป็น **ของ DynamoDB API/SDK**",
+          "title": "Tips: CLI vs API pagination"
+        }
+      ]
+    },
+    {
+      "id": "transactions",
+      "no": "14",
+      "title": "DynamoDB Transactions",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "text": "**DynamoDB Transactions** ให้ความสามารถ **ACID** (Atomicity, Consistency, Isolation, Durability) ข้ามหลาย items และหลาย tables แบบ all-or-nothing — ทุก operation สำเร็จทั้งหมด หรือ fail ทั้งหมด"
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            "มี 2 modes: **Read Transactions** (TransactGetItems) และ **Write Transactions** (TransactWriteItems)",
+            "เป็น **strongly consistent** reads สำหรับ transactional reads",
+            "**ใช้ capacity 2 เท่า**: transactional write ใช้ **2 WCU** ต่อ item (1 KB), transactional read ใช้ **2 RCU** ต่อ item (4 KB) เพราะต้อง prepare + commit",
+            "รองรับสูงสุด **100 items** หรือ **4 MB** ของข้อมูลต่อ transaction",
+            "Use cases: financial transactions, ระบบจองที่ต้อง consistency, multiplayer games"
+          ]
+        },
+        {
+          "type": "callout",
+          "variant": "warn",
+          "body": "Transaction ใช้ capacity **2 เท่า** ของ operation ปกติ! ข้อสอบชอบให้คำนวณ capacity ของ transactional writes/reads — อย่าลืมคูณ 2. เช่น transactional write 10 items/วินาที ขนาด 1 KB = 10 x 2 = **20 WCU**",
+          "title": "กับดักข้อสอบ: capacity ของ transaction"
+        },
+        {
+          "type": "callout",
+          "variant": "tip",
+          "body": "โจทย์เน้นคำว่า **all-or-nothing**, **ACID**, หรือ **ต้อง update หลาย table พร้อมกันให้ consistent** (เช่น โอนเงินระหว่างบัญชี) -> ตอบ **DynamoDB Transactions**",
+          "title": "Tips: เมื่อไหร่ใช้ transaction"
+        }
+      ]
+    },
+    {
+      "id": "session-state",
+      "no": "15",
+      "title": "Session State Cache & Storage Comparison",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "text": "การเก็บ **session state** ของ web app (เช่น login session, shopping cart) ที่ใช้ร่วมกันหลาย server"
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            "**DynamoDB**: serverless, TTL ลบอัตโนมัติ, ทนทาน (เหมาะ session ที่ต้องอยู่รอด)  |  **ElastiCache**: เร็วที่สุด แต่เป็น in-memory (ต้องจัดการ cluster)",
+            "**EBS/Instance Store**: ผูกกับ instance เดียว จึงไม่เหมาะกับ session ที่ต้องแชร์  |  **EFS**: แชร์ได้แต่ช้ากว่า  |  **S3**: ช้า ไม่เหมาะกับ session ที่เปลี่ยนบ่อย"
+          ]
+        },
+        {
+          "type": "callout",
+          "variant": "tip",
+          "body": "ต้องการ session ที่ **serverless + durable + หมดอายุอัตโนมัติ** -> **DynamoDB + TTL**; ต้องการ **เร็วสุด** -> **ElastiCache**",
+          "title": "Tips: Session state"
+        }
+      ]
+    },
+    {
+      "id": "partitioning-strategies",
+      "no": "16",
+      "title": "Partitioning Strategies, Hot Keys & Throttling",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "text": "DynamoDB กระจายข้อมูลไปหลาย **partition** ตาม hash ของ partition key — การออกแบบ key ที่ **high cardinality** และกระจายสม่ำเสมอคือหัวใจ"
+        },
+        {
+          "type": "heading",
+          "text": "Throttling & ProvisionedThroughputExceededException"
+        },
+        {
+          "type": "paragraph",
+          "text": "ถ้า exceed provisioned RCU/WCU จะได้ **ProvisionedThroughputExceededException** สาเหตุที่พบบ่อย: **hot keys** (partition key ถูกอ่านบ่อยเกินไป), **hot partitions**, หรือ item ใหญ่เกินไป"
+        },
+        {
+          "type": "heading",
+          "text": "วิธีแก้ Throttling"
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            "**Exponential Backoff** เมื่อเจอ exception (SDK ทำ retry แบบ exponential backoff ให้อัตโนมัติ)",
+            "ออกแบบ **partition key ให้กระจายดี** (high cardinality) เพื่อเลี่ยง hot partition",
+            "ถ้า RCU เป็นปัญหาเพราะอ่าน item เดิมซ้ำ ๆ -> ใช้ **DAX**",
+            "เปิด **DynamoDB Auto Scaling** หรือเปลี่ยนเป็น **On-Demand mode**"
+          ]
+        },
+        {
+          "type": "heading",
+          "text": "Write Sharding"
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            "ปัญหา: partition key ที่มีค่าซ้ำมาก (เช่น วันที่วันนี้) ทำให้ **hot partition / throttling**",
+            "แก้ด้วย **เพิ่ม suffix ให้ partition key** เช่น `2014-07-09.1` ถึง `2014-07-09.200` เพื่อกระจายการเขียนไปหลาย partition",
+            "**Random suffix**: กระจายดีที่สุด แต่ **อ่าน item เฉพาะตัวยาก** เพราะไม่รู้ suffix  |  **Calculated suffix**: คำนวณ suffix จากข้อมูลที่ใช้ query ทำให้ **อ่านกลับได้ง่าย**"
+          ]
+        },
+        {
+          "type": "callout",
+          "variant": "tip",
+          "body": "ProvisionedThroughputExceededException -> ใช้ **exponential backoff** (SDK ทำให้) + แก้ design. ConditionalCheckFailedException -> conditional write ไม่ผ่าน (ปกติในกรณี optimistic locking). ทั้งสองตัวเป็น error ที่ข้อสอบชอบถาม",
+          "title": "Tips: API errors"
+        }
+      ]
+    },
+    {
+      "id": "s3-patterns",
+      "no": "17",
+      "title": "Patterns with S3 (Large Objects)",
+      "blocks": [
+        {
+          "type": "heading",
+          "text": "Large Items Pattern (เก็บข้อมูลใหญ่)"
+        },
+        {
+          "type": "paragraph",
+          "text": "เนื่องจาก item สูงสุด **400 KB** ถ้าต้องเก็บข้อมูลใหญ่กว่านี้ (เช่น รูปภาพ, ไฟล์, blob) ให้ใช้ pattern: เก็บ object จริงใน **Amazon S3** แล้วเก็บเฉพาะ **metadata + reference (S3 object key/URL)** ใน DynamoDB"
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            "เก็บไฟล์ใหญ่ใน **S3**, เก็บ pointer/metadata ใน DynamoDB",
+            "สำหรับ attribute ขนาดใหญ่ที่อยากเก็บใน DynamoDB เอง อาจ **compress** ข้อมูล (GZIP) ก่อนเก็บเป็น Binary",
+            "Pattern นี้ช่วยลดขนาด item, ลด RCU/WCU, และหลบ 400 KB limit"
+          ]
+        },
+        {
+          "type": "callout",
+          "variant": "warn",
+          "body": "โจทย์ถามว่าจะเก็บรูป/ไฟล์ใหญ่กว่า 400 KB อย่างไร -> **เก็บไฟล์ใน S3 แล้วเก็บ S3 reference/metadata ใน DynamoDB**. อย่าตอบว่าเก็บ binary ลง DynamoDB ตรง ๆ หรือ split หลาย item (เป็นทางเลือกที่ผิดในข้อสอบ)",
+          "title": "กับดักข้อสอบ: เก็บไฟล์ใหญ่"
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            "อีกทางหนึ่ง: ตั้ง **S3 Event Notification** -> Lambda เพื่ออัปเดต metadata ใน DynamoDB เมื่ออัปโหลดไฟล์ | และใช้ **DynamoDB เป็น index/metadata store** สำหรับค้นหาวัตถุใน S3"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "dynamodb-operations",
+      "no": "18",
+      "title": "Operations: Backup, Export/Import & Cleanup",
+      "blocks": [
+        {
+          "type": "heading",
+          "text": "Backup & Restore"
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            "**On-demand backup**: เก็บตามต้องการ ไม่กระทบ performance  |  **PITR (Point-in-Time Recovery)**: กู้คืนได้ถึง **35 วัน** ระดับวินาที ตั้งช่วงได้ 1–35 วัน (restore ได้ข้าม Region)",
+            "restore สร้าง **table ใหม่** เสมอ  |  คัดลอก table: ใช้ **backup/restore** (ปัจจุบัน) หรือ export ไป S3"
+          ]
+        },
+        {
+          "type": "heading",
+          "text": "Export to / Import from Amazon S3"
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            "**Export to S3**: ส่งข้อมูล table ไป S3 (รูปแบบ **DynamoDB JSON** หรือ **Amazon Ion**) ต้องเปิด **PITR** ไว้ และ **ไม่ใช้ RCU** ของ table (ไม่กระทบ performance)",
+            "**Import from S3**: นำข้อมูล **CSV / DynamoDB JSON / Ion** (บีบอัด GZIP หรือ ZSTD ได้) จาก S3 เข้า **table ใหม่** เท่านั้น (ยังไม่รองรับ import เข้า table เดิม) และ **ไม่ใช้ WCU** — ใช้ได้กับ GSI แต่ไม่รองรับ LSI",
+            "การทำงานทั้งสองถูกบันทึกใน **CloudTrail**"
+          ]
+        },
+        {
+          "type": "heading",
+          "text": "Table Cleanup & Copy"
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            "**ล้างทั้ง table**: **DeleteTable แล้วสร้างใหม่** (เร็วและถูกกว่า Scan + DeleteItem ทีละ item มาก)",
+            "**คัดลอก table**: backup/restore, export/import ผ่าน S3",
+            "**DynamoDB Streams -> Kinesis Data Streams** ส่งต่อได้ | **TTL attribute** ต้องเป็น Number"
+          ]
+        }
+      ]
+    },
+    {
       "id": "global-tables",
-      "no": "10",
+      "no": "19",
       "title": "DynamoDB Global Tables (Multi-Region)",
       "blocks": [
         {
@@ -571,97 +877,9 @@ const topic: Topic = {
       ]
     },
     {
-      "id": "transactions",
-      "no": "11",
-      "title": "DynamoDB Transactions",
-      "blocks": [
-        {
-          "type": "paragraph",
-          "text": "**DynamoDB Transactions** ให้ความสามารถ **ACID** (Atomicity, Consistency, Isolation, Durability) ข้ามหลาย items และหลาย tables แบบ all-or-nothing — ทุก operation สำเร็จทั้งหมด หรือ fail ทั้งหมด"
-        },
-        {
-          "type": "bulletList",
-          "items": [
-            "มี 2 modes: **Read Transactions** (TransactGetItems) และ **Write Transactions** (TransactWriteItems)",
-            "เป็น **strongly consistent** reads สำหรับ transactional reads",
-            "**ใช้ capacity 2 เท่า**: transactional write ใช้ **2 WCU** ต่อ item (1 KB), transactional read ใช้ **2 RCU** ต่อ item (4 KB) เพราะต้อง prepare + commit",
-            "รองรับสูงสุด **100 items** หรือ **4 MB** ของข้อมูลต่อ transaction",
-            "Use cases: financial transactions, ระบบจองที่ต้อง consistency, multiplayer games"
-          ]
-        },
-        {
-          "type": "callout",
-          "variant": "warn",
-          "body": "Transaction ใช้ capacity **2 เท่า** ของ operation ปกติ! ข้อสอบชอบให้คำนวณ capacity ของ transactional writes/reads — อย่าลืมคูณ 2. เช่น transactional write 10 items/วินาที ขนาด 1 KB = 10 x 2 = **20 WCU**",
-          "title": "กับดักข้อสอบ: capacity ของ transaction"
-        },
-        {
-          "type": "callout",
-          "variant": "tip",
-          "body": "โจทย์เน้นคำว่า **all-or-nothing**, **ACID**, หรือ **ต้อง update หลาย table พร้อมกันให้ consistent** (เช่น โอนเงินระหว่างบัญชี) -> ตอบ **DynamoDB Transactions**",
-          "title": "Tips: เมื่อไหร่ใช้ transaction"
-        }
-      ]
-    },
-    {
-      "id": "throttling-large-items",
-      "no": "12",
-      "title": "Throttling, Backoff & Large Items Pattern",
-      "blocks": [
-        {
-          "type": "heading",
-          "text": "Throttling & ProvisionedThroughputExceededException"
-        },
-        {
-          "type": "paragraph",
-          "text": "ถ้า exceed provisioned RCU/WCU จะได้ **ProvisionedThroughputExceededException** สาเหตุที่พบบ่อย: **hot keys** (partition key ถูกอ่านบ่อยเกินไป), **hot partitions**, หรือ item ใหญ่เกินไป"
-        },
-        {
-          "type": "heading",
-          "text": "วิธีแก้ Throttling"
-        },
-        {
-          "type": "bulletList",
-          "items": [
-            "**Exponential Backoff** เมื่อเจอ exception (SDK ทำ retry แบบ exponential backoff ให้อัตโนมัติ)",
-            "ออกแบบ **partition key ให้กระจายดี** (high cardinality) เพื่อเลี่ยง hot partition",
-            "ถ้า RCU เป็นปัญหาเพราะอ่าน item เดิมซ้ำ ๆ -> ใช้ **DAX**",
-            "เปิด **DynamoDB Auto Scaling** หรือเปลี่ยนเป็น **On-Demand mode**"
-          ]
-        },
-        {
-          "type": "heading",
-          "text": "Large Items Pattern (เก็บข้อมูลใหญ่)"
-        },
-        {
-          "type": "paragraph",
-          "text": "เนื่องจาก item สูงสุด **400 KB** ถ้าต้องเก็บข้อมูลใหญ่กว่านี้ (เช่น รูปภาพ, ไฟล์, blob) ให้ใช้ pattern: เก็บ object จริงใน **Amazon S3** แล้วเก็บเฉพาะ **metadata + reference (S3 object key/URL)** ใน DynamoDB"
-        },
-        {
-          "type": "bulletList",
-          "items": [
-            "เก็บไฟล์ใหญ่ใน **S3**, เก็บ pointer/metadata ใน DynamoDB",
-            "สำหรับ attribute ขนาดใหญ่ที่อยากเก็บใน DynamoDB เอง อาจ **compress** ข้อมูล (GZIP) ก่อนเก็บเป็น Binary",
-            "Pattern นี้ช่วยลดขนาด item, ลด RCU/WCU, และหลบ 400 KB limit"
-          ]
-        },
-        {
-          "type": "callout",
-          "variant": "warn",
-          "body": "โจทย์ถามว่าจะเก็บรูป/ไฟล์ใหญ่กว่า 400 KB อย่างไร -> **เก็บไฟล์ใน S3 แล้วเก็บ S3 reference/metadata ใน DynamoDB**. อย่าตอบว่าเก็บ binary ลง DynamoDB ตรง ๆ หรือ split หลาย item (เป็นทางเลือกที่ผิดในข้อสอบ)",
-          "title": "กับดักข้อสอบ: เก็บไฟล์ใหญ่"
-        },
-        {
-          "type": "callout",
-          "variant": "tip",
-          "body": "ProvisionedThroughputExceededException -> ใช้ **exponential backoff** (SDK ทำให้) + แก้ design. ConditionalCheckFailedException -> conditional write ไม่ผ่าน (ปกติในกรณี optimistic locking). ทั้งสองตัวเป็น error ที่ข้อสอบชอบถาม",
-          "title": "Tips: API errors"
-        }
-      ]
-    },
-    {
-      "id": "dynamodb-security-backup",
-      "title": "Security, Backup & Session State",
+      "id": "dynamodb-security",
+      "no": "20",
+      "title": "Security & Other",
       "blocks": [
         {
           "type": "heading",
@@ -675,70 +893,14 @@ const topic: Topic = {
           ]
         },
         {
-          "type": "heading",
-          "text": "Backup & Copy"
-        },
-        {
           "type": "bulletList",
           "items": [
-            "**On-demand backup**: เก็บตามต้องการ ไม่กระทบ performance  |  **PITR (Point-in-Time Recovery)**: กู้คืนได้ถึง **35 วัน** ระดับวินาที ตั้งช่วงได้ 1–35 วัน (restore ได้ข้าม Region)",
-            "restore สร้าง **table ใหม่** เสมอ  |  คัดลอก table: ใช้ **backup/restore** (ปัจจุบัน) หรือ export ไป S3"
-          ]
-        },
-        {
-          "type": "heading",
-          "text": "Session state: เก็บที่ไหนดี"
-        },
-        {
-          "type": "bulletList",
-          "items": [
-            "**DynamoDB**: serverless, TTL ลบอัตโนมัติ, ทนทาน (เหมาะ session ที่ต้องอยู่รอด)  |  **ElastiCache**: เร็วที่สุด แต่เป็น in-memory (ต้องจัดการ cluster)",
-            "**EBS/Instance Store**: ผูกกับ instance เดียว จึงไม่เหมาะกับ session ที่ต้องแชร์  |  **EFS**: แชร์ได้แต่ช้ากว่า  |  **S3**: ช้า ไม่เหมาะกับ session ที่เปลี่ยนบ่อย"
-          ]
-        },
-        {
-          "type": "heading",
-          "text": "CLI Pagination"
-        },
-        {
-          "type": "bulletList",
-          "items": [
-            "`--page-size`, `--max-items`, `--starting-token` (ใช้ `NextToken`) ควบคุมการแบ่งหน้าผลลัพธ์ ส่วน `--projection-expression` เลือก attribute และ `--filter-expression` กรองผลลัพธ์"
+            "**Encryption at rest** มี 3 แบบ: **AWS owned key** (default, ฟรี), **AWS managed key** (`aws/dynamodb`), **customer managed key** (KMS CMK) — เปิดตลอดเวลา ปิดไม่ได้",
+            "**Authentication/authorization**: IAM — ใช้ **IAM role** กับ application (ไม่ฝัง access key) | **Web Identity Federation / Cognito** ให้ mobile app เข้าถึงแบบจำกัดสิทธิ์ผ่าน `dynamodb:LeadingKeys`",
+            "**CloudTrail** บันทึก API call ระดับ control plane และ data plane (ถ้าเปิด data events)"
           ]
         }
-      ],
-      "no": "13"
-    },
-    {
-      "id": "write-sharding-patterns",
-      "title": "Write Sharding & Patterns ที่ออกสอบ",
-      "blocks": [
-        {
-          "type": "heading",
-          "text": "Write Sharding"
-        },
-        {
-          "type": "bulletList",
-          "items": [
-            "ปัญหา: partition key ที่มีค่าซ้ำมาก (เช่น วันที่วันนี้) ทำให้ **hot partition / throttling**",
-            "แก้ด้วย **เพิ่ม suffix ให้ partition key** เช่น `2014-07-09.1` ถึง `2014-07-09.200` เพื่อกระจายการเขียนไปหลาย partition",
-            "**Random suffix**: กระจายดีที่สุด แต่ **อ่าน item เฉพาะตัวยาก** เพราะไม่รู้ suffix  |  **Calculated suffix**: คำนวณ suffix จากข้อมูลที่ใช้ query ทำให้ **อ่านกลับได้ง่าย**"
-          ]
-        },
-        {
-          "type": "heading",
-          "text": "Patterns ที่พบบ่อย"
-        },
-        {
-          "type": "bulletList",
-          "items": [
-            "**ล้างทั้ง table**: ใช้ **DeleteTable แล้วสร้างใหม่** (เร็วและถูกกว่า Scan + DeleteItem ทีละ item มาก)",
-            "**DynamoDB Streams** ส่งต่อเข้า **Kinesis Data Streams** ได้",
-            "attribute ของ **TTL** ต้องเป็นชนิด **Number** (Unix epoch time)"
-          ]
-        }
-      ],
-      "no": "14"
+      ]
     }
   ],
   "questions": [
@@ -1060,6 +1222,50 @@ const topic: Topic = {
       ],
       "answerIndex": 0,
       "explanation": "**DynamoDB + TTL** ทนทาน ไม่ผูก instance และลบ item หมดอายุอัตโนมัติ ส่ง EBS/Instance Store ผูกกับ instance เดียว"
+    },
+    {
+      "q": "ต้องการนำข้อมูล CSV ใน S3 เข้า DynamoDB โดยไม่ใช้ WCU ของ table ข้อใดถูกต้อง?",
+      "options": [
+        "ใช้ DynamoDB Import from S3 ซึ่งสร้าง table ใหม่",
+        "ใช้ Import from S3 เข้า table เดิมที่มี LSI",
+        "ใช้ BatchWriteItem ซึ่งไม่ใช้ WCU",
+        "ใช้ DynamoDB Streams อ่านจาก S3"
+      ],
+      "answerIndex": 0,
+      "explanation": "Import from S3 รองรับ CSV/DynamoDB JSON/Ion, สร้าง table ใหม่เสมอ (ไม่รองรับ table เดิม) และไม่ใช้ WCU. BatchWriteItem ใช้ WCU (ข้อ C ผิด)"
+    },
+    {
+      "q": "ต้อง export ข้อมูลทั้ง table ไป S3 โดยไม่กระทบ RCU ของ table ต้องเปิดคุณสมบัติใดก่อน?",
+      "options": [
+        "DynamoDB Streams",
+        "Point-in-Time Recovery (PITR)",
+        "Global Tables",
+        "DAX"
+      ],
+      "answerIndex": 1,
+      "explanation": "Export to S3 ต้องเปิด PITR และไม่ใช้ RCU ของ table"
+    },
+    {
+      "q": "ใน AWS CLI ต้องการจำกัดจำนวน item ที่คืนทั้งหมดและอ่านต่อด้วย token ใช้ option ใด?",
+      "options": [
+        "--page-size และ --filter-expression",
+        "--max-items และ --starting-token",
+        "--limit และ --exclusive-start-key",
+        "--projection-expression"
+      ],
+      "answerIndex": 1,
+      "explanation": "--max-items จำกัดจำนวนที่ CLI คืน แล้วให้ NextToken ใช้กับ --starting-token. --page-size คุมจำนวนต่อ API call"
+    },
+    {
+      "q": "PartiQL statement แบบ SELECT ที่ไม่ระบุ partition key ใน WHERE จะทำงานเป็นอะไร?",
+      "options": [
+        "Query",
+        "GetItem",
+        "Scan ทั้ง table",
+        "ถูกปฏิเสธ"
+      ],
+      "answerIndex": 2,
+      "explanation": "ถ้า WHERE ไม่ระบุ partition key PartiQL จะทำเป็น Scan ทั้ง table (ใช้ RCU มาก)"
     }
   ]
 };
