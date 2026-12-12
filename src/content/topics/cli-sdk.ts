@@ -302,7 +302,7 @@ const topic: Topic = {
             "**IAM Policy Simulator**: ทดสอบผลของ policy ก่อนนำไปใช้จริง"
           ]
         }
-      ],
+      ]
     }
   ],
   "questions": [
@@ -536,6 +536,228 @@ const topic: Topic = {
       ],
       "answerIndex": 3,
       "explanation": "`--dry-run` ตรวจสิทธิ์โดยไม่ทำจริง **DryRunOperation** = มีสิทธิ์ (คำขอจะสำเร็จ) ส่ง **UnauthorizedOperation** = ไม่มีสิทธิ์"
+    }
+  ],
+  "examQuestions": [
+    {
+      "q": "แอปบน EC2 ต้องการ IAM role credentials ชั่วคราวเพื่อเรียก S3 โดยไม่ฝัง access key ในโค้ด developer ต้องเรียกข้อมูลจากที่ใดภายใน instance เพื่อดึง credentials เหล่านี้?",
+      "options": [
+        "เรียก IMDS ที่ 169.254.169.254 path iam/security-credentials/<role-name>",
+        "เรียก IMDS ที่ 169.254.169.254 path latest/user-data เพื่ออ่าน credentials ของ role",
+        "เรียก endpoint สาธารณะของ IAM จาก instance โดยใช้ access key ถาวรของ admin",
+        "เรียก IMDS ที่ 169.254.169.254 path iam/policy เพื่ออ่าน policy ของ role"
+      ],
+      "answerIndex": 0,
+      "explanation": "IMDS ผ่าน link-local address `169.254.169.254` คืน **temporary credentials** ของ role ที่ path `iam/security-credentials/<role-name>` และ rotate อัตโนมัติ · `user-data` เก็บ bootstrap script ไม่ใช่ credentials · การใช้ access key ถาวรขัดกับโจทย์ที่ห้ามฝัง key · IMDS **ไม่คืน IAM policy** ที่ผูกกับ role มาให้ดู"
+    },
+    {
+      "q": "ทีม security พบว่าแอปบน EC2 มีช่องโหว่ SSRF ที่ให้ผู้โจมตีทำให้เซิร์ฟเวอร์ส่ง GET ไปยัง metadata endpoint ได้ ต้องการลดความเสี่ยงการขโมย credentials ของ role โดยยังให้แอปใช้ metadata ได้ ควรทำอย่างไร?",
+      "options": [
+        "ย้ายไปใช้ HTTPS กับ IMDSv1 เพื่อให้ GET ตรง ๆ ปลอดภัยขึ้นอย่างมาก",
+        "บังคับใช้ IMDSv2 ที่ต้อง PUT ขอ session token ก่อนแล้วใช้ใน GET",
+        "เปลี่ยน URL ของ IMDS เป็นที่อยู่อื่นแทน 169.254.169.254 ของ link-local",
+        "ถอด role แล้วฝัง access key ลง environment variable ของ instance แทน"
+      ],
+      "answerIndex": 1,
+      "explanation": "**IMDSv2** เป็น token-based: ต้อง **PUT** ขอ token (มี TTL) แล้วส่ง header `X-aws-ec2-metadata-token` ใน GET ป้องกัน SSRF ได้ · IMDSv1 ยังเป็น GET ตรง ๆ และความต่างไม่ใช่เรื่อง HTTPS (ทั้งสองใช้ HTTP) · URL เดียวกัน 169.254.169.254 เปลี่ยนไม่ได้ · ฝัง access key ลด security และเสี่ยงรั่วมากกว่า"
+    },
+    {
+      "q": "developer ใช้ AWS CLI จัดการสองบัญชี และต้องการเก็บ credentials ของบัญชี prod ไว้ใน profile ชื่อ prod-account พร้อม region คนละค่ากับ default ในไฟล์ `~/.aws/config` ควรเขียนหัวข้อ profile อย่างไร?",
+      "options": [
+        "เขียนเป็น [prod-account] ในไฟล์ config เหมือนไฟล์ credentials",
+        "เขียนเป็น [profile prod-account] ในไฟล์ credentials",
+        "เขียนเป็น [profile prod-account] ในไฟล์ config",
+        "เขียนเป็น [default prod-account] ในไฟล์ config"
+      ],
+      "answerIndex": 2,
+      "explanation": "ใน `~/.aws/config` profile ที่ไม่ใช่ default ต้องมีคำว่า **profile** นำหน้า (`[profile name]`) ส่วนใน `~/.aws/credentials` ใช้แค่ `[name]` · การเขียน [prod-account] ใน config จะไม่ถูกจับเป็น profile · ใน credentials ไม่ใช้คำว่า profile · ไม่มีรูปแบบ [default prod-account]"
+    },
+    {
+      "q": "policy ขององค์กรบังคับให้ IAM user ต้องผ่าน MFA ก่อนเรียก API ผ่าน CLI developer ต้องได้ temporary credentials ที่ผ่านการยืนยัน MFA แล้ว ควรเรียกคำสั่งใดและต้องตั้งค่าอะไรเพิ่มหลังได้ผลลัพธ์?",
+      "options": [
+        "aws iam create-access-key แล้วใช้ access key ที่ได้โดยไม่ต้องมี SessionToken",
+        "aws sts decode-authorization-message แล้วนำ token ที่ถอดรหัสได้ไปตั้งใน CLI",
+        "aws configure --profile mfa แล้วกรอก MFA code ลงในช่อง secret access key",
+        "aws sts get-session-token ด้วย --serial-number และ --token-code แล้วใช้ SessionToken"
+      ],
+      "answerIndex": 3,
+      "explanation": "`aws sts get-session-token` รับ `--serial-number` (ARN ของ MFA device) และ `--token-code` คืน temporary credentials (AccessKeyId ขึ้นต้น **ASIA**) ที่ต้องใช้ร่วมกับ **SessionToken** · create-access-key ได้ long-term key ที่ไม่ผ่าน MFA · decode-authorization-message ใช้ถอดรหัสข้อความ error ไม่ใช่ขอ credentials · aws configure ไม่ได้ทำ MFA exchange"
+    },
+    {
+      "q": "developer รัน `aws ec2 run-instances --dry-run` แล้วได้ error ชื่อ DryRunOperation ทีมต้องการเข้าใจว่าผลนี้หมายถึงอะไรเกี่ยวกับสิทธิ์ของผู้ใช้?",
+      "options": [
+        "ผู้ใช้มีสิทธิ์รันคำสั่งนั้น แต่ AWS ไม่ทำจริงเพราะ --dry-run",
+        "ผู้ใช้ไม่มีสิทธิ์ และคำสั่งจริงจะล้มเหลวด้วย UnauthorizedOperation แน่นอน",
+        "instance ถูกสร้างจริงไปแล้วแต่ยังรอการยืนยันขั้นสุดท้ายจากระบบ",
+        "คำสั่งมี syntax ผิด จึงไม่สามารถประเมินสิทธิ์ของผู้ใช้ได้เลย"
+      ],
+      "answerIndex": 0,
+      "explanation": "`--dry-run` ทดสอบสิทธิ์โดยไม่ลงมือทำจริง: ถ้ามีสิทธิ์จะได้ **DryRunOperation** ถ้าไม่มีสิทธิ์จะได้ **UnauthorizedOperation** · กรณีไม่มีสิทธิ์คือ error อีกตัวหนึ่ง ไม่ใช่ DryRunOperation · ไม่มีการสร้าง instance จริง · ถ้า syntax ผิดจะได้ error ประเภทพารามิเตอร์ ไม่ใช่ DryRunOperation"
+    },
+    {
+      "q": "developer ได้รับ error ที่มีข้อความเข้ารหัสยาวหลังถูก AccessDenied จากคำสั่ง EC2 และต้องการรู้ว่า policy ใดเป็นตัวปฏิเสธ โดยใช้ CLI ควรใช้คำสั่งใด?",
+      "options": [
+        "aws sts get-session-token --encoded-message <msg> เพื่อดู policy ที่ปฏิเสธ",
+        "aws sts decode-authorization-message --encoded-message <msg>",
+        "aws ec2 run-instances --dry-run เพื่อถอดรหัสข้อความ error ที่เกิดขึ้นแล้ว",
+        "aws iam get-policy --policy-arn <msg> เพื่ออ่านข้อความที่เข้ารหัสไว้"
+      ],
+      "answerIndex": 1,
+      "explanation": "`aws sts decode-authorization-message` ถอดรหัสข้อความ error เพื่อดูว่าถูกปฏิเสธเพราะอะไร และผู้เรียกต้องมี `sts:DecodeAuthorizationMessage` · get-session-token ขอ credentials ไม่มี option นี้ · --dry-run ใช้ทดสอบสิทธิ์ก่อนทำ ไม่ถอดรหัสข้อความที่เกิดขึ้นแล้ว · iam get-policy รับ ARN ไม่ใช่ข้อความเข้ารหัส"
+    },
+    {
+      "q": "แอปบน EC2 มี IAM role แนบอยู่ และ role มีสิทธิ์ s3:PutObject แต่ทีมเผลอตั้ง environment variable AWS_ACCESS_KEY_ID/AWS_SECRET_ACCESS_KEY ของ IAM user ที่มีสิทธิ์อ่านอย่างเดียวไว้ด้วย แล้วแอปได้ AccessDenied ตอนเขียน S3 เพราะอะไร?",
+      "options": [
+        "SDK ใช้ instance profile ก่อนเสมอ จึงต้องมี policy conflict ใน role",
+        "SDK ใช้ ~/.aws/credentials ก่อน environment variables ตามลำดับของ chain",
+        "SDK ใช้ env variables ก่อน instance profile ตาม provider chain",
+        "IMDS ปิดตัวเองเมื่อมี environment variables ตั้งไว้ จึงใช้ role ไม่ได้"
+      ],
+      "answerIndex": 2,
+      "explanation": "ลำดับ provider chain: command line → **environment variables** → CLI credentials/config file → container credentials → **EC2 instance profile (ลำดับสุดท้าย)** SDK ใช้ชุดแรกที่เจอ จึงใช้ IAM user ที่อ่านได้อย่างเดียว · instance profile ไม่ใช่อันดับแรก · config file อยู่หลัง env vars · IMDS ไม่ได้ปิดตัวเอง แค่ไม่ถูกใช้เพราะเจอ credentials ก่อนแล้ว"
+    },
+    {
+      "q": "ทีมต้องการให้แอปบน ECS และ EC2 เข้าถึง DynamoDB อย่างปลอดภัยที่สุด โดยลดความเสี่ยงเรื่อง secret ค้างในระบบและไม่ต้อง rotate key เอง ควรทำอย่างไร?",
+      "options": [
+        "เก็บ access key ของ IAM user ไว้ใน environment variables ของ container",
+        "เก็บ access key ไว้ใน ~/.aws/credentials บนทุก instance ที่รันแอป",
+        "ฝัง access key ลงในโค้ดและเข้ารหัสด้วย base64 ก่อน commit เข้า repo",
+        "ใช้ task role และ instance profile ที่ให้ temporary credentials rotate เอง"
+      ],
+      "answerIndex": 3,
+      "explanation": "**IAM role** ให้ temporary credentials ที่ rotate อัตโนมัติ ไม่มี secret ค้างบนระบบ จึงปลอดภัยสุด · access key ใน env vars หรือไฟล์เป็น long-term secret ที่ต้อง rotate เองและเสี่ยงรั่ว · base64 ไม่ใช่การเข้ารหัส และ key ในโค้ดเสี่ยงหลุดไปกับ source"
+    },
+    {
+      "q": "แอปเรียก DynamoDB ได้รับ ProvisionedThroughputExceededException เป็นครั้งคราวในช่วง burst และ client หลายตัว retry ทันทีพร้อมกัน ทำให้เกิด throttle ซ้ำ ควรปรับ logic การ retry อย่างไร?",
+      "options": [
+        "retry ด้วย exponential backoff พร้อมเพิ่ม jitter",
+        "retry ทันทีและถี่ขึ้นเรื่อย ๆ จนกว่าจะสำเร็จ",
+        "ตั้งช่วงรอ retry เท่ากันทุกครั้งให้ทุก client",
+        "ไม่ retry เลยและให้ผู้ใช้ส่งคำขอใหม่เอง"
+      ],
+      "answerIndex": 0,
+      "explanation": "throttling ควร retry ด้วย **exponential backoff** (รอเพิ่มแบบทวีคูณ) และเพิ่ม **jitter** เพื่อกัน thundering herd · retry ทันทีรัว ๆ ทำให้ throttle หนักขึ้น · ช่วงรอคงที่ทำให้ client ชนกันพร้อมกันอีก · ไม่ retry ทิ้งภาระให้ผู้ใช้ทั้งที่ SDK มี built-in retry ให้"
+    },
+    {
+      "q": "แอปได้รับ error 403 AccessDenied และ 400 Bad Request จาก API call หลายครั้ง ทีมกำลังพิจารณาเพิ่มลอจิก retry เพื่อให้ request สำเร็จ ควรตัดสินใจอย่างไรกับ error ประเภทนี้?",
+      "options": [
+        "retry ด้วย exponential backoff เพราะทุก 4xx เป็น transient error ได้",
+        "ไม่ควร retry 4xx ทั่วไปเพราะเป็นความผิดฝั่ง client",
+        "retry ทันทีสามครั้งเพราะ AccessDenied มักหายเองเมื่อรอสักครู่",
+        "ย้ายไปใช้ Service Quotas เพื่อเพิ่ม limit ของ API ที่ถูกปฏิเสธ"
+      ],
+      "answerIndex": 1,
+      "explanation": "**4xx client errors ทั่วไปไม่ควร retry** เพราะผิดที่ request หรือสิทธิ์ ซึ่ง retry แล้วก็ผิดเหมือนเดิม (ยกเว้น throttling) · 4xx ไม่ได้เป็น transient ทั้งหมด · AccessDenied ไม่หายเอง ต้องแก้ policy · Service Quotas ใช้ขอเพิ่ม limit กรณีชนจริง ไม่ใช่แก้ 400/403"
+    },
+    {
+      "q": "แอปเรียก API ที่คืน 503 Service Unavailable เป็นครั้งคราว ทีมใช้ AWS SDK และไม่ได้เขียน retry เอง ผลที่ควรเกิดขึ้นคืออะไร?",
+      "options": [
+        "SDK ไม่ retry ให้เลย ต้อง implement backoff เองทุกครั้งที่เรียก API",
+        "SDK retry ทันทีโดยไม่มี backoff เพื่อให้ได้ผลลัพธ์เร็วที่สุดเท่าที่ทำได้",
+        "SDK retry ให้เองด้วย exponential backoff สำหรับ 5xx และ throttling",
+        "SDK retry เฉพาะ error 4xx ทุกชนิดเท่านั้น ส่วน 5xx จะไม่ retry"
+      ],
+      "answerIndex": 2,
+      "explanation": "AWS SDK มี **built-in retry พร้อม exponential backoff** สำหรับ throttling และ 5xx และปรับ max attempts ได้ · ต้อง implement เองเฉพาะเมื่อเรียก API โดยตรงไม่ผ่าน SDK · SDK ไม่ retry แบบไม่มี backoff · 4xx ทั่วไปไม่ถูก retry เพราะ retry ไปก็ไม่หาย"
+    },
+    {
+      "q": "developer ต้องเรียก AWS API จากสคริปต์ที่ใช้ curl และต้องพิสูจน์ตัวตนพร้อมยืนยันว่า request ไม่ถูกแก้ไขระหว่างทาง โดยไม่มี SDK หรือ CLI ให้ใช้ ควรทำอย่างไร?",
+      "options": [
+        "ส่ง access key และ secret key ใน query string แบบ plain text ตรง ๆ",
+        "เข้ารหัส request ด้วย HTTPS อย่างเดียวแล้วไม่ต้อง sign เพิ่มเติม",
+        "ส่ง request ไปที่ IMDS เพื่อให้ IMDS ช่วย sign ให้แทนแอป",
+        "Sign request ด้วย SigV4 ผ่าน Authorization header หรือ query string"
+      ],
+      "answerIndex": 3,
+      "explanation": "**SigV4** ลงนาม request ด้วย credentials เพื่อพิสูจน์ตัวตนและ integrity ส่งผ่าน **Authorization header** หรือ **query string** (เช่น `X-Amz-Signature` ใน pre-signed URL) จำเป็นเมื่อเรียกด้วย raw HTTP · การส่ง secret key เปิดเผยความลับ · HTTPS ป้องกันการดักฟังแต่ AWS ยังต้องการ signature · IMDS ไม่ sign request ให้"
+    },
+    {
+      "q": "ทีมถามว่า AWS CLI ที่ใช้สร้าง resource ทุกวันถูกสร้างบน SDK ภาษาใด และต้องการทราบเพื่อกำหนดแนวทาง debug พฤติกรรม credentials ของ CLI ข้อใดถูกต้อง?",
+      "options": [
+        "AWS CLI สร้างบน SDK for Python (boto3)",
+        "AWS CLI สร้างบน AWS SDK for Java เป็นหลัก",
+        "AWS CLI สร้างบน AWS SDK for JavaScript เป็นหลัก",
+        "AWS CLI สร้างบน AWS SDK for Go เป็นหลัก"
+      ],
+      "answerIndex": 0,
+      "explanation": "ข้อเท็จจริงที่ออกสอบ: **AWS CLI สร้างบน AWS SDK for Python (boto3)** จึงใช้ credentials provider chain ในแนวเดียวกับ SDK · Java, JavaScript และ Go เป็น SDK ที่มีอยู่จริงแต่ไม่ใช่ฐานของ CLI"
+    },
+    {
+      "q": "ทีมใช้ SDK ใน Lambda เรียก DynamoDB อย่างหนัก และยังเจอ throttle แม้ใช้ backoff แล้ว เพราะ load ปกติเกิน limit ที่ account ได้รับ ทีมควรทำอะไรเป็นขั้นต่อไป?",
+      "options": [
+        "เพิ่มจำนวนครั้ง retry เป็นไม่จำกัดโดยไม่เปลี่ยน limit",
+        "ขอเพิ่ม limit ผ่าน Service Quotas",
+        "เปลี่ยน SDK เป็นภาษาอื่นที่ retry ได้เร็วกว่าเดิม",
+        "ปิด built-in retry ของ SDK เพื่อไม่ให้ซ้ำซ้อน"
+      ],
+      "answerIndex": 1,
+      "explanation": "ถ้าชน limit จริงอย่างต่อเนื่อง ให้ขอ **Service Limit Increase** ผ่าน **Service Quotas** console/API · retry ไม่จำกัดไม่ทำให้ limit เพิ่ม · เปลี่ยนภาษา SDK ไม่ใช่แก้ที่ quota · ปิด retry ทำให้ error มากขึ้นเมื่อ transient throttle"
+    },
+    {
+      "q": "บริษัทมี EC2 หลายเครื่องในหลายบัญชี developer ต้องการสลับไปมาระหว่างบัญชีด้วย CLI โดยเก็บ credentials ของแต่ละบัญชีแยกกันบนเครื่องเดียว และเลือกใช้เมื่อรันคำสั่งได้ ควรใช้กลไกใด?",
+      "options": [
+        "ตั้ง environment variables ใหม่ทุกครั้งโดยไม่ใช้ไฟล์ใด ๆ เลย",
+        "แก้ [default] ในไฟล์ credentials ทุกครั้งที่ต้องสลับบัญชีใช้งาน",
+        "Named profiles ใน credentials/config แล้วเลือกด้วย --profile",
+        "ฝัง credentials ของทุกบัญชีเข้าไปใน URL ของ IMDS ของ instance"
+      ],
+      "answerIndex": 2,
+      "explanation": "**Named Profiles** เก็บหลายชุด credentials/config บนเครื่องเดียวและเลือกด้วย `--profile` · การแก้ default ทุกครั้งเสี่ยงใช้บัญชีผิดและไม่สะดวก · ตั้ง env vars ซ้ำก็ได้แต่ไม่ใช่กลไกที่ออกแบบสำหรับเรื่องนี้ · IMDS เป็นของ instance ไม่เกี่ยวกับการสลับบัญชี"
+    },
+    {
+      "q": "ทีมได้รับ error ว่า credentials ไม่ถูกต้อง หลังนำ AccessKeyId ที่ขึ้นต้นด้วย ASIA จาก STS ไปใส่ใน environment variable ทั้งที่ access key และ secret key ถูกต้อง สิ่งที่ขาดไปน่าจะเป็นอะไร?",
+      "options": [
+        "AWS_REGION ที่ต้องตรงกับ Region ของ STS endpoint",
+        "AWS_MFA_DEVICE ที่ระบุ ARN ของ MFA device ของผู้ใช้",
+        "AWS_PROFILE ที่ชี้ไปยัง profile ชื่อ default ในเครื่อง",
+        "AWS_SESSION_TOKEN ที่มาพร้อม temporary credentials"
+      ],
+      "answerIndex": 3,
+      "explanation": "temporary credentials จาก STS (AccessKeyId ขึ้นต้น **ASIA**) ต้องใช้ร่วมกับ **SessionToken** เสมอ ถ้าลืมตั้ง `AWS_SESSION_TOKEN` จะ error แม้ key ถูกต้อง · region ไม่ใช่สาเหตุของ credentials ไม่ถูกต้องโดยตรง · ไม่มี environment variable มาตรฐานชื่อ AWS_MFA_DEVICE · AWS_PROFILE ไม่ได้แทน session token"
+    },
+    {
+      "q": "ทีมต้องการให้แอปบน EC2 ที่มี IAM role แนบอยู่ ใช้ credentials ของ role จริง ๆ แต่ในเครื่องเคยรัน `aws configure` ใส่ access key ของ IAM user ไว้ใน ~/.aws/credentials ด้วย และไม่มี environment variables ตั้งไว้ credentials ชุดใดจะถูกใช้?",
+      "options": [
+        "credentials ใน ~/.aws/credentials เพราะอยู่ก่อน instance profile ใน chain",
+        "credentials ของ instance profile เพราะ role ถูก attach กับ instance",
+        "credentials ที่ SDK สุ่มเลือกจากสองแหล่งทุกครั้งที่เรียก",
+        "ไม่มี credentials ใดถูกใช้เพราะเกิด conflict ระหว่างสองแหล่ง"
+      ],
+      "answerIndex": 0,
+      "explanation": "provider chain: command line → env vars → **CLI credentials/config file** → container → **instance profile (สุดท้าย)** SDK ใช้ชุดแรกที่เจอ จึงใช้ไฟล์ก่อน role · instance profile มีลำดับต่ำสุด · SDK ไม่สุ่ม · ไม่มี conflict เพราะใช้ชุดแรกที่เจอแล้วหยุด"
+    },
+    {
+      "q": "developer ต้องการดูว่า EC2 instance ที่ตัวเองรันอยู่มี instance-id อะไร โดยไม่ต้องมี IAM permission ใด ๆ และไม่ต้องเรียก EC2 API ควรทำอย่างไร?",
+      "options": [
+        "เรียก IMDS จากเครื่องภายนอก instance โดยใช้ public IP ของ instance",
+        "เรียก IMDS ที่ 169.254.169.254 path latest/meta-data/instance-id จากภายใน instance",
+        "เรียก ec2:DescribeInstances ซึ่งต้องมี IAM permission ก่อน",
+        "อ่านจาก latest/user-data ซึ่งเก็บ instance-id ไว้เสมอ"
+      ],
+      "answerIndex": 1,
+      "explanation": "**IMDS** ให้ instance เรียกดูข้อมูลของตัวเอง (instance-id, hostname, AMI id ฯลฯ) ได้โดย **ไม่ต้องใช้ IAM permission** ผ่าน link-local `169.254.169.254` ซึ่งเข้าได้จากภายใน instance เท่านั้น · จากภายนอกเข้าไม่ได้ · DescribeInstances ต้องมี IAM permission · user-data เก็บ bootstrap script ที่ผู้ใช้ใส่ ไม่ใช่ instance-id"
+    },
+    {
+      "q": "ทีมใช้ `aws s3 ls` แล้วเห็นผลต่างกันเมื่อรันบนเครื่องเดียวกันสองครั้ง ครั้งแรกใช้ `--profile prod-account` อีกครั้งไม่ระบุ profile และ environment ตั้ง AWS_ACCESS_KEY_ID ของบัญชี dev ไว้ ลำดับใดถูกใช้ในครั้งแรก?",
+      "options": [
+        "environment variable ซึ่งมีลำดับสูงกว่า command line option",
+        "instance profile เพราะเป็นแหล่งที่ปลอดภัยที่สุดจึงมาก่อน",
+        "--profile ซึ่งเป็น command line option มีลำดับสูงสุดใน chain",
+        "~/.aws/credentials ที่ถูกใช้เสมอเพราะเป็นไฟล์ที่ผู้ใช้เก็บเอง"
+      ],
+      "answerIndex": 2,
+      "explanation": "ลำดับ chain เริ่มจาก **command line options** (`--profile`, `--region`) ก่อน environment variables จึงใช้ prod-account ในครั้งแรก ส่วนครั้งที่สองที่ไม่ระบุ จะใช้ env vars ของ dev · env vars อยู่ต่ำกว่า command line · instance profile อยู่ลำดับสุดท้าย ไม่ใช่เพราะปลอดภัยที่สุด · ไฟล์ credentials อยู่หลัง env vars"
+    },
+    {
+      "q": "แอป Python ใช้ boto3 บน EC2 ใน private subnet ไม่มี internet และถูก throttle เป็นครั้งคราวจาก service หนึ่ง ทีมต้องการให้โค้ด retry อัตโนมัติแบบเหมาะสมที่สุดโดย **เขียนโค้ดเพิ่มน้อยที่สุด** ควรทำอย่างไร?",
+      "options": [
+        "เขียนลูป retry แบบ sleep คงที่ 1 วินาทีรอบตัวเองรอบ API call",
+        "เรียก API ด้วย raw HTTP ที่ sign ด้วย SigV4 และ implement backoff เอง",
+        "สร้าง Lambda แยกที่ retry ทุก error รวมถึง 4xx",
+        "ใช้ boto3 ตามปกติ และปรับ max retry attempts ของ SDK หากจำเป็น"
+      ],
+      "answerIndex": 3,
+      "explanation": "SDK มี **retry พร้อม exponential backoff ในตัว** สำหรับ throttling และ 5xx และปรับ max attempts ได้ จึงเขียนโค้ดเพิ่มน้อยที่สุด · ลูป sleep คงที่ไม่มี backoff/jitter · raw HTTP ต้อง sign และ implement backoff เองทั้งหมด · retry ทุก error รวม 4xx ผิดหลัก เพราะ 4xx ทั่วไปไม่ควร retry"
     }
   ]
 };

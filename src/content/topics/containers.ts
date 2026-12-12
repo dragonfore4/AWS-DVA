@@ -918,6 +918,294 @@ const topic: Topic = {
       "answerIndex": 2,
       "explanation": "AWS Copilot คือ CLI tool ที่ช่วยสร้าง/จัดการ infrastructure และ deploy containerized applications บน ECS และ Fargate ได้ง่ายขึ้น"
     }
+  ],
+  "examQuestions": [
+    {
+      "q": "สตาร์ทอัพมีทีม developer 3 คนที่ต้องการรัน REST API แบบ container บน AWS ทีมไม่มีความรู้ด้านการดูแล server และไม่อยาก patch OS หรือดูแลจำนวน instance เอง ต้องการ **operational overhead น้อยที่สุด** ควรเลือกแบบใด?",
+      "options": [
+        "ECS บน EC2 launch type พร้อม Auto Scaling Group และ ECS-optimized AMI",
+        "ECS บน Fargate launch type โดยกำหนด CPU/memory ใน task definition",
+        "EKS พร้อม self-managed nodes ที่ register เข้า cluster เอง",
+        "EC2 instance ที่ติดตั้ง Docker daemon แล้วรัน container ด้วย docker run"
+      ],
+      "answerIndex": 1,
+      "explanation": "**Fargate** เป็น serverless ไม่ต้อง provision หรือ manage EC2 เลย แค่กำหนด task definition (CPU/RAM) และ scale ด้วยจำนวน task · EC2 launch type ต้องดูแล instance และ ECS Agent เอง · EKS self-managed nodes ต้องดูแล node และต้องรู้ Kubernetes · EC2 + Docker ต้องดูแลทั้ง server และ orchestration เอง"
+    },
+    {
+      "q": "บริษัทรัน ECS บน EC2 launch type และมีหลาย task จากคนละทีมรันบน instance เดียวกัน task ของทีม billing ต้องเขียน DynamoDB table หนึ่ง ทีม security ต้องการให้สิทธิ์ตามหลัก **least privilege** ควรทำอย่างไร?",
+      "options": [
+        "เพิ่มสิทธิ์ DynamoDB ให้ EC2 instance profile role ของ container instance ทุกตัวในคลัสเตอร์ ECS นี้",
+        "เพิ่มสิทธิ์ DynamoDB ให้ Task Execution Role ที่ทุก task ในคลัสเตอร์ใช้ร่วมกันอยู่แล้ว",
+        "สร้าง Task Role ที่มีสิทธิ์ DynamoDB table นั้น แล้วตั้ง taskRoleArn ใน task definition",
+        "เก็บ access key ของ IAM user ที่มีสิทธิ์ DynamoDB เป็น environment variable ใน task definition"
+      ],
+      "answerIndex": 2,
+      "explanation": "**Task Role** (`taskRoleArn`) ให้สิทธิ์กับ application ใน container ระดับ task แต่ละ task มี role ต่างกันได้ จึงเป็น least privilege (บน EC2 ต้องตั้ง `ECS_ENABLE_TASK_IAM_ROLE=true`) · instance role ถูกแชร์ให้ทุก task บน instance · Task Execution Role ใช้กับ ECS agent สำหรับ pull image/push log/ดึง secret ไม่ใช่สิทธิ์ของ application · access key แบบ hardcode เป็น anti-pattern"
+    },
+    {
+      "q": "Developer deploy task ใหม่บน Fargate แต่ task หยุดทันทีพร้อม error ว่า **pull image จาก ECR ไม่ได้** ทั้งที่ image มีอยู่จริง และ Task Role ของ application มีสิทธิ์ S3 ครบถ้วน ควรแก้ที่จุดใด?",
+      "options": [
+        "เพิ่มสิทธิ์ ECR ให้ Task Role ของ application เพราะเป็น role ที่ container ใช้งานอยู่ตอนรัน",
+        "เพิ่มสิทธิ์ ECR ให้ EC2 instance profile role ของ Fargate host ที่เป็นผู้รัน task นั้น",
+        "เปลี่ยน ECR repository เป็น public เพราะ Fargate pull จาก private repo ไม่ได้",
+        "เพิ่มสิทธิ์ `ecr:GetAuthorizationToken` และ `ecr:BatchGetImage` ให้ Task Execution Role"
+      ],
+      "answerIndex": 3,
+      "explanation": "การ pull image และ push log เป็นงานของ **Task Execution Role** (`executionRoleArn`) ซึ่ง Fargate ต้องมี · Task Role ให้สิทธิ์ application code ไม่ได้ใช้ตอน pull image · Fargate ไม่มี instance role ให้เราจัดการ (instance role ใช้กับ EC2 launch type) · Fargate pull จาก private ECR ได้ปกติเมื่อ role มีสิทธิ์ ไม่ต้องเปิด public"
+    },
+    {
+      "q": "ทีมต้องการรัน container เดียวกันหลายตัวบน **EC2 instance เดียว** ในคลัสเตอร์ ECS EC2 launch type โดยแต่ละ container listen ที่ port 80 ภายใน และให้ load balancer กระจาย traffic ไปทุกตัวได้ ควรทำอย่างไร?",
+      "options": [
+        "ตั้ง host port เป็น 0 ใช้ dynamic host port mapping แล้วผูกกับ ALB",
+        "ตั้ง host port = 80 ทุก container แล้วผูกกับ Classic Load Balancer",
+        "ใช้ network mode host เพื่อให้ทุก container ใช้ port 80 ของ instance ร่วมกัน",
+        "ใช้ dynamic host port mapping แล้วผูกกับ Classic Load Balancer แทน ALB"
+      ],
+      "answerIndex": 0,
+      "explanation": "**Dynamic Host Port Mapping** (host port = 0) ให้ ECS สุ่ม host port ทำให้รันหลาย container ของ image เดียวกันบน instance เดียวได้ และ **ALB** route ไปยัง dynamic port ได้ · host port 80 ซ้ำกันบน instance เดียวไม่ได้ · network mode host ใช้ port ของ instance ตรง ๆ ทำให้ชนกัน · CLB ไม่ support dynamic host port mapping"
+    },
+    {
+      "q": "ระบบ microservices บน ECS Fargate ต้องรองรับ path-based routing (`/orders`, `/users`) ไปยังคนละ service ทีม legacy เสนอให้ใช้ load balancer ตัวเดิมที่เป็น Classic Load Balancer ควรเลือก load balancer แบบใดที่ **ใช้งานได้จริงกับ Fargate และ routing แบบนี้**?",
+      "options": [
+        "Classic Load Balancer ตัวเดิมพร้อม listener แยกตาม port ต่อ service แต่ละตัวในระบบ",
+        "ALB ที่มี listener rule แยกตาม path ไปยังแต่ละ target group",
+        "Network Load Balancer พร้อม listener rule แยกตาม path ไปยังแต่ละ target group",
+        "Gateway Load Balancer ที่ส่ง traffic ไปยัง appliance ก่อนเข้า ECS service"
+      ],
+      "answerIndex": 1,
+      "explanation": "**ALB** รองรับ HTTP/HTTPS, path/host-based routing และใช้กับ Fargate ได้ จึงเหมาะกับ microservices · **CLB ไม่ support Fargate** และไม่มี routing ขั้นสูง · NLB ทำงาน layer 4 (TCP/UDP) ไม่มี path-based rule · Gateway Load Balancer ใช้กับ network appliance ไม่ใช่การ route ไป microservices"
+    },
+    {
+      "q": "ECS service บน EC2 launch type ตั้ง Service Auto Scaling แบบ target tracking ที่ CPU 60% ไว้แล้ว ช่วง peak พบว่า task ใหม่ค้างสถานะ PENDING เพราะ **ไม่มี instance ว่างพอ** ทีมต้องการให้ capacity ของ instance scale ตาม task อัตโนมัติ ควรทำอย่างไร?",
+      "options": [
+        "เพิ่ม step scaling policy อีกตัวบน ECS service ตาม memory utilization ของ task",
+        "เปลี่ยน placement strategy เป็น binpack เพื่ออัด task ให้เต็ม instance ที่มีอยู่ตอนนี้",
+        "ใช้ ECS Cluster Capacity Provider ที่ผูกกับ Auto Scaling Group",
+        "เพิ่ม maximumPercent ของ deploymentConfiguration เป็น 200 เพื่อให้ task ใหม่เปิดได้"
+      ],
+      "answerIndex": 2,
+      "explanation": "Service Auto Scaling scale **tasks** ไม่ได้ scale **EC2 instances** ให้ ต้องใช้ **Capacity Providers** (แนะนำ) ที่จัดการ scaling ของ ASG ตามความต้องการของ task · step scaling ที่ service ยังเพิ่มแค่ task ซึ่งค้าง PENDING เหมือนเดิม · binpack จัดวาง task บน instance ที่มี แต่ไม่ได้เพิ่ม capacity · maximumPercent เกี่ยวกับ deployment ไม่ใช่ capacity"
+    },
+    {
+      "q": "แอป e-commerce บน ECS รู้ล่วงหน้าว่า traffic จะพุ่งทุกวันเวลา 9:00 น. และลดลงหลัง 18:00 น. ทีมต้องการให้จำนวน task พร้อมก่อน traffic มาถึง **โดยไม่ต้องรอให้ metric ขึ้นก่อน** ควรใช้ scaling แบบใด?",
+      "options": [
+        "Target Tracking Scaling ที่ CPU utilization 60%",
+        "Step Scaling ตาม CloudWatch Alarm ของ ALB request count",
+        "EC2 Auto Scaling ของ instance ที่ตั้ง scheduled action ไว้ 9:00",
+        "Scheduled Scaling ของ ECS Service Auto Scaling ตามเวลาที่กำหนด"
+      ],
+      "answerIndex": 3,
+      "explanation": "**Scheduled Scaling** ปรับจำนวน task ตามตารางเวลาล่วงหน้า เหมาะเมื่อรู้ pattern แน่นอน · Target Tracking และ Step Scaling ตอบสนองหลัง metric เปลี่ยนแล้ว จึงไม่พร้อมก่อน traffic มาถึง · EC2 Auto Scaling เพิ่ม instance ไม่ได้เพิ่ม **task** (Service Auto Scaling ใช้ Application Auto Scaling คนละตัว)"
+    },
+    {
+      "q": "ECS service มี desiredCount = 4 ทีมต้อง deploy task definition revision ใหม่แบบ rolling update โดย **capacity ของ service ห้ามลดต่ำกว่า 4 task ระหว่าง deploy** และใช้ Fargate ควรตั้ง deploymentConfiguration อย่างไร?",
+      "options": [
+        "minimumHealthyPercent = 100 และ maximumPercent = 200",
+        "minimumHealthyPercent = 50 และ maximumPercent = 100 ตามค่าที่ใช้บ่อย",
+        "minimumHealthyPercent = 0 และ maximumPercent = 100 เพื่อประหยัดทรัพยากร",
+        "minimumHealthyPercent = 50 และ maximumPercent = 200 เพื่อให้ deploy เร็วขึ้น"
+      ],
+      "answerIndex": 0,
+      "explanation": "`minimumHealthyPercent = 100` ทำให้ต้องมี task healthy ครบ 4 ตลอด และ `maximumPercent = 200` ให้เปิด task ใหม่ได้ก่อนปิดของเก่า (Fargate ไม่มีปัญหาเรื่อง capacity ของ instance) · min 50/max 100 ปิด task เก่า 2 ตัวก่อน ทำให้ capacity ลด · min 0 ปิดทั้งหมดได้ · min 50/max 200 ยังยอมให้ healthy เหลือ 2 ตัว"
+    },
+    {
+      "q": "ทีม deploy ECS service ด้วย rolling update แล้วบางครั้ง task ใหม่ start ไม่สำเร็จวนซ้ำ ทำให้ deployment ค้างนาน ทีมต้องการให้ ECS **ตรวจจับ deployment ที่ล้มเหลวและ rollback ไปเวอร์ชันที่สำเร็จล่าสุดอัตโนมัติ** โดยไม่เพิ่มบริการอื่น ควรทำอย่างไร?",
+      "options": [
+        "เปลี่ยน deployment controller เป็น CODE_DEPLOY แล้วตั้ง deployment group ขึ้นมาใหม่",
+        "เปิด deployment circuit breaker พร้อมตั้ง rollback เป็น true",
+        "ตั้ง EventBridge rule จับ task STOPPED แล้วเรียก Lambda ให้ update service กลับ",
+        "ตั้ง minimumHealthyPercent = 100 เพื่อไม่ให้ task เก่าถูกหยุดไปในระหว่าง deploy"
+      ],
+      "answerIndex": 1,
+      "explanation": "**Deployment circuit breaker** (`enable`, `rollback`) จะตีว่า deployment failed เมื่อ task ใหม่ start ไม่สำเร็จซ้ำ ๆ และ rollback ไป deployment ล่าสุดที่สำเร็จ (ใช้กับ rolling update) · CodeDeploy เป็นบริการเพิ่มและเปลี่ยนวิธี deploy · EventBridge + Lambda ต้องเขียนโค้ดและเพิ่มบริการ · minimumHealthyPercent กัน capacity ลด แต่ไม่ rollback"
+    },
+    {
+      "q": "ทีมต้องการ deploy เวอร์ชันใหม่ของ ECS service โดย **ส่ง traffic จริงเพียง 10% ไปยังเวอร์ชันใหม่ก่อน** แล้วค่อยสลับทั้งหมดหลังสังเกตผล 5 นาที และ service อยู่หลัง ALB ควรเลือกแบบใด?",
+      "options": [
+        "ใช้ rolling update ด้วย minimumHealthyPercent = 90 และ maximumPercent = 110 ตามปกติ",
+        "ใช้ deployment circuit breaker พร้อม CloudWatch alarm ของ ALB 5xx ตรวจจับปัญหา",
+        "ใช้ canary ผ่าน CodeDeploy (`ECSCanary10Percent5Minutes`) หรือ ECS native canary",
+        "ใช้ Scheduled Scaling เพิ่ม task เวอร์ชันใหม่ทีละ 10% ทุก 5 นาทีตามตารางเวลา"
+      ],
+      "answerIndex": 2,
+      "explanation": "**Canary** ส่ง traffic บางส่วนไปเวอร์ชันใหม่ก่อน เช่น `CodeDeployDefault.ECSCanary10Percent5Minutes` หรือ strategy `CANARY` ของ ECS (ต้องมี load balancer) · rolling update ค่อย ๆ แทน task แต่ไม่ได้ควบคุมสัดส่วน traffic 10% อย่างแน่นอน · circuit breaker/alarm ใช้ตรวจจับความล้มเหลว ไม่ได้แบ่ง traffic · Scheduled Scaling ปรับจำนวน task ไม่ใช่การ deploy เวอร์ชัน"
+    },
+    {
+      "q": "เมื่อผู้ใช้ upload ไฟล์ CSV ขึ้น S3 bucket ระบบต้องรัน container บน Fargate เพื่อประมวลผลไฟล์และเขียนผลลง DynamoDB งานนาน 30 นาทีต่อไฟล์ ทีมต้องการ **ให้เกิดจาก event โดยไม่ต้องมี service ที่รันตลอด** ควรออกแบบอย่างไร?",
+      "options": [
+        "สร้าง ECS service desiredCount = 1 ที่ poll S3 bucket ทุกนาทีเพื่อหาไฟล์ใหม่",
+        "ตั้ง ECS task ให้ subscribe S3 event notification โดยตรงโดยไม่มีตัวกลาง",
+        "ใช้ EventBridge Scheduler รัน ECS task ทุกชั่วโมงเพื่อตรวจไฟล์ใหม่ใน bucket",
+        "S3 ส่ง event ไป EventBridge แล้ว rule ตั้ง target เป็น ECS task บน Fargate"
+      ],
+      "answerIndex": 3,
+      "explanation": "Pattern ที่ถูกคือ **S3 -> EventBridge rule -> ECS task (Fargate)** โดย task ใช้ Task Role เข้าถึง S3/DynamoDB และ EventBridge ใช้ role ของตัวเองสั่ง RunTask · service ที่ poll ตลอดเวลาขัดกับเงื่อนไขไม่ให้รันตลอด · ECS ไม่ได้ trigger เองจาก S3 ต้องมี EventBridge สั่ง · การรันตามตารางเวลาไม่ได้ตอบสนองตาม event และอาจหน่วงถึงหนึ่งชั่วโมง"
+    },
+    {
+      "q": "worker บน ECS service อ่านงานจาก SQS queue ปริมาณงานผันผวนมากระหว่างวัน ทีมต้องการให้จำนวน task **เพิ่ม/ลดตามจำนวน message ที่รออยู่ใน queue** ควรตั้งค่าอย่างไร?",
+      "options": [
+        "Application Auto Scaling ตาม metric `ApproximateNumberOfMessagesVisible`",
+        "ใช้ ECS Service Auto Scaling ตาม ECS Service Average CPU Utilization ของ service",
+        "ตั้ง SQS เป็น event source mapping ของ ECS service เพื่อให้ scale ตาม batch size",
+        "ใช้ ECS Capacity Provider ตาม metric ALB Request Count Per Target ของ target group"
+      ],
+      "answerIndex": 0,
+      "explanation": "รูปแบบ **ECS service + SQS + Application Auto Scaling** scale task ตาม `ApproximateNumberOfMessagesVisible` ผ่าน CloudWatch ซึ่งสะท้อนปริมาณงานจริง · CPU อาจไม่สัมพันธ์กับจำนวน message ที่ค้าง · event source mapping เป็นของ Lambda ไม่ใช่ ECS · Capacity Provider scale instance และ ALB request count ไม่เกี่ยวกับ worker ที่อ่าน queue"
+    },
+    {
+      "q": "ทีม SRE ต้องการ **แจ้งเตือนทีมทันทีเมื่อ ECS task หยุดทำงานผิดปกติ** (สถานะ STOPPED) ในคลัสเตอร์ production โดยใช้บริการที่ ECS ส่งข้อมูลให้อยู่แล้ว และตั้งค่าน้อยที่สุด ควรทำอย่างไร?",
+      "options": [
+        "เปิด CloudTrail แล้วสร้าง metric filter จับ API StopTask ทุกครั้งที่มีการเรียกใช้",
+        "EventBridge rule จับ Task state change ที่ STOPPED แล้วส่งไป SNS",
+        "ให้ application ใน container เรียก SNS เองก่อนที่ process จะจบการทำงานทุกครั้ง",
+        "ตั้ง CloudWatch alarm บน ECS Service Average CPU ที่ต่ำกว่า 1% ติดต่อกันหลายนาที"
+      ],
+      "answerIndex": 1,
+      "explanation": "ECS ส่ง event **Task state change** (รวมถึง Service action, Deployment state change) ไป **EventBridge** อัตโนมัติ ตั้ง rule จับ STOPPED แล้วส่ง SNS/Lambda ได้เลย · CloudTrail จับ API call แต่ task ที่ crash เองไม่ได้เกิดจาก StopTask · application อาจ crash ก่อนได้เรียก SNS · CPU ต่ำไม่ได้บ่งบอกว่า task หยุด และหน่วงเวลา"
+    },
+    {
+      "q": "container ใน ECS ต้องใช้ DB password ที่ต้อง **หมุนอัตโนมัติทุก 30 วัน** ทีมไม่ต้องการ hardcode รหัสผ่านใน image หรือ task definition ควรส่งค่าเข้า container อย่างไร?",
+      "options": [
+        "เก็บใน field `environment` ของ task definition แล้วอัปเดต revision ทุก 30 วัน",
+        "เก็บเป็น SSM Parameter Store SecureString แล้วอ้างผ่าน field `environment`",
+        "เก็บใน Secrets Manager แล้วอ้างผ่าน field `secrets` ใน task definition",
+        "เก็บไฟล์ password ใน EFS แล้ว mount เข้า container ทุก task"
+      ],
+      "answerIndex": 2,
+      "explanation": "**Secrets Manager** รองรับ **automatic rotation** ของ DB credentials และ inject เข้า container ผ่าน field `secrets` ตอน container start (Task Execution Role ต้องมีสิทธิ์อ่าน/decrypt) · field `environment` เป็นค่า plain ที่เห็นใน task definition · Parameter Store ต้องอ้างผ่าน `secrets` ไม่ใช่ `environment` และไม่มี rotation ในตัว · ไฟล์ใน EFS ต้องจัดการ rotation และสิทธิ์เอง"
+    },
+    {
+      "q": "ทีมเก็บค่า config ทั่วไปและ API key ไม่กี่ตัวสำหรับ ECS task และต้องการ **ค่าใช้จ่ายต่ำที่สุด** โดยไม่ต้องหมุน secret อัตโนมัติ แต่ task ยังได้รับค่า SecureString ได้ตอน start ปรากฏว่า task start ไม่ขึ้นพร้อม error AccessDenied ข้อใดคือการออกแบบที่ถูกต้อง?",
+      "options": [
+        "ใช้ SSM Parameter Store และให้สิทธิ์อ่าน parameter + decrypt KMS แก่ Task Role ของ application ที่รันอยู่",
+        "ใช้ Secrets Manager และให้สิทธิ์ secretsmanager:GetSecretValue แก่ Task Role ของ app",
+        "ใช้ Secrets Manager และเปิด rotation ทุก 30 วันเพื่อแก้ปัญหา AccessDenied",
+        "SSM Parameter Store และให้สิทธิ์อ่าน parameter กับ KMS decrypt แก่ Task Execution Role"
+      ],
+      "answerIndex": 3,
+      "explanation": "**SSM Parameter Store** ประหยัด (standard parameter ฟรี) เหมาะกับ config/secret ที่ไม่ต้อง rotate และ ECS ดึงค่าตอน container start ด้วย **Task Execution Role** ซึ่งต้องมีสิทธิ์อ่านและ decrypt KMS · Task Role เป็นสิทธิ์ของ application ไม่ใช่ตัวดึงค่า `secrets` · Secrets Manager แพงกว่าและยังผิด role อยู่ · rotation ไม่เกี่ยวกับ AccessDenied"
+    },
+    {
+      "q": "แอป CMS บน ECS Fargate รันหลาย task กระจายหลาย AZ และทุก task ต้องอ่านเขียนไฟล์ upload ชุดเดียวกันแบบ **persistent ข้าม AZ** โดยยังเป็น serverless ทั้งระบบ ควรใช้ storage แบบใด?",
+      "options": [
+        "mount Amazon EFS เข้าเป็น volume ใน task definition ของทุก task",
+        "attach Amazon EBS volume ตัวเดียวให้ทุก task ร่วมกันใช้งาน",
+        "เพิ่ม Fargate ephemeral storage เป็น 200 GiB ผ่าน `ephemeralStorage`",
+        "mount S3 bucket เป็น file system ผ่าน volume ของ task definition"
+      ],
+      "answerIndex": 0,
+      "explanation": "**EFS** เป็น network file system แบบ serverless ที่ share ได้หลาย task หลาย AZ และใช้ได้ทั้ง EC2 และ Fargate (Fargate + EFS = fully serverless) · EBS ผูกกับ AZ เดียวและ attach ได้จำกัด · ephemeral storage หายเมื่อ task หยุดและไม่แชร์ข้าม task · ในบริบทข้อสอบ S3 mount เป็น file system ให้ ECS tasks ไม่ได้"
+    },
+    {
+      "q": "task บน Fargate ต้องแตกไฟล์ข้อมูลชั่วคราวขนาด ~120 GiB ระหว่างประมวลผล และไม่ต้องเก็บไว้หลัง task จบ ทีมต้องการวิธีที่ **ง่ายที่สุดและไม่ต้องเพิ่มบริการอื่น** ควรทำอย่างไร?",
+      "options": [
+        "mount Amazon EFS เพื่อเก็บไฟล์ชั่วคราวระหว่างประมวลผลแทนการใช้ local disk ของ task",
+        "ตั้ง `ephemeralStorage` ใน task definition (สูงสุด 200 GiB)",
+        "เปลี่ยนเป็น EC2 launch type แล้ว attach EBS volume ขนาด 150 GiB ให้กับ instance",
+        "ใช้ bind mount ระหว่าง container เพื่อขยายพื้นที่ใช้งานของ task ให้ใหญ่ขึ้นตามต้องการ"
+      ],
+      "answerIndex": 1,
+      "explanation": "Fargate มี ephemeral storage ค่าเริ่มต้นอย่างน้อย **20 GiB** (platform 1.4.0+) และเพิ่มได้ถึง **200 GiB** ผ่าน `ephemeralStorage` ข้อมูลหายเมื่อ task หยุด ตรงกับงานชั่วคราว · EFS เป็นบริการเพิ่มสำหรับ persistent shared storage · เปลี่ยนเป็น EC2 + EBS เพิ่มภาระดูแล · bind mount แค่แชร์พื้นที่เดิมระหว่าง container ไม่ได้เพิ่มขนาด"
+    },
+    {
+      "q": "คลัสเตอร์ ECS บน EC2 launch type ต้องการวาง task ให้ **กระจายข้าม AZ ก่อนเพื่อ availability** แล้วภายในแต่ละ AZ ให้อัด task ให้เต็ม instance ตาม memory เพื่อ **ประหยัดค่าใช้จ่าย** ควรตั้ง placement strategy อย่างไร?",
+      "options": [
+        "`binpack` ตาม memory ตามด้วย `spread` ตาม `attribute:ecs.availability-zone`",
+        "`random` อย่างเดียวเพื่อให้ ECS กระจาย task และประหยัดไปพร้อมกัน",
+        "`spread` ตาม `attribute:ecs.availability-zone` ตามด้วย `binpack` ตาม memory",
+        "constraint `distinctInstance` ตามด้วย strategy `binpack` ตาม cpu"
+      ],
+      "answerIndex": 2,
+      "explanation": "strategy ใส่ต่อกันได้และประเมินตามลำดับ: **spread ตาม AZ** ก่อนเพื่อ availability แล้ว **binpack ตาม memory** เพื่ออัด instance ให้เต็มลดค่าใช้จ่าย · สลับลำดับจะให้ความสำคัญกับการอัดก่อน ทำให้ไม่กระจาย AZ · random ไม่รับประกันทั้งสองเป้าหมาย · distinctInstance ห้าม task อยู่ instance เดียวกัน ขัดกับการ binpack"
+    },
+    {
+      "q": "ECR repository ของทีมมี image เก่าที่ไม่มี tag สะสมหลายพันตัวทำให้ค่า storage สูงขึ้นเรื่อย ๆ ทีมต้องการ **ลบ untagged image ที่เก่ากว่า 14 วันอัตโนมัติ** โดยไม่ต้องเขียนสคริปต์ ควรใช้อะไร?",
+      "options": [
+        "เปิด tag immutability ของ repository เพื่อกันไม่ให้มี untagged image ใหม่",
+        "ตั้ง S3 lifecycle rule บน bucket ที่ ECR ใช้เก็บ image เบื้องหลัง",
+        "เปิด ECR replication ไป Region อื่นแล้วลบ repository ต้นทางทุกเดือน",
+        "ตั้ง ECR lifecycle policy ให้ expire untagged image ที่เก่ากว่า 14 วัน"
+      ],
+      "answerIndex": 3,
+      "explanation": "**ECR lifecycle policy** ลบ image อัตโนมัติตามกฎ เช่น untagged ที่เก่ากว่า X วัน หรือเก็บแค่ N ตัวล่าสุด (ทดสอบ rule ก่อน apply ได้) ช่วยลดค่า storage · tag immutability กันการ push ทับ tag ไม่ได้ลบ image เก่า · bucket S3 เบื้องหลัง ECR ไม่ได้ให้ลูกค้าจัดการโดยตรง · replication เพิ่มสำเนาและค่าใช้จ่าย ไม่ใช่การลบ"
+    },
+    {
+      "q": "ทีม release พบว่ามีคน push image ทับ tag `v1.4.2` ที่ production อ้างอยู่ ทำให้ deploy ได้เวอร์ชันผิด ทีมต้องการ **ป้องกันไม่ให้ tag ที่มีอยู่แล้วถูกเขียนทับ** ใน repository นั้น ควรทำอย่างไร?",
+      "options": [
+        "เปิด tag immutability ของ ECR repository",
+        "ตั้ง ECR lifecycle policy ให้เก็บเฉพาะ image ล่าสุดที่มี tag",
+        "เปิด scan on push ด้วย enhanced scanning ของ Amazon Inspector",
+        "ตั้ง repository policy ให้ account อื่น pull image ได้อย่างเดียว"
+      ],
+      "answerIndex": 0,
+      "explanation": "**Tag immutability** ห้าม push ทับ tag เดิม จึงกันการ overwrite tag ที่ production อ้างอยู่ · lifecycle policy ใช้ลบ image เก่า ไม่ได้กันการเขียนทับ · scan on push ตรวจ vulnerability ไม่ได้ควบคุม tag · repository policy ควบคุมว่าใคร pull/push ได้ แต่ทีมภายในที่มีสิทธิ์ push ยังเขียนทับได้"
+    },
+    {
+      "q": "บริษัทมีหลาย AWS account และต้องการให้ ECS ใน account B **pull image จาก private ECR ใน account A** ได้โดยไม่ต้องเปิด repository เป็น public และไม่ต้องคัดลอก image เอง ควรทำอย่างไร?",
+      "options": [
+        "ย้าย image ไป ECR Public Gallery แล้วให้ account B pull จากที่นั่นโดยไม่ต้องมีสิทธิ์",
+        "เพิ่ม ECR repository policy ใน account A ที่ให้ role ของ account B pull",
+        "แชร์ access key ของ IAM user ใน account A ให้ account B ใช้ docker login",
+        "ใช้ pull through cache ใน account B ชี้ไป private repository ของ account A"
+      ],
+      "answerIndex": 1,
+      "explanation": "**Repository policy** (resource-based) อนุญาต account/role อื่นให้ pull ได้แบบ cross-account โดยไม่ต้องเปิด public · ECR Public ทำให้ image เป็นสาธารณะ ผิดเงื่อนไข · แชร์ access key เป็น anti-pattern ด้าน security · pull through cache ใช้ cache image จาก upstream registry เช่น Docker Hub หรือ ECR Public ไม่ใช่กลไกให้สิทธิ์ cross-account"
+    },
+    {
+      "q": "ทีม security ต้องการให้ image ใน ECR ถูกสแกนหาช่องโหว่ **ทั้งระดับ OS และ language packages** และสแกนต่อเนื่องเมื่อมี CVE ใหม่ ไม่ใช่แค่ตอน push ควรตั้งค่าอย่างไร?",
+      "options": [
+        "เปิด ECR basic scanning แบบ scan on push ต่อ repository",
+        "เปิด tag immutability และ lifecycle policy เพื่อเก็บเฉพาะ image ที่ปลอดภัย",
+        "เปิด ECR enhanced scanning ที่ทำงานร่วมกับ Amazon Inspector แบบ continuous",
+        "ใช้ Amazon GuardDuty สแกน image ใน ECR ทุกครั้งที่มีการ pull"
+      ],
+      "answerIndex": 2,
+      "explanation": "**Enhanced scanning** (powered by **Amazon Inspector**) สแกนลึกทั้ง OS และ language packages และเลือก scan on push หรือ **continuous** ได้ · basic scanning ใช้ CVE ของ open source และไม่ครอบคลุม language packages ลึกเท่า · tag immutability/lifecycle ไม่ได้สแกนช่องโหว่ · GuardDuty ตรวจจับภัยคุกคาม ไม่ใช่ตัวสแกน vulnerability ของ image ใน ECR ตามบทเรียน"
+    },
+    {
+      "q": "องค์กรรัน workload บน Kubernetes ใน data center อยู่แล้ว ใช้ Helm chart และ operators หลายตัว และต้องการย้ายมา AWS โดย **คงความ portable ข้าม cloud** และไม่ต้องเขียน deployment ใหม่ ควรเลือกบริการใด?",
+      "options": [
+        "Amazon ECS บน Fargate พร้อมแปลง Helm chart เป็น task definition",
+        "AWS Copilot เพื่อสร้าง ALB, ECR และ ECS ให้จาก Helm chart เดิม",
+        "AWS App Runner เพื่อ deploy container จาก image ได้โดยไม่ต้องรู้ infra",
+        "Amazon EKS พร้อม managed node groups หรือ Fargate profiles"
+      ],
+      "answerIndex": 3,
+      "explanation": "**EKS** เป็น managed Kubernetes (open standard, cloud-agnostic) รองรับ ecosystem เช่น Helm/operators และย้าย K8s เดิมจาก on-premises ได้ · ECS เป็น orchestrator ของ AWS เอง ต้องเขียน deployment ใหม่และไม่ portable · Copilot เป็น CLI ที่ deploy บน ECS/Fargate ไม่ได้อ่าน Helm chart · App Runner เน้น web app ง่าย ๆ ไม่ใช่ Kubernetes workload"
+    },
+    {
+      "q": "ทีม developer ต้องการเครื่องมือ **command line** ที่สร้าง infrastructure ที่จำเป็น (ALB, ECR, ECS service) ให้อัตโนมัติจาก config ง่าย ๆ เพื่อ build และ release containerized app บน ECS/Fargate โดยไม่ต้องเขียน CloudFormation เอง ควรใช้อะไร?",
+      "options": [
+        "AWS Copilot CLI สำหรับสร้างและ deploy application บน ECS และ Fargate",
+        "Amazon EKS พร้อม kubectl ที่สร้าง ALB, ECR และ ECS service ให้อัตโนมัติ",
+        "Amazon ECR CLI ที่สร้าง ECS service และ ALB ให้หลัง docker push",
+        "AWS App Runner ที่สร้าง ECS cluster และ ALB ใน account ของเราให้จัดการต่อ"
+      ],
+      "answerIndex": 0,
+      "explanation": "**AWS Copilot** เป็น **CLI** ที่ช่วย build, release และ operate containerized app บน **ECS/Fargate** โดยสร้าง ALB, ECR, ECS ให้จาก config ง่าย ๆ · EKS/kubectl เป็นโลก Kubernetes ไม่ได้สร้าง ECS service · ECR เป็น registry เก็บ image ไม่ได้สร้าง ECS/ALB · App Runner เป็นบริการ managed ไม่ได้สร้าง ECS cluster ให้เราจัดการ"
+    },
+    {
+      "q": "บน EC2 launch type ทีมตั้ง taskRoleArn ใน task definition แล้ว แต่ application ใน container ยังได้รับสิทธิ์ของ EC2 instance role แทน Task Role ที่กำหนด instance ถูกสร้างด้วย user data ที่ตั้งแค่ `ECS_CLUSTER=prod` ควรแก้อย่างไร?",
+      "options": [
+        "เปลี่ยน network mode ของ task เป็น host เพื่อให้ task มองเห็น role ของตัวเองได้",
+        "เพิ่ม `ECS_ENABLE_TASK_IAM_ROLE=true` ใน `/etc/ecs/ecs.config`",
+        "ย้าย policy ของ Task Role ไปแนบที่ Task Execution Role แทนเพื่อให้ agent ใช้งาน",
+        "เพิ่ม `ECS_CLUSTER=prod` ซ้ำใน ecs.config แล้ว restart ECS Agent ที่ instance นั้น"
+      ],
+      "answerIndex": 1,
+      "explanation": "บน EC2 launch type ต้องตั้ง **`ECS_ENABLE_TASK_IAM_ROLE=true`** ใน `/etc/ecs/ecs.config` (ผ่าน user data) task จึงจะใช้ **Task Role** ได้ · network mode host ไม่ได้เปิดการใช้ Task Role · Task Execution Role เป็นสิทธิ์ของ ECS agent ไม่ใช่ application · `ECS_CLUSTER` แค่ผูก instance เข้า cluster ไม่เกี่ยวกับ Task Role"
+    },
+    {
+      "q": "ทีมต้องการรัน log collector agent **หนึ่ง task ต่อทุก container instance** ในคลัสเตอร์ ECS EC2 launch type และเมื่อเพิ่ม instance ใหม่ agent ต้องถูกวางให้อัตโนมัติ ควรใช้แบบใด?",
+      "options": [
+        "สร้าง ECS service แบบ Replica ที่ desiredCount เท่ากับจำนวน instance",
+        "รัน standalone task ด้วย RunTask บนทุก instance ครั้งเดียว",
+        "สร้าง ECS service แบบ Daemon scheduling strategy",
+        "ใช้ placement constraint distinctInstance กับ service แบบ Replica"
+      ],
+      "answerIndex": 2,
+      "explanation": "**Daemon** รัน task 1 ตัวต่อ container instance เหมาะกับ agent เก็บ log/metrics และวางให้ instance ใหม่อัตโนมัติ · Replica ระบุจำนวน task คงที่ ต้องคอยปรับ desiredCount เองเมื่อ instance เปลี่ยน · standalone task รันครั้งเดียวไม่ถูกแทนที่และไม่ครอบคลุม instance ใหม่ · distinctInstance กันซ้ำ instance แต่ไม่รับประกันว่าครบทุก instance"
+    }
   ]
 };
 

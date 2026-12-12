@@ -75,7 +75,14 @@ export interface Topic {
   /** estimated reading time in minutes */
   readMin: number;
   sections: Section[];
+  /** Basic review questions (short recall / single concept). */
   questions: QuizQuestion[];
+  /**
+   * Optional exam-style set: scenario stems with a deciding constraint,
+   * plausible distractors of similar length, and an explanation that
+   * rejects each wrong option. The quiz lets the reader switch sets.
+   */
+  examQuestions?: QuizQuestion[];
 }
 
 export interface Category {

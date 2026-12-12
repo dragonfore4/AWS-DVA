@@ -1166,6 +1166,327 @@ const topic: Topic = {
       "answerIndex": 2,
       "explanation": "ถ้า WHERE ไม่ระบุ partition key PartiQL จะทำเป็น Scan ทั้ง table (ใช้ RCU มาก)"
     }
+  ],
+  "examQuestions": [
+    {
+      "q": "แอปเขียนข้อมูล sensor ลง DynamoDB table แบบ provisioned โดยเขียนเฉลี่ย 50 items ต่อวินาที แต่ละ item ขนาด 2.5 KB ทีมต้องการตั้ง **write capacity ให้พอดีและไม่ถูก throttle** ควร provision กี่ WCU?",
+      "options": [
+        "ตั้ง 125 WCU ให้ table นี้",
+        "ตั้ง 150 WCU ให้ table นี้",
+        "ตั้ง 100 WCU ให้ table นี้",
+        "ตั้ง 75 WCU ให้ table นี้"
+      ],
+      "answerIndex": 1,
+      "explanation": "1 WCU = 1 write/วินาทีต่อ item ไม่เกิน **1 KB** และ **ปัดขึ้น** ที่ 1 KB: ceil(2.5/1) = 3 → 50 × 3 = **150 WCU** · 125 คือการคูณ 2.5 โดยไม่ปัดเศษขึ้น · 100 ปัดเป็น 2 KB ซึ่งปัดลงผิดกฎ · 75 คือการหาร 2 ที่ผิดสำหรับ write (การลดครึ่งใช้กับ eventually consistent read เท่านั้น)"
+    },
+    {
+      "q": "ระบบรายงานอ่าน item ขนาด 9 KB จาก DynamoDB ด้วย **strongly consistent read** เฉลี่ย 80 ครั้งต่อวินาที เพราะต้องเห็นข้อมูลล่าสุดเสมอ ทีมต้องการ provision read capacity ให้พอดี ควรตั้งกี่ RCU?",
+      "options": [
+        "ตั้ง 180 RCU ให้ table นี้",
+        "ตั้ง 360 RCU ให้ table นี้",
+        "ตั้ง 240 RCU ให้ table นี้",
+        "ตั้ง 120 RCU ให้ table นี้"
+      ],
+      "answerIndex": 2,
+      "explanation": "1 RCU = 1 strongly consistent read/วินาทีต่อ item ไม่เกิน **4 KB** ปัดขึ้นเป็นช่วง 4 KB: ceil(9/4) = 3 → 80 × 3 = **240 RCU** · 180 คือใช้ 2.25 ปัดผิด (80 × 2.25) · 360 คือการคูณ 2 เพิ่มโดยไม่จำเป็น (เป็นของ transactional read) · 120 เป็นค่าสำหรับ eventually consistent (ครึ่งหนึ่ง) ซึ่งขัดกับเงื่อนไข strongly consistent"
+    },
+    {
+      "q": "แอป catalog อ่าน item ขนาด 6 KB ด้วย **eventually consistent read** (default) ประมาณ 100 ครั้งต่อวินาที และยอมรับข้อมูลเก่าเล็กน้อยได้ ทีมต้องการ provision RCU ให้ **ประหยัดที่สุดโดยไม่ถูก throttle** ควรตั้งกี่ RCU?",
+      "options": [
+        "ตั้ง 200 RCU ให้ table นี้",
+        "ตั้ง 150 RCU ให้ table นี้",
+        "ตั้ง 50 RCU ให้ table นี้",
+        "ตั้ง 100 RCU ให้ table นี้"
+      ],
+      "answerIndex": 3,
+      "explanation": "ปัดขึ้นเป็นช่วง 4 KB: ceil(6/4) = 2 หน่วยต่อ read แบบ strongly → 100 × 2 = 200 แล้ว **eventually consistent ใช้ครึ่งเดียว** (1 RCU = 2 reads) = **100 RCU** · 200 คือค่าของ strongly consistent · 150 คือการไม่ปัดขึ้น (1.5) แล้วไม่ลดครึ่ง · 50 คือการลดครึ่งโดยลืมปัดขึ้นเป็น 2 หน่วยต่อ read"
+    },
+    {
+      "q": "ระบบโอนเงินใช้ `TransactWriteItems` อัปเดต item ขนาด 1.5 KB วินาทีละ 20 transactions โดยแต่ละ transaction แก้ 1 item ทีมต้องการ provision write capacity ให้ **พอดีกับ transactional write** ควรตั้งกี่ WCU?",
+      "options": [
+        "ตั้ง 80 WCU ให้ table นี้",
+        "ตั้ง 40 WCU ให้ table นี้",
+        "ตั้ง 60 WCU ให้ table นี้",
+        "ตั้ง 30 WCU ให้ table นี้"
+      ],
+      "answerIndex": 0,
+      "explanation": "item 1.5 KB ปัดขึ้นเป็น 2 KB → 2 WCU ต่อ write แล้ว **transactional write ใช้ capacity 2 เท่า** (prepare + commit) → 20 × 2 × 2 = **80 WCU** · 40 คือลืมคูณ 2 ของ transaction · 60 คือปัด 1.5 เป็น 1.5 แล้วคูณ 2 (20 × 1.5 × 2) ไม่ปัดขึ้น · 30 คือไม่ปัดและไม่คูณ 2"
+    },
+    {
+      "q": "บริการจองที่นั่งใช้ `TransactGetItems` อ่าน item ขนาด 8 KB วินาทีละ 30 ครั้ง (1 item ต่อ transaction) เพื่อให้ได้ข้อมูลที่สอดคล้องกัน ทีมต้องการตั้ง **read capacity ที่พอดีกับ transactional read** ควรตั้งกี่ RCU?",
+      "options": [
+        "ตั้ง 60 RCU ให้ table นี้",
+        "ตั้ง 120 RCU ให้ table นี้",
+        "ตั้ง 30 RCU ให้ table นี้",
+        "ตั้ง 240 RCU ให้ table นี้"
+      ],
+      "answerIndex": 1,
+      "explanation": "item 8 KB = 2 ช่วง 4 KB → 2 RCU ต่อ strongly read แล้ว **transactional read ใช้ 2 เท่า** → 30 × 2 × 2 = **120 RCU** · 60 คือ strongly consistent ปกติโดยลืมคูณ 2 · 30 คือไม่ปัดช่วง 4 KB และไม่คูณ 2 · 240 คือคูณ 2 ซ้ำเป็นสองรอบเกินกฎที่กำหนด"
+    },
+    {
+      "q": "สตาร์ตอัปเปิดตัวเกมใหม่ที่ยังไม่รู้ว่าจะมีผู้เล่นเท่าไร traffic อาจพุ่งหลายเท่าในชั่วโมงเดียวและเงียบเป็นวัน ทีมต้องการเก็บ player profile ใน DynamoDB **โดยไม่ต้องวางแผนหรือปรับ capacity เอง** ควรเลือกโหมดใด?",
+      "options": [
+        "Provisioned mode พร้อม Auto Scaling ที่ตั้ง max สูงมาก",
+        "Provisioned mode พร้อม burst capacity ที่ตั้งไว้ตาม peak ที่คาดไว้",
+        "On-demand capacity mode",
+        "Provisioned mode และปรับ RCU/WCU ด้วยมือผ่าน CLI ก่อนวันเปิดตัว"
+      ],
+      "answerIndex": 2,
+      "explanation": "**On-demand** scale ขึ้นลงอัตโนมัติ จ่ายต่อ request (RRU/WRU) เหมาะกับ traffic ที่ **unpredictable/spiky** หรือ workload ใหม่ที่ไม่รู้ pattern ไม่ต้องวางแผน · Provisioned + Auto Scaling ยังต้องตั้ง min/max/target และตอบสนองไม่ทันเมื่อพุ่งเร็ว · burst capacity เป็นแค่ buffer ชั่วคราว · การปรับด้วยมือคือการวางแผน capacity ซึ่งขัดเงื่อนไข"
+    },
+    {
+      "q": "ตาราง orders ใน DynamoDB มีคีย์เป็น partition key `CustomerId` และ sort key `OrderDate` ทีมต้องการหาออเดอร์ทั้งหมดของลูกค้าคนหนึ่งใน 30 วันล่าสุด **โดยอ่านเฉพาะ item ที่เกี่ยวข้องเพื่อประหยัด RCU** ควรใช้ operation ใด?",
+      "options": [
+        "Scan ทั้ง table ด้วย FilterExpression บน CustomerId และ OrderDate",
+        "Query ด้วย CustomerId แล้วใช้ FilterExpression บน OrderDate เพื่อกรองช่วงวันที่",
+        "BatchGetItem ด้วยรายการ key ที่เป็นทุกวันที่ในช่วง 30 วันของลูกค้าคนนั้น",
+        "Query ด้วย CustomerId และใช้ sort key condition BETWEEN บน OrderDate"
+      ],
+      "answerIndex": 3,
+      "explanation": "**Query** อ่านเฉพาะ partition ของ CustomerId และใส่ **sort key condition** (=, <, >, between, begins_with) ลดการอ่านได้จริง · Scan อ่านทั้ง table แล้วค่อย filter ใช้ RCU เยอะ · FilterExpression กรอง **หลังอ่านแล้ว** จึงไม่ลด RCU และใช้กับ key attribute ไม่ได้ · BatchGetItem ต้องรู้ key ครบทุกตัวล่วงหน้าและไม่ใช่การค้นหาเป็นช่วง"
+    },
+    {
+      "q": "Query บน table ขนาดใหญ่ใช้ FilterExpression กรอง `status = ACTIVE` ทีมพบว่า RCU ที่ใช้ไม่ลดลงเลย แม้ผลลัพธ์ที่ส่งกลับมีน้อยมาก ทีมต้องการ **ลดจำนวน item ที่ต้องอ่าน** จริง ๆ ควรทำอย่างไร?",
+      "options": [
+        "สร้าง GSI ที่ใช้ `status` เป็น key แล้ว Query บน index นั้นแทน",
+        "เปลี่ยน FilterExpression เป็น ProjectionExpression เพื่อลดข้อมูลที่ส่งกลับ",
+        "เพิ่ม WCU ของ table เพื่อให้ filter ทำงานได้เร็วขึ้นและลดการใช้ RCU",
+        "ใช้ Parallel Scan แทน Query เพื่อให้อ่านเร็วขึ้นและใช้ RCU น้อยลง"
+      ],
+      "answerIndex": 0,
+      "explanation": "FilterExpression ทำงาน **หลัง** อ่านข้อมูลแล้ว จึง **ไม่ประหยัด RCU** (และข้อจำกัด 1 MB นับก่อน filter) ต้องออกแบบ index ให้ query ถึง item ที่ต้องการโดยตรง เช่น **GSI** · ProjectionExpression ลดแค่ attribute ที่ส่งกลับ ไม่ลดจำนวน item ที่อ่าน · WCU เกี่ยวกับการเขียน · Parallel Scan เร็วขึ้นแต่ใช้ RCU มากขึ้น"
+    },
+    {
+      "q": "ทีมต้องโหลดข้อมูลสินค้า 1,000 รายการจากไฟล์ลง DynamoDB ให้เร็วที่สุด โดยทุกรายการเป็น item ใหม่ ขนาดไม่เกิน 400 KB ทีมยอมให้บางรายการล้มเหลวแล้วค่อย retry ได้ ควรเรียก API อย่างไร?",
+      "options": [
+        "BatchWriteItem ครั้งละ 100 requests แล้ว retry UnprocessedItems ด้วย exponential backoff",
+        "BatchWriteItem ครั้งละ 25 requests แล้ว retry UnprocessedItems ด้วย exponential backoff",
+        "TransactWriteItems ครั้งละ 100 items เพื่อให้ทุกรายการสำเร็จหรือล้มเหลวพร้อมกัน",
+        "BatchWriteItem ที่ใช้ UpdateItem request เพื่อเพิ่มรายการใหม่ครั้งละหลายรายการ"
+      ],
+      "answerIndex": 1,
+      "explanation": "**BatchWriteItem** รองรับ **PutRequest/DeleteRequest** สูงสุด **25 requests** และ 16 MB ต่อ call ส่วนที่ไม่สำเร็จอยู่ใน **UnprocessedItems** ต้อง retry ด้วย exponential backoff · 100 เกิน limit 25 (ใช้ 100 กับ BatchGetItem) · TransactWriteItems ช้ากว่า ใช้ capacity 2 เท่า และไม่จำเป็นเมื่อยอมให้บางรายการล้มเหลว · BatchWriteItem **ทำ UpdateItem ไม่ได้**"
+    },
+    {
+      "q": "แอป profile ต้องดึง item 150 รายการ (ระบุ primary key ครบแล้ว) จาก DynamoDB ใน 1 table โดยลดจำนวน network round trip ทีมต้องการ **ใช้ BatchGetItem ให้ถูกต้อง** ควรทำอย่างไร?",
+      "options": [
+        "ส่ง 150 keys ใน call เดียวเพราะ limit อยู่ที่ 16 MB เท่านั้น",
+        "แบ่งเป็น 6 calls ละ 25 keys เพราะ BatchGetItem รับได้สูงสุด 25 items",
+        "แบ่งเป็นอย่างน้อย 2 calls (≤ 100 items ต่อ call) และ retry UnprocessedKeys",
+        "ส่ง 150 keys ใน call เดียวและให้ DynamoDB คืนผลบางส่วนพร้อม LastEvaluatedKey"
+      ],
+      "answerIndex": 2,
+      "explanation": "**BatchGetItem** อ่านได้สูงสุด **100 items และ 16 MB ต่อ call** ขอเกิน 100 → `ValidationException` ส่วนที่ถูก throttle/เกิน size จะคืนใน **UnprocessedKeys** ให้ retry · เงื่อนไข 16 MB เพียงอย่างเดียวไม่พอ ต้องไม่เกิน 100 items ด้วย · 25 เป็น limit ของ BatchWriteItem · LastEvaluatedKey ใช้กับ Query/Scan pagination ไม่ใช่ BatchGetItem"
+    },
+    {
+      "q": "ทีมต้องการสร้างผู้ใช้ใหม่ใน table Users โดย **ห้ามเขียนทับ** ถ้า `UserId` นั้นมีอยู่แล้ว (สอง request ที่ส่งมาพร้อมกันต้องมีแค่หนึ่งตัวสำเร็จ) และต้องการให้ DynamoDB ตรวจเอง ไม่ต้องอ่านก่อน ควรทำอย่างไร?",
+      "options": [
+        "GetItem ตรวจว่ามี UserId ก่อน แล้วค่อย PutItem ถ้าไม่พบ",
+        "PutItem ปกติแล้วใช้ DynamoDB Streams ตรวจจับ item ที่ถูกเขียนทับเพื่อกู้คืน",
+        "UpdateItem ด้วย UpdateExpression ที่ SET UserId เป็นค่าใหม่โดยไม่ใส่เงื่อนไข",
+        "PutItem พร้อม ConditionExpression `attribute_not_exists(UserId)`"
+      ],
+      "answerIndex": 3,
+      "explanation": "**Conditional write** ด้วย `attribute_not_exists(partitionKey)` ทำให้ PutItem เป็น create-only แบบ atomic ถ้าไม่ผ่านจะได้ `ConditionalCheckFailedException` · GetItem ก่อนแล้วเขียนมี race condition ระหว่างสอง request · Streams ตรวจจับได้หลังเขียนทับไปแล้ว · UpdateItem ไม่มีเงื่อนไข ก็เขียนทับ/ upsert ได้เช่นกัน"
+    },
+    {
+      "q": "เว็บไซต์ข่าวมีหลาย web server นับจำนวนการดูหน้า (page views) ใน DynamoDB โดยแต่ละ server เพิ่มค่าพร้อมกันหลายร้อยครั้งต่อวินาที ทีมต้องการให้ตัวเลข **ไม่ผิดพลาดจากการเขียนทับกัน** และไม่ต้องอ่านค่าก่อนเพิ่ม ควรใช้วิธีใด?",
+      "options": [
+        "UpdateItem ด้วย UpdateExpression `SET ViewCount = ViewCount + :inc` (atomic counter)",
+        "GetItem อ่านค่าปัจจุบัน แล้ว PutItem เขียนค่าที่บวกแล้วกลับไปทั้ง item",
+        "ใช้ optimistic locking ด้วย version attribute และ retry เมื่อเกิด ConditionalCheckFailed",
+        "ใช้ TransactWriteItems อ่านและเขียนค่าใหม่ใน transaction เดียวทุกครั้งที่มีการดูหน้า"
+      ],
+      "answerIndex": 0,
+      "explanation": "**Atomic counter** ด้วย UpdateItem เพิ่ม/ลดค่า number แบบ atomic โดยไม่ต้องอ่านก่อน ทนต่อ concurrent updates · อ่านแล้วเขียนทับ (read-modify-write) ทำให้เกิด lost update · optimistic locking ได้ผลแต่ conflict บ่อยจะ retry มากและ overhead สูง ใช้กับ lost update ของ item ไม่ใช่ counter · transaction ใช้ capacity 2 เท่าและไม่จำเป็น"
+    },
+    {
+      "q": "สองผู้ดูแลระบบเปิดหน้าแก้ไขข้อมูลสินค้าเดียวกันพร้อมกัน แล้วบันทึกทีละคน ทำให้การแก้ของคนแรกถูกเขียนทับโดยไม่รู้ตัว (lost update) ทีมต้องการ **ป้องกันโดยไม่ใช้ lock จริง** ควรทำอย่างไร?",
+      "options": [
+        "ใช้ Atomic Counter กับ attribute ของสินค้าแต่ละตัวที่ถูกแก้ไข",
+        "เก็บ version attribute แล้วเขียนด้วย ConditionExpression เทียบ version ก่อน SET version + 1",
+        "เปิด strongly consistent read ทุกครั้งที่หน้าแก้ไขโหลดข้อมูลสินค้า",
+        "ใช้ DynamoDB Streams ตรวจจับการแก้ไขซ้อนกันแล้วย้อนกลับด้วย Lambda"
+      ],
+      "answerIndex": 1,
+      "explanation": "**Optimistic locking** ใช้ version attribute + ConditionExpression ถ้ามีคนแก้ไปก่อน จะได้ `ConditionalCheckFailedException` ให้อ่านใหม่แล้ว retry ไม่ต้องมี lock จริง · Atomic counter ใช้นับตัวเลข ไม่ได้ป้องกันการเขียนทับ attribute อื่น · strongly consistent read แก้ stale read แต่ไม่ป้องกันเขียนทับหลังอ่าน · Streams ตรวจหลังเกิดเหตุและซับซ้อนกว่า"
+    },
+    {
+      "q": "table GameScores มี partition key `UserId` และ sort key `GameTimestamp` ทีมต้องการ query **top score ของแต่ละผู้ใช้** โดยเรียงตาม `Score` และต้องการ **strongly consistent read** ทีมกำลังสร้าง table ใหม่และยังไม่ได้สร้าง ควรเลือกอะไร?",
+      "options": [
+        "สร้าง GSI ที่ใช้ UserId เป็น partition key และ Score เป็น sort key",
+        "สร้าง LSI ที่ใช้ Score เป็น partition key และ UserId เป็น sort key",
+        "สร้าง LSI ใช้ UserId เป็น partition key และ Score เป็น sort key ตอนสร้าง table",
+        "ใช้ Scan ทั้ง table แล้ว sort ตาม Score ฝั่ง application ทุกครั้งที่ query"
+      ],
+      "answerIndex": 2,
+      "explanation": "ต้องการ **partition key เดิมแต่ sort key ใหม่** และ **strongly consistent** → **LSI** (ต้องสร้างตอน create table เท่านั้น สูงสุด 5 ต่อ table) · GSI เป็น eventually consistent เท่านั้น · LSI ต้องใช้ partition key เดียวกับ base table จะเปลี่ยนเป็น Score ไม่ได้ · Scan ใช้ RCU มากและไม่มีประสิทธิภาพ"
+    },
+    {
+      "q": "table ที่ใช้งานจริงมีอยู่แล้วโดยมี partition key `OrderId` ทีมต้องเพิ่มความสามารถ query ออเดอร์ตาม `CustomerId` ซึ่งเป็น partition key คนละตัว และ **ห้ามสร้าง table ใหม่หรือหยุดบริการ** ควรทำอย่างไร?",
+      "options": [
+        "เพิ่ม LSI ที่ใช้ CustomerId เป็น sort key กับ table ที่มีอยู่",
+        "เปลี่ยน partition key ของ table เดิมเป็น CustomerId ด้วยคำสั่ง UpdateTable",
+        "เปิด DynamoDB Streams แล้วสร้าง table สำเนาที่มี CustomerId เป็น key ด้วย Lambda",
+        "เพิ่ม GSI ที่ใช้ CustomerId เป็น partition key กับ table ที่มีอยู่"
+      ],
+      "answerIndex": 3,
+      "explanation": "**GSI** ใช้ partition key ใหม่ได้ และเพิ่ม/ลบ **หลัง** table สร้างแล้วได้ (มี RCU/WCU ของตัวเอง) · LSI สร้างได้ตอน create table เท่านั้นและต้องใช้ partition key เดิม · primary key ของ table เปลี่ยนไม่ได้ · Streams + Lambda สร้างสำเนาได้แต่เพิ่มงานดูแลโดยไม่จำเป็นเมื่อมี GSI"
+    },
+    {
+      "q": "table orders ที่ provision WCU = 1,000 พบว่า write บางครั้งถูก throttle ทั้งที่ CloudWatch แสดง WCU ของ table หลักใช้เพียง 40% ทีมตรวจพบว่ามี GSI ที่ provision WCU ไว้แค่ 100 ทีมต้องการ **แก้ไขตรงต้นเหตุ** ควรทำอย่างไร?",
+      "options": [
+        "เพิ่ม WCU ของ GSI และตรวจ partition key ของ GSI ว่ากระจายดี",
+        "เพิ่ม WCU ของ table หลักเป็น 2,000 เพราะ throttle ที่ GSI ไม่กระทบ table หลัก",
+        "เปลี่ยน GSI เป็น LSI เพราะ LSI ไม่มี throughput แยกจึงไม่ถูก throttle",
+        "เปิด DAX หน้า table เพื่อให้ write ถูก buffer ก่อนเขียนลง table หลัก"
+      ],
+      "answerIndex": 0,
+      "explanation": "เมื่อ **write ถูก throttle ที่ GSI** table หลักจะถูก throttle ตามด้วยแม้ WCU เหลือ ต้องเพิ่ม WCU ของ GSI และเลือก partition key ที่กระจายดี · การเพิ่ม WCU table หลักไม่แก้เพราะคอขวดอยู่ที่ GSI · LSI สร้างทีหลังไม่ได้และต้องใช้ partition key เดิมจึงเปลี่ยนไม่ได้ · DAX เป็น cache ฝั่ง read ไม่ช่วย write"
+    },
+    {
+      "q": "แอปอ่านข้อมูลสินค้ายอดนิยมไม่กี่ item ซ้ำ ๆ เป็นแสนครั้งต่อนาที ทำให้ DynamoDB เกิด `ProvisionedThroughputExceededException` ที่ partition เดียว ทีมต้องการลด latency เหลือระดับ microsecond **โดยแก้โค้ดน้อยที่สุด** ควรทำอย่างไร?",
+      "options": [
+        "วาง ElastiCache for Redis และเขียน logic cache-aside เองในแอปพลิเคชัน",
+        "วาง DAX cluster หน้า table และเปลี่ยน client ไปใช้ DAX endpoint",
+        "เพิ่ม RCU ของ table ให้สูงกว่าจำนวน read ที่คำนวณได้ของ item ยอดนิยม",
+        "เปลี่ยน table เป็น on-demand mode เพื่อให้ partition เดียวรับ read ไม่จำกัด"
+      ],
+      "answerIndex": 1,
+      "explanation": "**DAX** เป็น in-memory cache เฉพาะ DynamoDB ลด latency เป็น microseconds และแก้ปัญหา **hot key** โดยใช้ API ที่ compatible จึงแก้โค้ดน้อย · ElastiCache ต้องเขียน cache logic เอง · เพิ่ม RCU ไม่แก้เพราะ hot partition มีเพดานของตัวเอง · on-demand ไม่ทำให้ partition เดียวรับ read ได้ไม่จำกัด"
+    },
+    {
+      "q": "ทีมต้องการส่งอีเมลต้อนรับทุกครั้งที่มีผู้ใช้ใหม่ถูกเพิ่มลง table Users โดยไม่แก้โค้ดที่เขียน table และ **ต้องใช้ข้อมูลของ item ที่เพิ่งสร้าง** ในอีเมลด้วย ควรทำอย่างไร?",
+      "options": [
+        "เปิด DynamoDB Streams แบบ KEYS_ONLY แล้วใช้ Lambda event source mapping",
+        "ตั้ง Scan ด้วย Lambda ตาม EventBridge schedule ทุกนาทีเพื่อหา item ใหม่",
+        "เปิด DynamoDB Streams แบบ NEW_IMAGE แล้วใช้ Lambda event source mapping",
+        "ตั้ง TTL ที่ item ใหม่ให้ลบตัวเองแล้วจับ event REMOVE ของ stream"
+      ],
+      "answerIndex": 2,
+      "explanation": "**DynamoDB Streams** ส่ง item-level changes ไป Lambda ได้ และ **NEW_IMAGE** ให้ item ทั้งตัวหลังเปลี่ยน ใช้ใส่ในอีเมลได้ทันที (stream เก็บ 24 ชั่วโมง เห็นเฉพาะการเปลี่ยนหลังเปิด) · KEYS_ONLY ให้แค่ key ต้อง GetItem เพิ่ม · Scan ตาม schedule สิ้นเปลือง RCU และช้า · TTL เป็นการลบ ไม่ใช่การสร้างและไม่ได้ลบทันที"
+    },
+    {
+      "q": "ระบบ audit ต้องรู้ว่า attribute ใดของ item เปลี่ยนจากค่าเดิมเป็นค่าใหม่ เพื่อเปรียบเทียบก่อน-หลังทุกครั้งที่ item ถูกแก้ไข ทีมต้องการเปิด DynamoDB Streams ให้ **ได้ข้อมูลครบสำหรับเปรียบเทียบ** ควรเลือก StreamViewType ใด?",
+      "options": [
+        "ตั้ง StreamViewType เป็น NEW_IMAGE",
+        "ตั้ง StreamViewType เป็น OLD_IMAGE",
+        "ตั้ง StreamViewType เป็น KEYS_ONLY",
+        "ตั้ง StreamViewType เป็น NEW_AND_OLD_IMAGES"
+      ],
+      "answerIndex": 3,
+      "explanation": "**NEW_AND_OLD_IMAGES** ส่งทั้ง item ก่อนและหลังการเปลี่ยนแปลง เปรียบเทียบได้ครบ · NEW_IMAGE มีเฉพาะค่าใหม่ ไม่รู้ค่าเดิม · OLD_IMAGE มีเฉพาะค่าก่อนเปลี่ยน ไม่รู้ค่าใหม่ · KEYS_ONLY มีเฉพาะ key attributes ของ item ที่เปลี่ยน"
+    },
+    {
+      "q": "ระบบ session ของเว็บเก็บข้อมูล login ใน DynamoDB โดยแต่ละ session ต้องหมดอายุหลัง 30 นาทีไม่มีการใช้งาน ทีมต้องการให้ DynamoDB **ลบ session อัตโนมัติโดยไม่เสีย WCU** ควรใช้อะไร?",
+      "options": [
+        "เปิด TTL บน attribute แบบ Number ที่เก็บ expiry เป็น Unix epoch seconds",
+        "เปิด TTL บน attribute แบบ String ที่เก็บเวลาหมดอายุในรูปแบบ ISO 8601",
+        "ตั้ง Lambda ตาม EventBridge schedule ทุก 5 นาทีเพื่อ Scan แล้ว DeleteItem",
+        "ใช้ conditional DeleteItem ที่ตรวจเวลาหมดอายุทุกครั้งที่ผู้ใช้เปิดหน้าเว็บ"
+      ],
+      "answerIndex": 0,
+      "explanation": "**TTL** ลบ item อัตโนมัติ **ไม่ใช้ WCU** โดย attribute ต้องเป็นชนิด **Number** (Unix epoch seconds) · แบบ String/ISO 8601 ไม่ถูกตีความเป็น TTL · Scan + DeleteItem ใช้ทั้ง RCU และ WCU และต้องดูแล Lambda · conditional delete ตอนผู้ใช้เปิดหน้าเว็บไม่ลบ session ที่ไม่มีใครเข้ามาอีกและเสีย WCU"
+    },
+    {
+      "q": "ทีมเปิด TTL บน table sessions และ session หมดอายุตอน 10:00 แต่ผู้ใช้ยังเห็น session นั้นเมื่อ 10:30 ผ่านการ Query ทีมต้องการให้ **หน้าเว็บไม่แสดง session ที่หมดอายุแล้ว** ในทันที ควรทำอย่างไร?",
+      "options": [
+        "ลดค่า TTL ให้สั้นลงเหลือ 1 นาทีเพื่อให้ DynamoDB ลบทันทีที่หมดอายุ",
+        "ใช้ FilterExpression เทียบเวลาหมดอายุกับเวลาปัจจุบันตอนอ่าน",
+        "เพิ่ม WCU ของ table เพื่อให้ TTL ลบ item ได้เร็วขึ้นหลังหมดอายุ",
+        "เปิด strongly consistent read เพื่อให้ผลการ Query ไม่รวม item ที่หมดอายุ"
+      ],
+      "answerIndex": 1,
+      "explanation": "TTL ลบ item ภายในประมาณ **48 ชั่วโมง** หลังหมดอายุ ไม่ใช่ทันที และ item ที่หมดอายุแต่ยังไม่ถูกลบ **ยังอ่านได้ปกติ** จึงต้อง **FilterExpression** ฝั่ง app กรองออก · ปรับค่า TTL ไม่เปลี่ยนรอบการลบ · TTL ไม่ใช้ WCU จึงเพิ่ม WCU ไม่เร่งการลบ · strongly consistent read ไม่เกี่ยวกับการหมดอายุของ item"
+    },
+    {
+      "q": "แอปอัปโหลดรูปโปรไฟล์ขนาด 5 MB ของผู้ใช้ แล้วต้องเก็บ metadata และให้ค้นหาตาม userId ได้ ทีมต้องการ **เก็บรูปให้ถูกวิธีและอยู่ใน limit ของ DynamoDB** ควรออกแบบอย่างไร?",
+      "options": [
+        "แบ่งรูปเป็นหลาย item ขนาด 400 KB ใน table เดียวกันด้วย sort key ลำดับ chunk",
+        "เก็บรูปเป็น Binary attribute แล้วเปิด compression ของ DynamoDB ให้ขนาดเล็กลง",
+        "เก็บรูปใน S3 และเก็บ S3 object key กับ metadata ไว้ใน item ของ DynamoDB",
+        "เปลี่ยนไปใช้ BatchWriteItem เพื่อให้เขียน item ขนาดใหญ่เกิน 400 KB ได้"
+      ],
+      "answerIndex": 2,
+      "explanation": "item สูงสุด **400 KB** (รวมชื่อและค่า attribute) ไฟล์ใหญ่กว่านี้ให้เก็บใน **S3** แล้วเก็บ **reference/metadata** ใน DynamoDB · การแบ่ง chunk เป็นแนวทางที่ข้อสอบถือว่าผิดและดูแลยาก · DynamoDB ไม่มีตัวเลือก compression อัตโนมัติ (ต้อง GZIP เอง และ 5 MB ก็ยังเกิน) · BatchWriteItem ก็ติด limit 400 KB ต่อ item เช่นกัน"
+    },
+    {
+      "q": "table ที่เก็บ log ของเกมใช้ partition key เป็นวันที่ (เช่น `2026-12-12`) ทำให้การเขียนทั้งวันกองที่ partition เดียวและเจอ `ProvisionedThroughputExceededException` ทีมต้องการ **กระจายการเขียน** แต่ยังต้องอ่านข้อมูลของวันนั้นกลับมาได้ง่ายแบบกำหนดทิศทางได้ ควรทำอย่างไร?",
+      "options": [
+        "ใช้ write sharding โดยเติม random suffix ต่อท้ายวันที่เพื่อกระจายสูงสุด",
+        "เพิ่ม RCU ของ table เป็นสองเท่าเพื่อให้ partition เดียวรองรับ load ได้",
+        "เปลี่ยนวันที่เป็น sort key และใช้ค่าคงที่เป็น partition key เพื่อให้ query ง่าย",
+        "ใช้ write sharding โดยเติม calculated suffix ที่คำนวณจากข้อมูลต่อท้ายวันที่"
+      ],
+      "answerIndex": 3,
+      "explanation": "**Write sharding** เติม suffix ให้ partition key เพื่อกระจายหลาย partition: **calculated suffix** (คำนวณจากข้อมูลที่ใช้ query) ทำให้อ่านกลับได้ง่าย · **random suffix** กระจายดีที่สุดแต่อ่าน item เฉพาะตัวยากเพราะไม่รู้ suffix · RCU เกี่ยวกับการอ่านและไม่แก้ปัญหา write hot partition · ค่าคงที่เป็น partition key ทำให้ทุก item อยู่ partition เดียวยิ่งแย่กว่าเดิม"
+    },
+    {
+      "q": "ทีมต้องการ restore ข้อมูล table orders กลับไปที่เวลา 14:32:10 ของเมื่อวาน หลังมี deployment ที่เขียนข้อมูลผิดพลาด **ระดับวินาที** โดยย้อนหลังได้ถึง 2 สัปดาห์ ควรใช้อะไร และผลของการ restore คืออะไร?",
+      "options": [
+        "ใช้ PITR restore ซึ่งสร้าง table ใหม่ที่เวลาที่เลือก",
+        "ใช้ PITR restore ซึ่งเขียนทับข้อมูลใน table เดิมกลับไปที่เวลาที่เลือก",
+        "ใช้ on-demand backup ที่สร้างอัตโนมัติทุกคืนแล้ว restore เป็น table ใหม่",
+        "ใช้ DynamoDB Streams replay การเปลี่ยนแปลงย้อนหลังเพื่อกู้ข้อมูลของเมื่อวาน"
+      ],
+      "answerIndex": 0,
+      "explanation": "**PITR** กู้คืนได้ถึง **35 วัน** ระดับวินาที และการ restore **สร้าง table ใหม่เสมอ** ไม่เขียนทับของเดิม · on-demand backup ต้องสั่งสร้างเอง ไม่ได้ให้ความละเอียดระดับวินาที · Streams เก็บแค่ 24 ชั่วโมง และไม่ใช่เครื่องมือ restore · PITR ไม่ได้เขียนทับ table เดิม"
+    },
+    {
+      "q": "ทีม analytics ต้องวิเคราะห์ข้อมูลทั้งหมดใน DynamoDB table ขนาดใหญ่ด้วย Athena ที่ทำงานกับไฟล์ใน S3 ทีมต้องการ **ไม่กระทบ performance ของ table production และไม่ใช้ RCU** ควรทำอย่างไร?",
+      "options": [
+        "ใช้ Parallel Scan ในช่วงกลางคืนแล้วเขียนผลลง S3 ด้วย Lambda",
+        "เปิด PITR แล้วใช้ Export to S3 ของ DynamoDB",
+        "เปิด DynamoDB Streams แล้ว replay การเปลี่ยนแปลงทั้งหมดลง S3 ด้วย Lambda",
+        "ใช้ PartiQL SELECT * ดึงข้อมูลทั้ง table แล้วส่งไป S3 ด้วย AWS CLI"
+      ],
+      "answerIndex": 1,
+      "explanation": "**Export to S3** (DynamoDB JSON หรือ Ion) ต้องเปิด **PITR** และ **ไม่ใช้ RCU** ของ table จึงไม่กระทบ performance · Parallel Scan ใช้ RCU มากขึ้น · Streams เก็บ 24 ชั่วโมง ไม่ได้ข้อมูลเก่าทั้งหมด · PartiQL SELECT โดยไม่ระบุ partition key เป็น Scan ทั้ง table ใช้ RCU เต็ม"
+    },
+    {
+      "q": "ทีมต้องการล้างข้อมูลทั้งหมดของ table ทดสอบที่มี 50 ล้าน item เพื่อเริ่มรอบทดสอบใหม่ โดย **ค่าใช้จ่ายและเวลาน้อยที่สุด** (schema และ index เหมือนเดิมสร้างซ้ำได้) ควรทำอย่างไร?",
+      "options": [
+        "Scan ทั้ง table แล้วเรียก DeleteItem ทีละ item ด้วย Parallel Scan",
+        "Scan ทั้ง table แล้วเรียก BatchWriteItem แบบ DeleteRequest ครั้งละ 25 รายการ",
+        "DeleteTable แล้วสร้าง table ใหม่ด้วย schema เดิม",
+        "ตั้ง TTL ให้ทุก item หมดอายุทันทีแล้วรอ DynamoDB ลบให้ครบ"
+      ],
+      "answerIndex": 2,
+      "explanation": "**DeleteTable แล้วสร้างใหม่** เร็วและถูกกว่า Scan + DeleteItem ทีละ item มาก (ใช้ทั้ง RCU และ WCU) · BatchWriteItem ลดจำนวน call แต่ยังต้อง Scan และเสีย WCU ต่อ item · TTL ลบภายในประมาณ 48 ชั่วโมง ไม่ทันที แม้จะไม่เสีย WCU ก็ช้ากว่าและต้องเขียน attribute ให้ 50 ล้าน item ก่อน"
+    },
+    {
+      "q": "แอปมือถือให้ผู้ใช้แต่ละคนเข้าถึงเฉพาะ item ใน DynamoDB ที่ partition key ตรงกับ Cognito identity ของตัวเอง ทีมต้องการบังคับกฎนี้ที่ระดับ IAM ตาม **least privilege** ควรตั้งค่าอย่างไร?",
+      "options": [
+        "ใช้ condition `dynamodb:Attributes` เพื่อจำกัดเฉพาะ attribute ที่ผู้ใช้เข้าถึง",
+        "ฝัง IAM user access key ของแต่ละผู้ใช้ไว้ในแอปพร้อม policy จำกัดสิทธิ์ต่อคน",
+        "เปิด VPC endpoint (gateway) แล้วจำกัดสิทธิ์ด้วย endpoint policy ตาม partition key",
+        "ใช้ condition dynamodb:LeadingKeys ใน IAM policy กับ ForAllValues:StringEquals"
+      ],
+      "answerIndex": 3,
+      "explanation": "**`dynamodb:LeadingKeys`** (พหูพจน์) จำกัดให้เข้าถึงเฉพาะ item ที่ partition key ตรงกับผู้ใช้ ใช้กับ **ForAllValues** และเข้ากับ Cognito/Web Identity Federation ได้ · `dynamodb:Attributes` จำกัดระดับ attribute ไม่ใช่ระดับ item (partition key) · ฝัง access key ในแอปมือถือไม่ปลอดภัย ควรใช้ role/federation · VPC endpoint คุมเส้นทางเครือข่าย ไม่ได้แบ่งสิทธิ์รายผู้ใช้"
+    },
+    {
+      "q": "ทีมต้องการใช้ syntax แบบ SQL (SELECT ... WHERE) ค้นหา item ใน DynamoDB ผ่าน Console และ CLI โดยไม่ต้องเรียนรู้ API เฉพาะของ DynamoDB และข้อมูลอยู่ใน table ไม่ใช่ S3 ทีมต้องการ **ใช้ภาษา query ที่เข้ากับ SQL ได้โดยตรง** ควรใช้อะไร?",
+      "options": [
+        "PartiQL ผ่าน ExecuteStatement",
+        "Amazon Athena query ตรงไปยัง DynamoDB table",
+        "DynamoDB Query API ด้วย KeyConditionExpression",
+        "AWS Glue ETL job ที่แปลง table เป็นไฟล์แล้ว query"
+      ],
+      "answerIndex": 0,
+      "explanation": "**PartiQL** เป็น SQL-compatible query language ของ DynamoDB (SELECT/INSERT/UPDATE/DELETE) ใช้ได้ใน console, CLI, API (ExecuteStatement) · Athena ใช้กับข้อมูลใน S3 ไม่ได้ query table ตรง ๆ ตามบริบทนี้ · Query API ไม่ใช่ syntax แบบ SQL ต้องเรียนรู้ API เฉพาะ · Glue ETL เกินความจำเป็นและไม่ใช่การ query ตรง"
+    },
+    {
+      "q": "ทีมใช้ `aws dynamodb scan` กับ table ขนาดใหญ่ผ่าน CLI แล้วเจอ timeout ทีมต้องการ **ลดขนาดการเรียกต่อ API call** แต่ยังดึงครบทุก item โดยให้ CLI แบ่งหน้าให้เองอัตโนมัติ ควรใช้ option ใด?",
+      "options": [
+        "`--max-items` เพื่อจำกัดจำนวน item ที่ CLI คืนทั้งหมด",
+        "`--page-size` เพื่อลดจำนวน item ต่อ API call",
+        "`--starting-token` เพื่อเริ่มอ่านจากตำแหน่งของ NextToken ครั้งก่อน",
+        "`--projection-expression` เพื่อเลือกเฉพาะ attribute ที่ต้องการ"
+      ],
+      "answerIndex": 1,
+      "explanation": "**`--page-size`** ลดจำนวน item ต่อ **API call** (default 1000) ช่วยลด timeout และ CLI ยังดึงครบทุกหน้าให้ · `--max-items` จำกัดจำนวนที่ CLI คืนทั้งหมด จึงไม่ได้ครบทุก item (มี NextToken เมื่อยังเหลือ) · `--starting-token` ใช้ต่อจาก NextToken ไม่ลดขนาด call · projection ลดข้อมูลที่ส่งกลับแต่ไม่ลดจำนวน item ต่อ call"
+    }
   ]
 };
 

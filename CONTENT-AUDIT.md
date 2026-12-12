@@ -388,3 +388,28 @@ Not re-applied because Round 5 already covers them: X-Ray write/read APIs (`moni
 `CLAUDE.md` was updated so the ordering rule points at the lecture outline; learner notes are now described as a gap check only.
 
 Result: 29 topics, 740 questions; `npm run build` passes; structural check 0 problems. Note: `cli-sdk.ts`, `route53.ts` and `s3.ts` contain trailing commas, so they are valid TypeScript but not strict JSON — scripts that `JSON.parse` the topic objects must use a JS evaluator instead (already the case on `origin/main`).
+
+---
+
+## Round 7 — Exam-style question sets (Dec 2026)
+
+**Problem:** the existing 740 questions were much easier than the real exam. Measured: the correct answer was the longest option in 67% of questions (up to 95% in some topics, so "pick the longest" scored well), only 18% of stems were scenario-length, and distractors were often obviously wrong.
+
+**Change:** every topic except `exam-tips` now has a second set, `examQuestions` (693 questions), next to the unchanged basic set. The quiz shows a **พื้นฐาน / แนวข้อสอบจริง** switch (answers kept per set; the choice is remembered in `localStorage`).
+
+| Measure (exam-style set) | Basic set | Exam-style set |
+|---|---|---|
+| Correct answer is the strictly longest option | 67% | 17% |
+| Correct length ÷ average distractor length | ~2.1× (Lambda) | 0.97× |
+| Stems ≥ 140 characters (scenario) | 18% | 98% |
+| Answer positions A/B/C/D | skewed | 173 / 176 / 174 / 170 |
+
+**How it was written:** Lambda was a hand-written pilot (40 questions, facts checked against Lambda docs). The other 26 topics were drafted by parallel agents from each topic's lesson text and had to pass `.exam-work/lint.mjs` (stem length, explanation length, option-length balance, duplicates, count). The agents did **not** browse AWS docs; they used only facts stated in the lesson.
+
+**Spot-checked against docs.aws.amazon.com afterwards:** all 5 DynamoDB RCU/WCU calculations (arithmetic re-derived), S3 per-prefix request rates, VPC reserved IPs per subnet (5), SQS delay queue range, S3 object-tag limit (10), NAT Gateway bandwidth (5 → 100 Gbps), API Gateway integration timeout > 29 s (Regional/private REST, June 2024), Elastic Beanstalk pricing (no extra charge).
+
+**Corrections found by the spot-check:**
+- **S3 GET/HEAD rate changed:** AWS raised it to **11,000 requests/s per partitioned prefix** (from 5,500) in Nov 2026. Updated in `advanced-s3.ts` (lesson, basic question and exam set), with the old value kept as "เดิม 5,500" because exam pools lag.
+- **Removed one Elastic Beanstalk exam question** (single-container Docker / `Dockerrun.aws.json` v1 vs `docker-compose.yml`): the current Docker platform on AL2023 supports Docker Compose directly, so the "correct" answer was out of date.
+
+**Not verified:** most of the remaining 690 exam questions were checked only by the linter and by the lesson text they were drawn from. A fact that is wrong in a lesson is wrong in its exam set too. Multiple-response ("Choose TWO") questions are not supported yet.

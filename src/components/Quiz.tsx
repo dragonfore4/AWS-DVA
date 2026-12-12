@@ -1,14 +1,60 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Check, X, RotateCcw } from "lucide-react";
 import type { QuizQuestion } from "@/content/types";
 import { rich } from "@/lib/richtext";
 
 const LETTERS = ["A", "B", "C", "D", "E"];
 
-export function Quiz({ questions }: { questions: QuizQuestion[] }) {
-  const [picked, setPicked] = useState<Record<number, number>>({});
+type Mode = "basic" | "exam";
+const MODE_KEY = "quiz-mode";
+
+const MODES: { key: Mode; label: string; hint: string }[] = [
+  { key: "basic", label: "พื้นฐาน", hint: "ทบทวนความเข้าใจทีละ concept" },
+  { key: "exam", label: "แนวข้อสอบจริง", hint: "scenario + เงื่อนไข · ตัวเลือกหลอกใกล้เคียง" },
+];
+
+export function Quiz({
+  questions: basicQuestions,
+  examQuestions,
+}: {
+  questions: QuizQuestion[];
+  examQuestions?: QuizQuestion[];
+}) {
+  const hasExam = !!examQuestions && examQuestions.length > 0;
+  const [mode, setMode] = useState<Mode>("basic");
+  // Answers are kept per mode, so switching does not lose progress.
+  const [pickedByMode, setPickedByMode] = useState<Record<Mode, Record<number, number>>>({
+    basic: {},
+    exam: {},
+  });
+
+  // Restore the reader's last choice (a per-viewer convenience only).
+  useEffect(() => {
+    if (!hasExam) return;
+    try {
+      const saved = localStorage.getItem(MODE_KEY);
+      if (saved === "exam" || saved === "basic") setMode(saved);
+    } catch {
+      /* storage unavailable — keep the default */
+    }
+  }, [hasExam]);
+
+  function chooseMode(next: Mode) {
+    setMode(next);
+    try {
+      localStorage.setItem(MODE_KEY, next);
+    } catch {
+      /* ignore */
+    }
+  }
+
+  const activeMode: Mode = hasExam ? mode : "basic";
+  const questions = activeMode === "exam" ? examQuestions! : basicQuestions;
+  const picked = pickedByMode[activeMode];
+  const setPicked = (fn: (p: Record<number, number>) => Record<number, number>) =>
+    setPickedByMode((all) => ({ ...all, [activeMode]: fn(all[activeMode]) }));
 
   const answered = Object.keys(picked).length;
   const score = Object.entries(picked).filter(
@@ -16,14 +62,46 @@ export function Quiz({ questions }: { questions: QuizQuestion[] }) {
   ).length;
 
   function reset() {
-    setPicked({});
+    setPicked(() => ({}));
   }
 
   return (
     <div>
+      {hasExam && (
+        <div
+          role="tablist"
+          aria-label="เลือกชุดคำถาม"
+          className="mb-5 inline-flex rounded-lg border border-[var(--rule)] bg-[var(--bg-soft)] p-1"
+        >
+          {MODES.map((m) => {
+            const count = m.key === "exam" ? examQuestions!.length : basicQuestions.length;
+            const active = activeMode === m.key;
+            return (
+              <button
+                key={m.key}
+                role="tab"
+                aria-selected={active}
+                title={m.hint}
+                onClick={() => chooseMode(m.key)}
+                className={`rounded-md px-3.5 py-1.5 text-[0.85rem] transition-colors ${
+                  active
+                    ? "bg-[var(--bg-elev)] font-medium text-[var(--ink)] shadow-sm"
+                    : "text-[var(--ink-faint)] hover:text-[var(--ink)]"
+                }`}
+              >
+                {m.label} <span className="text-[var(--ink-faint)]">· {count}</span>
+              </button>
+            );
+          })}
+        </div>
+      )}
+
       <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
         <p className="text-[0.9rem] text-[var(--ink-faint)]">
-          {questions.length} ข้อ · เลือกคำตอบเพื่อดูเฉลยและคำอธิบาย
+          {questions.length} ข้อ ·{" "}
+          {activeMode === "exam"
+            ? "แนวข้อสอบจริง: อ่านเงื่อนไขในโจทย์ให้ครบก่อนเลือก"
+            : "เลือกคำตอบเพื่อดูเฉลยและคำอธิบาย"}
         </p>
         <div className="flex items-center gap-3 text-[0.85rem]">
           <span className="text-[var(--ink-faint)]">
@@ -50,7 +128,7 @@ export function Quiz({ questions }: { questions: QuizQuestion[] }) {
           const hasAnswered = chosen !== undefined;
           return (
             <li
-              key={qi}
+              key={`${activeMode}-${qi}`}
               className="rounded-xl border border-[var(--rule)] bg-[var(--bg-elev)] p-5"
             >
               <p className="prose-rt mb-3.5 font-medium leading-7 text-[var(--ink)]">

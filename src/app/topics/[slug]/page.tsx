@@ -107,7 +107,8 @@ export default async function TopicPage({
                   <Clock size={13} /> {topic.readMin} นาที
                 </span>
                 <span className="flex items-center gap-1.5">
-                  <ListChecks size={13} /> {topic.questions.length} คำถาม
+                  <ListChecks size={13} />{" "}
+                  {topic.questions.length + (topic.examQuestions?.length ?? 0)} คำถาม
                 </span>
               </div>
             </header>
@@ -151,7 +152,10 @@ export default async function TopicPage({
               <p className="mt-1 mb-6 text-[0.92rem] text-[var(--ink-faint)]">
                 ทดสอบความเข้าใจหัวข้อ {topic.title}
               </p>
-              <Quiz questions={topic.questions} />
+              <Quiz
+                questions={topic.questions}
+                examQuestions={topic.examQuestions}
+              />
             </section>
 
             <PrevNext prev={prev} next={next} />

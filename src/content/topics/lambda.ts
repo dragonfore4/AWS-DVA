@@ -1463,6 +1463,448 @@ const topic: Topic = {
       "answerIndex": 2,
       "explanation": "concurrency limit ใช้ร่วมกันทั้งบัญชีต่อ Region จึงมีฟังก์ชันหนึ่งกิน quota ของอีกฟังก์ชันได้ **Reserved Concurrency** รับประกันโควต้าให้ B และจำกัดเพดานของ A"
     }
+  ],
+  "examQuestions": [
+    {
+      "q": "บริษัทมีฟังก์ชัน Lambda (Python, memory 512 MB) ที่ resize รูปภาพจาก S3 แต่ละครั้งใช้เวลา ~40 วินาทีเพราะคำนวณหนัก CPU ทีมต้องการลดเวลาประมวลผลให้มากที่สุดโดย **ไม่แก้โค้ด** ควรทำอย่างไร?",
+      "options": [
+        "เปิด Provisioned Concurrency เพื่อให้ execution environment พร้อมเสมอ",
+        "เพิ่ม timeout ของฟังก์ชันเป็น 15 นาที เพื่อให้มีเวลาประมวลผลพอ",
+        "เพิ่ม memory ของฟังก์ชัน เพราะ Lambda จัดสรร CPU ตามสัดส่วน memory",
+        "ย้ายฟังก์ชันเข้า VPC เพื่อให้ใช้ network ภายในที่เร็วกว่า"
+      ],
+      "answerIndex": 2,
+      "explanation": "Lambda **จัดสรร CPU ตาม memory** (ประมาณ 1,769 MB = 1 vCPU) งาน CPU-bound จึงเร็วขึ้นเมื่อเพิ่ม memory โดยไม่ต้องแก้โค้ด · Provisioned Concurrency ลดแค่ cold start ไม่ได้เพิ่ม CPU · เพิ่ม timeout แค่ไม่ให้ตาย แต่ไม่ได้ทำให้เร็วขึ้น · การเข้า VPC ไม่เพิ่มพลังประมวลผลและอาจเพิ่ม latency"
+    },
+    {
+      "q": "ฟังก์ชัน Lambda ถูก invoke แบบ asynchronous จาก S3 event notification บางครั้งโค้ด throw error ทีมต้องการเก็บ **ทั้ง event ต้นฉบับและรายละเอียด error/stack ของการเรียก** ไว้ให้ระบบอื่นประมวลผลต่อ โดยตั้งค่าน้อยที่สุด ควรทำอย่างไร?",
+      "options": [
+        "ตั้ง Dead Letter Queue (DLQ) แบบ SQS บนฟังก์ชันเพื่อเก็บ event ที่ล้มเหลว",
+        "ตั้ง redrive policy บน S3 event notification ไปยัง SQS queue",
+        "เปิด CloudWatch Logs subscription filter ส่ง error log ไปยัง SQS",
+        "ตั้ง on-failure destination ของ async invocation ไปยัง SQS queue"
+      ],
+      "answerIndex": 3,
+      "explanation": "**Destinations** ส่ง invocation record ที่มีทั้ง payload ต้นฉบับ **และ** ข้อมูล response/error ของ function ไปยัง SQS/SNS/Lambda/EventBridge/S3 · DLQ เก็บแค่ event ต้นฉบับ (ไม่มีรายละเอียดผลการเรียก) · S3 notification ไม่มี redrive policy · subscription filter ส่ง log line ไม่ใช่ event ต้นฉบับ และต้องประกอบเอง"
+    },
+    {
+      "q": "Lambda อ่านจาก SQS standard queue ผ่าน event source mapping บาง message ประมวลผลไม่สำเร็จซ้ำ ๆ และวนกลับเข้า queue ตลอด ทีมต้องการย้าย message ที่ล้มเหลวเกิน 5 ครั้งไปเก็บที่อื่นเพื่อตรวจสอบ ควรตั้งค่าที่ไหน?",
+      "options": [
+        "ตั้ง DLQ และ redrive policy (maxReceiveCount 5) บน SQS queue",
+        "ตั้ง on-failure destination บน async invocation config ของ Lambda",
+        "ตั้ง Dead Letter Queue บน Lambda function configuration ไปยัง SQS",
+        "ตั้ง MaximumRetryAttempts เป็น 5 บน event source mapping ของ SQS"
+      ],
+      "answerIndex": 0,
+      "explanation": "กับ **SQS event source** ต้องตั้ง DLQ ที่ **ตัว SQS queue** (redrive policy + maxReceiveCount) · DLQ/destination ฝั่ง Lambda ใช้กับ **async invocation** เท่านั้น ไม่ทำงานกับ event source mapping ของ SQS · `MaximumRetryAttempts` เป็นพารามิเตอร์ของ stream (Kinesis/DynamoDB) ไม่ใช่ SQS"
+    },
+    {
+      "q": "API ที่เขียนด้วย Java บน Lambda มี cold start 6–8 วินาทีเพราะ Spring framework โหลดนาน traffic ไม่สม่ำเสมอ ทีมต้องการลด cold start ให้ได้มากที่สุดโดย **มีค่าใช้จ่ายเพิ่มน้อยที่สุด** ควรใช้อะไร?",
+      "options": [
+        "เปิด Provisioned Concurrency ตาม peak traffic ตลอด 24 ชั่วโมง",
+        "เปิด Lambda SnapStart บน published version ของฟังก์ชัน",
+        "เพิ่ม memory เป็น 10,240 MB เพื่อให้ init เร็วขึ้น",
+        "ตั้ง EventBridge ping ฟังก์ชันทุก 5 นาทีเพื่อให้ warm"
+      ],
+      "answerIndex": 1,
+      "explanation": "**SnapStart** snapshot execution environment หลัง init แล้วกลับมาใช้ ลด cold start ของ Java ได้มากและแทบไม่มีค่าใช้จ่ายเพิ่ม · Provisioned Concurrency ลดได้ดีแต่ **คิดเงินตลอดเวลา** ที่ตั้งไว้ · เพิ่ม memory ช่วยบ้างแต่ไม่แก้ framework init และแพงขึ้น · ping อุ่นได้แค่ environment เดียว ไม่ช่วยเมื่อ scale"
+    },
+    {
+      "q": "ทีมต้องการเปิด SnapStart ให้ฟังก์ชัน Java ที่ปัจจุบันตั้ง Provisioned Concurrency, mount EFS และใช้ ephemeral storage 2 GB แล้วเรียกผ่าน `$LATEST` ข้อใดเป็นสิ่งที่ **ต้องเปลี่ยน** ก่อนจึงจะใช้ SnapStart ได้?",
+      "options": [
+        "เปลี่ยนเฉพาะการเรียกจาก $LATEST เป็น alias เพราะส่วนอื่นใช้ร่วมกับ SnapStart ได้",
+        "ย้ายฟังก์ชันไปเป็น container image เพราะ SnapStart รองรับเฉพาะ image เท่านั้น",
+        "เอา Provisioned Concurrency และ EFS ออก ลด /tmp เหลือ 512 MB และเรียกผ่าน version",
+        "เอา EFS ออกอย่างเดียว เพราะ Provisioned Concurrency และ /tmp 2 GB ใช้ร่วมได้"
+      ],
+      "answerIndex": 2,
+      "explanation": "SnapStart **ไม่รองรับ** Provisioned Concurrency, Amazon EFS และ ephemeral storage **มากกว่า 512 MB** และใช้ได้เฉพาะ **published version / alias ที่ชี้ version** (ไม่ใช่ $LATEST) · SnapStart ใช้ได้ทั้ง zip และ container image · Provisioned Concurrency ใช้ร่วมไม่ได้"
+    },
+    {
+      "q": "Developer สร้าง deployment package แบบ .zip ขนาด 120 MB (ยังไม่แตกไฟล์ ~210 MB) และ upload ผ่าน Lambda console ไม่สำเร็จ ต้องการ deploy โดย **ไม่เปลี่ยนรูปแบบ packaging** ควรทำอย่างไร?",
+      "options": [
+        "แบ่ง package เป็น 3 Lambda Layer ขนาดละ 40 MB แล้ว upload ผ่าน console",
+        "แปลงเป็น container image ขนาดไม่เกิน 10 GB แล้ว push ไป ECR",
+        "ขอเพิ่ม quota deployment package size ผ่าน Service Quotas",
+        "อัปโหลด .zip ไป S3 แล้วอ้าง S3 bucket/key ตอนสร้างหรืออัปเดตฟังก์ชัน"
+      ],
+      "answerIndex": 3,
+      "explanation": "upload ตรงได้ไม่เกิน **50 MB (zipped)** แต่ผ่าน **S3** ได้ตราบใดที่ unzipped ไม่เกิน **250 MB** (นับรวม layers) ซึ่ง 210 MB ยังผ่าน · Layer ช่วยแยกส่วนแต่ยังนับรวม 250 MB และเพิ่มงาน · container image ใช้ได้แต่ **เปลี่ยนรูปแบบ packaging** ซึ่งโจทย์ห้าม · ขนาด package เป็น hard limit ขอเพิ่มไม่ได้"
+    },
+    {
+      "q": "ฟังก์ชัน Lambda ต้อง query Amazon RDS ใน private subnet และต้องเรียก API ภายนอกบน internet ด้วย ทีมนำฟังก์ชันเข้า VPC แล้วพบว่าต่อ RDS ได้แต่เรียก internet ไม่ได้ ควรแก้อย่างไร?",
+      "options": [
+        "วางฟังก์ชันใน private subnet ที่ route ออกผ่าน NAT Gateway",
+        "วางฟังก์ชันใน public subnet ที่มี route 0.0.0.0/0 ไปยัง Internet Gateway",
+        "เปิด auto-assign public IPv4 ให้ ENI ของ Lambda ใน subnet เดิม",
+        "สร้าง interface VPC endpoint (PrivateLink) สำหรับ API ภายนอกนั้น"
+      ],
+      "answerIndex": 0,
+      "explanation": "Lambda ใน VPC **ไม่ได้รับ public IP** แม้อยู่ใน public subnet ต้องออก internet ผ่าน **NAT Gateway** จาก private subnet · public subnet + IGW ไม่ช่วยเพราะ ENI ไม่มี public IP · ตั้ง public IP ให้ ENI ของ Lambda ไม่ได้ · VPC endpoint ใช้กับ AWS service/PrivateLink ไม่ใช่ API ทั่วไปบน internet"
+    },
+    {
+      "q": "บัญชีมีหลายฟังก์ชัน Lambda ฟังก์ชัน `report-batch` ทำงานกลางคืนและบางครั้ง scale สูงจนฟังก์ชัน `checkout-api` ถูก throttle ทีมต้องการ **รับประกัน** ว่า `checkout-api` มี concurrency อย่างน้อย 300 ตลอดเวลาโดย **ไม่มีค่าใช้จ่ายเพิ่ม** ควรทำอย่างไร?",
+      "options": [
+        "ตั้ง Provisioned Concurrency = 300 ให้ checkout-api",
+        "ตั้ง Reserved Concurrency = 300 ให้ checkout-api",
+        "ขอเพิ่ม account concurrency limit ของ Region เป็น 2,000",
+        "ตั้ง maximum concurrency = 300 บน event source mapping ของ report-batch"
+      ],
+      "answerIndex": 1,
+      "explanation": "**Reserved Concurrency** จองโควต้าให้ฟังก์ชัน (ฟังก์ชันอื่นแย่งไม่ได้) และ **ไม่มีค่าใช้จ่าย** · Provisioned Concurrency ก็กันได้แต่ **คิดเงินตลอด** และทำเพื่อลด cold start · เพิ่ม account limit ไม่ได้รับประกัน checkout-api เพราะ report-batch ยังกินได้หมด · maximum concurrency บน ESM ใช้กับ SQS source และไม่ได้จองอะไรให้ checkout-api"
+    },
+    {
+      "q": "API สำหรับขายตั๋วบน Lambda เปิดขายทุกวันเวลา 10:00 ซึ่ง traffic พุ่ง 50 เท่าในไม่กี่วินาที ผู้ใช้บ่นว่า request แรก ๆ ช้ามาก ทีมต้องการ latency คงที่ช่วงนั้นโดยจ่ายเฉพาะช่วงเวลาที่ต้องการ ควรทำอย่างไร?",
+      "options": [
+        "ตั้ง Reserved Concurrency ให้สูงพอสำหรับ peak ตลอดทั้งวันโดยไม่มีค่าใช้จ่าย",
+        "เปิด SnapStart และตั้ง Provisioned Concurrency เพิ่มบน published version เดียวกัน",
+        "ตั้ง Provisioned Concurrency บน alias และใช้ scheduled scaling ก่อน 10:00",
+        "เพิ่ม memory เป็นสองเท่าช่วงก่อน 10:00 ด้วย EventBridge Scheduler และ Lambda API"
+      ],
+      "answerIndex": 2,
+      "explanation": "**Provisioned Concurrency** เตรียม environment ให้อุ่นไว้ล่วงหน้า (ไม่มี cold start) และ **scheduled scaling** ของ Application Auto Scaling ทำให้จ่ายเฉพาะช่วงที่ตั้ง · Reserved Concurrency จองโควต้าแต่ **ไม่ได้อุ่น** environment · SnapStart **ใช้ร่วมกับ** Provisioned Concurrency **ไม่ได้** · เพิ่ม memory ไม่ได้กำจัด cold start"
+    },
+    {
+      "q": "ทีมต้องการ deploy version ใหม่ของ Lambda ที่ถูกเรียกผ่าน alias `prod` โดยส่ง traffic 10% ไป version ใหม่ก่อน แล้วค่อยเพิ่มเองด้วยมือหลังดู metric **โดยไม่ใช้บริการอื่นเพิ่ม** ควรทำอย่างไร?",
+      "options": [
+        "ชี้ alias prod ไปที่ $LATEST แล้วตั้ง weight 10% ให้ version ใหม่",
+        "ใช้ CodeDeploy deployment config LambdaCanary10Percent5Minutes กับ prod",
+        "สร้าง alias ใหม่ชื่อ canary แล้วให้ client 10% เรียก alias นั้นเอง",
+        "ตั้ง weighted alias ให้ prod ชี้ version เดิม 90% และ version ใหม่ 10%"
+      ],
+      "answerIndex": 3,
+      "explanation": "**Weighted alias** (routing config) แบ่ง traffic ระหว่าง **2 published version** ได้โดยตรง ปรับ weight เองได้ · alias ที่ใช้ routing **ชี้ไป $LATEST ไม่ได้** ต้องเป็น published version · CodeDeploy ทำได้แต่โจทย์ต้องการ **ไม่ใช้บริการเพิ่ม** และต้องการปรับเอง · ให้ client เลือก alias เองไม่ใช่การแบ่ง traffic ฝั่ง server"
+    },
+    {
+      "q": "ฟังก์ชัน Lambda ต้องอ่าน object จาก S3 bucket และเขียนลง DynamoDB table ส่วน S3 ต้องเรียกฟังก์ชันนี้เมื่อมี object ใหม่ ข้อใดตั้งค่า permission ได้ **ถูกต้องและ least privilege** ที่สุด?",
+      "options": [
+        "Execution role: s3:GetObject และ dynamodb:PutItem · Resource policy: ให้ s3.amazonaws.com เรียก lambda:InvokeFunction",
+        "Execution role: ให้ S3 เรียก lambda:InvokeFunction · Resource policy: s3:GetObject และ dynamodb:PutItem",
+        "Execution role: AmazonS3FullAccess และ AmazonDynamoDBFullAccess · Resource policy: ไม่ต้องตั้ง",
+        "Execution role: s3:GetObject และ dynamodb:PutItem · Resource policy: ไม่ต้องตั้งเพราะ S3 ใช้ role นี้เรียก"
+      ],
+      "answerIndex": 0,
+      "explanation": "**Execution role** = สิ่งที่ฟังก์ชัน *ทำได้* (อ่าน S3, เขียน DynamoDB) ส่วน **resource-based policy** = *ใคร* เรียกฟังก์ชันได้ (S3 ต้องได้ `lambda:InvokeFunction`) · การสลับสองอย่างนี้ผิดบทบาท · FullAccess ไม่ใช่ least privilege และไม่ได้ให้ S3 สิทธิ์เรียกฟังก์ชัน"
+    },
+    {
+      "q": "Lambda อ่าน Kinesis Data Stream (batch size 100) มี record ผิดรูปแบบหนึ่งตัวทำให้ batch fail และ retry วนซ้ำ shard นั้นติดอยู่หลายชั่วโมง ทีมต้องการให้ระบบ **แยก record เสียออกเอง** ให้ record ดีถูกประมวลผลต่อ และเก็บข้อมูลของ record ที่ถูกทิ้ง ควรตั้งค่าใดบน event source mapping?",
+      "options": [
+        "ตั้ง DLQ บน Kinesis stream และเพิ่ม retention ของ stream เป็น 7 วันเพื่อให้ retry ได้นานขึ้น",
+        "เปิด BisectBatchOnFunctionError, จำกัด MaximumRetryAttempts และตั้ง on-failure destination",
+        "ลด batch size เหลือ 1 และเพิ่ม ParallelizationFactor เป็น 10 เพื่อให้ record อื่นไม่ถูก block",
+        "ตั้ง redrive policy บน event source mapping ไปยัง SNS topic พร้อม maxReceiveCount 3"
+      ],
+      "answerIndex": 1,
+      "explanation": "**BisectBatchOnFunctionError** แบ่ง batch ครึ่ง ๆ จนหา record เสียเจอ, **MaximumRetryAttempts/MaximumRecordAgeInSeconds** จำกัดการ retry และ **on-failure destination** เก็บ metadata ของ batch ที่ทิ้ง · Kinesis **ไม่มี DLQ** ในตัว และ retention ไม่ได้แก้การติด · batch size 1 ลด throughput มากและยังติดที่ record เสีย · ESM ไม่มี redrive policy"
+    },
+    {
+      "q": "ทีม security แจ้งว่าฟังก์ชัน Lambda ตัวหนึ่งอาจมีช่องโหว่และต้องการ **หยุดการทำงานทันที** แต่ยังต้องเก็บโค้ด configuration และ trigger ทั้งหมดไว้เพื่อสืบสวน ควรทำอย่างไร?",
+      "options": [
+        "ลบ execution role ของฟังก์ชันเพื่อไม่ให้เรียก AWS service ได้",
+        "ตั้ง timeout ของฟังก์ชันเป็น 1 วินาที",
+        "ตั้ง Reserved Concurrency ของฟังก์ชันเป็น 0",
+        "ลบ resource-based policy ของฟังก์ชันออกทั้งหมด"
+      ],
+      "answerIndex": 2,
+      "explanation": "**Reserved Concurrency = 0** throttle ทุก invocation ทันที (เป็น kill switch) โดยไม่แตะโค้ด, config หรือ trigger · ลบ execution role ฟังก์ชันยังรันได้แค่ error และทำลายหลักฐาน config · timeout 1 วินาทียังรันโค้ดได้ · ลบ resource policy หยุดได้เฉพาะ trigger ที่ใช้ policy แต่ event source mapping (SQS/Kinesis) ยังเรียกได้"
+    },
+    {
+      "q": "ฟังก์ชัน Lambda ที่ถูกเรียกผ่าน API Gateway scale ถึง 800 concurrency ช่วง peak และ Amazon RDS for MySQL เริ่มปฏิเสธ connection (too many connections) ทีมต้องการแก้โดย **เปลี่ยนโค้ดน้อยที่สุด** ควรทำอย่างไร?",
+      "options": [
+        "ตั้ง Reserved Concurrency ของฟังก์ชันเป็น 50 เพื่อจำกัดจำนวน connection",
+        "เพิ่ม instance class ของ RDS ให้ใหญ่ขึ้นเพื่อรับ max_connections มากขึ้น",
+        "ย้ายการสร้าง connection เข้าไปใน handler และปิด connection ทุกครั้งที่จบ",
+        "วาง Amazon RDS Proxy หน้า RDS แล้วให้ฟังก์ชันต่อผ่าน endpoint ของ proxy"
+      ],
+      "answerIndex": 3,
+      "explanation": "**RDS Proxy** pool และ share connection ระหว่าง invocation จำนวนมาก แก้ connection exhaustion โดยแค่เปลี่ยน endpoint · จำกัด concurrency 50 ทำให้ API ถูก throttle · ขยาย instance แค่ยืดปัญหาและแพงขึ้น · เปิด/ปิด connection ทุกครั้งยิ่งช้าและยังเปิดพร้อมกันได้ 800 connection"
+    },
+    {
+      "q": "ทีมกำลังออกแบบงาน batch บน Lambda ที่ต้องรันนานสุด 25 นาที ใช้ memory 8 GB และเขียนไฟล์ชั่วคราว 6 GB ลง /tmp ก่อนเริ่ม ต้องการยืนยันว่า limit **ปัจจุบัน** ของ Lambda รองรับได้ ข้อใดเป็นค่าสูงสุดที่ถูกต้องทั้งหมด?",
+      "options": [
+        "Timeout สูงสุด 1,800 วินาที, memory สูงสุด 10,240 MB, /tmp สูงสุด 10,240 MB",
+        "Timeout สูงสุด 900 วินาที, memory สูงสุด 3,008 MB, /tmp สูงสุด 512 MB",
+        "Timeout สูงสุด 1,800 วินาที, memory สูงสุด 10,240 MB, /tmp สูงสุด 512 MB",
+        "Timeout สูงสุด 900 วินาที, memory สูงสุด 10,240 MB, /tmp สูงสุด 10,240 MB"
+      ],
+      "answerIndex": 0,
+      "explanation": "ค่าปัจจุบัน: **timeout สูงสุด 1,800 วินาที (30 นาที)** (เดิม 900 วินาที / 15 นาที ซึ่งข้อสอบเก่ายังอาจใช้), **memory 128–10,240 MB** และ **/tmp 512–10,240 MB** จึงรองรับงาน 25 นาที / 8 GB / 6 GB ได้ · 3,008 MB และ /tmp สูงสุด 512 MB เป็นค่าเก่า · ข้อที่ผสมค่าเก่ากับค่าใหม่จึงผิด"
+    },
+    {
+      "q": "10 ฟังก์ชัน Lambda (ทั้งหมดเป็น .zip, Python) ใช้ library ภายในชุดเดียวกันขนาด 30 MB ทีมต้องการ **ลดขนาด deployment package ของแต่ละฟังก์ชัน** และอัปเดต library ครั้งเดียวแล้วนำไปใช้ได้ทุกฟังก์ชัน ควรทำอย่างไร?",
+      "options": [
+        "เก็บ library ไว้ใน Amazon EFS แล้ว mount เข้าทุกฟังก์ชันผ่าน VPC",
+        "สร้าง Lambda Layer ของ library แล้วแนบ layer version นั้นกับทุกฟังก์ชัน",
+        "ดาวน์โหลด library จาก S3 เข้า /tmp ของแต่ละฟังก์ชันตอน init ทุกครั้ง",
+        "แปลงทุกฟังก์ชันเป็น container image ที่มี library อยู่ใน base image"
+      ],
+      "answerIndex": 1,
+      "explanation": "**Layers** แยก dependency ออกจาก package (แนบได้สูงสุด **5 layers**, รวม unzipped ไม่เกิน 250 MB) และเลือก layer version ที่จะใช้ได้ · EFS ใช้ได้แต่ต้องเข้า VPC เพิ่ม latency และซับซ้อนเกินจำเป็น · ดาวน์โหลดเข้า /tmp ทุก cold start ช้าและต้องเขียนโค้ดเพิ่ม · container image ใช้ layer ไม่ได้ และเปลี่ยนรูปแบบ deploy ทั้งหมด"
+    },
+    {
+      "q": "Amazon SNS invoke ฟังก์ชัน Lambda แบบ asynchronous ช่วงหนึ่งฟังก์ชันถูก throttle เพราะ concurrency เต็ม ทีมกังวลว่า event จะหาย ข้อใดอธิบายพฤติกรรมของ Lambda ได้ถูกต้อง?",
+      "options": [
+        "Lambda คืน 429 ให้ SNS ทันที และ event หายถ้า SNS ไม่ได้ตั้ง delivery retry policy",
+        "Lambda retry event ที่ถูก throttle 2 ครั้ง ห่างกัน 1 และ 2 นาที แล้วทิ้ง event",
+        "Lambda เก็บ event ไว้ในคิวและ retry เองได้นานสูงสุด 6 ชั่วโมงก่อนทิ้ง",
+        "Lambda เขียน event ลง DLQ ทันทีที่ถูก throttle โดยไม่ retry ซ้ำอีกเลย"
+      ],
+      "answerIndex": 2,
+      "explanation": "สำหรับ **async** Lambda เป็นเจ้าของคิว: เมื่อ **throttle (429) หรือ 5xx** จะ retry ต่อได้ **ถึง 6 ชั่วโมง** (ช่วงห่างเพิ่มแบบ exponential สูงสุด 5 นาที) · การ retry **2 ครั้ง (1 และ 2 นาที)** เป็นกรณี **function error** ไม่ใช่ throttle · DLQ ได้รับ event หลัง retry หมดเท่านั้น"
+    },
+    {
+      "q": "หลายฟังก์ชัน Lambda ต้องโหลดไฟล์ ML model ขนาด 4 GB ที่อัปเดตสัปดาห์ละครั้ง และต้องเห็นไฟล์เดียวกันพร้อมกันทุกฟังก์ชันโดยไม่ต้องดาวน์โหลดทุก cold start ควรเลือกวิธีใด?",
+      "options": [
+        "ใส่ model ไว้ใน Lambda Layer แล้วแนบ layer นั้นกับทุกฟังก์ชัน",
+        "ดาวน์โหลด model จาก S3 เข้า /tmp ขนาด 10,240 MB ตอน init",
+        "ใส่ model ใน environment variable แบบ base64 ที่เข้ารหัสด้วย KMS",
+        "เก็บ model บน Amazon EFS แล้ว mount ผ่าน EFS Access Point"
+      ],
+      "answerIndex": 3,
+      "explanation": "**EFS** เป็น shared persistent file system ที่หลายฟังก์ชัน mount พร้อมกันได้ และอัปเดตไฟล์ครั้งเดียวทุกฟังก์ชันเห็น (ต้องอยู่ใน VPC และใช้ Access Point) · Layer รวม unzipped ได้ไม่เกิน **250 MB** · /tmp ต้องดาวน์โหลดใหม่ทุก cold start และไม่แชร์ข้ามฟังก์ชัน · env vars รวมได้แค่ **4 KB**"
+    },
+    {
+      "q": "บริษัทต้องการเพิ่ม security header (เช่น Strict-Transport-Security) ให้ทุก response ของเว็บที่ส่งผ่าน CloudFront ผู้ใช้อยู่ทั่วโลก งานนี้ต้องทำที่ edge ด้วย latency ต่ำสุดและราคาถูกที่สุด ควรใช้อะไร?",
+      "options": [
+        "CloudFront Functions ที่ viewer response event",
+        "Lambda@Edge ที่ origin request event",
+        "Lambda ใน Region หลักเรียกผ่าน API Gateway ก่อนถึง CloudFront",
+        "Lambda@Edge ที่ viewer request event ที่เรียก DynamoDB เพื่ออ่าน header"
+      ],
+      "answerIndex": 0,
+      "explanation": "งานแก้ header ง่าย ๆ ที่ viewer response คือ use case ของ **CloudFront Functions** (sub-millisecond, ราคาต่ำสุด, ทำงานที่ edge location) · Lambda@Edge ทำได้แต่แพงและช้ากว่า และ **origin request** ไม่แตะ response ที่ส่งให้ viewer · API Gateway ใน Region เดียวไม่ใช่ edge · ไม่จำเป็นต้องเรียก DynamoDB"
+    },
+    {
+      "q": "ทีมใช้ Lambda (.zip) ที่ต้องพึ่ง ML library รวมขนาดหลัง unzip ประมาณ 3 GB และต้องใช้ OS package พิเศษ ต้องการ deploy บน Lambda โดย **ไม่ต้องแยกโค้ดออกเป็นหลายส่วน** ควรใช้รูปแบบใด?",
+      "options": [
+        "อัปโหลด .zip ไป S3 เพราะ limit ผ่าน S3 คือ 10 GB",
+        "Package เป็น container image (สูงสุด 10 GB) เก็บใน Amazon ECR",
+        "แบ่ง dependency เป็น 5 Lambda Layer ขนาดละ 600 MB",
+        "เก็บ library ใน /tmp ที่ขยายเป็น 10,240 MB แล้วติดตั้งตอน init"
+      ],
+      "answerIndex": 1,
+      "explanation": "**Container image** รองรับได้ถึง **10 GB** (uncompressed รวมทุก layer) และติดตั้ง OS package ได้ · .zip ผ่าน S3 ยังติด **250 MB unzipped** · Layer ทั้งหมดก็รวมอยู่ใน 250 MB เดียวกัน · ติดตั้งลง /tmp ทุก cold start ช้ามาก"
+    },
+    {
+      "q": "ฟังก์ชัน Lambda ถูก invoke แบบ asynchronous ทีมต้องการส่งผลลัพธ์ของการทำงานที่ **สำเร็จ** ไปยัง EventBridge และส่งที่ **ล้มเหลว** ไปยัง SQS โดยไม่แก้โค้ด ควรตั้งค่าอย่างไร?",
+      "options": [
+        "ตั้ง DLQ เป็น SQS แล้วให้โค้ดส่ง event สำเร็จไป EventBridge เองด้วย SDK",
+        "ตั้ง DLQ สองชุด: DLQ สำเร็จไป EventBridge และ DLQ ล้มเหลวไป SQS queue",
+        "ตั้ง on-success destination เป็น EventBridge และ on-failure เป็น SQS",
+        "ตั้ง on-failure destination เป็น EventBridge แล้วใช้ rule กรองผลที่สำเร็จออกมา"
+      ],
+      "answerIndex": 2,
+      "explanation": "**Destinations** มีทั้ง **onSuccess และ onFailure** ส่งไป SQS/SNS/Lambda/EventBridge (และ S3 สำหรับ on-failure) โดยไม่ต้องแก้โค้ด · **DLQ รองรับเฉพาะกรณีล้มเหลว** และไปได้แค่ SQS/SNS · on-failure destination ไม่ได้รับผลที่สำเร็จ"
+    },
+    {
+      "q": "ฟังก์ชัน Lambda เก็บ API key ของบริการภายนอกไว้ใน environment variable ทีม security ต้องการให้ **ควบคุมได้เองว่าใครถอดรหัสได้** และ audit การถอดรหัสใน CloudTrail โดยยังให้ console ไม่แสดงค่า plaintext ควรทำอย่างไร?",
+      "options": [
+        "ใช้ค่า default เพราะ env var เข้ารหัส at rest ด้วย AWS managed key และ audit ได้อยู่แล้ว",
+        "เก็บ API key แบบ base64 ใน env var และจำกัดสิทธิ์ lambda:GetFunctionConfiguration ของผู้ใช้",
+        "คัดลอกค่าลง /tmp ตอน deploy แล้วเข้ารหัสไฟล์ด้วย SSE-S3 ก่อนให้โค้ดอ่าน",
+        "เข้ารหัส env var ด้วย customer managed KMS key (encryption helpers) และให้โค้ด decrypt"
+      ],
+      "answerIndex": 3,
+      "explanation": "**Customer managed KMS key + encryption helpers** ทำให้ค่าถูกเข้ารหัสฝั่ง client, ผู้ที่ไม่มีสิทธิ์ `kms:Decrypt` บน key อ่านไม่ได้ และทุกการถอดรหัสบันทึกใน CloudTrail · ค่า default เข้ารหัส at rest แต่ใครดู config ได้ก็เห็น plaintext · base64 ไม่ใช่การเข้ารหัส · /tmp ไม่ใช่ที่เก็บ config และ SSE-S3 ไม่เกี่ยว (ทางเลือกที่ดีอีกทางคือ Secrets Manager)"
+    },
+    {
+      "q": "API Gateway (REST, Lambda proxy) เรียก Lambda แบบ synchronous ช่วง traffic พุ่งฟังก์ชันถูก throttle ข้อใดอธิบายสิ่งที่ผู้ใช้ได้รับและวิธีจัดการได้ถูกต้อง?",
+      "options": [
+        "Client ได้ error กลับทันที และควร retry เองด้วย exponential backoff",
+        "Lambda เก็บ request ไว้ในคิวภายในและตอบกลับเมื่อมี concurrency ว่างภายใน 6 ชั่วโมง",
+        "API Gateway จะ retry ไปยัง Lambda ให้อัตโนมัติ 2 ครั้ง ห่างกัน 1 และ 2 นาทีก่อนคืน error",
+        "request ที่ถูก throttle จะถูกส่งไปยัง DLQ ของฟังก์ชันโดยอัตโนมัติเพื่อให้ประมวลผลภายหลัง"
+      ],
+      "answerIndex": 0,
+      "explanation": "**Synchronous** invocation ไม่มีคิวภายใน: ถูก throttle จะได้ error กลับไปทันที (`TooManyRequestsException` 429 ซึ่ง API Gateway อาจแสดงเป็น 429/5xx) ผู้เรียกต้อง **retry ด้วย exponential backoff** · คิว 6 ชั่วโมงเป็นของ **async** · API Gateway ไม่ retry ให้ · DLQ ใช้กับ async เท่านั้น"
+    },
+    {
+      "q": "Lambda ประมวลผล SQS standard queue (batch size 10) เมื่อ message หนึ่งใน batch ล้มเหลว ทั้ง batch กลับเข้า queue ทำให้ 9 message ที่สำเร็จแล้วถูกประมวลผลซ้ำ ทีมต้องการให้ **เฉพาะ message ที่ล้มเหลว** กลับเข้า queue ควรทำอย่างไร?",
+      "options": [
+        "ลด batch size ของ event source mapping เหลือ 1 เพื่อไม่ให้มี message อื่นร่วม batch",
+        "เปิด ReportBatchItemFailures และคืน batchItemFailures ของ message ที่ล้มเหลว",
+        "ให้ฟังก์ชันลบ message ที่สำเร็จเองด้วย DeleteMessageBatch แล้วค่อย throw error",
+        "เปลี่ยนเป็น FIFO queue เพื่อให้ Lambda ข้ามเฉพาะ message ที่ล้มเหลวไปประมวลผลต่อ"
+      ],
+      "answerIndex": 1,
+      "explanation": "**Partial batch response** (`ReportBatchItemFailures` + คืน `batchItemFailures` พร้อม `itemIdentifier`) ทำให้เฉพาะ message ที่ระบุกลับเข้า queue · batch size 1 ได้ผลแต่ throughput และต้นทุนแย่มาก · ลบเองแล้ว throw ใช้ได้บางกรณีแต่เป็น workaround ที่เสี่ยงและไม่ใช่วิธีที่แนะนำ · FIFO ไม่ข้าม message ที่ล้มเหลว (กลับทำให้ message group ติด)"
+    },
+    {
+      "q": "Developer เปิด ReportBatchItemFailures บน DynamoDB Streams event source mapping แล้ว แต่ในโค้ดเมื่อพบ record ที่ล้มเหลว ฟังก์ชันกลับ throw exception ออกมาแทนการคืนค่า Lambda จะทำอย่างไร?",
+      "options": [
+        "retry เฉพาะ record ที่ทำให้เกิด exception เพราะเปิด ReportBatchItemFailures แล้ว",
+        "ข้าม record ที่ล้มเหลวแล้วเลื่อน checkpoint ไปต่อทันที",
+        "ถือว่าทั้ง batch ล้มเหลวและ retry ทั้ง batch ตามการตั้งค่า retry ของ stream",
+        "ส่ง record ที่ล้มเหลวไป on-failure destination ทันทีโดยไม่ retry"
+      ],
+      "answerIndex": 2,
+      "explanation": "partial batch response ทำงานเมื่อฟังก์ชัน **คืนค่า** `batchItemFailures` เท่านั้น ถ้า **throw exception** Lambda ถือว่า **ทั้ง batch ล้มเหลว** และ retry ทั้ง batch · ไม่มีการข้าม record เอง · on-failure destination ใช้เมื่อ retry/อายุ record หมดตามที่ตั้งไว้"
+    },
+    {
+      "q": "ฟังก์ชัน Lambda ถูกเรียกหลายพันครั้งต่อนาที และทุกครั้งสร้าง database client และโหลด config 2 MB จาก S3 ใหม่ ทำให้ latency สูง ทีมต้องการลด latency **โดยไม่เพิ่มค่าใช้จ่าย** ควรแก้โค้ดอย่างไร?",
+      "options": [
+        "ย้ายการสร้าง client เข้า handler และปิดทุกครั้งเพื่อไม่ให้ connection ค้าง",
+        "เปิด Provisioned Concurrency เพื่อไม่ต้องโหลด config ซ้ำในแต่ละ invocation",
+        "ย้าย config 2 MB ไปเก็บใน environment variable แทนการโหลดจาก S3",
+        "ย้ายการสร้าง client และโหลด config ไปไว้นอก handler"
+      ],
+      "answerIndex": 3,
+      "explanation": "โค้ด **นอก handler** รันครั้งเดียวต่อ execution environment แล้วถูก **reuse** ข้าม invocation จึงลด latency โดยไม่มีค่าใช้จ่ายเพิ่ม · สร้าง/ปิดใน handler ทุกครั้งคือปัญหาเดิม · Provisioned Concurrency มีค่าใช้จ่ายเพิ่ม · env vars รวมได้แค่ **4 KB** ใส่ config 2 MB ไม่ได้"
+    },
+    {
+      "q": "Application Load Balancer ส่ง request `GET /items?id=1&id=2` ไปยัง Lambda target แต่ฟังก์ชันได้รับ `id` เพียงค่าเดียวคือ `2` ทีมต้องการได้รับทุกค่าเป็น array ควรทำอย่างไร?",
+      "options": [
+        "เปิด multi-value headers บน target group แล้วอ่าน multiValueQueryStringParameters",
+        "เปลี่ยนไปใช้ API Gateway HTTP API เพราะ ALB ส่ง query string ที่ซ้ำกันไม่ได้",
+        "เปิด stickiness บน target group เพื่อให้ ALB เก็บทุกค่าของ request ไว้ใน cookie",
+        "แก้ listener rule ของ ALB ให้ส่ง raw query string ไปใน header X-Forwarded-For"
+      ],
+      "answerIndex": 0,
+      "explanation": "ถ้า **ไม่เปิด multi-value headers** ALB จะใช้ค่า **สุดท้าย** ของ key ที่ซ้ำ เมื่อเปิด (attribute ของ target group) event จะมี `multiValueHeaders` และ `multiValueQueryStringParameters` เป็น array · เปลี่ยนเป็น API Gateway ไม่จำเป็น · stickiness เกี่ยวกับการผูก session · X-Forwarded-For เก็บ IP ไม่ใช่ query string"
+    },
+    {
+      "q": "ฟังก์ชัน Lambda ประมวลผลไฟล์ทีละก้อนในลูปและบางครั้งถูก timeout กลางทาง ทีมต้องการให้โค้ด **หยุดและบันทึก progress อย่างปลอดภัย** ก่อนหมดเวลา ควรใช้ข้อมูลใด?",
+      "options": [
+        "อ่านค่า timeout จาก environment variable AWS_LAMBDA_FUNCTION_TIMEOUT แล้วนับเวลาเอง",
+        "เรียก context.getRemainingTimeInMillis() ในลูปแล้วหยุดเมื่อเหลือเวลาน้อยกว่าเกณฑ์",
+        "อ่าน event.requestContext.timeEpoch แล้วเทียบกับเวลาปัจจุบัน",
+        "ตั้ง CloudWatch alarm ที่ metric Duration เพื่อส่งสัญญาณให้โค้ดหยุด"
+      ],
+      "answerIndex": 1,
+      "explanation": "**context object** บอกข้อมูลขณะรัน เช่น `getRemainingTimeInMillis()` (Node.js/Java) หรือ `get_remaining_time_in_millis()` (Python) ใช้ตัดสินใจหยุดก่อน timeout · ไม่มี env var ที่เก็บค่า timeout ให้แบบนั้น · `requestContext.timeEpoch` เป็นของ event จาก API Gateway ไม่ใช่ทุก trigger · alarm ไม่ส่งสัญญาณเข้าโค้ดที่กำลังรัน"
+    },
+    {
+      "q": "ทีมต้องการ HTTPS endpoint ให้ฟังก์ชัน Lambda ที่เรียกได้ **เฉพาะ IAM principal ในบัญชี** ซึ่ง sign request ด้วย SigV4 และไม่ต้องการ feature อื่นของ API Gateway เลย ควรทำอย่างไรด้วยค่าใช้จ่ายและงานน้อยที่สุด?",
+      "options": [
+        "สร้าง Function URL แบบ AuthType NONE แล้วตรวจลายเซ็น SigV4 เองในโค้ด",
+        "สร้าง API Gateway REST API พร้อม IAM authorization, stage และ usage plan",
+        "สร้าง Function URL แบบ AuthType AWS_IAM แล้วให้สิทธิ์ lambda:InvokeFunctionUrl",
+        "วางฟังก์ชันหลัง ALB แล้วใช้ listener rule แบบ authenticate-cognito"
+      ],
+      "answerIndex": 2,
+      "explanation": "**Function URL** เป็น HTTPS endpoint ฟรีของ Lambda; **AuthType `AWS_IAM`** บังคับให้ request ต้อง sign ด้วย SigV4 และ principal ต้องมี `lambda:InvokeFunctionUrl` · AuthType NONE เปิดสาธารณะและต้องตรวจเอง · API Gateway ทำได้แต่เกินความจำเป็นและมีค่าใช้จ่าย · ALB + Cognito ใช้กับผู้ใช้ปลายทางไม่ใช่ IAM principal"
+    },
+    {
+      "q": "ทีม deploy Lambda ด้วย CloudFormation โดยชี้ `Code.S3Bucket` และ `Code.S3Key` ไปที่ไฟล์ .zip พวกเขาอัปโหลดโค้ดใหม่ทับ key เดิมแล้วรัน update stack แต่ฟังก์ชันยังใช้โค้ดเก่า ควรแก้อย่างไร?",
+      "options": [
+        "เพิ่ม DependsOn ระหว่าง function กับ S3 bucket เพื่อบังคับให้ CloudFormation อ่านไฟล์ใหม่",
+        "เปลี่ยนไปใช้ Code.ZipFile ที่ชี้ URL ของไฟล์ใน S3 เพื่อให้ดึงไฟล์ล่าสุดทุกครั้ง",
+        "ลบ stack แล้วสร้างใหม่ทุกครั้งที่มีโค้ดใหม่ เพื่อให้ฟังก์ชันใช้ไฟล์ล่าสุดจาก S3",
+        "เปิด versioning ของ bucket แล้วเปลี่ยน S3ObjectVersion (หรือ S3Key) ทุกครั้งที่ deploy"
+      ],
+      "answerIndex": 3,
+      "explanation": "CloudFormation **ไม่ตรวจเนื้อหาของ S3 object** ถ้า property ใน template ไม่เปลี่ยน จะไม่ update function ต้องเปลี่ยน **`S3ObjectVersion`** (bucket ต้องเปิด versioning) หรือ `S3Key` · DependsOn กำหนดลำดับสร้าง ไม่ได้ตรวจการเปลี่ยนไฟล์ · `ZipFile` ใช้กับโค้ด inline ไม่ใช่ URL · ลบ/สร้าง stack ใหม่ทำให้เกิด downtime และไม่จำเป็น"
+    },
+    {
+      "q": "ทีมต้องการ deploy Lambda version ใหม่ผ่าน alias `live` โดยส่ง traffic 10% ไป version ใหม่เป็นเวลา 5 นาทีแล้วค่อยย้ายที่เหลือทั้งหมด และ **rollback อัตโนมัติ** ถ้า CloudWatch alarm ของ error rate ทำงาน ควรใช้อะไร?",
+      "options": [
+        "CodeDeploy config LambdaCanary10Percent5Minutes พร้อม CloudWatch alarm",
+        "CodeDeploy config LambdaLinear10PercentEvery1Minute พร้อม CloudWatch alarm",
+        "Weighted alias 10% แล้วใช้ EventBridge Scheduler เปลี่ยนเป็น 100% หลัง 5 นาที",
+        "CodeDeploy config LambdaAllAtOnce พร้อม BeforeAllowTraffic hook ตรวจ error"
+      ],
+      "answerIndex": 0,
+      "explanation": "**Canary 10% 5 นาที** = ส่ง 10% ก่อน แล้ว **ย้ายที่เหลือทั้งหมดครั้งเดียว** หลัง 5 นาที และ CodeDeploy **rollback อัตโนมัติ** เมื่อ alarm ทำงาน · **Linear** ค่อย ๆ เพิ่มทีละ 10% ซึ่งไม่ตรงโจทย์ · weighted alias + scheduler ไม่มี rollback อัตโนมัติ · AllAtOnce ส่งทั้งหมดทันที"
+    },
+    {
+      "q": "Client เรียก Lambda แบบ synchronous ผ่าน SDK เพื่อส่ง JSON payload ขนาด 8 MB และได้ error ว่า request ใหญ่เกิน ทีมต้องการให้ระบบรับข้อมูลขนาดนี้ได้โดยเปลี่ยนน้อยที่สุด ควรทำอย่างไร?",
+      "options": [
+        "เปลี่ยนเป็น asynchronous invocation เพราะ async รับ payload ได้ใหญ่กว่า",
+        "ให้ client อัปโหลดข้อมูลไป S3 แล้วส่งแค่ bucket/key ให้ Lambda",
+        "ขอเพิ่ม quota invocation payload ของ Lambda ผ่าน Service Quotas console",
+        "บีบอัด payload ด้วย gzip เพราะ Lambda นับขนาดหลังแตกไฟล์ที่ 6 MB"
+      ],
+      "answerIndex": 1,
+      "explanation": "payload **synchronous สูงสุด 6 MB** (request และ response) และ **asynchronous สูงสุด 1 MB** ข้อมูลใหญ่ให้ส่งผ่าน **S3** แล้วส่งแค่ reference · async **เล็กกว่า** sync · payload limit เป็น hard limit · limit นับขนาดที่ส่งจริง บีบอัดช่วยได้ไม่แน่นอนและต้องแก้ทั้งสองฝั่ง"
+    },
+    {
+      "q": "ทีมเปิด Active tracing ให้ Lambda แล้ว แต่ไม่เห็น trace ใน X-Ray console เลย ฟังก์ชันทำงานปกติ สาเหตุที่ **น่าจะเป็นที่สุด** คืออะไร?",
+      "options": [
+        "ยังไม่ได้ติดตั้ง X-Ray daemon ไว้ใน deployment package ของฟังก์ชัน",
+        "ต้องนำฟังก์ชันเข้า VPC ก่อน เพราะ X-Ray daemon ทำงานได้เฉพาะใน VPC",
+        "Execution role ไม่มีสิทธิ์ xray:PutTraceSegments และ PutTelemetryRecords",
+        "sampling rule ของ Lambda ถูกตั้งไว้ 0% ต้องแก้ให้เป็น 100% ใน console"
+      ],
+      "answerIndex": 2,
+      "explanation": "เมื่อเปิด Active tracing Lambda **รัน daemon ให้เอง** แต่ execution role ต้องมีสิทธิ์เขียน trace (policy **`AWSXRayDaemonWriteAccess`**) · ไม่ต้องติดตั้ง daemon เอง · X-Ray ไม่ต้องอยู่ใน VPC · sampling ของ Lambda **ปรับเองไม่ได้** (1 req/s + 5%)"
+    },
+    {
+      "q": "บัญชีมี account concurrency limit 1,000 ทีมตั้ง Reserved Concurrency ให้ฟังก์ชัน A = 400 และฟังก์ชัน B = 400 ฟังก์ชันอื่นอีก 20 ตัวไม่ได้ตั้งค่า ข้อใดถูกต้อง?",
+      "options": [
+        "ฟังก์ชันอื่นยืม concurrency ส่วนที่ A และ B ไม่ได้ใช้ได้ เพราะ reserved เป็นแค่เพดาน",
+        "ฟังก์ชันอื่นแต่ละตัวได้ concurrency สูงสุด 1,000 เพราะ limit นับแยกต่อฟังก์ชัน",
+        "ตั้งค่านี้ไม่ได้ เพราะ Reserved Concurrency รวมกันต้องไม่เกินครึ่งของ account limit",
+        "ฟังก์ชันอื่นทั้ง 20 ตัวใช้ร่วมกันได้สูงสุด 200 แม้ A และ B ใช้ไม่เต็ม"
+      ],
+      "answerIndex": 3,
+      "explanation": "**Reserved Concurrency** จองไว้ให้ฟังก์ชันนั้น **เท่านั้น** ฟังก์ชันอื่นแตะไม่ได้แม้ไม่ได้ใช้ จึงเหลือ unreserved **1,000 − 800 = 200** ให้ฟังก์ชันอื่นใช้ร่วมกัน · limit เป็น **ต่อบัญชีต่อ Region** ไม่ใช่ต่อฟังก์ชัน · reserve รวมได้ถึง unreserved ลบ 100 (ต้องเหลืออย่างน้อย 100 ให้ฟังก์ชันอื่น) จึงตั้ง 800 ได้"
+    },
+    {
+      "q": "Lambda ที่ถูกเรียกผ่าน SQS ทำงานนานสุด 2 นาทีต่อ batch ทีมพบว่า message ถูกประมวลผลซ้ำบ่อยแม้ฟังก์ชันสำเร็จ ค่า visibility timeout ของ queue คือ 30 วินาที ควรแก้อย่างไร?",
+      "options": [
+        "ตั้ง visibility timeout ของ queue อย่างน้อย 6 เท่าของ function timeout",
+        "ลด timeout ของฟังก์ชันให้ต่ำกว่า 30 วินาทีเพื่อให้ทันก่อน message กลับมา",
+        "เปิด long polling ด้วย WaitTimeSeconds = 20 บน queue เพื่อลด message ซ้ำ",
+        "เพิ่ม batch size ของ event source mapping เป็น 10,000 พร้อม batch window"
+      ],
+      "answerIndex": 0,
+      "explanation": "ถ้า **visibility timeout สั้นกว่าเวลาประมวลผล** message จะกลับมาให้เห็นอีกก่อนที่ฟังก์ชันจะลบ จึงถูกประมวลผลซ้ำ AWS แนะนำ **visibility timeout ≥ 6 เท่าของ function timeout** (บวก batch window) · ลด timeout ทำให้งานไม่เสร็จ · long polling ลด empty receive ไม่ได้แก้ปัญหานี้ · batch ใหญ่ขึ้นยิ่งใช้เวลานาน"
+    },
+    {
+      "q": "ทีมต้องการให้ฟังก์ชัน Lambda ที่อ่าน Kinesis Data Stream (มี 4 shard) ประมวลผลเร็วขึ้น เพราะ IteratorAge เพิ่มขึ้นเรื่อย ๆ แต่ต้อง **คงลำดับ record ภายใน partition key เดิม** ควรทำอย่างไรโดยไม่เปลี่ยนจำนวน shard?",
+      "options": [
+        "เปลี่ยน event source จาก Kinesis เป็น SQS standard queue ที่ scale ได้ดีกว่า",
+        "เพิ่ม ParallelizationFactor ของ event source mapping (สูงสุด 10)",
+        "ตั้ง Reserved Concurrency ของฟังก์ชันเป็น 400 เพื่อให้ประมวลผลพร้อมกันมากขึ้น",
+        "เปิด enhanced fan-out ให้ consumer ของ Lambda และลด batch size เหลือ 1 record"
+      ],
+      "answerIndex": 1,
+      "explanation": "**ParallelizationFactor** ให้ Lambda ประมวลผลได้ถึง **10 batch พร้อมกันต่อ shard** โดย record ของ partition key เดียวกันยังเรียงลำดับ · SQS standard ไม่รับประกันลำดับ · Reserved Concurrency ไม่ช่วยเพราะ ESM ประมวลผล 1 batch ต่อ shard โดยค่าเริ่มต้น · enhanced fan-out เพิ่ม throughput การอ่านแต่ batch size 1 ทำให้ช้าลง"
+    },
+    {
+      "q": "ทีมใช้ X-Ray SDK ที่ตั้งค่าเองภายในฟังก์ชัน Lambda (เปิด Active tracing แล้ว) และต้องการให้ SDK ส่ง segment ไปยัง daemon ที่ Lambda รันให้ โดยไม่ hard-code ที่อยู่ไว้ในโค้ด ควรอ่านที่อยู่ของ daemon จากที่ใด?",
+      "options": [
+        "Environment variable _X_AMZN_TRACE_ID ที่ Lambda ใช้เก็บ IP ของ daemon",
+        "Environment variable AWS_XRAY_CONTEXT_MISSING ที่เก็บ endpoint ของ daemon",
+        "Environment variable AWS_XRAY_DAEMON_ADDRESS (รูปแบบ IP:PORT)",
+        "ค่า daemon address ที่อยู่ใน context object ซึ่งส่งเข้ามาใน handler"
+      ],
+      "answerIndex": 2,
+      "explanation": "Lambda ตั้ง **`AWS_XRAY_DAEMON_ADDRESS`** (IP:PORT ของ daemon) ให้อัตโนมัติ · **`_X_AMZN_TRACE_ID`** คือ tracing header (เปลี่ยนทุก invocation) · **`AWS_XRAY_CONTEXT_MISSING`** กำหนดพฤติกรรมเมื่อไม่มี context (ค่า `LOG_ERROR`) · context object ไม่มี daemon address"
+    },
+    {
+      "q": "Lambda 2 ฟังก์ชันอยู่บัญชีและ Region เดียวกัน: ฟังก์ชัน A (เรียกจาก ALB) มี traffic พุ่งจนใช้ concurrency เกือบเต็ม แล้วฟังก์ชัน B (เรียกจาก API Gateway) ที่สำคัญเริ่มถูก throttle ควรแก้อย่างไรให้ B ไม่ได้รับผลกระทบ?",
+      "options": [
+        "ตั้ง Provisioned Concurrency ให้ฟังก์ชัน A เพื่อลดเวลาที่ A ใช้ต่อ request",
+        "เปิด throttling ที่ API Gateway stage ของ B เพื่อจำกัด request ที่เข้ามา",
+        "ย้ายฟังก์ชัน A ไปรันใน Availability Zone อื่นเพื่อแยก concurrency ออกจาก B",
+        "ตั้ง Reserved Concurrency ให้ B และใช้ Reserved Concurrency จำกัดเพดานของ A"
+      ],
+      "answerIndex": 3,
+      "explanation": "concurrency limit ใช้ร่วมกัน **ทั้งบัญชีต่อ Region** ฟังก์ชันหนึ่งจึงกินโควต้าจนอีกฟังก์ชันถูก throttle ได้ **Reserved Concurrency** รับประกันโควต้าให้ B และใช้จำกัดเพดานของ A · Provisioned Concurrency ของ A ไม่ได้ลดการใช้ concurrency · throttling ของ API Gateway จำกัด B เองไม่ได้ช่วย · concurrency ไม่ได้แยกตาม AZ"
+    },
+    {
+      "q": "ฟังก์ชัน Lambda เขียนข้อมูลชั่วคราวขนาด 3 GB ลง `/tmp` ระหว่างประมวลผลวิดีโอ และล้มเหลวเพราะพื้นที่ไม่พอ ทีมต้องการแก้โดย **ไม่เพิ่มบริการอื่น** ควรทำอย่างไร?",
+      "options": [
+        "ปรับ ephemeral storage (/tmp) ของฟังก์ชันให้มากกว่า 3 GB",
+        "เพิ่ม memory ของฟังก์ชันเป็น 10,240 MB เพราะขนาด /tmp ขยายตาม memory",
+        "mount Amazon EFS เข้าฟังก์ชันแล้วเปลี่ยนให้เขียนไฟล์ชั่วคราวลง EFS แทน",
+        "แยกงานเป็นหลาย Lambda Layer เพื่อให้แต่ละ layer มีพื้นที่ /tmp ของตัวเอง"
+      ],
+      "answerIndex": 0,
+      "explanation": "**Ephemeral storage (/tmp)** ตั้งได้ **512–10,240 MB** แยกจาก memory · memory **ไม่ได้** เพิ่ม /tmp · EFS ใช้ได้แต่ **เพิ่มบริการ** และต้องเข้า VPC ขัดกับโจทย์ · Layer เป็นโค้ด/library ไม่ได้ให้พื้นที่ /tmp"
+    },
+    {
+      "q": "ทีมต้องการเก็บ log ของ Lambda ไว้ใน CloudWatch Logs แต่หลังสร้างฟังก์ชันด้วย IAM role ที่สร้างเอง ไม่มี log group ใดถูกสร้างเลย ทั้งที่ฟังก์ชันรันสำเร็จ สาเหตุคืออะไร?",
+      "options": [
+        "ต้องเปิด CloudWatch Logs integration ใน monitoring configuration ของฟังก์ชันก่อน",
+        "Execution role ไม่มีสิทธิ์ logs:CreateLogStream และ logs:PutLogEvents",
+        "ฟังก์ชันต้องอยู่ใน VPC ที่มี interface endpoint ของ CloudWatch Logs ก่อนส่ง log",
+        "Log จะเริ่มส่งไป CloudWatch Logs หลังเปิด Active tracing ของ X-Ray ให้ฟังก์ชันเท่านั้น"
+      ],
+      "answerIndex": 1,
+      "explanation": "Lambda ส่ง log ไป CloudWatch Logs **อัตโนมัติ** แต่ execution role ต้องมีสิทธิ์เขียน log (managed policy **`AWSLambdaBasicExecutionRole`**) · ไม่มีสวิตช์ integration แยก · ฟังก์ชันนอก VPC ส่ง log ได้ปกติ · X-Ray ไม่เกี่ยวกับ log"
+    }
   ]
 };
 
