@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## What this is
 
-A Thai-language study site for the **AWS Certified Developer – Associate (DVA-C02)** exam, ordered to follow Stephane Maarek's *Ultimate AWS Certified Developer Associate* course. 29 topics, ~740 interactive review questions. Coverage was audited against the course syllabus and the official DVA-C02 in-scope list in Oct 2026 — see [CONTENT-AUDIT.md](CONTENT-AUDIT.md) (what was missing and what was added) and [DVA-SERVICE-SCOPE.md](DVA-SERVICE-SCOPE.md) (official in/out-of-scope services). Built as a fully **static** Next.js site (no server, no API routes). Content (`src/content/`) and quizzes are bilingual; most prose is Thai.
+A Thai-language study site for the **AWS Certified Developer – Associate (DVA-C02)** exam, ordered to follow Stephane Maarek's *Ultimate AWS Certified Developer Associate* course. 29 topics, ~1,430 interactive review questions in two sets per topic: a **basic** set (~740) and an **exam-style** set (~690). Coverage was audited against the course syllabus and the official DVA-C02 in-scope list in Oct 2026 — see [CONTENT-AUDIT.md](CONTENT-AUDIT.md) (what was missing and what was added) and [DVA-SERVICE-SCOPE.md](DVA-SERVICE-SCOPE.md) (official in/out-of-scope services). Built as a fully **static** Next.js site (no server, no API routes). Content (`src/content/`) and quizzes are bilingual; most prose is Thai.
 
 ## Commands
 
@@ -21,7 +21,7 @@ There is no test suite. `npm run build` is the primary correctness check — bec
 
 **Content is data, not pages.** Each exam topic is a typed `Topic` object exported from `src/content/topics/<slug>.ts`. There is exactly one dynamic route — [src/app/topics/[slug]/page.tsx](src/app/topics/[slug]/page.tsx) — that reads a topic by slug and renders it. `generateStaticParams()` enumerates every topic at build time. Adding a topic means adding a data file, not a page.
 
-The data model is in [src/content/types.ts](src/content/types.ts). A `Topic` has `sections[]` (each a list of `ContentBlock`s) and `questions[]` (quiz). `ContentBlock` is a discriminated union (`paragraph | heading | bulletList | subCard | callout | code | comparison`); [src/components/ContentRenderer.tsx](src/components/ContentRenderer.tsx) switches on `block.type`. **To add a new content block kind you must touch three places in lockstep:** the union in `types.ts`, the switch in `ContentRenderer.tsx`, and `blockText()` in [src/lib/search.ts](src/lib/search.ts) (so the block is searchable).
+The data model is in [src/content/types.ts](src/content/types.ts). A `Topic` has `sections[]` (each a list of `ContentBlock`s), `questions[]` (the basic quiz) and optional `examQuestions[]` (the exam-style quiz). [src/components/Quiz.tsx](src/components/Quiz.tsx) shows a พื้นฐาน / แนวข้อสอบจริง switch when `examQuestions` exists, keeps answers per set, and remembers the chosen set in `localStorage`. `ContentBlock` is a discriminated union (`paragraph | heading | bulletList | subCard | callout | code | comparison`); [src/components/ContentRenderer.tsx](src/components/ContentRenderer.tsx) switches on `block.type`. **To add a new content block kind you must touch three places in lockstep:** the union in `types.ts`, the switch in `ContentRenderer.tsx`, and `blockText()` in [src/lib/search.ts](src/lib/search.ts) (so the block is searchable).
 
 **The content registry** is [src/content/index.ts](src/content/index.ts): it imports every topic, defines the canonical `topics[]` order (course order), defines `CATEGORIES` (the alternate "by category" view), and exposes all lookup helpers (`getTopic`, `topicIndex`, `topicsByCategory`, `totalQuestions`, etc.). Topic order and prev/next navigation derive from the array order here.
 
@@ -71,6 +71,13 @@ None of these is the official syllabus (Udemy's lecture list could not be retrie
 `arnaudj/mooc-aws-certified-developer-associate-2020-notes` is a fork of the same lineage as peorth80 and does **not** count as an independent source.
 
 Other sources: the course page https://www.udemy.com/course/aws-certified-developer-associate-dva-c01 (summary only, returns 403 to fetchers), the exam guide https://d1.awsstatic.com/training-and-certification/docs-dev-associate/AWS-Certified-Developer-Associate_Exam-Guide.pdf, and the in-scope list https://docs.aws.amazon.com/aws-certification/latest/developer-associate-02/dva-02-in-scope-services.html.
+
+### Writing exam-style questions (`examQuestions`)
+
+- The stem is a 2–4 sentence scenario (≥140 chars) that ends with a **deciding constraint** (e.g. "โดยไม่แก้โค้ด", "ค่าใช้จ่ายน้อยที่สุด", "least privilege"); the constraint is what makes exactly one option right.
+- Three distractors, each a real AWS feature that would almost work but breaks the constraint or a fact. No "all/none of the above". The correct option must not be noticeably longer than the distractors.
+- The explanation says why the answer is right **and** why each distractor is wrong (clauses separated by " · ").
+- Authoring workspace: `.exam-work/` (git-ignored via `.git/info/exclude`). `lint.mjs <slug>` checks a `<slug>.json` set, `apply.mjs <slug>` writes it into the topic as `examQuestions` (balanced answer positions; leaves `sections` and `questions` untouched).
 
 ## Conventions
 

@@ -911,6 +911,272 @@ const topic: Topic = {
       "answerIndex": 1,
       "explanation": "AWS WAF มี geo match rule เพื่อ allow/block ตามประเทศ (CloudFront ก็มี geo restriction ในตัว) ส่วนการป้องกัน DDoS ขนาดใหญ่พร้อม DDoS Response Team (DRT) และ cost protection คือ AWS Shield Advanced. Security Group/NACL ไม่รู้จักประเทศและใช้กับ CloudFront ไม่ได้, Macie/GuardDuty เป็นบริการตรวจจับข้อมูล/ภัยคุกคาม ไม่ได้ block DDoS"
     }
+  ],
+  "examQuestions": [
+    {
+      "q": "ร้านค้าออนไลน์ต้องส่งอีเมลยืนยันคำสั่งซื้อและ password reset ให้ลูกค้าจากแอปบน Lambda ทีมต้องการบริการที่มี template, DKIM และ deliverability report **โดยไม่ต้องดูแล mail server เอง** ควรใช้อะไร?",
+      "options": [
+        "Amazon SES ผ่าน SMTP interface หรือ AWS SDK พร้อมตั้ง DKIM และ configuration set",
+        "Amazon SNS email subscription ที่ส่งข้อความไปยังผู้รับพร้อม template และ DKIM ในตัว",
+        "Amazon SQS ที่ให้ consumer ส่งอีเมลผ่าน SMTP server ซึ่งรันอยู่บน EC2 ของทีมเอง",
+        "Amazon Pinpoint SMS channel ที่ส่งข้อความยืนยันคำสั่งซื้อไปยังเบอร์มือถือของลูกค้า"
+      ],
+      "answerIndex": 0,
+      "explanation": "**SES** เป็นบริการส่งอีเมล transactional/marketing ที่ fully managed รองรับ SMTP/API และมี **template, DKIM, SPF, reputation dashboard, configuration sets** · SNS email แบบเรียบง่ายไม่มี template ซับซ้อน เหมาะกับ fan-out notification · SQS + SMTP บน EC2 ต้องดูแล mail server เอง ขัดโจทย์ · SMS channel ไม่ใช่อีเมล"
+    },
+    {
+      "q": "ทีมสร้างบัญชี AWS ใหม่แล้วใช้ SES ส่งอีเมลโปรโมชันไปยังลูกค้า แต่ส่งได้เฉพาะที่อยู่ที่ทีมตรวจสอบไว้เท่านั้น และมีโควตาต่ำ ต้องแก้ให้ **ส่งถึงผู้รับใดก็ได้** ควรทำอย่างไร?",
+      "options": [
+        "เปลี่ยนไปใช้ SES dedicated IP เพราะ sandbox เป็นข้อจำกัดของ shared IP pool",
+        "ขอ production access เพื่อออกจาก sandbox mode ของ SES",
+        "เปิดใช้ SNS topic สำหรับ bounce และ complaint เพื่อปลดล็อกผู้รับทุกที่อยู่",
+        "ตั้ง receipt rule ใน SES ให้ส่งอีเมลเข้า S3 เพื่อเปิดสิทธิ์ส่งไปยังผู้รับทุกคน"
+      ],
+      "answerIndex": 1,
+      "explanation": "บัญชี SES ใหม่อยู่ใน **sandbox mode** ส่งได้เฉพาะ **verified email/domain** และ quota ต่ำ ต้อง **request production access** · dedicated IP ช่วยเรื่อง reputation ไม่ได้พาออกจาก sandbox · SNS สำหรับ feedback bounce/complaint ไม่ได้ปลดล็อกผู้รับ · receipt rule ใช้ตอน **รับ** อีเมล ไม่เกี่ยวกับการส่ง"
+    },
+    {
+      "q": "บริษัทเก็บข้อมูลลูกค้าไว้ใน DynamoDB และต้องการให้ผู้ใช้ค้นหาแบบ **full-text และ partial match** บนทุก field โดยไม่ต้องรู้ partition key ทีมต้องการทำให้ข้อมูลที่เปลี่ยนแปลง sync ไปที่ search engine อัตโนมัติ ควรออกแบบอย่างไร?",
+      "options": [
+        "ใช้ DynamoDB Scan พร้อม FilterExpression แบบ contains บนทุก attribute ในแต่ละคำค้นหา",
+        "สร้าง Global Secondary Index ทุก attribute เพื่อให้ Query ค้นหาแบบ partial match ได้",
+        "ใช้ DynamoDB Streams trigger Lambda ให้ index เข้า Amazon OpenSearch Service แล้วค้นหาที่ OpenSearch",
+        "ใช้ Amazon Athena query ตรงบนตาราง DynamoDB ด้วย SQL แบบ LIKE ทุกครั้งที่ค้นหา"
+      ],
+      "answerIndex": 2,
+      "explanation": "DynamoDB query ด้วย key เป็นหลัก ส่วน **OpenSearch** ค้นได้ทุก field รวม partial match จึงใช้ **DynamoDB Streams + Lambda** index ข้อมูลเข้า OpenSearch · Scan + Filter อ่านทั้งตาราง ช้าและแพง · GSI ทุก attribute ไม่ทำ partial/full-text และไม่ scale · Athena ใช้กับข้อมูลใน S3 เป็นหลัก ไม่ใช่ search engine สำหรับค้นหา interactive"
+    },
+    {
+      "q": "ทีมวิเคราะห์เก็บ ALB access logs เป็นไฟล์ CSV ใน S3 วันละหลายร้อย GB และต้องการ query ด้วย SQL เป็นครั้งคราวแบบ **serverless และไม่ต้องโหลดข้อมูลเข้าฐานข้อมูล** ควรเลือกอะไร?",
+      "options": [
+        "Amazon RDS for MySQL ที่ import log ทั้งหมดเข้าตารางแล้ว query ด้วย SQL ตามต้องการ",
+        "Amazon DynamoDB ที่โหลด log เป็น item แล้ว query ด้วย PartiQL ตามต้องการ",
+        "Amazon OpenSearch Service แบบ provisioned cluster ที่เก็บ log ไว้ใน node ของ cluster",
+        "Amazon Athena ที่ query ข้อมูลใน S3 โดยตรงด้วย standard SQL และคิดตามข้อมูลที่ scan"
+      ],
+      "answerIndex": 3,
+      "explanation": "**Athena** เป็น serverless SQL บน **S3** ไม่ต้อง load ข้อมูลหรือ provision server และจ่ายตามข้อมูลที่ scan · RDS ต้อง import และมี server ให้ดูแล · DynamoDB ไม่เหมาะกับ ad-hoc analytics บน log จำนวนมหาศาล · OpenSearch provisioned cluster ต้องจัดการ cluster และมีค่าใช้จ่ายตลอดเวลา"
+    },
+    {
+      "q": "ค่าใช้จ่าย Athena ของทีมสูงขึ้นเพราะ query ข้อมูล JSON ขนาดหลาย TB ใน S3 ทุกวัน และ scan ข้อมูลมากเกินจำเป็น ทีมต้องการ **ลดปริมาณข้อมูลที่ scan** ควรทำอย่างไร?",
+      "options": [
+        "แปลงข้อมูลเป็น columnar format เช่น Parquet พร้อม compression และ partition ตามวันที่",
+        "เพิ่ม memory ให้ Athena workgroup เพราะค่าใช้จ่ายคิดตามจำนวน memory ที่ใช้ตอนรัน query",
+        "ย้ายข้อมูลไปไว้ใน S3 Glacier Deep Archive เพื่อให้ query จาก Athena ถูกลงทันที",
+        "เปลี่ยนไปใช้ Athena Federated Query เพราะ connector ช่วยลดข้อมูลที่ scan ใน S3 ลง"
+      ],
+      "answerIndex": 0,
+      "explanation": "Athena คิดตามข้อมูลที่ **scan** จึงควรใช้ **columnar format (Parquet/ORC)**, **compression** และ **partition** (เช่นตามวันที่) เพื่อ scan น้อยลง · Athena ไม่คิดตาม memory ที่เลือก · Glacier Deep Archive ไม่รองรับ query ตรงจาก Athena และไม่ลดการ scan · Federated Query ใช้ query ข้อมูลที่ไม่ได้อยู่ใน S3 ไม่ได้ลดการ scan"
+    },
+    {
+      "q": "ทีม data ต้องการรัน SQL ตัวเดียวที่ join ข้อมูลจาก S3, ตาราง RDS และ DynamoDB โดยไม่ย้ายข้อมูลมารวมกัน และเป็นแบบ serverless ควรใช้ความสามารถใด?",
+      "options": [
+        "Athena ปกติกับ external table ที่ชี้ไป RDS และ DynamoDB ผ่าน Glue Data Catalog อย่างเดียว",
+        "Athena Federated Query ผ่าน data source connector ที่รันบน Lambda",
+        "Amazon MSK Connect ที่ stream ข้อมูลจากทุกแหล่งมารวมกันก่อนแล้ว query ด้วย SQL",
+        "AWS AppSync ที่ตั้ง resolver ไปยังทุก data source แล้วรัน SQL join ผ่าน GraphQL"
+      ],
+      "answerIndex": 1,
+      "explanation": "**Athena Federated Query** query ข้อมูลที่ไม่ได้อยู่ใน S3 (RDS, DynamoDB, CloudWatch Logs, on-prem) ด้วย SQL เดียวผ่าน **data source connector** บน **Lambda** หรือ Glue connection · Athena ปกติ (external table) อ่านข้อมูลใน S3 ไม่ใช่ RDS/DynamoDB · MSK Connect เกี่ยวกับ Kafka และต้องย้ายข้อมูล · AppSync เป็น GraphQL ไม่ใช่ SQL join engine"
+    },
+    {
+      "q": "บริษัทรัน Apache Kafka บน on-premises และต้องการย้ายขึ้น AWS โดยให้ application เดิมที่ใช้ **Kafka API และ tooling เดิม** ทำงานต่อได้ ไม่ต้องดูแล broker เอง ควรเลือกอะไร?",
+      "options": [
+        "Amazon Kinesis Data Streams ซึ่งเป็น managed Kafka ที่ใช้ Kafka API เดิมได้ทันที",
+        "Amazon SQS FIFO queue ที่ใช้ client library ของ Kafka เดิมต่อเข้าได้โดยตรง",
+        "Amazon MSK ซึ่งเป็น managed Apache Kafka ที่ใช้ Kafka API เดิมได้",
+        "Amazon EventBridge event bus ที่รับ message จาก Kafka producer เดิมได้โดยตรง"
+      ],
+      "answerIndex": 2,
+      "explanation": "**MSK** คือ fully managed Apache Kafka จึงใช้ **Kafka API/tooling เดิม** ได้ เหมาะกับการ migrate · Kinesis ใช้ API ของ AWS (shard) ไม่ใช่ Kafka API ต้องแก้โค้ด · SQS FIFO ไม่รองรับโปรโตคอล Kafka · EventBridge เป็น event bus ไม่ใช่ Kafka-compatible endpoint"
+    },
+    {
+      "q": "ระบบ streaming ส่ง message เดี่ยวขนาด 5 MB ต่อ record และทีมกำลังเลือกระหว่าง Kinesis Data Streams กับ Amazon MSK ต้องการ **ส่ง message ขนาดนี้ได้** โดยปรับการตั้งค่า ควรเลือกอะไร?",
+      "options": [
+        "Kinesis Data Streams เพราะปรับ record size เกิน 1 MB ได้ด้วยการเพิ่มจำนวน shard",
+        "Kinesis Data Streams เพราะขอเพิ่ม quota ของ record size ผ่าน Service Quotas ได้",
+        "Amazon MSK เพราะ default อนุญาต message ได้ถึง 10 MB โดยไม่ต้องปรับ config ใด ๆ",
+        "Amazon MSK เพราะปรับ config ให้รองรับ message ใหญ่กว่า 1 MB ได้"
+      ],
+      "answerIndex": 3,
+      "explanation": "**Kinesis จำกัด 1 MB ต่อ record** (hard limit ปรับไม่ได้) ส่วน **MSK default 1 MB แต่ปรับ config ให้ใหญ่กว่า 1 MB ได้** (เช่น 10 MB) · เพิ่ม shard เพิ่ม throughput ไม่ได้ขยายขนาด record · ขอ quota เพิ่มไม่ได้เพราะเป็น hard limit · MSK default คือ 1 MB ไม่ใช่ 10 MB ต้องปรับ config เอง"
+    },
+    {
+      "q": "ทีมต้องการ HTTPS สำหรับเว็บที่ใช้ CloudFront และ ALB ในหลาย region ใน ap-southeast-1 พบว่า certificate จาก ACM ไม่ปรากฏให้เลือกใน CloudFront แม้ออก certificate ไว้แล้ว ควรแก้อย่างไร?",
+      "options": [
+        "ขอหรือ import certificate ใหม่ใน region us-east-1 สำหรับ CloudFront",
+        "ขอ certificate ใน ap-southeast-1 ซ้ำอีกครั้งโดยเลือก email validation แทน DNS",
+        "ใช้ ACM Private CA ออก certificate ใน ap-southeast-1 สำหรับ CloudFront โดยเฉพาะ",
+        "ย้าย CloudFront distribution ไปสร้างใน ap-southeast-1 เพื่อให้เห็น certificate ของ region นั้น"
+      ],
+      "answerIndex": 0,
+      "explanation": "certificate ที่ใช้กับ **CloudFront** ต้องอยู่ใน **us-east-1 (N. Virginia)** เสมอ ส่วน ALB ต้องอยู่ region เดียวกับ ALB · ACM เป็น regional resource วิธี validation ไม่เปลี่ยนปัญหา region · Private CA ออก private certificate ซึ่งไม่ใช้เป็น public trust กับ CloudFront · CloudFront เป็นบริการ global ไม่ได้สร้างต่อ region"
+    },
+    {
+      "q": "แอปบน EC2 หลัง ALB ต้องรองรับ HTTPS จากลูกค้า และทีมต้องการลดภาระ EC2 ที่ต้องจัดการ TLS และ certificate **ให้น้อยที่สุด** พร้อมต่ออายุอัตโนมัติ ควรทำอย่างไร?",
+      "options": [
+        "ติดตั้ง ACM public certificate ลงบน EC2 โดยตรงเพื่อให้ ACM ต่ออายุให้อัตโนมัติ",
+        "ติดตั้ง ACM certificate ที่ ALB แล้วให้ EC2 รับ HTTP ธรรมดาจาก ALB",
+        "import certificate ที่ซื้อจาก CA ภายนอกเข้า ACM แล้วคาดว่า ACM จะต่ออายุให้เอง",
+        "ใช้ ACM Private CA ออก certificate ให้ EC2 แต่ละเครื่องและติดตั้งเองทีละเครื่อง"
+      ],
+      "answerIndex": 1,
+      "explanation": "ทำ **TLS termination ที่ ALB** ด้วย ACM certificate (ต่ออายุอัตโนมัติ) แล้ว EC2 รับ HTTP ธรรมดา ลดภาระ EC2 · **ACM public cert ติดตั้งลง EC2 โดยตรงไม่ได้** · ใบที่ **import เอง ไม่ auto-renew** ต้อง renew/import ใหม่เอง · Private CA ไม่ฟรีและต้องติดตั้งทีละเครื่อง ขัดโจทย์ที่ต้องการลดภาระ"
+    },
+    {
+      "q": "ทีมใช้ ACM certificate ที่ผูกกับ ALB และต้องการให้ต่ออายุอัตโนมัติ โดยไม่ต้องมีคนตอบอีเมลยืนยัน ทีมควรเลือกวิธีตรวจสอบความเป็นเจ้าของโดเมนแบบใด?",
+      "options": [
+        "Email validation ซึ่งทำให้ ACM ต่ออายุ certificate ให้เองโดยไม่ต้องให้ใครตอบอีเมล",
+        "Import certificate เองแล้วตั้งให้ ACM ต่ออายุอัตโนมัติเมื่อใกล้หมดอายุ",
+        "DNS validation ซึ่งทำให้ ACM ต่ออายุ certificate ที่ผูกกับ service ให้อัตโนมัติ",
+        "ใช้ ACM Private CA เพราะ certificate ภายในต่ออายุอัตโนมัติโดยไม่ต้อง validate โดเมน"
+      ],
+      "answerIndex": 2,
+      "explanation": "ใบที่ ACM ออกและผูกกับ service ต่ออายุอัตโนมัติเมื่อใช้ **DNS validation** (ARN ไม่เปลี่ยนหลัง renew) · email validation จะส่งอีเมลเตือน ไม่ใช่ต่ออายุเงียบ ๆ · ใบที่ import **ไม่ auto-renew** (ACM แค่ส่ง event ผ่าน EventBridge เตือน) · Private CA ไม่ฟรี และไม่ใช่เหตุผลเรื่องวิธีตรวจสอบโดเมน"
+    },
+    {
+      "q": "ทีมความปลอดภัยต้องการค้นหาข้อมูลส่วนบุคคล (PII) เช่น เลขบัตรประชาชนที่อาจถูกเก็บไว้ใน S3 bucket หลายร้อยใบ และแจ้งเตือนผ่าน EventBridge เมื่อพบ **โดยไม่เขียนโค้ด scan เอง** ควรใช้อะไร?",
+      "options": [
+        "Amazon GuardDuty ที่วิเคราะห์ VPC Flow Logs และ CloudTrail เพื่อหา PII ใน S3",
+        "Amazon Inspector ที่ตรวจ vulnerability ของ S3 object และรายงานข้อมูลส่วนบุคคลให้",
+        "AWS Config ที่ตรวจ configuration ของ bucket และจัดประเภทเนื้อหา PII ในไฟล์",
+        "Amazon Macie ที่ใช้ ML และ pattern matching ค้นหา sensitive data ใน S3"
+      ],
+      "answerIndex": 3,
+      "explanation": "**Macie** ใช้ ML/pattern matching ค้นหา จัดประเภท และปกป้อง **PII/sensitive data ใน S3** และส่ง event ผ่าน EventBridge · **GuardDuty** เป็น threat detection จาก logs ไม่ได้ดูเนื้อหาไฟล์ · **Inspector** ตรวจ vulnerability ของ EC2/ECR/Lambda · **Config** ตรวจ compliance ของ configuration ไม่ใช่เนื้อหา"
+    },
+    {
+      "q": "ทีมต้องการเปิด-ปิด feature flag และเปลี่ยน application config ของ Lambda ใน production **โดยไม่ deploy โค้ดใหม่** พร้อม validate ด้วย JSON Schema, rollout ทีละน้อย และ rollback อัตโนมัติเมื่อ CloudWatch Alarm ทำงาน ควรเลือกอะไร?",
+      "options": [
+        "AWS AppConfig พร้อม deployment strategy และ CloudWatch Alarm สำหรับ automatic rollback",
+        "SSM Parameter Store Advanced tier พร้อม parameter policy ที่ตั้ง expiration ให้ rollback",
+        "Lambda environment variables พร้อม alias ที่ชี้ไป version เดิมเมื่อเกิด error",
+        "AWS Secrets Manager พร้อม rotation Lambda ที่เปลี่ยนค่า config กลับเมื่อมี alarm"
+      ],
+      "answerIndex": 0,
+      "explanation": "**AppConfig** จัดการ feature flag/config แยกจากโค้ด มี **validation (JSON Schema/Lambda)**, **gradual rollout** และ **automatic rollback** ด้วย CloudWatch Alarm · Parameter Store เก็บ config ได้แต่ไม่มี validation/gradual rollout/rollback อัตโนมัติ · env var ต้อง deploy function ใหม่ · Secrets Manager เก็บ secret และ rotation ไม่ใช่เครื่องมือ rollout config"
+    },
+    {
+      "q": "ทีมใช้ Lambda อ่านค่า feature flag จาก AWS AppConfig ทุกครั้งที่ถูกเรียก และพบ latency กับค่าใช้จ่ายในการเรียก API สูง ต้องการ **ลด latency และ cost** โดยไม่ลดความสามารถ rollout ควรทำอย่างไร?",
+      "options": [
+        "ย้าย config ไปเก็บใน Lambda environment variables เพื่อไม่ต้องเรียก AppConfig อีก",
+        "ใช้ AppConfig Lambda extension เพื่อ cache config ใน execution environment",
+        "เพิ่ม memory ของ Lambda ให้สูงสุดเพื่อให้การเรียก AppConfig API เร็วขึ้นตามสัดส่วน",
+        "เปลี่ยนไปเก็บ flag ใน Secrets Manager เพราะ API ของมันคิดราคาถูกกว่า AppConfig"
+      ],
+      "answerIndex": 1,
+      "explanation": "**AppConfig Lambda extension** cache config ใน execution environment จึงลด latency และจำนวน API call/cost โดยยังใช้ validation และ rollout ได้ · env var ต้อง deploy ใหม่ จึงเสียความสามารถ rollout และมีเพดาน 4 KB · memory ไม่ลดจำนวนการเรียก API · Secrets Manager ไม่ใช่ที่เก็บ feature flag และไม่ถูกกว่า"
+    },
+    {
+      "q": "เว็บแอปหลัง ALB ถูกโจมตีด้วย SQL injection และ XSS รวมถึง IP หนึ่งยิง request หลายพันครั้งต่อนาที ทีมต้องการป้องกันที่ **ระดับ HTTP request** โดยไม่แก้โค้ดแอป ควรใช้อะไร?",
+      "options": [
+        "Security group ของ ALB ที่ block ช่วง IP และ port ที่น่าสงสัยตามรูปแบบการโจมตี",
+        "Network ACL ของ subnet ที่ block request ซึ่งมี pattern SQL injection ใน query string",
+        "AWS WAF Web ACL ที่ผูกกับ ALB พร้อม managed rules และ rate-based rule",
+        "AWS Shield Standard ซึ่งตรวจเนื้อหา HTTP request และ block SQL injection ให้อัตโนมัติ"
+      ],
+      "answerIndex": 2,
+      "explanation": "**WAF** ทำงานที่ **Layer 7** ตรวจเนื้อหา HTTP request (SQLi, XSS) และ **rate-based rule** จำกัด request ต่อ IP โดยผูกกับ ALB ได้ · Security group/NACL ทำงาน L3/L4 ไม่เห็นเนื้อหา HTTP · **Shield** ป้องกัน DDoS ที่ L3/L4 ไม่ใช่ SQLi/XSS"
+    },
+    {
+      "q": "ทีมมีบริการที่ใช้ Network Load Balancer (NLB) หน้า EC2 และต้องการเพิ่ม AWS WAF เพื่อกัน SQL injection รวมถึงต้องการ **IP แบบ static** สำหรับลูกค้า ควรออกแบบอย่างไร?",
+      "options": [
+        "ผูก WAF Web ACL กับ NLB โดยตรง เพราะ NLB ตรวจ HTTP request ได้ที่ Layer 7",
+        "ผูก WAF Web ACL กับ EC2 instance ตรง ๆ ผ่าน instance profile ของแต่ละเครื่อง",
+        "ผูก WAF กับ API Gateway HTTP API ที่วางหน้า NLB แล้วใช้ VPC Link ต่อเข้าไป",
+        "วาง Global Accelerator หน้า ALB แล้วผูก WAF ที่ ALB เพราะ WAF ผูกกับ NLB ไม่ได้"
+      ],
+      "answerIndex": 3,
+      "explanation": "**WAF ผูกกับ NLB ไม่ได้** เพราะ NLB ทำงาน L4 จึงใช้ **Global Accelerator หน้า ALB** (ติด WAF ที่ ALB) เพื่อได้ static IP หรือวาง CloudFront ไว้ข้างหน้า · NLB ไม่ใช่ L7 · WAF ไม่ผูกกับ EC2 ตรง ๆ ต้องมี ALB/CloudFront คั่น · WAF รองรับ API Gateway **REST API ไม่ใช่ HTTP API**"
+    },
+    {
+      "q": "ทีมต้องการ block ผู้ใช้จากบางประเทศ และ block IP ที่ยิง request เกิน 2,000 ครั้งใน 5 นาทีโดยอัตโนมัติ สำหรับ API บน API Gateway **REST API** ควรใช้กฎประเภทใดใน AWS WAF?",
+      "options": [
+        "Geo match rule สำหรับประเทศ และ rate-based rule สำหรับจำกัด request ต่อ IP",
+        "IP set match rule สำหรับทั้งสองกรณี โดยเพิ่ม IP เข้า set ด้วยมือเมื่อพบการยิงถี่",
+        "Size constraint rule สำหรับประเทศ และ string match rule สำหรับจำกัด request ต่อ IP",
+        "Geo match rule สำหรับทั้งสองกรณี เพราะประเทศและจำนวน request ใช้เงื่อนไขเดียวกัน"
+      ],
+      "answerIndex": 0,
+      "explanation": "**Geo match** block ตามประเทศ และ **rate-based rule** นับ request ต่อ IP ในช่วงเวลา แล้ว block ชั่วคราวเมื่อเกิน threshold อัตโนมัติ · IP set ต้องจัดการ IP ด้วยมือ ไม่อัตโนมัติ · Size constraint จำกัดขนาด request ไม่เกี่ยวกับประเทศ · Geo match ไม่นับจำนวน request"
+    },
+    {
+      "q": "นักพัฒนาต้องการให้ผู้ช่วย AI เสนอโค้ดแบบ real-time ใน IDE ระหว่างพิมพ์ ช่วยอัปเกรด Java 8 เป็น Java 17 และสแกนหา hardcoded credentials ในโค้ด ต้องการเครื่องมือของ AWS ตัวใด?",
+      "options": [
+        "Amazon CodeGuru Reviewer ที่เสนอโค้ดใน IDE ระหว่างพิมพ์และอัปเกรด Java ให้อัตโนมัติ",
+        "Amazon Q Developer (เดิม Amazon CodeWhisperer) ที่มี inline suggestions, code transformation และ security scanning",
+        "Amazon Q Business ที่เป็น coding assistant ใน IDE และตอบคำถามจากข้อมูลองค์กร",
+        "AWS CloudShell ที่เป็น AI assistant บน browser สำหรับเขียนและอัปเกรดโค้ด Java"
+      ],
+      "answerIndex": 1,
+      "explanation": "**Amazon Q Developer** (รวม CodeWhisperer ตั้งแต่เมษายน 2024) มี **inline suggestions, code transformation (Java 8/11 → 17/21), security scanning** · **CodeGuru Reviewer** เป็น ML code review ของ repo/PR ไม่ได้เสนอโค้ดใน IDE · **Q Business** ตอบคำถามจากข้อมูลองค์กร ไม่ใช่ coding assistant · CloudShell คือ shell บน browser ไม่ใช่ AI assistant"
+    },
+    {
+      "q": "ทีมใช้ Amazon Q Developer และกังวลเรื่องลิขสิทธิ์ ต้องการให้ระบบแสดง **repository URL และ license** เมื่อคำแนะนำของมันคล้ายโค้ด open-source ที่ใช้ฝึกโมเดล หรือไม่เสนอโค้ดแบบนั้นเลย ควรใช้ความสามารถใด?",
+      "options": [
+        "Security scanning ที่ตรวจ license ของโค้ดที่เสนอและแสดง repository URL ให้ทุกครั้ง",
+        "Code transformation ที่แปลงโค้ดให้ต่างจากต้นฉบับพอที่จะไม่เกิดปัญหา license",
+        "Reference tracking ที่แสดง URL และ license หรือตั้งให้ไม่เสนอโค้ดที่มี reference",
+        "Chat ที่ตอบคำถามเรื่อง license ให้อัตโนมัติโดยไม่แสดงที่มาของโค้ดที่เสนอ"
+      ],
+      "answerIndex": 2,
+      "explanation": "**Reference tracking** แสดง **repository URL และ license** เมื่อคำแนะนำคล้าย open-source ที่ใช้ฝึกโมเดล และตั้งให้ไม่เสนอโค้ดที่มี reference ได้ · Security scanning หาช่องโหว่ ไม่ใช่ตรวจ license · Code transformation อัปเกรดภาษา/framework ไม่ใช่ปรับเรื่อง license · Chat ไม่ได้ให้ข้อมูลที่มาของโค้ดแบบ reference tracking"
+    },
+    {
+      "q": "developer ต้องรันคำสั่ง AWS CLI อย่างรวดเร็วจากเครื่องที่ไม่ได้ติดตั้ง CLI และไม่ต้องการสร้างหรือกรอก access key ใด ๆ โดย **ใช้สิทธิ์ของ user ที่ล็อกอิน console อยู่** ควรใช้อะไร?",
+      "options": [
+        "AWS Systems Manager Session Manager ที่เปิด shell บน browser และมี AWS CLI พร้อมใช้",
+        "Amazon EC2 Instance Connect ที่เปิด terminal บน browser และใช้ credentials ของ user อัตโนมัติ",
+        "AWS Cloud9 ที่ต้องตั้งค่า access key ของ user ก่อนรัน AWS CLI ได้ใน environment นั้น",
+        "AWS CloudShell ซึ่ง pre-authenticated ด้วย credentials ของ principal ที่ล็อกอิน console"
+      ],
+      "answerIndex": 3,
+      "explanation": "**CloudShell** เปิดจาก console เป็น browser-based shell ที่ **pre-authenticated** รัน AWS CLI ได้ทันทีโดยไม่ต้อง configure access key และสิทธิ์ = IAM ของ principal ที่ล็อกอิน · Session Manager ใช้เข้า EC2 ไม่ใช่ shell ส่วนตัวที่มี CLI พร้อม · EC2 Instance Connect เป็นการเข้า EC2 ผ่าน SSH · Cloud9 เป็น IDE และต้องตั้ง credentials"
+    },
+    {
+      "q": "ใน AWS CloudShell นักพัฒนารันคำสั่ง `aws s3 ls` แล้วได้ AccessDenied ทั้งที่ล็อกอิน console ด้วย role ของตน ทีมสงสัยว่าต้องตั้ง credentials เพิ่ม ควรแก้ปัญหาที่จุดใด?",
+      "options": [
+        "แก้ IAM permission ของ role/user ที่ล็อกอิน console เพราะ CloudShell ใช้สิทธิ์ของ principal นั้น",
+        "รัน `aws configure` แล้วกรอก access key ของ user เพื่อให้ CloudShell ใช้สิทธิ์ใหม่แทน",
+        "ย้าย CloudShell เข้า VPC เพราะ AccessDenied เกิดจากไม่มี network path ไปยัง S3",
+        "เพิ่ม persistent storage ของ CloudShell เป็น 10 GB เพื่อเก็บ credentials ที่ถูกต้อง"
+      ],
+      "answerIndex": 0,
+      "explanation": "สิทธิ์ใน CloudShell = **IAM permission ของ principal ที่ล็อกอิน console** จึงต้องแก้ที่ IAM ไม่ใช่รัน `aws configure` ใส่ access key · ปัญหา AccessDenied ไม่ใช่เรื่อง network ของ VPC · persistent storage คือ 1 GB ต่อ Region ใน `$HOME` และไม่เกี่ยวกับสิทธิ์"
+    },
+    {
+      "q": "ทีมต้องการ shell เข้า EC2 instance ใน private subnet โดย **ไม่เปิด inbound port 22** และไม่ต้องมี bastion host เพื่อทำงานดูแลระบบ ควรเลือกอะไร?",
+      "options": [
+        "AWS CloudShell ซึ่งเปิด SSH เข้า EC2 ใน private subnet ได้โดยตรงโดยไม่ต้องตั้งค่าใด ๆ",
+        "AWS Systems Manager Session Manager ที่เข้า instance ผ่าน SSM Agent โดยไม่เปิด port 22",
+        "Amazon Q Developer CLI ที่เปิด terminal เข้า EC2 ผ่านการสั่งงานด้วยภาษาธรรมชาติ",
+        "EC2 key pair แล้วเปิด security group port 22 ให้ IP ของทีมงานเฉพาะบางช่วงเท่านั้น"
+      ],
+      "answerIndex": 1,
+      "explanation": "ต้องการ shell เข้า EC2 **โดยไม่เปิด port 22** = **Systems Manager Session Manager** · CloudShell ไม่ใช่เครื่องมือเข้า EC2 และไม่มี inbound port/public IP (VPC environment เพื่อเข้าถึง resource เท่านั้น) · Q Developer CLI ช่วย autocomplete/chat ไม่ใช่ทางเข้าเครื่อง · เปิด port 22 ขัดโจทย์โดยตรง"
+    },
+    {
+      "q": "บริษัทต้องการ certificate สำหรับ microservices ภายในองค์กรและ IoT ที่ **ไม่ต้องการ public trust** และต้องการทำ mTLS ระหว่าง service ควรเลือกอะไร?",
+      "options": [
+        "ACM public certificate ซึ่งฟรีและ trusted ภายในองค์กรเท่านั้นเมื่อใช้กับ internal service",
+        "KMS asymmetric key ที่ออก certificate ให้ service ภายในและทำ mTLS ได้ในตัว",
+        "AWS Private CA ที่ออก private certificate (มีค่าใช้จ่ายรายเดือนต่อ CA และต่อ cert)",
+        "Secrets Manager ที่สร้าง certificate ให้ internal service พร้อม rotation อัตโนมัติ"
+      ],
+      "answerIndex": 2,
+      "explanation": "**AWS Private CA** ออก **private certificate** สำหรับ internal services/IoT/mTLS ที่ไม่ต้องการ public trust (ไม่ฟรี) · ACM public cert trusted โดย public internet ไม่ใช่ internal-only · KMS ให้ key แต่ไม่ได้ออก certificate · Secrets Manager เก็บ secret ไม่ใช่ certificate authority"
+    },
+    {
+      "q": "ทีมต้องรับอีเมลลูกค้าที่ส่งมายัง `support@example.com` และต้องการให้ Lambda ประมวลผลเนื้อหา โดย **ไม่สูญเสียอีเมล** หากอีเมลมีขนาดใหญ่ ควรตั้ง SES อย่างไรตามแนวที่แนะนำ?",
+      "options": [
+        "ตั้ง receipt rule ให้เรียก Lambda โดยตรงทุกอีเมลและให้ Lambda ถือเนื้อหาอีเมลทั้งหมดไว้",
+        "ตั้ง SNS email subscription ให้รับอีเมลลูกค้าแล้ว forward ไปให้ Lambda ประมวลผลต่อ",
+        "ตั้ง SES configuration set ให้เก็บอีเมลที่เข้ามาและส่งต่อให้ Lambda โดยอัตโนมัติ",
+        "ตั้ง receipt rule ให้เขียนอีเมลลง S3 ก่อน แล้วค่อยเรียก Lambda"
+      ],
+      "answerIndex": 3,
+      "explanation": "SES รับอีเมลได้ด้วย **receipt rule** ส่งเข้า S3/SNS/Lambda และ **แนะนำให้เขียนลง S3 ก่อน แล้วค่อยเรียก Lambda** เพื่อไม่ให้สูญเสียอีเมล/ติดขนาด · เรียก Lambda ตรงมีข้อจำกัดเรื่องขนาดและความทนทาน · SNS email subscription เป็นการส่งออก ไม่ใช่ inbound address ของโดเมน · configuration set ใช้ติดตามการส่ง (bounce/complaint) ไม่ใช่รับอีเมล"
+    }
   ]
 };
 

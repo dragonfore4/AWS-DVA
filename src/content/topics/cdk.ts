@@ -630,6 +630,261 @@ const topic: Topic = {
       "answerIndex": 0,
       "explanation": "cdk watch เฝ้าดูการเปลี่ยนแปลงไฟล์และ deploy (รวม hotswap) อัตโนมัติ เหมาะกับ dev เท่านั้น. cdk doctor ตรวจ environment, cdk diff ดูความต่าง, synth สร้าง template"
     }
+  ],
+  "examQuestions": [
+    {
+      "q": "ทีม platform ต้องการ deploy VPC, ECS service และ Lambda พร้อมโค้ดของฟังก์ชันในชุดเดียว โดยนักพัฒนาถนัด TypeScript และต้องการใช้ loop กับ function เพื่อ reuse ส่วนประกอบ แทนการเขียน YAML ยาว ๆ ควรเลือกเครื่องมือใด?",
+      "options": [
+        "AWS SAM เพราะเขียน YAML สั้นและครอบคลุม resource ทุกประเภทของ AWS",
+        "CloudFormation แบบ raw template เพราะมี loop และ function ในตัวภาษา",
+        "AWS SAM เพราะแปลง TypeScript เป็น CloudFormation ให้ด้วยคำสั่ง sam build",
+        "AWS CDK แล้ว synthesize เป็น CloudFormation template"
+      ],
+      "answerIndex": 3,
+      "explanation": "**CDK** ให้เขียน IaC ด้วยภาษาโปรแกรม (TypeScript ฯลฯ) ใช้ loop/function/class ได้ และ deploy ทั้ง infra และ app code แล้ว synth เป็น CloudFormation · SAM เน้น serverless และเขียนด้วย YAML ไม่ได้ครอบคลุมทุก resource แบบ CDK · CloudFormation raw ไม่ใช่ภาษาโปรแกรม · sam build ไม่ได้แปลง TypeScript เป็น template"
+    },
+    {
+      "q": "นักพัฒนารัน `cdk deploy` เป็นครั้งแรกใน AWS account ใหม่ แล้วได้ error ว่า environment ยังไม่ได้ bootstrap ทั้งที่ IAM user มีสิทธิ์ AdministratorAccess ทีมควรแก้อย่างไร?",
+      "options": [
+        "รัน cdk bootstrap สำหรับ account และ region นั้นก่อน แล้ว deploy ใหม่",
+        "รัน cdk synth ใหม่เพื่อสร้าง template แล้วจึง deploy อีกครั้งตามเดิม",
+        "เพิ่มสิทธิ์ cloudformation:* ให้ IAM user เพราะ error นี้มาจาก permission",
+        "รัน cdk diff เพื่อให้ CDK สร้าง S3 bucket สำหรับ assets ให้อัตโนมัติ"
+      ],
+      "answerIndex": 0,
+      "explanation": "error ว่ายังไม่ได้ bootstrap แปลว่าต้องรัน **`cdk bootstrap`** ซึ่งสร้าง stack **CDKToolkit** (S3, ECR, IAM roles) ใน account/region นั้น · synth แค่สร้าง template ไม่ได้เตรียม resource · ผู้ใช้เป็น admin อยู่แล้ว ปัญหาไม่ใช่ permission · `cdk diff` แค่เปรียบเทียบ ไม่ได้สร้าง resource"
+    },
+    {
+      "q": "ทีมมี CDK app ที่ deploy ไปทั้ง account `111122223333` ใน us-east-1 และ ap-southeast-1 รวมสอง environment ที่ยังไม่เคย deploy มาก่อน ต้อง bootstrap อย่างไรให้ deploy ได้ทุกที่?",
+      "options": [
+        "รัน cdk bootstrap ครั้งเดียวใน us-east-1 เพราะ CDKToolkit ใช้ได้ทุก Region",
+        "รัน cdk bootstrap แยกสำหรับแต่ละ account/region ที่จะ deploy",
+        "รัน cdk bootstrap ครั้งเดียวต่อ account แล้ว CDK จะสร้าง resource ทุก Region เอง",
+        "รัน cdk bootstrap เฉพาะ Region ที่มี Lambda asset เพราะ Region อื่นไม่ต้องใช้"
+      ],
+      "answerIndex": 1,
+      "explanation": "ต้อง bootstrap **แยกทุกคู่ account + region** ที่จะ deploy เพราะ CDKToolkit stack เป็น resource ของแต่ละ environment · bootstrap ใน Region เดียวไม่ครอบคลุม Region อื่น · bootstrap ต่อ account ไม่ได้ครอบคลุมทุก Region · Region ที่ deploy stack ต้อง bootstrap เสมอเมื่อมี assets หรือใช้ CDK deploy"
+    },
+    {
+      "q": "ทีมสร้าง Lambda ด้วย `lambda.Code.fromAsset('lambda')` และ Docker image asset ใน CDK app เดียวกัน ผู้ดูแลต้องการทราบว่า asset ทั้งสองชนิดถูกอัปโหลดไปไว้ที่ใดหลัง `cdk deploy` ข้อใดถูกต้อง?",
+      "options": [
+        "โค้ด Lambda ไปที่ ECR repository และ Docker image ไปที่ S3 bucket ของ CDKToolkit",
+        "ทั้งสองไปที่ S3 bucket ของ CDKToolkit เพราะ CDK เก็บ asset ทุกชนิดไว้ใน S3",
+        "โค้ด Lambda ไปที่ S3 bucket และ Docker image ไปที่ ECR repository ของ CDKToolkit",
+        "ทั้งสองถูก inline เข้าไปใน CloudFormation template ที่ synth ออกมาโดยตรง"
+      ],
+      "answerIndex": 2,
+      "explanation": "**file/Lambda code assets → S3 bucket** และ **Docker image assets → ECR repository** ซึ่งสร้างตอน bootstrap (CDKToolkit) · สลับกันผิดชนิด · image ไม่ได้ถูกเก็บใน S3 · template ไม่ inline asset แต่อ้างถึง location ของ asset (ขนาด template และ CloudFormation จึงไม่รับ)"
+    },
+    {
+      "q": "นักพัฒนาต้องการสร้าง S3 bucket ใน CDK ที่เปิด versioning และ encryption โดยเขียนโค้ดน้อยที่สุด และให้ได้ default ที่ปลอดภัยพร้อม helper เช่น `grantRead()` ควรใช้ construct ระดับใด?",
+      "options": [
+        "L1 construct เช่น s3.CfnBucket",
+        "L3 construct (pattern) เช่น ApplicationLoadBalancedFargateService",
+        "L1 construct เช่น s3.CfnBucket พร้อมเขียน property ครบทุกตัวด้วยตนเอง",
+        "L2 construct เช่น s3.Bucket"
+      ],
+      "answerIndex": 3,
+      "explanation": "**L2** (curated) มี **default ที่ปลอดภัย** และ helper methods เช่น `grantRead()` ลด boilerplate เป็นระดับที่ใช้บ่อยที่สุด · L1 (`Cfn*`) ไม่มี default ต้องตั้ง property เองและไม่มี helper · L3 เป็น pattern รวมหลาย resource ไม่ใช่ bucket เดี่ยว"
+    },
+    {
+      "q": "ทีมต้องการควบคุม property ทุกตัวของ AWS::S3::Bucket ที่ CDK L2 ยังไม่เปิดให้ตั้ง โดยยังอยู่ใน CDK app เดิม และยอมเขียนโค้ดเพิ่มเอง ควรใช้อะไร?",
+      "options": [
+        "L1 construct ที่ชื่อขึ้นต้นด้วย Cfn เช่น CfnBucket ซึ่งแมป 1:1 กับ CloudFormation",
+        "L2 construct ที่มี helper methods ครบถ้วนและมี default ที่ปลอดภัยให้ ที่ซ่อน property ไว้",
+        "L3 construct (pattern) ที่รวมหลาย resource เป็น architecture สำเร็จรูปไว้แล้ว",
+        "Construct จาก Construct Hub ซึ่งต้อง publish ผ่าน AWS Construct Library เสมอ"
+      ],
+      "answerIndex": 0,
+      "explanation": "**L1 (`Cfn*`)** แมป 1:1 กับ CloudFormation resource ต้องกำหนดทุก property เอง จึงควบคุมได้ละเอียดสุด · L2 ซ่อนบาง property ไว้ภายใต้ default · L3 รวมหลาย resource ลดการควบคุมระดับ property · Construct Hub เป็นแหล่งของชุมชน ไม่ใช่ระดับ abstraction ที่ให้ property ครบ"
+    },
+    {
+      "q": "ทีมต้องการ deploy Fargate service หลัง Application Load Balancer พร้อม cluster, task definition และ listener ด้วยโค้ดไม่กี่บรรทัดใน CDK ยอมรับการปรับแต่งได้น้อยลง ควรใช้ construct ระดับใด?",
+      "options": [
+        "L1 construct ของ ECS, ELB และ EC2 แต่ละตัวที่ขึ้นต้นด้วย Cfn",
+        "L3 construct (pattern) เช่น ApplicationLoadBalancedFargateService",
+        "L2 construct ของ ecs.Cluster แล้วสร้างทุก resource ที่เกี่ยวข้องแยกกัน",
+        "สร้าง CloudFormation template ด้วยมือแล้วนำเข้าด้วย cdk import"
+      ],
+      "answerIndex": 1,
+      "explanation": "**L3 (Patterns)** รวมหลาย resource เป็นสถาปัตยกรรมสำเร็จรูป deploy ได้ในไม่กี่บรรทัด แลกกับการปรับแต่งที่น้อยลง · L1 ต้องเขียนทุก property เอง · L2 ต้องประกอบ resource เองหลายตัว · `cdk import` ใช้นำ resource ที่มีอยู่แล้วเข้า stack ไม่ใช่วิธีลดโค้ด"
+    },
+    {
+      "q": "นักพัฒนาเห็นโค้ด CDK ที่ใช้ `new s3.CfnBucket(this, 'Logs', {...})` และต้องอธิบายให้เพื่อนร่วมทีมว่า construct ระดับนี้ต่างจากระดับอื่นอย่างไร ข้อใดถูกต้อง?",
+      "options": [
+        "เป็น L2 ที่มี default ที่ปลอดภัยและมี helper เช่น grantRead อยู่ในตัวเสมอ",
+        "เป็น L3 ที่รวมหลาย resource ไว้ใน construct เดียวสำหรับ architecture สำเร็จรูป ที่ซ่อน property",
+        "เป็น L1 ที่ไม่มี default และต้องตั้ง property เองทั้งหมด ส่วน grantRead เป็นของ L2",
+        "เป็น L1 ที่มี default ปลอดภัยและ helper เหมือน L2 แต่ชื่อขึ้นต้นด้วย Cfn"
+      ],
+      "answerIndex": 2,
+      "explanation": "ชื่อที่ขึ้นต้นด้วย **`Cfn`** เป็น **L1** เสมอ แมป 1:1 กับ CloudFormation ไม่มี default ต้องระบุ property เอง ส่วน helper เช่น `grantRead/grantWrite` เป็นของ **L2** · ไม่ใช่ L2 หรือ L3 · L1 ไม่มี default และ helper เหมือน L2"
+    },
+    {
+      "q": "ทีมต้องการดูว่า CDK app ที่แก้ไขแล้วจะเปลี่ยน resource อะไรใน stack ที่ deploy อยู่ **ก่อนสั่ง deploy จริง** เพื่อตรวจสอบ เช่น resource ที่จะถูกแทนที่หรือลบ ควรใช้คำสั่งใด?",
+      "options": [
+        "cdk synth (สร้าง template)",
+        "cdk doctor (ตรวจ environment)",
+        "cdk ls (แสดงรายการ stack)",
+        "cdk diff (ดูความต่างก่อน deploy)"
+      ],
+      "answerIndex": 3,
+      "explanation": "**`cdk diff`** เปรียบเทียบ stack ปัจจุบันกับที่ deploy ไปแล้วและแสดงสิ่งที่จะเปลี่ยน · `cdk synth` สร้าง CloudFormation template ไม่ได้เทียบกับ stack ที่ deploy · `cdk doctor` ตรวจปัญหาของ environment/โปรเจกต์ในเครื่อง · `cdk ls` แสดงรายการ stack ใน app"
+    },
+    {
+      "q": "ทีมต้องการเห็น CloudFormation template ที่ CDK app สร้างขึ้น เพื่อส่งให้ทีม security รีวิว **โดยไม่ deploy อะไรขึ้น AWS** และไม่ต้องใช้สิทธิ์เปลี่ยน resource ควรรันคำสั่งใด?",
+      "options": [
+        "cdk synth (สร้าง template ใน cdk.out)",
+        "cdk deploy --dry-run (ไม่มีเป็นวิธีมาตรฐาน)",
+        "cdk bootstrap (เตรียม environment)",
+        "cdk destroy (ลบ stack ออกจาก AWS)"
+      ],
+      "answerIndex": 0,
+      "explanation": "**`cdk synth`** สังเคราะห์โค้ดเป็น CloudFormation template (เก็บใน `cdk.out`) โดยไม่ deploy · ไม่มี flag `--dry-run` ที่เป็นวิธีมาตรฐานของ `cdk deploy` และ deploy จะ synth แล้ว deploy จริง · `cdk bootstrap` สร้าง resource ใน account · `cdk destroy` ลบ stack"
+    },
+    {
+      "q": "นักพัฒนาต้องการวนแก้โค้ดของ Lambda ใน CDK แล้วเห็นผลบน AWS ทันทีโดยไม่ต้องสั่ง deploy ใหม่ทุกครั้ง ใน **dev account เท่านั้น** ควรใช้คำสั่งใด?",
+      "options": [
+        "cdk deploy --all ซึ่ง deploy ทุก stack ใหม่ทุกครั้งที่บันทึกไฟล์โดยอัตโนมัติ",
+        "cdk watch ซึ่งเฝ้าดูไฟล์และ deploy เร็วด้วย hotswap",
+        "cdk import ซึ่งนำโค้ดที่แก้ไขเข้า stack ผ่าน CloudFormation resource import",
+        "cdk watch บน production เพราะ hotswap ปลอดภัยพอสำหรับ production account"
+      ],
+      "answerIndex": 1,
+      "explanation": "**`cdk watch`** เฝ้าดูไฟล์และ deploy อัตโนมัติโดยใช้ **hotswap** เหมาะ **dev เท่านั้น** ไม่ใช้กับ production · `cdk deploy --all` deploy ทุก stack แต่ไม่ได้เฝ้าดูไฟล์ · `cdk import` ใช้นำ resource ที่มีอยู่เข้า stack · hotswap ไม่เหมาะกับ production ตาม lesson"
+    },
+    {
+      "q": "บริษัทมี S3 bucket ที่สร้างด้วยมือมานานแล้ว ทีมต้องการให้ bucket นี้ถูกจัดการด้วย CDK stack **โดยไม่สร้าง bucket ใหม่และไม่สูญเสียข้อมูล** ควรทำอย่างไร?",
+      "options": [
+        "เขียน s3.Bucket ใหม่ด้วยชื่อเดียวกันแล้ว cdk deploy ให้ CDK เข้ามาแทนที่ bucket เดิม",
+        "รัน cdk bootstrap ชี้ไปที่ bucket เดิมเพื่อให้ CDKToolkit ดูแล bucket นั้นต่อ",
+        "ใช้ cdk import นำ resource ที่มีอยู่แล้วเข้ามาอยู่ใน CDK stack",
+        "รัน cdk synth แล้ว upload template ไปแทนที่เนื้อหาใน bucket เดิมโดยตรง"
+      ],
+      "answerIndex": 2,
+      "explanation": "**`cdk import`** นำ resource ที่มีอยู่เข้า CDK stack โดยใช้ CloudFormation resource import ไม่สร้างใหม่ · สร้าง bucket ชื่อเดียวกันจะชนกับของเดิม ไม่ใช่การรับช่วงดูแล · bootstrap เตรียม S3/ECR/IAM สำหรับ assets ไม่ได้รับช่วง resource · template ไม่ได้เก็บเป็นเนื้อหาใน bucket ของแอป"
+    },
+    {
+      "q": "ใน CDK app หนึ่ง นักพัฒนาสร้าง construct ด้วย id `'Bucket'` ใน stack `StackA` และสร้าง construct ด้วย id `'Bucket'` อีกครั้งใน stack `StackB` ในแอปเดียวกัน แล้วเกิดความกังวลว่า id ซ้ำจะทำให้ synth ล้มเหลวหรือไม่ ข้อใดถูกต้อง?",
+      "options": [
+        "synth ล้มเหลว เพราะ id ของ construct ต้อง unique ทั่วทั้ง App",
+        "synth สำเร็จ แต่ CDK จะ merge สอง bucket เป็น resource เดียวกันใน template",
+        "synth ล้มเหลว เพราะ id ต้อง unique ในทุก stack ภายใน account เดียวกัน",
+        "ไม่เป็นปัญหา เพราะ id ต้อง unique เฉพาะภายใน scope เดียวกัน"
+      ],
+      "answerIndex": 3,
+      "explanation": "**id** ของ construct ต้อง unique ภายใน **scope เดียวกัน** เท่านั้น (ไม่ต้อง unique ทั้งแอป) และ CDK ใช้ id สร้าง **logical ID** ให้ · ไม่ต้อง unique ทั้ง App · ไม่มีการ merge resource ข้าม stack · ไม่มีข้อกำหนด unique ระดับ account"
+    },
+    {
+      "q": "ทีมมี CDK app ที่ประกอบด้วย 3 stack (network, data, api) ที่ deploy แยกกันได้ ผู้ดูแลถามว่าหน่วยใดที่ map ตรงกับ CloudFormation stack หนึ่งตัวในโครงสร้าง CDK และ resource ภายในจะถูก provision/อัปเดต/ลบไปด้วยกัน?",
+      "options": [
+        "Stack ซึ่งเป็นหน่วย deploy ของ CDK",
+        "App ซึ่งเป็น root construct ที่บรรจุ stack ทั้งหมดไว้ด้วยกัน",
+        "L3 construct ซึ่งรวมหลาย resource เป็น pattern สำเร็จรูป",
+        "Construct id ซึ่งใช้สร้าง logical ID ของ resource แต่ละตัว"
+      ],
+      "answerIndex": 0,
+      "explanation": "**Stack** เป็นหน่วย deploy ที่ map ตรงกับ CloudFormation stack หนึ่งตัว และกำหนด account/region ได้ · **App** เป็น root ที่บรรจุหลาย stack ไม่ใช่ stack เดียว · L3 เป็นระดับ abstraction ของ construct ไม่ใช่หน่วย deploy · id เป็นตัวระบุภายใน scope ไม่ใช่ stack"
+    },
+    {
+      "q": "ทีมต้องการตรวจสอบอัตโนมัติใน CI ว่า CDK stack ของตนสร้าง S3 bucket ที่เปิด versioning เสมอ โดย **ไม่ต้อง deploy ขึ้น AWS** ควรเขียน test อย่างไร?",
+      "options": [
+        "รัน cdk deploy ไปยัง account ทดสอบแล้วตรวจ bucket ด้วย AWS CLI ในขั้นตอน CI และเขียนเงื่อนไขตรวจผลเอง",
+        "ใช้ Template.fromStack กับ module assertions แล้วเรียก hasResourceProperties เช็ก Versioning",
+        "ใช้ sam local invoke กับ template ที่ synth เพื่อตรวจ property ของ bucket แล้วอ่านผลการเรียก",
+        "รัน cdk diff ใน CI แล้ว parse ผลลัพธ์ข้อความเพื่อตรวจการเปิด versioning"
+      ],
+      "answerIndex": 1,
+      "explanation": "ใช้ module **assertions** (`aws-cdk-lib/assertions`) สร้าง `Template.fromStack` แล้ว **fine-grained assertions** อย่าง `hasResourceProperties` โดยไม่ต้อง deploy · deploy ไป account ทดสอบช้า มีค่าใช้จ่ายและไม่ใช่ unit test · `sam local invoke` ทดสอบ Lambda ไม่ใช่ property ของ bucket · `cdk diff` เทียบกับ stack ที่ deploy ไม่ใช่ assertion ที่เชื่อถือได้"
+    },
+    {
+      "q": "ทีมต้องการ test ที่จะ **fail ทันทีเมื่อ CloudFormation template ที่ synth ออกมาเปลี่ยนไปจากครั้งก่อนโดยไม่ตั้งใจ** ไม่ว่าจะเปลี่ยนที่ property ใด และยอมรับการอัปเดต snapshot เมื่อเปลี่ยนตั้งใจ ควรใช้แบบใด?",
+      "options": [
+        "Fine-grained assertions ที่ตรวจเฉพาะ property ที่ระบุไว้ใน test ทีละจุด",
+        "resourceCountIs เพื่อนับจำนวน resource แต่ละชนิดโดยไม่ตรวจ property",
+        "Snapshot tests ที่เทียบ template ทั้งก้อนกับ snapshot ครั้งก่อน",
+        "cdk doctor เพื่อตรวจว่า environment และโปรเจกต์ยังไม่มีการเปลี่ยนแปลง"
+      ],
+      "answerIndex": 2,
+      "explanation": "**Snapshot tests** เก็บ snapshot ของ template แล้วเทียบกับครั้งก่อน ถ้าต่างจะ fail จับการเปลี่ยนที่ไม่ตั้งใจได้ทั้งก้อน · fine-grained ตรวจเฉพาะจุดที่เขียนไว้ การเปลี่ยนที่อื่นหลุดได้ · resourceCountIs นับเฉพาะจำนวน · `cdk doctor` ตรวจ environment ไม่ใช่ template"
+    },
+    {
+      "q": "ทีมต้องการ test ที่ยืนยันเฉพาะว่า Lambda function ที่ CDK สร้างมี `Runtime` เป็น nodejs20.x และไม่อยากให้ test พังทุกครั้งที่ resource อื่นใน stack เปลี่ยน ควรใช้แบบใด?",
+      "options": [
+        "Snapshot tests ที่เทียบ template ทั้งก้อนกับ snapshot ที่เก็บไว้ก่อนหน้านี้",
+        "cdk diff ใน CI เพื่อตรวจว่า Runtime ไม่เปลี่ยนจากที่ deploy อยู่ใน account ว่าตรงกับที่ตั้งไว้",
+        "sam local invoke เพื่อยืนยัน Runtime ของ function ผ่านการเรียกในเครื่อง",
+        "Fine-grained assertions เช่น template.hasResourceProperties('AWS::Lambda::Function', {...})"
+      ],
+      "answerIndex": 3,
+      "explanation": "**Fine-grained assertions** ตรวจเฉพาะ property ที่สนใจ (`hasResourceProperties`) จึงไม่พังเมื่อส่วนอื่นเปลี่ยน · snapshot จะ fail เมื่อ template ส่วนใดก็ตามเปลี่ยน · `cdk diff` เทียบกับ stack ที่ deploy ไม่ใช่ test อัตโนมัติ · `sam local invoke` ทดสอบพฤติกรรม ไม่ใช่การยืนยัน property ใน template"
+    },
+    {
+      "q": "ทีมใช้ CDK v1 มานานและพบว่า module ของ AWS แยกเป็นหลาย package ย่อย ผู้ดูแลต้องการย้ายไปยังเวอร์ชันที่ยัง support และใช้ library เดียวรวมทุก service ควรใช้อะไร?",
+      "options": [
+        "CDK v2 ที่รวม construct ของ AWS ไว้ใน package เดียวคือ aws-cdk-lib",
+        "CDK v1 ต่อไป เพราะยังได้รับ support จาก AWS ตามปกติจนถึงปัจจุบัน",
+        "CDK v2 แต่ต้องติดตั้งแต่ละ service เป็น package แยกเหมือน CDK v1",
+        "CDK for Terraform (CDKtf) เพราะรวม AWS Construct Library ไว้ในชุดเดียว"
+      ],
+      "answerIndex": 0,
+      "explanation": "CDK v1 สิ้นสุด support ตั้งแต่ **1 มิ.ย. 2023** ปัจจุบันใช้ **CDK v2** ที่รวมทุก module ไว้ใน **`aws-cdk-lib`** (ยกเว้น construct ที่ยัง experimental) · CDK v1 ไม่ support แล้ว · v2 ไม่แยก package ต่อ service · CDKtf ใช้กับ Terraform ไม่ใช่การ deploy ผ่าน CloudFormation"
+    },
+    {
+      "q": "ทีมต้องการหา construct สำเร็จรูปจากชุมชนหรือบริษัทอื่น (third-party) เพื่อนำมา reuse ใน CDK app เช่น pattern ที่ไม่มีใน AWS Construct Library และต้องการค้นหาจากที่รวมศูนย์ ควรไปที่ใด?",
+      "options": [
+        "AWS Serverless Application Repository ที่เก็บ SAM application",
+        "Construct Hub (constructs.dev)",
+        "AWS CodeArtifact ที่เก็บ private package ขององค์กรเท่านั้น",
+        "Amazon ECR Public Gallery ที่เก็บ container image สาธารณะ"
+      ],
+      "answerIndex": 1,
+      "explanation": "**Construct Hub** (constructs.dev) รวม construct จากชุมชนและ third-party ให้ค้นหาและนำมาใช้ซ้ำ · SAR เก็บแอป serverless ของ SAM ไม่ใช่ construct · CodeArtifact เก็บ package ภายในได้ แต่ไม่ใช่ศูนย์รวมของชุมชน · ECR Public เก็บ container image"
+    },
+    {
+      "q": "ทีม DevOps ต้อง deploy CDK app ไปยัง account ของ production ผ่าน profile `prod` ใน ap-southeast-1 และต้องการ bootstrap environment นั้นโดยระบุ account/region ชัดเจนก่อน deploy ครั้งแรก ควรรันคำสั่งใด?",
+      "options": [
+        "cdk deploy --profile prod aws://111122223333/ap-southeast-1",
+        "cdk init --profile prod aws://111122223333/ap-southeast-1",
+        "cdk bootstrap --profile prod aws://111122223333/ap-southeast-1",
+        "cdk synth --profile prod aws://111122223333/ap-southeast-1"
+      ],
+      "answerIndex": 2,
+      "explanation": "`cdk bootstrap` รับ profile และ environment แบบ `aws://ACCOUNT/REGION` เพื่อเตรียม CDKToolkit stack ใน account/region นั้น · `cdk deploy` ไม่ใช่คำสั่งเตรียม environment · `cdk init` สร้างโปรเจกต์ใหม่ · `cdk synth` สร้าง template และไม่สร้าง resource ใน account"
+    },
+    {
+      "q": "นักพัฒนาตั้งค่าคำสั่งรัน app ของ CDK ไว้ใน `cdk.json` เป็น `\"app\": \"npx ts-node bin/app.ts\"` แต่สำหรับการรันครั้งหนึ่งต้องการใช้คำสั่งอื่นโดยระบุ option ใน command line โดยไม่แก้ไฟล์ ข้อใดถูกต้องเกี่ยวกับลำดับความสำคัญ?",
+      "options": [
+        "ค่าใน cdk.json ชนะ option ใน command line เสมอ เพราะเป็นไฟล์ของโปรเจกต์",
+        "ต้องลบ cdk.json ก่อน เพราะ CDK ไม่รองรับการ override จาก command line",
+        "ค่าใน cdk.context.json ชนะทั้ง cdk.json และ command line เพราะเป็น cache",
+        "option ที่ระบุใน command line ชนะค่าใน cdk.json"
+      ],
+      "answerIndex": 3,
+      "explanation": "**`cdk.json`** เก็บ config ของโปรเจกต์ (เช่น `app`) และ **option ใน command line ชนะ cdk.json** · ไม่ใช่ cdk.json ที่ชนะเสมอ · ไม่ต้องลบไฟล์ · `cdk.context.json` เป็นที่ cache ค่า context ไม่ได้มีลำดับความสำคัญเหนือกว่า CLI"
+    },
+    {
+      "q": "ทีมต้องการ synth CDK app และ deploy ทุก stack ที่อยู่ในแอปด้วยคำสั่งเดียว โดยไม่ต้องระบุชื่อ stack ทีละตัว ควรทำอย่างไร?",
+      "options": [
+        "รัน cdk deploy --all ซึ่งจะ synth ก่อนแล้ว deploy ทุก stack",
+        "รัน cdk synth --all ซึ่งจะ deploy ทุก stack ขึ้น AWS หลังสร้าง template",
+        "รัน cdk bootstrap --all ซึ่งจะ deploy ทุก stack ในแอปไปพร้อมกับ CDKToolkit",
+        "รัน cdk ls --all ซึ่งจะ deploy ทุก stack ที่แสดงในรายการ"
+      ],
+      "answerIndex": 0,
+      "explanation": "**`cdk deploy --all`** deploy ทุก stack และ `cdk deploy` จะ **synth ให้เองก่อน** · `cdk synth` สร้าง template ไม่ได้ deploy · `cdk bootstrap` เตรียม environment ไม่ deploy app stack · `cdk ls` แค่แสดงรายการ stack"
+    },
+    {
+      "q": "ทีมกำลังรีวิวความแตกต่างของเครื่องมือและต้องตอบผู้บริหารว่า 'CDK แทนที่ CloudFormation' ได้หรือไม่ เพราะกังวลเรื่อง drift detection และ rollback ข้อใดอธิบายถูกต้อง?",
+      "options": [
+        "แทนที่ได้ เพราะ CDK ใช้ deployment engine ของตัวเอง จึงไม่มี drift detection ของ CloudFormation และ rollback ต้องทำเองทั้งหมด",
+        "ไม่ได้แทนที่ CDK สร้าง CloudFormation template แล้ว deploy ผ่าน CloudFormation จึงยังมี drift detection และ rollback ตามปกติ",
+        "แทนที่ได้ แต่ rollback ของ CDK ทำงานผ่าน CodeDeploy แทนที่จะเป็น CloudFormation ของ CodeDeploy เสมอไป",
+        "ไม่ได้แทนที่ เพราะ CDK ใช้ได้เฉพาะ serverless และต้องใช้ CloudFormation สำหรับ resource อื่น ซึ่งต้องจัดการแยกเองทั้งหมด"
+      ],
+      "answerIndex": 1,
+      "explanation": "CDK เป็นตัวสร้าง template ไม่ใช่ deployment engine ใหม่ ทุก stack จึงเป็น **CloudFormation stack** และมี drift detection, rollback, change set ตามปกติ · CDK ไม่มี engine ของตัวเอง · rollback ผ่าน CloudFormation ไม่ใช่ CodeDeploy · CDK ไม่จำกัดเฉพาะ serverless (นั่นคือ SAM)"
+    }
   ]
 };
 

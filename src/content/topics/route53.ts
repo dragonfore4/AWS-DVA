@@ -327,7 +327,7 @@ const topic: Topic = {
             "**Traffic Flow**: ตัวแก้ไขแบบ visual สร้าง **traffic policy** (มี version) เพื่อวาง routing หลายชั้น เช่น geolocation + failover ได้"
           ]
         }
-      ],
+      ]
     },
     {
       "id": "health-checks",
@@ -629,6 +629,228 @@ const topic: Topic = {
       ],
       "answerIndex": 3,
       "explanation": "น้ำหนัก 0 ปกติคือไม่ส่ง traffic แต่ถ้า **ทุก record เป็น 0** Route 53 จะ route แบบเท่า ๆ กัน"
+    }
+  ],
+  "examQuestions": [
+    {
+      "q": "บริษัทอีคอมเมิร์ซใช้โดเมน example.com บน Route 53 และต้องการให้ผู้ใช้ที่เข้า `example.com` (ไม่มี www) ไปที่ Application Load Balancer โดย **ไม่เสียค่า query เพิ่มและไม่ต้องจัดการ IP เอง** ควรสร้าง record แบบใด?",
+      "options": [
+        "สร้าง CNAME record ที่ zone apex ชี้ไปยัง DNS name ของ ALB",
+        "สร้าง A record ที่ zone apex ชี้ไปยัง IP ปัจจุบันของ ALB",
+        "สร้าง Alias record (type A) ที่ zone apex ชี้ไปยัง ALB",
+        "สร้าง NS record ที่ zone apex ชี้ไปยัง DNS name ของ ALB"
+      ],
+      "answerIndex": 2,
+      "explanation": "**Alias record** ใช้ได้ที่ zone apex ชี้ไป AWS resource ได้ ฟรีค่า query และ Route 53 ตามการเปลี่ยน IP ของ ALB ให้เอง · CNAME สร้างบน root domain **ไม่ได้** · A record ชี้ IP ตรง ๆ ต้องแก้เองเมื่อ IP ของ ALB เปลี่ยนและมีค่า query · NS record ใช้ระบุ name server ของ hosted zone ไม่ได้ใช้ชี้ไป load balancer"
+    },
+    {
+      "q": "ทีมมี EC2 instance เดียวที่มี Elastic IP ทำหน้าที่เป็น web server ของ `example.com` และต้องการชี้ root domain ไปที่ instance นี้บน Route 53 โดย **ไม่เพิ่ม load balancer** ควรทำอย่างไร?",
+      "options": [
+        "สร้าง Alias record ที่ root domain ชี้ไปที่ public DNS name ของ EC2 instance",
+        "สร้าง CNAME record ที่ root domain ชี้ไปที่ public DNS name ของ EC2 instance",
+        "สร้าง Alias record แบบ AAAA ที่ root domain ชี้ไปที่ EC2 instance โดยตรง",
+        "สร้าง A record ที่ root domain ชี้ไปที่ Elastic IP ของ instance"
+      ],
+      "answerIndex": 3,
+      "explanation": "Alias **ชี้ไปที่ EC2 DNS name โดยตรงไม่ได้** ถ้าไม่ใช้ ELB ต้องใช้ **A record กับ IP** (Elastic IP จะไม่เปลี่ยนเมื่อ stop/start) · CNAME ใช้กับ root domain ไม่ได้ · Alias AAAA ก็ไม่รองรับ EC2 เป็น target เช่นกัน"
+    },
+    {
+      "q": "ทีมจะย้าย record `api.example.com` ไปชี้ endpoint ใหม่ตอนเที่ยงคืนวันพรุ่งนี้ ปัจจุบัน record ตั้ง TTL 86,400 วินาที และต้องการให้ผู้ใช้ส่วนใหญ่เห็นปลายทางใหม่ **เร็วที่สุดหลังย้าย** ควรทำอะไรล่วงหน้า?",
+      "options": [
+        "ลด TTL ของ record ลงเหลือ 60 วินาทีก่อนวันย้าย แล้วค่อยเปลี่ยนค่า record",
+        "เปลี่ยนค่า record ทันทีแล้วรอให้ resolver ทุกตัวหมดอายุ cache เอง ตามเวลาเดิม",
+        "เพิ่ม TTL เป็น 604,800 วินาทีเพื่อให้ resolver ถาม Route 53 น้อยลง",
+        "เปลี่ยน record เป็น Alias เพราะ Alias ไม่มี cache ฝั่ง client เลย"
+      ],
+      "answerIndex": 0,
+      "explanation": "TTL คือเวลาที่ resolver/client **cache** คำตอบ การ **ลด TTL ล่วงหน้า** ทำให้ cache เก่าหมดอายุเร็วเมื่อเปลี่ยน record · เปลี่ยนทันทีโดยไม่ลด TTL ทำให้ client เห็นค่าเก่านานถึง 24 ชม. · เพิ่ม TTL ยิ่งทำให้ช้าลง · Alias แค่ไม่ต้องตั้ง TTL เอง แต่ไม่ได้ทำให้ cache หายไป และใช้ไม่ได้กับปลายทางที่ไม่ใช่ AWS resource"
+    },
+    {
+      "q": "ทีมต้องการ rollout เวอร์ชันใหม่ของเว็บไซต์แบบ canary โดยให้ผู้ใช้ 10% เข้า ALB ใหม่และ 90% เข้า ALB เดิม ภายใต้ชื่อโดเมนเดียวกัน และสามารถปรับสัดส่วนได้ภายหลัง **โดยไม่เพิ่มบริการอื่น** ควรใช้ routing policy ใด?",
+      "options": [
+        "Latency-based routing โดยตั้ง latency ของ ALB ใหม่ให้สูงกว่า",
+        "Weighted routing โดยกำหนด weight 10 และ 90 ให้ record สองตัว",
+        "Multi-Value Answer routing โดยใส่ ALB ทั้งสองไว้ในชุดคำตอบ",
+        "Failover routing โดยตั้ง ALB ใหม่เป็น secondary ของ ALB เดิม"
+      ],
+      "answerIndex": 1,
+      "explanation": "**Weighted** ควบคุมสัดส่วนของ query ที่ตอบไปแต่ละ resource ได้ตาม weight (relative ไม่ต้องรวม 100) เหมาะกับ canary/A-B test · Latency-based เลือกตาม latency ไม่ใช่สัดส่วนที่กำหนด · Multi-Value ตอบหลายค่าแบบสุ่ม ควบคุมสัดส่วนไม่ได้ · Failover ส่ง traffic ไป secondary เฉพาะตอน primary unhealthy"
+    },
+    {
+      "q": "ทีมตั้ง Weighted routing ให้ record ชื่อเดียวกันสามตัวชี้ไปสามภูมิภาค แต่ระหว่างทดสอบเผลอตั้ง weight เป็น 0 ให้ **ทั้งสามตัว** ผู้ใช้จะเจอพฤติกรรมใด?",
+      "options": [
+        "Route 53 ตอบ NXDOMAIN เพราะไม่มี record ที่มี weight มากกว่า 0",
+        "Route 53 ตอบเฉพาะ record แรกที่สร้างเป็น default ของชุดนี้",
+        "Route 53 ตอบโดยกระจาย traffic ไปทั้งสาม record เท่า ๆ กัน",
+        "Route 53 ตอบ record ที่มี latency ต่ำสุดจากตำแหน่งของผู้ใช้"
+      ],
+      "answerIndex": 2,
+      "explanation": "weight = 0 ทำให้ record นั้น **ไม่ได้ traffic** แต่ถ้า **ทุก record เป็น 0** Route 53 จะกระจายเท่า ๆ กัน · ไม่ตอบ NXDOMAIN เพราะ record ยังอยู่ · ไม่มีการเลือก record แรกเป็น default ของ Weighted · การเลือกตาม latency เป็นพฤติกรรมของ Latency-based policy ไม่ใช่ Weighted"
+    },
+    {
+      "q": "แอปพลิเคชันถูก deploy ใน us-east-1 และ ap-southeast-1 ผู้ใช้ทั่วโลกบ่นว่าช้า ทีมต้องการให้ DNS ตอบ endpoint ที่ **ตอบสนองเร็วที่สุดสำหรับผู้ใช้แต่ละคน** โดยไม่ผูกกับประเทศ ควรใช้ routing policy ใด?",
+      "options": [
+        "Geolocation routing โดยแยก record ตามประเทศของผู้ใช้แต่ละคน",
+        "Weighted routing โดยตั้ง weight เท่ากันให้ทั้งสอง Region",
+        "Simple routing โดยใส่ทั้งสอง endpoint ไว้ใน record เดียวกัน",
+        "Latency-based routing โดยสร้าง record ต่อ Region ที่มี endpoint"
+      ],
+      "answerIndex": 3,
+      "explanation": "**Latency-based** ตอบ resource ที่มี latency ต่ำสุดเมื่อเทียบกับตำแหน่งผู้ใช้ เหมาะกับโจทย์ที่เน้น performance · Geolocation ผูกกับตำแหน่งที่ตั้งผู้ใช้ ไม่ได้วัดความเร็ว · Weighted แบ่งสัดส่วนคงที่ ไม่สนใจความเร็ว · Simple ที่มีหลายค่า client สุ่มเลือกเองจึงอาจได้ Region ที่ไกลกว่า"
+    },
+    {
+      "q": "เว็บไซต์ใช้ ALB หลักใน us-east-1 และต้องสลับไป ALB สำรองใน us-west-2 อัตโนมัติเมื่อตัวหลักไม่ตอบสนอง (active-passive) ทีมจะตั้งค่า Route 53 อย่างไร?",
+      "options": [
+        "ใช้ Failover routing โดยผูก health check กับ primary record",
+        "ใช้ Simple routing แล้วผูก health check กับ record ทั้งสอง",
+        "ใช้ Latency-based routing โดยไม่ต้องมี health check",
+        "ใช้ Geolocation routing โดยกำหนด default record เป็น ALB สำรอง"
+      ],
+      "answerIndex": 0,
+      "explanation": "**Failover (active-passive)** ใช้ health check บน primary เมื่อ unhealthy Route 53 จะตอบ secondary ให้อัตโนมัติ · Simple routing **ผูก health check ไม่ได้** · Latency-based ไม่มีแนวคิด primary/secondary และถ้าไม่มี health check ก็จะยังตอบ endpoint ที่ล่ม · Geolocation แบ่งตามที่ตั้งผู้ใช้ ไม่ใช่สถานะสุขภาพ"
+    },
+    {
+      "q": "บริษัทต้องแสดงเว็บภาษาไทยให้ผู้ใช้ในประเทศไทย ภาษาญี่ปุ่นให้ผู้ใช้ในญี่ปุ่น และต้องมีเวอร์ชันภาษาอังกฤษสำหรับผู้ใช้จากที่อื่นทุกแห่งที่ไม่ตรงกับสองประเทศ ควรตั้งค่า Route 53 อย่างไร?",
+      "options": [
+        "ใช้ Geolocation routing เฉพาะไทยและญี่ปุ่น โดยไม่ต้องมี default record เพิ่ม",
+        "ใช้ Geolocation routing สร้าง record ของไทยและญี่ปุ่น และเพิ่ม default record",
+        "ใช้ Latency-based routing แล้วหวังว่า Region ใกล้ผู้ใช้จะตรงกับภาษาที่ต้องการ",
+        "ใช้ Geoproximity routing โดยตั้ง bias 99 ให้ endpoint ภาษาอังกฤษเป็นหลัก"
+      ],
+      "answerIndex": 1,
+      "explanation": "**Geolocation** ตอบตามที่ตั้งผู้ใช้ (continent/country/US state) และ **ควรมี default record** สำหรับตำแหน่งที่ไม่ match ไม่เช่นนั้นผู้ใช้อื่นจะไม่ได้คำตอบ · Latency-based วัดความเร็ว ไม่ได้ผูกกับประเทศ · Geoproximity ต้องใช้ Traffic Flow และแค่ขยาย/ย่อพื้นที่ด้วย bias ซึ่งไม่ใช่การกำหนดตามประเทศ"
+    },
+    {
+      "q": "บริษัทมี endpoint ใน eu-west-1 และ us-east-1 ต้องการส่งผู้ใช้ไปยัง Region ที่ใกล้ที่สุดในเชิงภูมิศาสตร์ และ **ขยายพื้นที่ที่ eu-west-1 รับดูแลให้กว้างขึ้น** เพราะ capacity มากกว่า ควรใช้อะไร?",
+      "options": [
+        "Geolocation routing แล้วเพิ่ม default record ที่ชี้ไปยัง eu-west-1 อย่างเดียว",
+        "Weighted routing โดยตั้ง weight ของ eu-west-1 ให้สูงกว่า us-east-1 มาก ๆ",
+        "Geoproximity routing ผ่าน Route 53 Traffic Flow พร้อมตั้ง bias เป็นค่าบวกให้ eu-west-1",
+        "Latency-based routing แล้วปรับค่า latency ของ eu-west-1 ให้ต่ำลงด้วยตนเอง"
+      ],
+      "answerIndex": 2,
+      "explanation": "**Geoproximity** เลือกตามตำแหน่งผู้ใช้และ resource พร้อม **bias** (+1 ถึง +99 ขยาย, -1 ถึง -99 ย่อ) และต้องใช้ **Traffic Flow** · Geolocation ผูกกับขอบเขต continent/country ที่ตายตัว ไม่มี bias · Weighted ไม่สนใจตำแหน่งทางภูมิศาสตร์ · Latency-based วัดความเร็ว และไม่มีค่าให้ปรับ latency เอง"
+    },
+    {
+      "q": "บริษัทรู้ช่วง CIDR ของ ISP พันธมิตรที่ใช้ peering เชื่อมตรงกับ endpoint หนึ่ง และต้องการให้ผู้ใช้จาก CIDR เหล่านั้นถูกส่งไป endpoint นั้นเพื่อลดต้นทุน network ควรใช้ routing policy ใด?",
+      "options": [
+        "Geolocation routing โดยเลือกประเทศของ ISP พันธมิตรเป็นเงื่อนไขหลัก",
+        "Latency-based routing โดยหวังให้ endpoint นั้นมี latency ต่ำสุดเอง",
+        "Weighted routing โดยให้ endpoint นั้นมี weight สูงสุดเมื่อเทียบกับตัวอื่น",
+        "IP-based routing โดย map CIDR block ของ ISP ไปยัง endpoint ดังกล่าว"
+      ],
+      "answerIndex": 3,
+      "explanation": "**IP-based routing** ตอบตาม client IP range (CIDR) ที่กำหนด ใช้ optimize performance หรือลดต้นทุน network ได้ตรงตามโจทย์ · Geolocation ใช้ขอบเขตภูมิศาสตร์ ไม่ใช่ CIDR ที่ระบุ · Latency-based ไม่รับประกันว่า CIDR นั้นไปที่ endpoint ที่ต้องการ · Weighted ไม่ได้แยกตามแหล่งที่มาของ client"
+    },
+    {
+      "q": "ทีมมี web server 12 ตัวที่มี public IP ต้องการให้ DNS ตอบเฉพาะ IP ของตัวที่ **ผ่าน health check** กลับไปให้ client หลายค่าในครั้งเดียวเพื่อกระจายโหลดฝั่ง client ควรใช้ routing policy ใด และตอบได้สูงสุดกี่ค่า?",
+      "options": [
+        "Multi-Value Answer ซึ่งตอบได้สูงสุด 8 healthy records ต่อ query",
+        "Simple routing ซึ่งใส่หลายค่าได้และผูก health check ได้ทุกค่า",
+        "Weighted routing ซึ่งตอบ healthy record ได้สูงสุด 12 ค่าต่อ query",
+        "Failover routing ซึ่งตอบ healthy record ได้ครั้งละ 8 ค่า"
+      ],
+      "answerIndex": 0,
+      "explanation": "**Multi-Value Answer** ใช้ร่วมกับ health check ตอบ healthy record ได้สูงสุด **8** ค่าต่อ query (สุ่ม) เป็น client-side load balancing ไม่ใช่สิ่งทดแทน ELB · Simple routing **ผูก health check ไม่ได้** · Weighted ตอบทีละ record ตาม weight · Failover ตอบ primary หรือ secondary ไม่ใช่ชุดหลายค่า"
+    },
+    {
+      "q": "แอปพลิเคชันรันบน EC2 ใน private subnet ที่ไม่มี public endpoint ทีมต้องการ Route 53 failover เมื่อแอปล่ม แต่ health checker ของ Route 53 เข้า endpoint ภายใน VPC ไม่ได้ ควรทำอย่างไร?",
+      "options": [
+        "สร้าง health check แบบ endpoint ที่ชี้ไปยัง private IP ของ instance โดยตรง",
+        "สร้าง CloudWatch metric และ alarm แล้วสร้าง health check แบบอิง CloudWatch Alarm",
+        "สร้าง Calculated health check ที่รวม child ซึ่งเป็น private endpoint ภายใน VPC",
+        "เปิด Fast interval 10 วินาทีเพื่อให้ health checker เข้าถึง private IP ได้"
+      ],
+      "answerIndex": 1,
+      "explanation": "Route 53 health checker อยู่ **นอก VPC** เข้า private endpoint ไม่ได้ จึงใช้ **health check ที่อิง CloudWatch Alarm** ให้ alarm สะท้อนสถานะแอป · endpoint health check ชี้ private IP ก็ยังเข้าไม่ถึง · Calculated health check แค่รวมผล child ที่ยังต้องตรวจได้ · Fast interval เปลี่ยนความถี่ ไม่ได้เปลี่ยนตำแหน่งเครือข่าย"
+    },
+    {
+      "q": "ทีมต้องทำ maintenance เว็บไซต์ที่มี health check หลายตัว (web, API, database) และไม่อยากให้ Route 53 failover เมื่อปิดบริการย่อยตัวเดียวชั่วคราว ควรใช้ health check ประเภทใด?",
+      "options": [
+        "Endpoint health check เดี่ยว ผูกกับแต่ละ record ที่ใช้ชื่อเดียวกันของเว็บไซต์",
+        "CloudWatch Alarm based health check ที่ปล่อยให้ alarm อยู่ในสถานะ INSUFFICIENT_DATA",
+        "Calculated health check ที่รวมผล child health checks ด้วย logic และจำนวนที่ต้อง pass",
+        "Endpoint health check ที่ตั้ง failure threshold เป็นค่าสูงมากเพื่อกัน fail"
+      ],
+      "answerIndex": 2,
+      "explanation": "**Calculated health check** รวมผลหลาย child เป็น parent เดียวด้วย OR/AND/NOT และกำหนดจำนวนที่ต้อง pass จึงปิดบริการย่อยบางตัวได้โดยไม่ fail ทั้งหมด · health check เดี่ยวหลายตัวบน record เดียวกันไม่ได้ให้การรวมผลแบบนี้ · alarm ที่อยู่ในสถานะไม่แน่นอนไม่ใช่วิธีควบคุมที่เชื่อถือได้ · threshold สูงแค่หน่วงการตรวจพบ ไม่ได้ยกเว้นบริการ"
+    },
+    {
+      "q": "บริษัทต้องการ hostname `db.corp.internal` ที่ resolve ได้เฉพาะจาก EC2 ภายใน VPC ของตนและ **ไม่เปิดให้เห็นบนอินเทอร์เน็ต** ควรสร้างอะไรใน Route 53?",
+      "options": [
+        "Public Hosted Zone แล้วสร้าง record ที่มีค่าเป็น private IP",
+        "Public Hosted Zone พร้อม Geolocation record จำกัดเฉพาะ Region ของ VPC",
+        "Private Hosted Zone ที่ไม่ต้อง associate กับ VPC ใด",
+        "Private Hosted Zone ที่ associate กับ VPC แล้วสร้าง record ในนั้น"
+      ],
+      "answerIndex": 3,
+      "explanation": "**Private Hosted Zone** ตอบ query ได้เฉพาะจาก VPC ที่ associate ไว้ เหมาะกับชื่อภายในองค์กร · Public Hosted Zone ใครก็ query ได้ แม้ค่าเป็น private IP ชื่อก็ยังเปิดเผย · Geolocation ไม่ได้จำกัดตาม VPC · ถ้าไม่ associate กับ VPC จะไม่มี VPC ใด resolve ชื่อนี้ได้"
+    },
+    {
+      "q": "บริษัทจดโดเมนไว้กับ registrar ภายนอกและต้องการให้ Route 53 จัดการ DNS records ทั้งหมดของโดเมนนั้น หลังสร้าง Public Hosted Zone แล้วต้องทำอะไรต่อ?",
+      "options": [
+        "นำ NS records ที่ Route 53 ให้มาไปอัปเดตที่ registrar ภายนอก",
+        "ย้ายการจดทะเบียนโดเมนมายัง Route 53 Registrar ก่อนจึงจะใช้ได้",
+        "สร้าง Private Hosted Zone ชื่อเดียวกันแล้ว associate กับ VPC",
+        "คัดลอกค่า A record ทั้งหมดไปตั้งที่ registrar ภายนอก"
+      ],
+      "answerIndex": 0,
+      "explanation": "**Domain Registrar ≠ DNS service** ใช้ registrar อื่นได้ โดยสร้าง Public Hosted Zone แล้วนำ **NS records** ไปตั้งที่ registrar เพื่อให้ Route 53 เป็น authoritative · ไม่จำเป็นต้องโอนโดเมนมา Route 53 · Private Hosted Zone ใช้ภายใน VPC ไม่ได้ทำให้อินเทอร์เน็ตถาม Route 53 · การคัดลอก A record ไปที่ registrar ไม่ได้ย้ายหน้าที่ DNS"
+    },
+    {
+      "q": "ทีมใช้ Alias record ชี้ `app.example.com` ไปยัง ALB และต้องการให้ Route 53 ตอบ endpoint สำรองอัตโนมัติเมื่อ ALB ไม่มี target ที่ healthy โดย **ไม่ต้องสร้าง health check แยก** ควรเปิดตัวเลือกใด?",
+      "options": [
+        "ตั้ง TTL ของ Alias record เป็น 5 วินาทีเพื่อให้ failover ทำงานเร็วขึ้น",
+        "เปิด Evaluate Target Health บน Alias record พร้อมตั้ง Failover routing",
+        "เปลี่ยน Alias record เป็น CNAME เพื่อให้ผูก health check ได้ตามปกติ",
+        "เปิด Fast interval 10 วินาทีบน Alias record นี้โดยตรงเพื่อตรวจ ALB"
+      ],
+      "answerIndex": 1,
+      "explanation": "Alias record มี health check ในตัวผ่าน **Evaluate Target Health** จึงใช้คู่กับ Failover ได้โดยไม่ต้องสร้าง health check แยก · Alias ไม่มี TTL ให้ตั้งเอง (Route 53 กำหนดให้) · เปลี่ยนเป็น CNAME จะเสีย Alias และไม่ได้ประเมินสถานะ target ให้ · Fast interval เป็นตัวเลือกของ health check แยก ไม่ใช่ของ Alias record"
+    },
+    {
+      "q": "ทีมต้องตรวจจับ endpoint ที่ล่มให้เร็วขึ้นกว่าค่าเริ่มต้น 30 วินาที และยอมจ่ายเพิ่มเพื่อให้ failover เกิดเร็วขึ้น ควรตั้ง health check อย่างไร?",
+      "options": [
+        "เลือก request interval 5 วินาทีซึ่งไม่มีค่าใช้จ่ายเพิ่มจากค่าเริ่มต้น",
+        "ลด TTL ของ health check เป็น 5 วินาทีเพื่อให้ตรวจพบไวขึ้นมาก",
+        "เลือก request interval แบบ Fast (10 วินาที) ตอนสร้าง health check ซึ่งคิดเงินเพิ่ม",
+        "เพิ่ม failure threshold เป็น 10 ครั้งเพื่อให้ตรวจพบความล้มเหลวไว"
+      ],
+      "answerIndex": 2,
+      "explanation": "health check มี interval ค่าเริ่มต้น **30 วินาที** หรือ **Fast = 10 วินาที** ซึ่ง **คิดเงินเพิ่ม** (และตั้งแล้วเปลี่ยนไม่ได้) · ไม่มีตัวเลือก 5 วินาทีฟรี · health check ไม่ได้ใช้ TTL แบบ DNS record · การเพิ่ม failure threshold ทำให้ต้องล้มเหลวติดกันหลายครั้งขึ้น จึงตรวจพบ **ช้าลง**"
+    },
+    {
+      "q": "health check แบบ HTTPS ของ Route 53 ชี้ไปที่ public endpoint ของแอปที่อยู่หลัง firewall แต่สถานะเป็น unhealthy ตลอด แม้ตัวแอปทำงานปกติ สาเหตุที่น่าจะเป็นที่สุดคืออะไร?",
+      "options": [
+        "Route 53 health check รองรับเฉพาะ private endpoint ที่อยู่ใน VPC เท่านั้น",
+        "endpoint ต้องตอบ status code 5xx ตลอดเวลาจึงจะนับว่าเป็น healthy",
+        "ต้องใช้ Alias record เท่านั้นจึงจะตรวจสอบ HTTPS ของ endpoint ได้",
+        "firewall ยังไม่ได้อนุญาต IP ของ Route 53 health checker"
+      ],
+      "answerIndex": 3,
+      "explanation": "health check แบบ HTTP/HTTPS ตรวจ **public endpoint** จากภายนอก firewall จึงต้องอนุญาต IP ของ Route 53 health checker และ endpoint ต้องตอบ **2xx/3xx** · Route 53 ตรวจ private endpoint ในเครือข่ายภายในไม่ได้ ไม่ใช่ตรงข้าม · 5xx ถือว่า unhealthy · health check ไม่ต้องใช้ Alias record"
+    },
+    {
+      "q": "บริษัทต้องการ routing หลายชั้น เช่น แยกตามประเทศก่อนด้วย Geolocation แล้วในแต่ละประเทศให้มี Failover ระหว่าง primary และ secondary พร้อมเก็บเป็น version เพื่อ rollback ได้ ควรใช้เครื่องมือใด?",
+      "options": [
+        "Route 53 Traffic Flow สร้าง traffic policy แบบ visual ซึ่งมี version",
+        "ใช้ Simple record หลายตัวแล้วปรับ weight เองตามประเทศที่ต้องการ",
+        "ใช้ Multi-Value Answer ร่วมกับ health check ในทุก record ของโดเมน",
+        "ใช้ Latency-based record ซ้อนกันหลายชั้นโดยไม่ต้องมี Traffic Flow"
+      ],
+      "answerIndex": 0,
+      "explanation": "**Traffic Flow** เป็น visual editor สร้าง **traffic policy** (มี version) เพื่อวาง routing หลายชั้น เช่น geolocation + failover · Simple record ไม่มี weight และซ้อนนโยบายไม่ได้ · Multi-Value Answer เป็นชุดคำตอบแบบ client-side ไม่ใช่การซ้อนนโยบาย · Latency-based เพียงอย่างเดียวไม่ครอบคลุมการแยกตามประเทศและ failover"
+    },
+    {
+      "q": "ทีมต้องชี้ `www.example.com` ไปที่ CloudFront distribution และต้องการ **ลดค่า query ของ Route 53** ให้ต่ำที่สุด โดยไม่มีข้อจำกัดเรื่อง zone apex ควรสร้าง record ใด?",
+      "options": [
+        "CNAME record ชี้ไปที่ domain name ของ CloudFront distribution นั้นโดยตรง",
+        "Alias record (type A หรือ AAAA) ชี้ไปที่ CloudFront distribution",
+        "A record ที่ชี้ไปยัง IP ของ edge location ที่อยู่ใกล้ผู้ใช้ที่สุด",
+        "NS record ที่ชี้ไปยัง domain name ของ CloudFront distribution นั้น"
+      ],
+      "answerIndex": 1,
+      "explanation": "**Alias record** ชี้ CloudFront ได้ และ **query ไม่มีค่าใช้จ่าย** ต่างจาก CNAME ที่คิดตามปกติ ทั้งที่ใช้ได้กับ subdomain ทั้งคู่ · A record ชี้ IP edge ตรง ๆ ไม่ได้เพราะ IP เปลี่ยนและมีหลายตัว · NS ใช้ระบุ name server ไม่ใช่ปลายทางของเว็บ"
     }
   ]
 };

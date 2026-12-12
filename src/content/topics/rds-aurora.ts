@@ -780,6 +780,272 @@ const topic: Topic = {
       "answerIndex": 3,
       "explanation": "**Automated backups** เก็บ snapshot รายวันพร้อม transaction log จึง restore ไปเวลาใดก็ได้ภายใน retention period (1–35 วัน) ผลลัพธ์เป็น DB instance ตัวใหม่"
     }
+  ],
+  "examQuestions": [
+    {
+      "q": "ทีมต้องการ MySQL ที่ใช้งานบน AWS โดยไม่ต้องดูแล OS patching, backup และ monitoring เอง แต่ DBA ขอสิทธิ์ SSH เข้าเครื่อง database เพื่อติดตั้ง custom agent ของบริษัทที่ผูกกับ OS ระดับล่าง ข้อใดเป็นทางเลือกที่ **ตอบข้อกำหนดนี้ได้จริง**?",
+      "options": [
+        "ใช้ Amazon RDS for MySQL แล้ว SSH เข้า instance ผ่าน key pair ที่กำหนดตอนสร้าง",
+        "ใช้ Amazon RDS for MySQL แล้วเปิด SSH ผ่าน Security Group ให้ port 22 จาก IP ของ DBA",
+        "ใช้ Amazon Aurora MySQL เพราะ Aurora เปิดให้เข้าถึง OS ของ writer instance ได้",
+        "Deploy MySQL บน EC2 เอง เพราะ RDS ไม่เปิดให้ SSH เข้า instance"
+      ],
+      "answerIndex": 3,
+      "explanation": "RDS เป็น **managed service ไม่สามารถ SSH เข้า instance ได้** (ยกเว้น RDS Custom สำหรับ Oracle/SQL Server) — ถ้าต้องการสิทธิ์ระดับ OS หรือลง software เพิ่ม ต้อง deploy DB บน EC2 เอง · key pair/Security Group ไม่ทำให้ RDS เปิด SSH ได้ · Aurora ก็เป็น managed เช่นกัน ไม่เปิด OS access"
+    },
+    {
+      "q": "ระบบ e-commerce ใช้ RDS for PostgreSQL ที่ traffic คาดเดายาก ทีมเคยเจอ disk เต็มกลางคืนจนต้องมีคนตื่นมาเพิ่ม storage ต้องการให้ระบบเพิ่ม storage ให้เอง **โดยมีเพดานค่าใช้จ่าย** ควรตั้งค่าอย่างไร?",
+      "options": [
+        "เปิด RDS Storage Auto Scaling และกำหนด Maximum Storage Threshold",
+        "เปิด Multi-AZ เพื่อให้ standby ขยาย storage ของ primary เมื่อพื้นที่ใกล้เต็ม",
+        "สร้าง Read Replica ไว้รับข้อมูลส่วนเกินเมื่อ storage ของ primary ใกล้เต็ม",
+        "ตั้ง CloudWatch alarm ให้ส่ง email เตือนเมื่อพื้นที่ว่างต่ำกว่า 10%"
+      ],
+      "answerIndex": 0,
+      "explanation": "**Storage Auto Scaling** เพิ่ม storage อัตโนมัติ (เมื่อว่าง <10%, low-storage เกิน 5 นาที และ modify ล่าสุดเกิน 6 ชั่วโมง) โดยตั้ง **Maximum Storage Threshold** เป็นเพดาน · Multi-AZ เพื่อ HA/DR ไม่ได้เพิ่มพื้นที่ · Read Replica เป็นสำเนาสำหรับอ่าน ไม่รับข้อมูลส่วนเกินของ primary · alarm แค่แจ้งเตือน ยังต้องมีคนไปเพิ่มเอง"
+    },
+    {
+      "q": "RDS database ของบริษัทมี CPU สูงจากการ query รายงานแบบอ่านอย่างเดียวหลายพัน query ต่อชั่วโมง ทำให้แอปหลักช้า ทีมต้องการ **ลด load การอ่านบน primary** และยอมรับข้อมูลที่ตามหลังเล็กน้อยได้ ควรทำอย่างไร?",
+      "options": [
+        "เปลี่ยนเป็น Multi-AZ แล้วให้ระบบรายงานอ่านจาก standby instance",
+        "สร้าง Read Replicas และให้ระบบรายงานเชื่อมต่อ endpoint ของ replica",
+        "เพิ่ม Maximum Storage Threshold ของ storage auto scaling ให้สูงขึ้น",
+        "เปิด automated backups แล้ว restore snapshot รายวันเป็นฐานข้อมูลสำหรับรายงาน"
+      ],
+      "answerIndex": 1,
+      "explanation": "**Read Replicas** มีไว้ **scale การอ่าน** (async replication, eventually consistent, สูงสุด 15 ตัว) และ app ต้องชี้ connection string ไปที่ replica เอง · standby ของ Multi-AZ **ใช้อ่านหรือเขียนไม่ได้** (ไว้ failover เท่านั้น) · storage threshold เกี่ยวกับพื้นที่ ไม่ใช่ CPU · restore จาก snapshot รายวันได้ข้อมูลเก่าและสร้าง instance ใหม่ ไม่ใช่การแก้ load แบบต่อเนื่อง"
+    },
+    {
+      "q": "บริษัทต้องการให้ RDS database ทนต่อการล่มของ AZ โดย **application ไม่ต้องเปลี่ยน connection string** และ failover ทำงานอัตโนมัติ ข้อมูลต้องซิงก์แบบ synchronous ควรเลือกอะไร?",
+      "options": [
+        "RDS Read Replica ใน AZ อื่นที่ promote เป็น primary เมื่อ AZ ล่ม",
+        "RDS Cross-Region Read Replica ที่ replicate แบบ asynchronous ไปอีก Region",
+        "RDS Multi-AZ ที่มี standby ใน AZ อื่นและ DNS name เดียว",
+        "Single-AZ RDS ที่ตั้ง automated backup retention เป็น 35 วัน"
+      ],
+      "answerIndex": 2,
+      "explanation": "**Multi-AZ** ใช้ **synchronous replication** ไป standby ใน AZ อื่น มี **DNS name เดียว** และ **automatic failover** โดย app ไม่ต้องแก้ · Read Replica เป็น async และ promote/เปลี่ยน connection string ต้องทำเอง · Cross-Region replica เพิ่มค่า network และไม่ใช่ failover อัตโนมัติ · backup 35 วันกู้ได้แต่ต้อง restore เป็น instance ใหม่ ซึ่ง downtime สูง"
+    },
+    {
+      "q": "RDS production ปัจจุบันเป็น Single-AZ และทีมต้องการเปลี่ยนเป็น Multi-AZ เพื่อเพิ่ม availability **โดยไม่ให้ downtime** และไม่ต้อง migrate ข้อมูลเอง ควรทำอย่างไร?",
+      "options": [
+        "สร้าง Multi-AZ instance ใหม่แล้ว dump ข้อมูลไป restore และสลับ connection string ตอนปิดระบบ",
+        "หยุด DB ชั่วคราวเพื่อให้ AWS สร้าง standby แล้วจึงเปิดใช้งานกลับ",
+        "สร้าง Read Replica แล้ว promote เป็น primary ตัวใหม่ที่เป็น Multi-AZ ทันที แล้วรอให้ AWS จัดการให้เองทั้งหมด",
+        "กด Modify บน DB instance เพื่อเปิด Multi-AZ ซึ่ง AWS จะ snapshot และสร้าง standby ให้เบื้องหลัง"
+      ],
+      "answerIndex": 3,
+      "explanation": "การเปลี่ยน Single-AZ เป็น **Multi-AZ** ทำได้ **zero downtime** เพียงกด Modify — AWS ถ่าย snapshot ของ master, restore เป็น standby แล้ว sync ให้เบื้องหลัง · dump/restore เองมี downtime และงานมาก · ไม่ต้องหยุด DB · promote Read Replica ทำให้เสีย master เดิมและไม่ใช่ Multi-AZ ทันที"
+    },
+    {
+      "q": "ทีมต้องการ Read Replica ใน Region อื่นเพื่อให้ผู้ใช้ในเอเชียอ่านเร็วขึ้น และ CFO ถามว่าค่า network ของ replication แต่ละแบบเป็นอย่างไร ข้อใดถูกต้องที่สุด?",
+      "options": [
+        "replica ข้าม AZ ใน Region เดียวกันไม่คิดค่า replication แต่ Cross-Region คิดค่า network transfer",
+        "Read Replica ทุกแบบฟรีค่า replication รวมถึงข้าม Region เพราะเป็น managed service",
+        "Read Replica ข้าม AZ ใน Region เดียวกันคิดค่า transfer แต่ข้าม Region ฟรี",
+        "Cross-Region Read Replica ใช้ synchronous replication จึงไม่มีค่า transfer เพิ่มเติม ให้เหมือนกันทั้งสองกรณี"
+      ],
+      "answerIndex": 0,
+      "explanation": "Read Replica ภายใน Region เดียว (ข้าม AZ) **ค่า replication ฟรี** แต่ **Cross-Region Read Replica มีค่า network transfer** ของ replication ข้าม Region · ไม่ใช่ทุกแบบที่ฟรี · ข้อความที่สลับกันผิดข้อเท็จจริง · Read Replica ใช้ **asynchronous** replication ไม่ใช่ synchronous"
+    },
+    {
+      "q": "แอปเชื่อมต่อ Aurora MySQL cluster ที่มี 1 writer และ 3 readers ทีมต้องการให้ write ตามไป writer ใหม่เองหลัง failover และ read กระจายไปทุก reader อัตโนมัติ รวมถึง reader ที่ scale เพิ่มภายหลัง **โดยไม่แก้ connection string** ควรตั้งค่าอย่างไร?",
+      "options": [
+        "ใช้ instance endpoint ของ writer ปัจจุบัน และ instance endpoint ของ reader ตัวหนึ่งสำหรับอ่านทั้งหมด",
+        "ใช้ Writer (Cluster) Endpoint สำหรับเขียน และ Reader Endpoint สำหรับอ่าน",
+        "ใช้ Writer Endpoint ทั้งอ่านและเขียน เพราะ Aurora กระจายการอ่านไป replicas ให้เองอยู่แล้ว",
+        "ใช้ Custom Endpoint ที่รวม instance ทุกตัวและให้ app เลือก instance เองตามชนิด query"
+      ],
+      "answerIndex": 1,
+      "explanation": "**Writer/Cluster Endpoint** ชี้ master เสมอ (หลัง failover ชี้ master ใหม่เอง) ส่วน **Reader Endpoint** ทำ **connection load balancing** ไปยัง replicas และรวม replica ใหม่จาก auto scaling ให้อัตโนมัติ · instance endpoint ตรง ๆ ไม่รองรับ failover/auto scaling · Writer Endpoint ชี้ writer ตัวเดียว ไม่ได้กระจายอ่านไป replicas · Custom endpoint ต้องกำหนด subset เอง ไม่ใช่ทางที่ง่ายที่สุด"
+    },
+    {
+      "q": "บริษัทมี Aurora PostgreSQL ที่ต้องการ DR ข้าม Region โดย **replication lag ต่ำกว่า 1 วินาที** และสามารถ promote Region สำรองเป็น primary ได้ภายใน RTO ไม่เกิน 1 นาที ควรใช้อะไร?",
+      "options": [
+        "Aurora Read Replicas ภายใน Region เดียวกันที่ promote เป็น writer เมื่อ Region ล่ม",
+        "RDS Cross-Region Read Replica แบบ asynchronous แล้ว promote ด้วยมือเมื่อเกิดเหตุ",
+        "Aurora Global Database ที่มี primary Region และ secondary Regions แบบ read-only",
+        "Aurora Backtrack ที่ย้อนฐานข้อมูลกลับไปยังจุดเวลาก่อนเกิด Region failure"
+      ],
+      "answerIndex": 2,
+      "explanation": "**Aurora Global Database** มี primary Region (read/write) และ secondary ได้ถึง **5 Regions** (read-only) lag **< 1 วินาที** promote secondary เป็น primary ได้ **RTO < 1 นาที** · replica ใน Region เดียวไม่รอด Region failure · RDS Cross-Region replica ไม่การันตี lag/RTO ระดับนี้ · Backtrack ย้อนเวลาข้อมูล ไม่ใช่ DR ข้าม Region (และใช้ได้เฉพาะ Aurora MySQL)"
+    },
+    {
+      "q": "นักพัฒนาเผลอรันคำสั่ง DELETE ลบข้อมูลลูกค้าจำนวนมากบน Aurora MySQL production เมื่อ 10 นาทีก่อน ทีมต้องการ **กู้ฐานข้อมูลกลับไปจุดก่อนลบโดยไม่ต้อง restore จาก backup** และไม่สร้าง cluster ใหม่ ควรใช้อะไร?",
+      "options": [
+        "Point-in-Time Restore ที่เลือกเวลาก่อนลบและ restore ทับ DB เดิมโดยตรง",
+        "Aurora Global Database promote secondary Region ที่ยังไม่ได้รับ DELETE",
+        "Manual snapshot ที่ restore ทับ cluster เดิมเพื่อย้อนกลับเป็นข้อมูลล่าสุด",
+        "Aurora Backtrack เพื่อ rewind ฐานข้อมูลไปยังจุดเวลาก่อนลบ"
+      ],
+      "answerIndex": 3,
+      "explanation": "**Aurora Backtrack** ย้อนเวลาฐานข้อมูลไปจุดใดก็ได้ **โดยไม่ต้อง restore จาก backup** (เฉพาะ Aurora MySQL) เหมาะกับเผลอลบข้อมูล · PITR/snapshot restore **สร้าง DB instance ใหม่ ไม่ทับตัวเดิม** · Global Database ซิงก์ DELETE ไปแล้วด้วย lag < 1 วินาที จึงไม่ใช่ทางกู้"
+    },
+    {
+      "q": "สตาร์ทอัพมีแอปภายในที่ใช้ฐานข้อมูลแค่ไม่กี่ชั่วโมงต่อวัน ช่วงอื่นแทบไม่มี traffic และปริมาณใช้งานคาดเดาไม่ได้ ต้องการ relational database ที่ **จ่ายตามการใช้งานจริงและไม่ต้อง provision capacity ล่วงหน้า** ควรเลือกอะไร?",
+      "options": [
+        "Aurora Serverless ที่ scale อัตโนมัติและคิดเงินตามที่ใช้ต่อวินาที",
+        "Aurora provisioned พร้อม Read Replica auto scaling เพื่อลดจำนวน replica ช่วงไม่มี traffic",
+        "RDS for MySQL แบบ Multi-AZ ที่ตั้ง instance class ขนาดเล็กไว้ตลอดเวลา",
+        "Amazon MemoryDB for Redis เพื่อให้ข้อมูลอยู่ใน memory และจ่ายเฉพาะตอนใช้"
+      ],
+      "answerIndex": 0,
+      "explanation": "**Aurora Serverless** ทำ instantiation และ auto-scaling ตามโหลดจริง ไม่ต้อง provision ล่วงหน้า จ่ายตามที่ใช้ (per-second) เหมาะกับ workload ไม่สม่ำเสมอ/คาดเดายาก · replica auto scaling ปรับเฉพาะ read replicas ส่วน writer ยังคิดเงินตลอด · RDS Multi-AZ จ่ายตลอด 24 ชม. · MemoryDB เป็น Redis database ไม่ใช่ relational"
+    },
+    {
+      "q": "ทีมมี RDS for MySQL ที่ **ไม่ได้เข้ารหัส** และได้นโยบายใหม่ให้เข้ารหัสด้วย KMS ทั้งฐานข้อมูลและ read replicas โดย **ไม่เสียข้อมูล** ควรทำอย่างไร?",
+      "options": [
+        "เปิด encryption บน DB instance เดิมผ่าน Modify แล้วสร้าง replica ที่เข้ารหัสตาม",
+        "ทำ snapshot, copy snapshot โดยเปิด encryption, restore จาก encrypted snapshot แล้วสร้าง replicas ใหม่",
+        "สร้าง encrypted Read Replica จาก master ที่ไม่เข้ารหัส แล้ว promote เป็น master",
+        "ตั้ง rds.force_ssl = 1 ใน parameter group ให้ข้อมูลถูกเข้ารหัสทั้ง at rest และ in-transit เพราะเป็นการเข้ารหัสทั้งระบบ"
+      ],
+      "answerIndex": 1,
+      "explanation": "at-rest encryption ต้องเลือกตอนสร้าง — DB ที่ไม่เข้ารหัสต้องไป **snapshot → copy พร้อมเปิด encryption → restore** แล้วสร้าง replica ต่อจากตัวที่เข้ารหัส · แก้ผ่าน Modify ตรง ๆ ไม่ได้ · **unencrypted master ทำให้ replica เข้ารหัสไม่ได้** · `rds.force_ssl` เป็นการเข้ารหัส **in-transit** ไม่ใช่ at rest"
+    },
+    {
+      "q": "แอป Python บน EC2 เชื่อมต่อ RDS for PostgreSQL โดยเก็บ username/password ไว้ใน config file ทีม security ต้องการเลิกเก็บ database password ในแอปและ **จัดการสิทธิ์ผ่าน IAM role ของ instance** แทน ควรทำอย่างไร?",
+      "options": [
+        "เปิด IAM Database Authentication แล้วให้ EC2 role ถือ password ของ DB เป็น policy variable",
+        "ย้าย password ไปไว้ใน User Data ของ EC2 แล้วให้แอปอ่านจาก instance metadata",
+        "เปิด IAM Database Authentication และให้แอปขอ authentication token อายุ 15 นาทีด้วย role ของ EC2",
+        "เปิด KMS encryption at rest ของ RDS เพื่อให้แอปไม่ต้องใช้ password ตอนเชื่อมต่อ ทั้งที่ต้องใช้ใน custom group"
+      ],
+      "answerIndex": 2,
+      "explanation": "**IAM Database Authentication** (MySQL, PostgreSQL, MariaDB) ใช้ **token อายุ 15 นาที** จาก IAM แทน password และใช้ IAM role ของ EC2 ได้ จัดการแบบรวมศูนย์ ทราฟฟิกถูกเข้ารหัสด้วย SSL · policy variable ไม่ได้เก็บ DB password · User Data/metadata ก็ยังเป็นการเก็บ password ไว้ · KMS at rest ไม่เกี่ยวกับ authentication"
+    },
+    {
+      "q": "ทีมต้องการ **บังคับให้ทุก client เชื่อมต่อ RDS for PostgreSQL เวอร์ชัน 14 ผ่าน SSL/TLS เท่านั้น** ตอนนี้ใช้ default parameter group อยู่ ควรทำอย่างไร?",
+      "options": [
+        "แก้ rds.force_ssl เป็น 1 ใน default parameter group แล้วระบบมีผลทันทีโดยไม่ reboot",
+        "ใช้คำสั่ง GRANT ... REQUIRE SSL กับ user ซึ่งใช้ได้กับ PostgreSQL เช่นเดียวกับ MySQL",
+        "เปิด Transparent Data Encryption (TDE) บน instance เพื่อบังคับให้ใช้ SSL",
+        "ตั้ง rds.force_ssl เป็น 1 ใน custom parameter group แล้ว reboot instance"
+      ],
+      "answerIndex": 3,
+      "explanation": "PostgreSQL ใช้ parameter **`rds.force_ssl = 1`** ใน **custom parameter group** (default 0 สำหรับ v14 ลงไป; v15 ขึ้นไป default = 1) และต้อง **reboot** · default parameter group แก้ไม่ได้ · `GRANT ... REQUIRE SSL` เป็นวิธีของ **MySQL** · **TDE** ใช้กับ Oracle/SQL Server และเป็นการเข้ารหัสข้อมูล ไม่ใช่การบังคับ SSL"
+    },
+    {
+      "q": "แอปที่ใช้ RDS มีข้อกำหนดให้ restore ฐานข้อมูลไปยังเวลาใดก็ได้ในช่วง 14 วันที่ผ่านมา และต้องกู้ถึงนาทีก่อนเกิดข้อผิดพลาดได้ ควรตั้งค่าอย่างไร?",
+      "options": [
+        "เปิด automated backups โดยตั้ง retention period เป็น 14 วัน เพื่อใช้ Point-in-Time Restore",
+        "ตั้ง automated backups retention เป็น 0 แล้วสร้าง manual snapshot รายวันเก็บไว้ 14 วัน",
+        "ตั้ง retention เป็น 14 วัน แต่ restore ได้เฉพาะเวลาของ snapshot รายวัน ไม่ใช่เวลาใดก็ได้",
+        "เปิด Multi-AZ แล้วใช้ standby เป็นจุดย้อนกลับไปยังเวลาใดก็ได้ภายใน 14 วัน"
+      ],
+      "answerIndex": 0,
+      "explanation": "**Automated backups** (snapshot รายวัน + **transaction log**, retention **1–35 วัน**) ทำ **Point-in-Time Restore** ได้ถึงเวลาใดก็ได้ในช่วง retention (log ขึ้น S3 ทุก 5 นาที) · retention = 0 คือปิด และ manual snapshot ให้ได้แค่จุดที่ถ่าย · PITR ไม่จำกัดที่เวลาของ snapshot · Multi-AZ standby ไม่ใช่กลไกย้อนเวลา"
+    },
+    {
+      "q": "นักพัฒนาลบ RDS instance ที่ไม่ใช้แล้วและต้องการเก็บข้อมูลไว้อ้างอิงต่ออีก 6 เดือน โดยไม่ต้องคงตัว instance ไว้ ข้อใดทำให้ข้อมูลไม่หายหลังลบ instance และเก็บได้ตามเวลาที่ต้องการ?",
+      "options": [
+        "เปิด automated backups ตั้ง retention 35 วัน เพราะจะถูกเก็บไว้ครบ 6 เดือนหลังลบ instance",
+        "สร้าง manual snapshot ก่อนลบ เพราะไม่ถูกลบเมื่อลบ DB instance และเก็บได้นานตามต้องการ",
+        "เก็บเฉพาะ transaction log ใน S3 ไว้ แล้ว restore ใหม่จาก log ทั้งหมดภายหลัง",
+        "สร้าง Read Replica ไว้แล้วลบเฉพาะ primary เพื่อเก็บสำเนาข้อมูลต่อ"
+      ],
+      "answerIndex": 1,
+      "explanation": "**Manual snapshot** เก็บได้ **นานเท่าที่ต้องการ** และ **ไม่ถูกลบเมื่อลบ DB instance** · automated backups มี retention สูงสุด 35 วัน จึงไม่ครบ 6 เดือน · transaction log ใช้ร่วมกับ snapshot ไม่ใช่ที่เก็บเดี่ยว ๆ · Read Replica ยังเป็น instance ที่คิดเงินต่อเนื่อง ไม่ใช่การเก็บแบบถาวร"
+    },
+    {
+      "q": "ฟังก์ชัน Lambda จำนวนมากเชื่อมต่อ RDS for MySQL ช่วง traffic พุ่ง ทำให้เกิด \"too many connections\" และ failover ช้า ทีมต้องการแก้ปัญหา **โดยไม่แก้โค้ด Lambda** (แค่เปลี่ยน endpoint) และเก็บ credentials ใน Secrets Manager ควรใช้อะไร?",
+      "options": [
+        "สร้าง Read Replica หลายตัวแล้วให้ Lambda สุ่มเลือก endpoint ของ replica ในโค้ด",
+        "เปิด Multi-AZ เพื่อให้ standby รับ connection ส่วนเกินจาก Lambda",
+        "RDS Proxy ที่ทำ connection pooling และอยู่ใน VPC",
+        "เพิ่ม Maximum Storage Threshold เพื่อให้ database รองรับ connection ได้มากขึ้น"
+      ],
+      "answerIndex": 2,
+      "explanation": "**RDS Proxy** ทำ **connection pooling** (รวมและ reuse connection ระหว่าง Lambda หลายตัว) ลด failover time ได้ถึง 66% ไม่ต้องแก้โค้ด (เปลี่ยนแค่ endpoint) และเก็บ credentials ใน **Secrets Manager** ได้ · Read Replica ต้องแก้โค้ดและใช้ได้เฉพาะ read · standby ของ Multi-AZ รับ connection ไม่ได้ · storage ไม่เกี่ยวกับจำนวน connection"
+    },
+    {
+      "q": "ทีมใช้ RDS Proxy หน้า RDS for PostgreSQL และต้องการให้แอปบนเครื่อง laptop ของ developer เชื่อมต่อ proxy endpoint จาก internet เพื่อทดสอบ ปรากฏว่าเชื่อมต่อไม่ได้ ข้อใดเป็นสาเหตุและวิธีที่ถูกต้อง?",
+      "options": [
+        "ต้องเปิด public accessibility ของ RDS Proxy ผ่าน Modify แล้วเชื่อมต่อจาก internet ได้",
+        "RDS Proxy รองรับเฉพาะ Aurora จึงต้องย้ายฐานข้อมูลไป Aurora ก่อนจึงใช้งานได้",
+        "ต้องเปิด Multi-AZ ให้ proxy ก่อน เพราะ proxy ใช้งานได้เฉพาะ DB ที่เป็น Multi-AZ และบริหารจัดการผ่าน IAM",
+        "RDS Proxy เข้าถึงจาก public internet ไม่ได้ ต้องเชื่อมต่อจากภายใน VPC (เช่น ผ่าน VPN หรือ bastion)"
+      ],
+      "answerIndex": 3,
+      "explanation": "**RDS Proxy เข้าถึงจาก public internet ไม่ได้** เข้าถึงผ่าน VPC เท่านั้น ดังนั้นต้องต่อจากภายใน VPC (VPN/bastion ฯลฯ) · ไม่มีตัวเลือก public accessibility ให้ proxy · RDS Proxy รองรับ RDS (MySQL/PostgreSQL/MariaDB) และ Aurora และ SQL Server ไม่ได้จำกัดเฉพาะ Aurora · ไม่ต้องเป็น Multi-AZ"
+    },
+    {
+      "q": "ทีมมี cache ที่เก็บ session และต้องการ in-memory store ที่ **ทนการล่มของ node ด้วย Multi-AZ auto-failover, มี replication** และต้องใช้ sorted set ทำ leaderboard ของเกมด้วย ควรเลือก engine ใดของ ElastiCache?",
+      "options": [
+        "ElastiCache for Redis ที่เปิด Multi-AZ with auto-failover",
+        "ElastiCache for Memcached ที่แบ่ง sharding หลาย node แบบ multi-threaded",
+        "ElastiCache for Memcached ที่เปิด read replicas เพื่อเพิ่ม availability",
+        "ElastiCache for Memcached ที่เปิด AOF persistence เพื่อไม่ให้ข้อมูลหาย"
+      ],
+      "answerIndex": 0,
+      "explanation": "ต้องการ **HA/replication/persistence/advanced data structures (sorted set)** → **Redis** (Multi-AZ with auto-failover, read replicas) · Memcached **ไม่รองรับ Multi-AZ failover, ไม่มี replication, ไม่มี persistence** และเป็น object cache แบบเรียบ ๆ จึงไม่ตอบโจทย์ แม้จะ multi-threaded และ shard ได้"
+    },
+    {
+      "q": "ทีมมีเว็บอ่านข้อมูลสินค้าจาก RDS บ่อยมาก ข้อมูลสินค้าที่ถูกเปิดอ่านมีเพียงส่วนน้อยของทั้งตาราง และยอมรับ stale ได้ช่วงสั้น ๆ ต้องการ **ประหยัด memory ของ cache** โดย cache เฉพาะข้อมูลที่ผู้ใช้ขอจริง ควรใช้ strategy ใด?",
+      "options": [
+        "Write-Through ที่ update cache ทุกครั้งที่เขียน DB เพื่อให้ cache มีทุกแถวข้อมูลสินค้า",
+        "Lazy Loading (Cache-Aside) พร้อมตั้ง TTL ให้ key",
+        "Write-Through อย่างเดียวโดยไม่มี TTL เพราะไม่เคย stale จึงไม่ต้องใช้ lazy loading",
+        "เขียนข้อมูลทั้งตารางลง cache ล่วงหน้า แล้วปิด TTL เพื่อไม่ให้ key หมดอายุ"
+      ],
+      "answerIndex": 1,
+      "explanation": "**Lazy Loading** cache เฉพาะข้อมูลที่ถูกร้องขอ (ประหยัด memory) และ node ล่มไม่ทำให้ระบบพัง มี read penalty ตอน miss และ stale ได้ จึงใช้ **TTL** ช่วย · Write-Through เขียน cache ทุกอย่างที่เขียน (อาจมีของที่ไม่ถูกอ่าน) และมี write penalty · Write-Through อย่างเดียวมี missing data สำหรับข้อมูลที่ไม่เคยถูกเขียน · โหลดทั้งตารางสิ้นเปลือง memory"
+    },
+    {
+      "q": "แอปแสดงยอดคงเหลือบัญชีที่ **ต้องไม่ stale** แม้เพียงชั่วคราว และยอมรับ write ช้าลงเล็กน้อยได้ ทีมใช้ ElastiCache หน้า RDS อยู่ ควรใช้ caching strategy ใด?",
+      "options": [
+        "Lazy Loading อย่างเดียวโดยไม่ตั้ง TTL เพื่อให้ cache เติมตอน miss เสมอ",
+        "Lazy Loading พร้อม TTL สั้น 1 วินาที เพื่อให้ทุก request อ่านจาก DB เกือบเสมอ ที่ผู้ใช้จะเลือกเอง",
+        "Write-Through โดยอัปเดต cache พร้อมเขียน DB และเสริม lazy loading/TTL สำหรับข้อมูลที่ยังไม่เคยถูกเขียน",
+        "ปิด cache แล้วให้ทุก request อ่าน DB โดยตรงเพราะ cache ย่อมมี stale เสมอ"
+      ],
+      "answerIndex": 2,
+      "explanation": "**Write-Through** อัปเดต cache พร้อม DB จึง **ไม่เคย stale** (ยอมรับ write penalty) แต่มี missing data สำหรับข้อมูลที่ยังไม่เคยถูกเขียน จึงมักผสม lazy loading/TTL · Lazy Loading อาจ stale และไม่มี TTL ยิ่งเก่านาน · TTL 1 วินาทีทำลายประโยชน์ของ cache · ไม่ใช้ cache ไม่ตอบโจทย์ที่ต้องการให้ cache ยังใช้งานได้โดยไม่ stale"
+    },
+    {
+      "q": "ทีม ElastiCache for Redis สังเกตว่ามี eviction สูงผิดปกติ ทั้งที่ key ส่วนใหญ่ตั้ง TTL ไว้ยาวและข้อมูลที่อ่านบ่อยต้องไม่ถูกไล่ออก ข้อใดคือสาเหตุที่เป็นไปได้มากที่สุดและแนวทางที่ถูกต้อง?",
+      "options": [
+        "TTL ยาวทำให้ key ถูกลบเร็ว ควรตั้ง TTL ให้สั้นลงเพื่อลด eviction เพราะ TTL ถูกกำหนดไว้นานเกิน",
+        "ใช้ Lazy Loading จึงเกิด eviction ควรเปลี่ยนเป็น Memcached เพื่อไม่มี eviction",
+        "Redis AUTH ทำให้ key ถูกไล่ออก ควรปิด AUTH เพื่อให้ eviction ลดลง",
+        "memory ของ cache เต็มจึงไล่ key ออกตาม policy เช่น LRU ควร scale up หรือ scale out cache"
+      ],
+      "answerIndex": 3,
+      "explanation": "**Cache eviction** เกิดจาก key หมดอายุตาม TTL, ถูกลบ, หรือ **memory เต็มจนต้องไล่ของออก (เช่น LRU)** — ถ้า eviction สูงผิดปกติให้ **scale up/out** cache · TTL สั้นลงยิ่งเพิ่มการหมดอายุ ไม่ใช่การลดไล่ออกจากสาเหตุ memory · Memcached ก็ evict ได้เช่นกัน · AUTH เป็นเรื่องความปลอดภัย ไม่เกี่ยวกับ eviction"
+    },
+    {
+      "q": "ทีมต้องการ ElastiCache for Redis ที่ **แบ่งข้อมูลเป็น shards** เพื่อ scale horizontally และ partition ข้อมูล โดยแต่ละ shard มี primary พร้อม replicas เพื่อ failover ควรเลือก mode ใดของ Redis?",
+      "options": [
+        "Cluster Mode Enabled ที่แบ่งเป็น shards โดยแต่ละ shard มี primary และ replicas",
+        "Cluster Mode Disabled ที่มี 1 primary และ replicas สูงสุด 5 ตัวต่อ cluster",
+        "Cluster Mode Disabled แล้วเพิ่ม replicas ไปเรื่อย ๆ เพื่อ partition ข้อมูล",
+        "ใช้ Memcached เพราะเป็น engine เดียวที่แบ่งข้อมูลเป็น shards ได้ โดยไม่ต้องใช้ IAM role"
+      ],
+      "answerIndex": 0,
+      "explanation": "**Cluster Mode Enabled** แบ่งข้อมูลเป็น **shards** (สูงสุด 500 nodes ต่อ cluster) แต่ละ shard มี primary + replicas เหมาะกับ horizontal scaling และ data partitioning · **Cluster Mode Disabled** มี primary เดียว + replicas สูงสุด 5 ไม่ partition ข้อมูล · Memcached ก็ shard ได้ แต่ไม่มี replica/failover ไม่ตรงกับ \"shard มี primary + replicas\""
+    },
+    {
+      "q": "ทีม security ต้องการให้แอปเชื่อมต่อ ElastiCache โดยใช้ **IAM authentication** แทน password และบริษัทใช้ cluster ElastiCache for Memcached อยู่ ควรทำอย่างไร?",
+      "options": [
+        "เปิด IAM authentication บน Memcached cluster เดิมเพราะรองรับทั้งสอง engine",
+        "ย้ายไปใช้ ElastiCache for Redis เพราะ IAM authentication รองรับเฉพาะ Redis",
+        "ใช้ Memcached SASL-based authentication ซึ่งผูกกับ IAM role ของ instance โดยตรง",
+        "ใช้ IAM policy ของ ElastiCache ควบคุมการเชื่อมต่อระดับ command ของ cache"
+      ],
+      "answerIndex": 1,
+      "explanation": "**IAM Authentication รองรับเฉพาะ ElastiCache for Redis** (ไม่รองรับ Memcached) จึงต้องย้ายไป Redis · Memcached ใช้ **SASL-based authentication** ซึ่งไม่ใช่ IAM · IAM policies บน ElastiCache ใช้ได้กับ **AWS API-level security เท่านั้น** ไม่ได้คุมระดับ command ของ cache"
+    },
+    {
+      "q": "ทีมเกมต้องการ Redis-compatible in-memory database ที่ **ใช้เป็น primary database โดยตรง** ไม่ใช่แค่ cache และต้องมี durability ผ่าน Multi-AZ transaction log โดยไม่อยากโหลดข้อมูลกลับจาก database อื่นหาก node ล่ม ควรเลือกอะไร?",
+      "options": [
+        "ElastiCache for Redis ที่วางหน้า RDS แล้วใช้ lazy loading เติมข้อมูลกลับเมื่อ node ล่ม",
+        "ElastiCache for Memcached ที่เปิด multi-node sharding เพื่อกระจายข้อมูลในหลาย node",
+        "Amazon MemoryDB for Redis",
+        "Aurora Serverless ที่เก็บข้อมูลหลักไว้ใน storage 6 copies ข้าม 3 AZ"
+      ],
+      "answerIndex": 2,
+      "explanation": "**MemoryDB for Redis** เป็น Redis-compatible **primary database ที่ durable** (Multi-AZ transaction log) ให้ความเร็ว in-memory พร้อม durability · ElastiCache เป็น cache วางหน้า DB ที่มีอยู่ ต้องพึ่ง DB หลักเมื่อ cache หาย · Memcached ไม่มี persistence · Aurora Serverless เป็น relational database ไม่ใช่ in-memory"
+    }
   ]
 };
 

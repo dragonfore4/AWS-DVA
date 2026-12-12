@@ -1031,6 +1031,327 @@ const topic: Topic = {
       "answerIndex": 0,
       "explanation": "ALB/NLB รองรับ SNI และ certificate list หลายใบ; CLB รองรับได้ 1 cert"
     }
+  ],
+  "examQuestions": [
+    {
+      "q": "บริษัทมีเว็บแอปบน EC2 ตัวเดียวที่ CPU เต็มช่วงโปรโมชัน ทีมต้องการให้ระบบรองรับ traffic ที่เพิ่มขึ้นหลายเท่า และ **ทนต่อการล่มของ AZ ทั้ง AZ** โดยแอปเป็น stateless ทั้งหมด ข้อใดตอบโจทย์ทั้งสองข้อ?",
+      "options": [
+        "เปลี่ยนเป็น instance type ที่ใหญ่ขึ้นและเปิด Multi-AZ ให้ instance ตัวเดียวนั้น",
+        "เพิ่มขนาด instance เป็นสองเท่าแล้วทำ snapshot ไว้ใน AZ อื่นเพื่อ restore เมื่อ AZ ล่ม",
+        "รัน instances หลายตัวข้ามอย่างน้อย 2 AZ ใน ASG หลัง load balancer (horizontal scaling)",
+        "รัน instance ตัวใหญ่ตัวเดียวใน AZ เดียวแล้วตั้ง Elastic IP ให้ย้ายไปใช้ใน AZ สำรอง"
+      ],
+      "answerIndex": 2,
+      "explanation": "**Horizontal scaling** (เพิ่มจำนวน instance) ผ่าน **ASG + ELB** ได้ทั้ง scalability และ **HA** เมื่อรันข้ามอย่างน้อย 2 AZ · instance ใหญ่ขึ้นคือ vertical scaling มีเพดานและ instance เดียวไม่ HA · EC2 ไม่มี Multi-AZ ให้ instance เดียว · snapshot restore ต้องใช้เวลาและมี downtime ไม่ใช่ HA"
+    },
+    {
+      "q": "เว็บแอปของบริษัทรันบน EC2 หลายตัวหลัง ALB ทีม security พบว่า EC2 security group เปิด port 80 จาก 0.0.0.0/0 อยู่ ต้องการให้ instance รับ traffic **เฉพาะที่ผ่าน ALB** เท่านั้น และไม่ต้องแก้ rule เมื่อ ALB เปลี่ยน IP ควรตั้งค่าอย่างไร?",
+      "options": [
+        "ตั้ง inbound rule ของ EC2 SG ให้ source เป็น CIDR ของ subnet ที่ ALB อยู่",
+        "ตั้ง inbound rule ของ EC2 SG ให้ source เป็น public IP ที่ ALB ได้รับตอนสร้าง",
+        "ปล่อย 0.0.0.0/0 ไว้ แล้วใช้ NACL บล็อก IP ที่ไม่ใช่ของ ALB ที่ระดับ subnet",
+        "ตั้ง inbound rule ของ EC2 SG โดยให้ source เป็น security group ของ ALB"
+      ],
+      "answerIndex": 3,
+      "explanation": "ควรให้ EC2 SG **อนุญาต traffic จาก security group ของ load balancer** เพราะ traffic จริงมาจาก ELB (ส่วน SG ของ ALB เปิดรับจาก internet) และ rule ไม่ผูกกับ IP · CIDR ของ subnet กว้างเกินและครอบ resource อื่นด้วย · ALB ไม่มี public IP คงที่ (เป็น DNS name) · NACL ต้องระบุ IP ซึ่งเปลี่ยนได้"
+    },
+    {
+      "q": "แอปมีบริการ `/users` และ `/posts` เป็น microservice แยกกัน แต่ละตัวรันบน target group ของตัวเอง และมี `api.example.com` กับ `www.example.com` ที่ต้องแยก backend ทีมต้องการ **load balancer ตัวเดียว** ที่ route ตาม path และ hostname ได้ ควรเลือกอะไร?",
+      "options": [
+        "Application Load Balancer ที่ใช้ listener rules แบบ path-based และ host-based",
+        "Network Load Balancer ที่ใช้ listener แยก port ต่อบริการแต่ละตัว",
+        "Classic Load Balancer ที่ผูก backend instances ของทุกบริการไว้ใน LB เดียว",
+        "Gateway Load Balancer ที่ส่ง traffic ผ่าน appliance ก่อนกระจายไปยังบริการ"
+      ],
+      "answerIndex": 0,
+      "explanation": "**ALB** ทำงานที่ Layer 7 รองรับ **path-based และ host-based routing** (รวมถึง header/query string) ด้วย listener rules · NLB เป็น Layer 4 ไม่เห็น path/host · CLB **ไม่รองรับ path/host routing** (และ legacy) · GLB เป็น Layer 3 สำหรับ network appliances ไม่ใช่การ route ตาม URL"
+    },
+    {
+      "q": "ทีมต้องการให้ผู้ใช้ที่เข้า `http://app.example.com` ถูกส่งต่อไป HTTPS อัตโนมัติ โดยไม่ต้องมี instance ใดตอบ HTTP และ **ไม่แก้โค้ดของแอป** ควรตั้งค่าอย่างไรบน ALB?",
+      "options": [
+        "ตั้ง listener rule HTTP:80 ที่มี fixed-response 301 พร้อมข้อความให้เข้า HTTPS เอง",
+        "ตั้ง listener rule HTTP:80 ที่มี redirect action ไป HTTPS:443",
+        "ตั้ง listener HTTP:80 ให้ forward ไป target group เดิมแล้วให้แอปส่ง redirect เอง",
+        "เปลี่ยนเป็น NLB ที่ terminate TLS แล้วส่ง HTTP ไปยัง instance ตรง ๆ"
+      ],
+      "answerIndex": 1,
+      "explanation": "ALB มี **routing actions** ได้แก่ **forward, redirect (เช่น HTTP → HTTPS), fixed-response** — redirect action ทำให้ ALB ตอบ redirect เองโดยไม่ถึง instance · fixed-response ตอบข้อความคงที่ ไม่ใช่การ redirect ที่ถูกต้อง · forward ไป instance ต้องแก้แอปหรือให้ instance รับ HTTP · NLB ไม่ได้ทำ redirect ระดับ HTTP"
+    },
+    {
+      "q": "บริษัทมี on-premises server ที่เชื่อมกับ VPC ผ่าน Direct Connect และต้องการให้ ALB กระจาย request บางส่วนไปยัง server เหล่านั้นด้วย รวมถึงมี Lambda function ที่ต้องรับ request บางเส้นทาง ต้องเลือก target type ของ target group อย่างไร?",
+      "options": [
+        "ใช้ instance target สำหรับ on-premises เพราะ ALB register server ผ่าน instance ID ได้",
+        "ใช้ public IP ของ server ที่ on-premises เป็น IP target และ Lambda ผ่าน instance target",
+        "ใช้ IP address (private IP) สำหรับ on-premises และ Lambda function target สำหรับ function",
+        "ใช้ Application Load Balancer target type ซ้อนกับ ALB อีกตัวหน้า on-premises server"
+      ],
+      "answerIndex": 2,
+      "explanation": "target group ของ ALB รองรับ **IP address (ต้องเป็น private IP** รวม on-premises ผ่าน Direct Connect/VPN) และ **Lambda function** (request แปลงเป็น JSON event) · instance target ใช้ได้กับ EC2 เท่านั้น · ต้องเป็น private IP ไม่ใช่ public · ALB เป็น target ได้เฉพาะของ NLB ไม่ใช่ของ ALB"
+    },
+    {
+      "q": "แอป backend ที่อยู่หลัง ALB ต้องบันทึก IP ต้นทางของผู้ใช้เพื่อทำ geo-analytics แต่ log กลับเห็นแต่ private IP ของ ALB ทีมต้องการดึง IP จริงของ client **โดยไม่เปลี่ยนชนิด load balancer** ควรอ่านค่าจากที่ใด?",
+      "options": [
+        "HTTP header X-Forwarded-Port ซึ่ง ALB ใส่ IP ของ client ไว้ด้วย",
+        "เปิด proxy protocol v2 บน ALB เพื่อให้ client IP ถูกส่งถึง target",
+        "ค่า source IP ของ TCP connection ซึ่ง ALB ส่ง client IP ผ่านโดยไม่เปลี่ยน",
+        "HTTP header X-Forwarded-For ที่ ALB ส่งต่อมา"
+      ],
+      "answerIndex": 3,
+      "explanation": "ALB terminate connection จึงส่ง client IP ผ่าน **X-Forwarded-For**, port ผ่าน **X-Forwarded-Port**, protocol ผ่าน **X-Forwarded-Proto** · X-Forwarded-Port เก็บ port ไม่ใช่ IP · proxy protocol เป็นแนวทางของ NLB/CLB ไม่ใช่วิธีของ ALB · source IP ของ TCP จะเป็นของ ALB เนื่องจาก ALB เป็นผู้เปิด connection ใหม่ไป target"
+    },
+    {
+      "q": "บริษัทต้องให้ partner whitelist **IP address คงที่** ของ endpoint บริการ TCP ที่เป็น game server ที่ต้องรองรับหลายล้าน requests ต่อวินาที และ latency ต่ำมาก ต้องการ load balancer ที่ตอบข้อกำหนดทั้งหมดนี้ ควรเลือกอะไร?",
+      "options": [
+        "Network Load Balancer พร้อม Elastic IP ต่อ AZ",
+        "Application Load Balancer พร้อม Elastic IP ผูกกับ load balancer โดยตรง",
+        "Application Load Balancer แล้วให้ partner whitelist DNS name ของ ALB",
+        "Gateway Load Balancer ที่ expose endpoint ผ่าน GWLB endpoint ใน VPC"
+      ],
+      "answerIndex": 0,
+      "explanation": "**NLB** (Layer 4 TCP/UDP) performance สูง รองรับระดับ **ล้าน requests/วินาที**, มี **static IP ต่อ AZ** และ assign **Elastic IP** ได้ · ALB ให้ DNS name เท่านั้น ผูก Elastic IP ไม่ได้ · IP ของ DNS name ของ ALB เปลี่ยนได้ whitelist ไม่ได้ · GLB ใช้กับ network appliances ไม่ใช่บริการ TCP ของแอป"
+    },
+    {
+      "q": "ทีม security ต้อง deploy firewall และ IDS/IPS appliance จากผู้ผลิตภายนอกเพื่อตรวจ traffic ทุกอย่างก่อนถึงแอปใน VPC และต้องการ **scale appliance ได้** พร้อมทำหน้าที่เป็น transparent gateway ควรใช้ load balancer ชนิดใด?",
+      "options": [
+        "Network Load Balancer ที่ใช้ TLS listener ส่งต่อ traffic ไปยัง appliance",
+        "Gateway Load Balancer ที่ใช้ GENEVE protocol บน port 6081",
+        "Application Load Balancer ที่ route ตาม header ไปยัง target group ของ appliance",
+        "Classic Load Balancer ที่ผูก appliance instances ผ่าน TCP listener"
+      ],
+      "answerIndex": 1,
+      "explanation": "**GLB** ทำงาน Layer 3 ใช้สำหรับ deploy/scale **third-party network virtual appliances** (firewall, IDS/IPS, DPI) ด้วย **GENEVE port 6081** เป็นทั้ง transparent gateway และ load balancer · NLB/ALB ไม่ทำหน้าที่ transparent gateway ให้ traffic ผ่าน appliance · CLB เป็น legacy และไม่รองรับกรณีนี้"
+    },
+    {
+      "q": "ทีมมี instance 6 ตัวใน AZ-a และ 2 ตัวใน AZ-b หลัง **NLB** พบว่า instance ใน AZ-b รับ load หนักกว่ามาก ต้องการให้ traffic กระจายเท่า ๆ กันทุก instance **โดยยอมรับค่าใช้จ่ายเพิ่มได้** ควรทำอย่างไร?",
+      "options": [
+        "ไม่ต้องทำอะไร เพราะ cross-zone เปิดเป็น default และฟรีบน NLB อยู่แล้ว",
+        "เปลี่ยนเป็น ALB เพราะ NLB ไม่มีทางกระจาย traffic ข้าม AZ ได้เลย",
+        "เปิด cross-zone load balancing บน NLB ซึ่งจะมีค่า inter-AZ data transfer",
+        "เปิด sticky sessions แบบ source IP เพื่อให้ NLB กระจาย traffic ให้สมดุลขึ้น"
+      ],
+      "answerIndex": 2,
+      "explanation": "**NLB ปิด cross-zone เป็น default** — traffic แบ่งเท่ากันต่อ AZ ก่อน AZ ที่มี instance น้อยจึงรับหนัก เปิดได้แต่ **เสียค่า inter-AZ data transfer** · ที่ว่าเปิดเป็น default และฟรีนั้นเป็นของ **ALB** · NLB เปิด cross-zone ได้ ไม่ต้องเปลี่ยนชนิด · stickiness ทำให้ request ของ client เดิมไปที่เดิม ยิ่งไม่สมดุล"
+    },
+    {
+      "q": "ทีมมี ALB ที่ target ใน 2 AZ มีจำนวน instance ไม่เท่ากัน และกังวลว่าการ cross-zone จะทำให้ค่า inter-AZ data transfer สูงขึ้น ข้อใดเกี่ยวกับ cross-zone load balancing ของ ALB ถูกต้อง?",
+      "options": [
+        "ปิดเป็น default และต้องเปิดเองโดยเสียค่า inter-AZ data transfer เหมือน NLB",
+        "เปิดเป็น default แต่คิดค่า inter-AZ data transfer ตามปริมาณข้อมูลที่ข้าม AZ",
+        "ปิดเป็น default ถ้าสร้างผ่าน CLI และเปิดเมื่อสร้างผ่าน Console เหมือน CLB",
+        "เปิดเป็น default และไม่คิดค่า inter-AZ data transfer สำหรับ ALB"
+      ],
+      "answerIndex": 3,
+      "explanation": "**ALB เปิด cross-zone เสมอ (ปิดที่ระดับ LB ไม่ได้ ปรับได้ที่ target group) และฟรี** · NLB/GLB ปิดเป็น default และเสียค่าเมื่อเปิด · ALB ไม่คิดค่า inter-AZ จาก cross-zone · พฤติกรรมที่ขึ้นกับว่าสร้างผ่าน CLI/Console เป็นของ **CLB** ไม่ใช่ ALB"
+    },
+    {
+      "q": "บริษัทโฮสต์เว็บของลูกค้า 30 โดเมน แต่ละโดเมนมี SSL certificate ของตัวเองและต้องการรวมไว้หลัง load balancer **ตัวเดียว** เพื่อลด operational overhead ปัจจุบันใช้ Classic Load Balancer อยู่ ควรทำอย่างไร?",
+      "options": [
+        "ย้ายไปใช้ ALB และเพิ่ม certificate ของทุกโดเมนใน certificate list ให้ใช้ SNI",
+        "คงใช้ CLB แล้วอัปโหลด certificate ของทั้ง 30 โดเมนไว้ใน listener HTTPS เดียว",
+        "สร้าง CLB 30 ตัว ตัวละหนึ่งโดเมนเพื่อให้แต่ละตัวมี certificate ของตัวเอง",
+        "ใช้ Gateway Load Balancer เพื่อ terminate TLS และเลือก certificate ตาม hostname"
+      ],
+      "answerIndex": 0,
+      "explanation": "**SNI** ให้ client ระบุ hostname ใน TLS handshake ทำให้โหลดหลาย certificate บน LB เดียว — รองรับ **ALB และ NLB (และ CloudFront)** ไม่รองรับ CLB · CLB รองรับ **1 certificate ต่อ LB** · สร้าง CLB 30 ตัวใช้ได้แต่เพิ่มงานดูแลและค่าใช้จ่าย · GLB ไม่ได้ terminate TLS ของแอป"
+    },
+    {
+      "q": "ผู้ใช้ shopping cart ของเว็บหลัง ALB ถูกสลับไปคนละ instance ทุกครั้งจนต้อง login ใหม่ ทีมต้องการให้ client เดิมไป instance เดิมในช่วง 1 ชั่วโมง **โดยไม่แก้โค้ดแอป** ควรตั้งค่าอย่างไร?",
+      "options": [
+        "เปิด cross-zone load balancing เพื่อให้ client เดิมถูกส่งไป instance เดิมเสมอ",
+        "เปิด stickiness ที่ target group ด้วย duration-based cookie อายุ 1 ชั่วโมง",
+        "เปลี่ยน routing algorithm เป็น least outstanding requests เพื่อให้ session คงที่",
+        "ตั้ง deregistration delay เป็น 3600 วินาทีเพื่อให้ session ไม่ย้าย instance"
+      ],
+      "answerIndex": 1,
+      "explanation": "**Sticky sessions** ตั้งที่ **target group** ด้วย cookie แบบ **duration-based** (ELB สร้าง cookie ชื่อ AWSALB เอง) จึงไม่ต้องแก้โค้ด และ duration ตั้งได้ 1 วินาที–7 วัน · cross-zone กระจาย traffic ข้าม AZ ไม่เกี่ยวกับ session · least outstanding requests ส่ง request ไปยัง target ที่ว่างที่สุด · deregistration delay เกี่ยวกับการถอด instance ไม่ใช่ affinity"
+    },
+    {
+      "q": "แอปมี session เก็บบน instance และใช้ sticky sessions ผ่าน ALB แต่พบว่า load ไม่สมดุลและเมื่อ instance ล่ม ผู้ใช้เสีย session ทีมต้องการ **ลบปัญหานี้ที่ต้นเหตุ** ตามแนวทางที่ดีกว่าการใช้ stickiness ควรทำอย่างไร?",
+      "options": [
+        "เก็บ session ไว้ใน EBS volume ของแต่ละ instance แล้วทำ snapshot ทุกนาที",
+        "เก็บ session ใน Instance Store ของแต่ละ instance เพื่อให้อ่านเขียนเร็วขึ้น",
+        "เก็บ session ไว้ใน ElastiCache หรือ DynamoDB ที่ทุก instance เข้าถึงร่วมกัน",
+        "เพิ่ม duration ของ cookie เป็น 7 วันเพื่อให้ client เกาะ instance เดิมนานขึ้น"
+      ],
+      "answerIndex": 2,
+      "explanation": "ทางที่ดีกว่า stickiness คือ **เก็บ session ใน ElastiCache/DynamoDB** ทำให้ instance เป็น stateless และ load สมดุล · EBS/Instance Store ผูกกับ instance เดียวจึงแชร์ไม่ได้ (Instance Store ยังหายตอน stop) · cookie ยาวขึ้นทำให้ไม่สมดุลหนักขึ้นและยังเสีย session เมื่อ instance ล่ม"
+    },
+    {
+      "q": "ผู้ใช้เว็บของบริษัทเห็น **503 Service Unavailable** จาก ALB ทันทีหลัง deploy เวอร์ชันใหม่ ทีมตรวจแล้วพบว่า instance ทั้งหมดถูกถอดออกจาก target group ระหว่าง deploy ควรตีความและแก้อย่างไร?",
+      "options": [
+        "target ตอบกลับผิดรูปแบบ ให้แก้ response header ของแอปให้ถูกต้อง",
+        "target ตอบไม่ทันเวลา ให้เพิ่ม idle timeout ของ ALB",
+        "ปัญหามาจากฝั่ง client ให้ตรวจ request ที่ browser ส่งมา",
+        "target group ไม่มี target ที่ register ให้ register instances กลับเข้า target group"
+      ],
+      "answerIndex": 3,
+      "explanation": "**503** = target group **ไม่มี target ที่ register** (หรือทุกตัวเป็น unused) · **502** = target ตอบไม่ถูกรูปแบบ · **504** = target ตอบไม่ทันเวลา · 4xx เท่านั้นที่มักมาจาก client ส่วน 5xx มาจาก ALB หรือ target — ดูแยกด้วย `HTTPCode_ELB_5XX_Count` กับ `HTTPCode_Target_5XX_Count`"
+    },
+    {
+      "q": "ทีมรัน container หลาย task ของ service เดียวกันบน **EC2 instance ตัวเดียว** ผ่าน ECS และต้องการให้ทุก task ได้ traffic ผ่าน load balancer โดยไม่ชนกันที่ port ควรใช้ load balancer และกลไกใด?",
+      "options": [
+        "ALB ร่วมกับ dynamic port mapping โดยตั้ง host port เป็น 0",
+        "NLB ร่วมกับ dynamic port mapping โดยตั้ง host port เป็น 0",
+        "ALB โดยกำหนด static host port เดียวกันให้ทุก task แล้วใช้ listener rule แยก",
+        "CLB ที่ register instance ด้วย port เดียว แล้วให้ ECS สลับ task ที่ port นั้น"
+      ],
+      "answerIndex": 0,
+      "explanation": "**Dynamic port mapping** ตั้ง host port = **0** ให้ ECS สุ่ม ephemeral port แล้ว register เป็นคู่ **instance ID + port** ทำให้หลาย task บน instance เดียวกันได้ — **ใช้กับ ALB เท่านั้น** · NLB ใช้ไม่ได้ตามที่ lesson ระบุ · static port เดียวกันทำให้ task ชนกัน · CLB register ได้ port เดียวต่อ instance"
+    },
+    {
+      "q": "แอปมีเว็บ request ที่ใช้เวลาประมวลผลต่างกันมาก (บางอันหลายวินาที บางอันเสี้ยววินาที) ทำให้ instance บางตัวคิวยาวทั้งที่ ALB กระจายแบบ round robin อยู่ ต้องการปรับให้ส่ง request ไป target ที่ว่างที่สุด **โดยไม่เปลี่ยนชนิด LB** ควรทำอย่างไร?",
+      "options": [
+        "เปิดใช้ flow hash algorithm ที่ target group เพื่อกระจายตาม hash ของ connection",
+        "เปลี่ยน routing algorithm ของ target group เป็น least outstanding requests",
+        "เปิด sticky sessions เพื่อให้ request ที่หนักไปอยู่ที่ instance เดียวกันเสมอ",
+        "ปิด cross-zone load balancing เพื่อให้ ALB node กระจายเฉพาะ target ใน AZ ตัวเอง"
+      ],
+      "answerIndex": 1,
+      "explanation": "ALB default เป็น **round robin** เปลี่ยนเป็น **least outstanding requests** ได้ เหมาะเมื่อ request ใช้เวลาต่างกันมาก · **flow hash** เป็นอัลกอริทึมของ **NLB** · stickiness ทำให้ไม่สมดุลหนักขึ้น · ALB ปิด cross-zone ไม่ได้ที่ระดับ LB และการปิดก็ไม่ช่วยเรื่องคิวยาว"
+    },
+    {
+      "q": "ทีมกำลัง deploy เวอร์ชันใหม่โดย deregister instance ออกจาก target group แต่มี request ดาวน์โหลดไฟล์ยาวถึง 20 นาทีที่ยังทำงานอยู่ และถูกตัดทิ้งหลังประมาณ 5 นาที ต้องการให้ request เหล่านั้นเสร็จก่อนถอด instance **โดยไม่รับ request ใหม่** ควรปรับอะไร?",
+      "options": [
+        "ตั้ง deregistration delay เป็น 0 เพื่อให้ ALB รอ request เดิมจนเสร็จอัตโนมัติ",
+        "เพิ่ม health check grace period ของ ASG เป็น 1800 วินาที",
+        "เพิ่ม deregistration delay ของ target group ให้ยาวกว่า 20 นาที (สูงสุด 3600 วินาที)",
+        "เพิ่ม cooldown ของ ASG เป็น 1800 วินาทีเพื่อไม่ให้ instance ถูก terminate"
+      ],
+      "answerIndex": 2,
+      "explanation": "**Deregistration delay** (Connection Draining ใน CLB) คือเวลาให้ in-flight request เสร็จ **default 300 วินาที** ตั้งได้ **0–3600** ระหว่างนั้น ELB หยุดส่ง request ใหม่ · ค่า **0** = ปิด feature ตัด connection ทันที · grace period ใช้กับ instance ใหม่ที่เพิ่ง boot · cooldown ควบคุมการ scale ซ้ำ ไม่เกี่ยวกับการรอ request เดิม"
+    },
+    {
+      "q": "ทีมต้องการ ASG ที่ใช้ **ทั้ง On-Demand และ Spot** ผสมกันโดยใช้ instance type หลายแบบเพื่อลดค่าใช้จ่ายและเพิ่มโอกาสได้ capacity ปัจจุบันใช้ Launch Configuration อยู่ ควรทำอย่างไร?",
+      "options": [
+        "คงใช้ Launch Configuration และเพิ่ม Spot instance type ลงในรายการ instance types",
+        "ใช้ Launch Configuration หลายตัวใน ASG เดียวโดยแยก On-Demand กับ Spot",
+        "ใช้ Launch Configuration แล้วเปิด versioning เพื่อสลับ Spot กับ On-Demand ได้",
+        "เปลี่ยนไปใช้ Launch Template พร้อม mixed instances policy"
+      ],
+      "answerIndex": 3,
+      "explanation": "**Launch Template** รองรับ **mixed instances policy (On-Demand + Spot)**, หลาย instance types และ **versioning** · Launch Configuration เป็น legacy **ทำสิ่งเหล่านี้ไม่ได้** · ASG ใช้ template/configuration ได้ตัวเดียว · Launch Configuration เป็น immutable ไม่มี versioning"
+    },
+    {
+      "q": "ทีมมีเว็บที่ใช้ CPU เฉลี่ยต่างกันตลอดวัน และต้องการ policy ที่ **ตั้งง่ายที่สุด** รักษา average CPU ไว้ที่ 50% โดยไม่ต้องสร้าง CloudWatch alarm หรือกำหนด step เอง ควรเลือก scaling policy ใด?",
+      "options": [
+        "Target tracking scaling policy ที่ตั้ง ASGAverageCPUUtilization เป็น 50",
+        "Step scaling policy ที่มี alarm CPU และกำหนดจำนวน instance ที่เพิ่มต่อแต่ละช่วง",
+        "Simple scaling policy ที่ผูก alarm ตัวเดียวและรอ cooldown ก่อนทำซ้ำ",
+        "Scheduled scaling ที่ปรับ min/max/desired ตามเวลาเดิมทุกวัน"
+      ],
+      "answerIndex": 0,
+      "explanation": "**Target tracking** ตั้งง่ายสุด — ระบุค่าเป้าหมายของ metric แล้ว AWS **สร้าง CloudWatch alarm และจัดการ scale in/out ให้เอง** · step scaling ต้องสร้าง alarm และกำหนด step เอง · simple scaling ก็ต้องมี alarm และตอบสนองช้ากว่า (ต้องรอ cooldown) · scheduled ใช้เมื่อรู้เวลาล่วงหน้า ไม่ปรับตาม CPU จริง"
+    },
+    {
+      "q": "ร้านค้าออนไลน์รู้ว่า traffic จะพุ่งทุกวันศุกร์เวลา 17:00 และลดหลัง 22:00 เป็นประจำทุกสัปดาห์ ทีมต้องการเพิ่ม capacity ล่วงหน้า **ตามเวลาที่ระบุแน่นอน** ก่อน traffic มาถึง ควรใช้ scaling แบบใด?",
+      "options": [
+        "Predictive scaling ที่ใช้ ML forecast จาก historical load แล้ว schedule ให้เอง",
+        "Scheduled scaling แบบ recurring schedule ปรับ min/max/desired ตามเวลา",
+        "Target tracking ที่รักษา RequestCountPerTarget ให้คงที่เมื่อ traffic มา",
+        "Step scaling ที่เพิ่ม instance เป็นขั้นตามขนาดที่ alarm ถูก breach"
+      ],
+      "answerIndex": 1,
+      "explanation": "**รู้เวลาแน่นอน → Scheduled scaling** (recurring schedule ตั้ง min/max/desired) · Predictive ใช้เมื่อ load มี pattern ตามประวัติแต่ไม่เป๊ะเวลา · target tracking และ step scaling ตอบสนองหลัง metric เปลี่ยน ไม่ได้เพิ่มล่วงหน้าก่อน traffic มาถึง"
+    },
+    {
+      "q": "ASG ของบริการ video processing มี load เป็นรอบที่เปลี่ยนไปเล็กน้อยทุกสัปดาห์ ไม่ตรงเวลาเป๊ะ ทีมต้องการให้ระบบ **เรียนรู้ pattern จากข้อมูลย้อนหลังและเพิ่ม capacity ล่วงหน้าให้เอง** ควรเลือกอะไร?",
+      "options": [
+        "Scheduled scaling แบบ recurring ที่กำหนดเวลาเริ่มและสิ้นสุดแน่นอนต่อสัปดาห์",
+        "Simple scaling ที่ผูกกับ CloudWatch alarm CPU ตัวเดียวและเพิ่มทีละ 2 instance",
+        "Predictive scaling ที่ใช้ Machine Learning forecast จาก historical load",
+        "Target tracking ที่ตั้ง average network in เป็นเป้าหมายแล้วปล่อยให้ AWS ปรับ"
+      ],
+      "answerIndex": 2,
+      "explanation": "**Predictive scaling** ใช้ ML วิเคราะห์ historical load เพื่อ forecast และ schedule ล่วงหน้า เหมาะกับ load ที่มี pattern เป็นรอบแต่ไม่เป๊ะเวลา · scheduled ต้องรู้เวลาแน่นอน · simple และ target tracking เป็น reactive (ตอบสนองหลัง metric เปลี่ยน) จึงไม่ได้เตรียมล่วงหน้า"
+    },
+    {
+      "q": "ทีมต้องการ scale ASG ตาม **จำนวนงานค้างใน application queue ภายในระบบ** ซึ่งไม่ใช่ metric สำเร็จรูปของ AWS ต้องการทำโดยใช้เครื่องมือของ AWS ตามลำดับขั้นที่ถูกต้อง ควรทำอย่างไร?",
+      "options": [
+        "สร้าง scaling policy ก่อนแล้วให้ ASG อ่านค่าคิวจากแอปโดยตรงผ่าน lifecycle hook",
+        "สร้าง CloudWatch alarm บน metric ที่ยังไม่มีข้อมูล แล้วให้ AWS สร้าง custom metric ให้เอง",
+        "ใช้ scheduled scaling ปรับ desired capacity ตามค่าคิวที่อ่านจากแอปทุกชั่วโมง",
+        "แอปเรียก PutMetricData ส่ง custom metric สร้าง CloudWatch alarm แล้วผูกเป็น trigger ของ scaling policy"
+      ],
+      "answerIndex": 3,
+      "explanation": "ลำดับคือ **(1) แอปเรียก `PutMetricData` ส่ง custom metric เข้า CloudWatch → (2) สร้าง CloudWatch Alarm บน metric นั้น → (3) ให้ alarm เป็น trigger ของ scaling policy (step/simple)** · lifecycle hook ใช้หยุดรอตอน instance launch/terminate ไม่ใช่การอ่านค่า · alarm ไม่สร้าง metric ให้ · scheduled ไม่ตอบสนองต่อค่าคิวจริง"
+    },
+    {
+      "q": "ผู้ใช้เว็บเจอ error เป็นระยะเพราะ ASG ที่ผูกกับ ALB ถือว่า instance ใหม่ unhealthy และ terminate ทิ้งก่อนที่แอปจะ start เสร็จ เนื่องจาก User Data ใช้เวลาติดตั้งนาน 7 นาที ต้องการแก้ให้ instance ใหม่มีเวลาพอ **โดยยังคงตรวจ health ระดับ application ไว้** ควรทำอย่างไร?",
+      "options": [
+        "เพิ่ม health check grace period ให้ยาวกว่าเวลา bootstrap เช่น 600 วินาที",
+        "เปลี่ยน health check type กลับเป็น EC2 status checks เพื่อไม่ให้ตรวจ application",
+        "เพิ่ม cooldown เป็น 600 วินาทีเพื่อให้ ASG ไม่ launch instance ใหม่ขณะ bootstrap",
+        "เพิ่ม deregistration delay เป็น 600 วินาทีเพื่อให้ ALB รอ instance ใหม่ที่ยังไม่พร้อม"
+      ],
+      "answerIndex": 0,
+      "explanation": "**Health check grace period** (default 300 วินาที) คือเวลาที่ ASG รอให้ instance ใหม่ boot และ start app ก่อนเริ่มนับ health จึงไม่ถูก terminate ทิ้ง · EC2 status check ไม่ตรวจถึง application จึงเสีย health check ระดับ app · cooldown ควบคุมการ scale ซ้ำ ไม่ใช่การนับ health · deregistration delay เกี่ยวกับ instance ที่ถูกถอด ไม่ใช่ instance ใหม่"
+    },
+    {
+      "q": "แอปบน instance ใน ASG ค้างและไม่ตอบ HTTP แต่ instance ยัง running ปกติ ASG ไม่ replace instance นั้นเลยแม้ ALB ตรวจว่า target unhealthy แล้ว ASG ใช้ค่า default อยู่ ทีมต้องการให้ **ASG replace instance ที่ app ตายอัตโนมัติ** ควรทำอย่างไร?",
+      "options": [
+        "เพิ่ม health check grace period ของ ASG เป็น 3600 วินาที",
+        "เปิด ELB health check type บน ASG ที่ผูก target group ไว้",
+        "เปิด scale-in protection บน instance ทุกตัวเพื่อให้ ASG ดูแลอัตโนมัติ",
+        "ตั้ง deregistration delay เป็น 0 บน target group เพื่อให้ ASG ถอด instance ทันที"
+      ],
+      "answerIndex": 1,
+      "explanation": "ASG ใช้ **EC2 status checks** เป็น default ซึ่งตรวจแค่ระดับ instance — app ค้างแต่ instance รันอยู่ยังถือว่า healthy · ต้องเปิด **ELB health checks** เพื่อให้ replace instance ที่ app ตาย · grace period แค่เลื่อนการเริ่มนับ · scale-in protection กัน terminate ตอน scale in ไม่เกี่ยวกับ health · deregistration delay ไม่ทำให้ ASG replace instance"
+    },
+    {
+      "q": "ก่อนที่ ASG จะ terminate instance ตอน scale in ทีมต้องการให้ instance ส่ง log ที่ค้างอยู่ไปเก็บใน S3 ให้เสร็จก่อน โดย instance ยังไม่ถูกลบจนกว่าจะส่งเสร็จ ควรใช้อะไร?",
+      "options": [
+        "Lifecycle hook แบบ Pending:Wait ที่หยุด instance ก่อนเข้า InService",
+        "Scale-in protection ที่ป้องกัน instance ไม่ให้ถูกเลือก terminate เลย",
+        "Lifecycle hook แบบ Terminating:Wait ที่หยุด instance ไว้ก่อน terminate",
+        "Deregistration delay ที่ให้ ALB รอ request ค้างก่อนถอดออกจาก target group"
+      ],
+      "answerIndex": 2,
+      "explanation": "**Terminating:Wait** หยุด instance ไว้ก่อนถูก terminate เพื่อ drain logs/ดึงข้อมูลออก/debug · **Pending:Wait** ทำงานตอน launch (ก่อน InService) ไม่ใช่ตอน terminate · scale-in protection ทำให้ instance ไม่ถูก terminate เลย ไม่ได้เปิดช่วงทำงานก่อนถูกลบ · deregistration delay จัดการ in-flight request ไม่ใช่งานส่ง log"
+    },
+    {
+      "q": "ASG ที่รัน Launch Template v1 และผู้ดูแลเพิ่ง publish v2 ที่ใช้ AMI ใหม่ พบว่า instance เดิมทั้งหมดยังรัน AMI เก่า ทีมต้องการให้ instance ทั้งหมดถูกแทนที่เป็น AMI ใหม่แบบทยอย โดย **รักษาจำนวน instance ที่ healthy อย่างน้อย 90%** ควรทำอย่างไร?",
+      "options": [
+        "ปรับ desired capacity ขึ้นแล้วลงเพื่อให้ ASG แทนที่ instance เก่าเอง",
+        "ตั้ง scheduled scaling ลด desired เป็น 0 แล้วเพิ่มกลับให้ launch ด้วย template ใหม่",
+        "เปิด scale-in protection บน instance เก่าเพื่อให้ ASG เปลี่ยนมาใช้ template ใหม่",
+        "เริ่ม Instance Refresh พร้อมกำหนด MinHealthyPercentage เป็น 90"
+      ],
+      "answerIndex": 3,
+      "explanation": "การแก้ Launch Template **ไม่เปลี่ยน instance ที่รันอยู่** ต้องใช้ **Instance Refresh** ซึ่งทยอยแทนที่ instance ตาม template ใหม่ และกำหนด **MinHealthyPercentage** กับ warm-up ได้ · ปรับ desired ขึ้นลงไม่รับประกันว่าจะลบตัวเก่า · ลดเป็น 0 ทำให้เกิด downtime · scale-in protection กันไม่ให้ instance ถูก terminate ซึ่งตรงข้ามกับสิ่งที่ต้องการ"
+    },
+    {
+      "q": "ทีมกำลังทำ Instance Refresh เพื่อเปลี่ยน AMI และต้องการให้ระบบ **ย้อนกลับเป็น config เดิมอัตโนมัติ** หาก error rate ของแอปสูงเกินเกณฑ์ระหว่างกำลังแทนที่ instance ควรตั้งค่าอะไร?",
+      "options": [
+        "ใช้ auto rollback โดยผูก CloudWatch alarms กับ Instance Refresh",
+        "ตั้ง checkpoints ที่ 100% เพื่อให้ ASG ย้อนกลับเองเมื่อพบ error",
+        "ตั้ง skip matching เพื่อให้ ASG ข้าม instance ที่ใช้ AMI ใหม่ที่ล้มเหลว",
+        "ลด MinHealthyPercentage เป็น 0 เพื่อให้ ASG ถอย config กลับอัตโนมัติ"
+      ],
+      "answerIndex": 0,
+      "explanation": "Instance Refresh มี **auto rollback ด้วย CloudWatch alarms** — ถ้า alarm ทำงานระหว่าง refresh จะย้อนกลับ config เดิม · **Checkpoints** แค่หยุดรอที่ % ที่กำหนดให้ตรวจสอบก่อนไปต่อ ไม่ย้อนกลับเอง · **Skip matching** ข้าม instance ที่ใช้ template/AMI ตรงเป้าหมายอยู่แล้ว · MinHealthyPercentage ต่ำทำให้เสี่ยงมากขึ้น ไม่เกี่ยวกับ rollback"
+    },
+    {
+      "q": "ASG ข้าม 2 AZ ที่มี instance AZ-a 5 ตัว และ AZ-b 3 ตัว ต้องการ scale in ลง 1 ตัว ทีมงงว่า ASG จะเลือก terminate ตัวไหน ด้วย default termination policy ข้อใดถูกต้อง?",
+      "options": [
+        "เลือก instance ที่เก่าที่สุดในทั้ง 2 AZ ก่อนโดยไม่คำนึงถึงความสมดุลระหว่าง AZ",
+        "เลือก AZ ที่มี instance มากที่สุดก่อน (AZ-a) แล้วค่อยใช้ default policy เลือกตัวภายใน AZ นั้น",
+        "เลือก instance ที่ใกล้ billing hour ถัดไปที่สุดจากทั้ง 8 ตัวก่อนจะดู AZ",
+        "เลือกแบบสุ่มจากทุก instance เพราะ default policy ไม่ดูเรื่อง AZ เลย"
+      ],
+      "answerIndex": 1,
+      "explanation": "ตอน scale in **ลำดับแรกเสมอคือรักษาความสมดุลข้าม AZ** (เลือก AZ ที่มี instance มากที่สุด) แล้วจึงใช้ termination policy ภายใน AZ นั้น: configuration เก่า → ใกล้ billing hour ถัดไป → สุ่ม · การเลือกตัวเก่าสุดข้าม AZ จะทำให้เสียสมดุล · billing hour เป็นเกณฑ์ลำดับรองภายใน AZ · default policy คำนึงถึง AZ เป็นอันดับแรก"
+    },
+    {
+      "q": "ทีมต้องการให้ ASG ที่เพิ่งทดลอง launch template ใหม่ **terminate instance ที่ใหม่ที่สุดก่อน** ตอน scale in เพื่อกำจัดตัวทดลองและเก็บตัวเดิมที่เสถียรไว้ ควรกำหนด termination policy ใด?",
+      "options": [
+        "OldestInstance",
+        "OldestLaunchTemplate",
+        "NewestInstance",
+        "ClosestToNextInstanceHour"
+      ],
+      "answerIndex": 2,
+      "explanation": "**NewestInstance** terminate instance ที่ใหม่ที่สุดก่อน เหมาะหลัง scale-out ที่ทดลอง config ใหม่และไม่อยากเก็บ · **OldestInstance** ไล่ตัวเก่าออกก่อน (ตรงข้าม) · **OldestLaunchTemplate** ไล่ instance ที่ใช้ template เก่าก่อน ซึ่งเก็บตัวทดลองใหม่ไว้ · **ClosestToNextInstanceHour** เลือกตามรอบ billing ไม่ใช่ตามอายุ"
+    }
   ]
 };
 

@@ -648,6 +648,283 @@ const topic: Topic = {
       "answerIndex": 0,
       "explanation": "samconfig.toml แบ่งเป็น environment (เช่น [prod.deploy.parameters]) และเลือกด้วย --config-env. Default environment ชื่อ default"
     }
+  ],
+  "examQuestions": [
+    {
+      "q": "ทีมเขียน template YAML ที่ใช้ resource `AWS::Serverless::Function` แล้วรัน `aws cloudformation deploy` แต่ได้ error ว่าไม่รู้จัก resource type นี้ ทั้งที่ syntax ของ resource ถูกต้อง ทีมต้องการแก้ให้ CloudFormation เข้าใจ SAM syntax **โดยไม่เปลี่ยนเครื่องมือ deploy** ควรทำอย่างไร?",
+      "options": [
+        "เพิ่ม Transform: AWS::Serverless-2016-10-31 ที่ระดับบนสุดของ template",
+        "เพิ่ม AWSTemplateFormatVersion: '2010-09-09' ที่ระดับบนสุดของ template",
+        "เพิ่ม Transform: AWS::SAM-2016-10-31 ที่ระดับบนสุดของ template",
+        "เพิ่ม section Globals ที่ระบุ Runtime ของ Function ไว้ที่ต้นไฟล์"
+      ],
+      "answerIndex": 0,
+      "explanation": "SAM template ต้องมี **`Transform: AWS::Serverless-2016-10-31`** ซึ่งเป็น CloudFormation macro ที่ขยาย SAM syntax เป็น resource จริง · `AWSTemplateFormatVersion` ไม่ได้ทำให้รู้จัก SAM resource · ค่า `AWS::SAM-2016-10-31` ไม่ใช่ค่าที่ถูกต้อง · Globals ลดการเขียนซ้ำแต่ไม่ได้เปิด transform"
+    },
+    {
+      "q": "นักพัฒนาต้องการแชร์แอป serverless ที่เขียนด้วย SAM ให้ทีมอื่นนำไปใช้ซ้ำได้ในหลาย account โดยให้ทีมอื่นค้นหาและ deploy ได้เอง **โดยไม่ต้องส่งไฟล์ template กันเอง** ควรทำอย่างไร?",
+      "options": [
+        "ใช้ sam package แล้วแชร์ S3 bucket ที่เก็บ artifact ให้ทีมอื่นอ่านได้",
+        "ใช้ sam publish เผยแพร่แอปขึ้น Serverless Application Repository",
+        "ใช้ sam deploy --guided แล้วส่งไฟล์ samconfig.toml ให้ทีมอื่นไปรัน",
+        "ใช้ sam local start-lambda เปิด endpoint ให้ทีมอื่นเรียกใช้งานแอปนั้น"
+      ],
+      "answerIndex": 1,
+      "explanation": "**`sam publish`** เผยแพร่แอปขึ้น **Serverless Application Repository (SAR)** ให้ค้นหาและ deploy ได้ และนำเข้าเป็น nested app ด้วย `AWS::Serverless::Application` ได้ · การแชร์ S3 bucket ให้เฉพาะ artifact ไม่ใช่ catalog ที่ค้นหา/deploy ได้ · samconfig.toml เป็นแค่ค่า deploy · start-lambda เป็น endpoint ในเครื่อง ไม่ได้ publish"
+    },
+    {
+      "q": "ทีมมี SAM template ที่มี Lambda function 12 ตัว แต่ละตัวต้องใช้ Runtime nodejs20.x, Timeout 30 และ MemorySize 256 เหมือนกัน และเปลี่ยน Runtime บ่อย ทีมต้องการ **ลดการเขียนซ้ำ** โดย function บางตัวยัง override Timeout ได้ ควรใช้อะไร?",
+      "options": [
+        "สร้าง Lambda Layer เก็บค่า Runtime และ Timeout แล้วแนบเข้าทุก function",
+        "ใช้ section Parameters เก็บค่า แล้วอ้าง !Ref ในทุก function ด้วยมือ ในแต่ละ function",
+        "กำหนดค่าใน section Globals ภายใต้ Function แล้ว override ที่ function ที่ต้องการ",
+        "เก็บค่าใน samconfig.toml แล้วให้ sam deploy ส่งให้ทุก function อัตโนมัติ"
+      ],
+      "answerIndex": 2,
+      "explanation": "**Globals** กำหนด default ที่ใช้ร่วมกันของ Function/Api/HttpApi/SimpleTable และแต่ละ resource **override** ได้ · Layer ใช้แชร์โค้ด/dependency ไม่ใช่ property ของ function · Parameters + !Ref ยังต้องเขียนอ้างซ้ำทุกตัว · samconfig.toml เก็บค่าของคำสั่ง CLI ไม่ใช่ property ของ resource"
+    },
+    {
+      "q": "ทีมต้องให้ Lambda function อ่านและเขียน item ใน DynamoDB table `Orders` ที่นิยามในไฟล์เดียวกัน ตาม **least privilege** และต้องการ **เขียน template น้อยที่สุด** ไม่อยากเขียน IAM policy JSON เอง ควรกำหนด Policies ของ function อย่างไร?",
+      "options": [
+        "แนบ AWS managed policy AmazonDynamoDBFullAccess ให้ execution role ของ function",
+        "เขียน inline policy ที่ allow dynamodb:* บน Resource เป็น * ในส่วน Policies",
+        "สร้าง IAM role แยกด้วย AWS::IAM::Role แล้วระบุ Role ARN ใน function",
+        "ใช้ SAM policy template DynamoDBCrudPolicy พร้อมระบุ TableName ของ table นั้น"
+      ],
+      "answerIndex": 3,
+      "explanation": "**Policy Templates** เช่น `DynamoDBCrudPolicy` ให้สิทธิ์ที่ scope แล้วเฉพาะ table ที่ระบุ ตาม least-privilege โดยไม่ต้องเขียน IAM เอง · AmazonDynamoDBFullAccess ให้สิทธิ์เกินจำเป็น · inline `dynamodb:*` บน `*` กว้างเกินไป · สร้าง role เองทำได้แต่ต้องเขียนมากกว่า"
+    },
+    {
+      "q": "ทีมต้องการสร้าง DynamoDB table สำหรับเก็บ session โดยมีแค่ partition key เดียว ไม่ต้องการ GSI หรือ stream และต้องการเขียน template **สั้นที่สุด** ในแอป SAM ควรใช้ resource ใด?",
+      "options": [
+        "AWS::Serverless::SimpleTable ที่ระบุ PrimaryKey",
+        "AWS::DynamoDB::Table ที่ระบุ AttributeDefinitions, KeySchema และ BillingMode",
+        "AWS::Serverless::Application ที่นำเข้า template ของ table จาก SAR",
+        "AWS::Serverless::StateMachine ที่ระบุ definition ให้เก็บ session ลง table"
+      ],
+      "answerIndex": 0,
+      "explanation": "**SimpleTable** สร้าง DynamoDB table แบบ minimal โดยกำหนดแค่ primary key เหมาะ use case ง่าย ๆ · `AWS::DynamoDB::Table` ใช้ได้ (และจำเป็นถ้าต้องการ GSI/streams) แต่เขียนยาวกว่า · Application ใช้นำเข้า nested app ไม่ใช่สร้าง table · StateMachine สร้าง Step Functions ไม่ใช่ table"
+    },
+    {
+      "q": "ทีมต้องการให้ Lambda function เรียกใช้ API ผ่าน HTTP โดยเป็น proxy ง่าย ๆ ไม่ต้องใช้ API keys, usage plans หรือ request validation และต้องการ **ค่าใช้จ่ายต่ำและ latency ต่ำ** ใน SAM ควรกำหนด event type ใด?",
+      "options": [
+        "Type: Api ซึ่งสร้าง API Gateway REST API (v1)",
+        "Type: HttpApi ซึ่งสร้าง API Gateway HTTP API (v2)",
+        "Type: Schedule ซึ่งสร้าง EventBridge rule แบบ cron",
+        "Type: S3 ซึ่งสร้าง trigger จาก object event ของ bucket"
+      ],
+      "answerIndex": 1,
+      "explanation": "event **`HttpApi`** สร้าง **HTTP API (v2)** ที่ **ถูกกว่าและ latency ต่ำกว่า** เหมาะ proxy ไป Lambda ง่าย ๆ · `Api` สร้าง REST API (v1) ที่ feature เยอะแต่แพงกว่า · Schedule/S3 เป็น trigger แบบอื่นที่ไม่ใช่การเรียกผ่าน HTTP"
+    },
+    {
+      "q": "ทีมต้องการ deploy Lambda function ด้วย SAM แล้วให้เวอร์ชันใหม่ได้ traffic 10% ก่อน รอ 5 นาที แล้วค่อยย้ายที่เหลือ และ rollback อัตโนมัติถ้า CloudWatch alarm ทำงาน ต้องกำหนด property ใดใน function resource?",
+      "options": [
+        "DeploymentPreference ชนิด Canary10Percent5Minutes และ Alarms โดยไม่ต้องมี AutoPublishAlias",
+        "AutoPublishAlias อย่างเดียว เพราะ SAM จะ shift traffic แบบ canary ให้เป็นค่า default",
+        "AutoPublishAlias คู่กับ DeploymentPreference ชนิด Canary10Percent5Minutes และ Alarms",
+        "ReservedConcurrentExecutions คู่กับ ProvisionedConcurrencyConfig ที่ alias"
+      ],
+      "answerIndex": 2,
+      "explanation": "traffic shifting ต้องมี **AutoPublishAlias** (publish version + ชี้ alias) **และ** **DeploymentPreference** (Type, Alarms, Hooks) ทำงานร่วมกับ CodeDeploy · ถ้าไม่มี AutoPublishAlias จะไม่มี alias ให้ shift traffic · AutoPublishAlias อย่างเดียวไม่มี gradual deployment · concurrency ไม่เกี่ยวกับการย้าย traffic"
+    },
+    {
+      "q": "ทีมกำหนด DeploymentPreference Type เป็น Linear10PercentEvery10Minutes และ AutoPublishAlias: live ต้องการเข้าใจพฤติกรรมของ release ใหม่เพื่อวางแผนเวลา rollout ข้อใดอธิบายถูกต้อง?",
+      "options": [
+        "alias live ย้าย traffic ไป version ใหม่ 10% แล้วรอ 10 นาที จึงย้ายที่เหลือทีเดียว",
+        "alias live ย้าย traffic ไป version ใหม่ทั้งหมดทันที แล้วรอ 10 นาทีเพื่อตรวจ alarm",
+        "alias live ย้าย traffic 10% ทุก 10 นาที และ rollback ทุกครั้งที่ครบแต่ละรอบ",
+        "alias live ย้าย traffic ไป version ใหม่เพิ่มทีละ 10% ทุก 10 นาที จนครบ 100%"
+      ],
+      "answerIndex": 3,
+      "explanation": "**Linear** ย้าย traffic เพิ่มเท่า ๆ กันทุกช่วงเวลา (10% ทุก 10 นาที จนครบ 100%) · พฤติกรรมย้ายก้อนแรกแล้วรอแล้วย้ายที่เหลือทีเดียวคือ **Canary** · ย้ายทั้งหมดทันทีคือ **AllAtOnce** · rollback เกิดเมื่อ alarm trigger หรือ hook fail ไม่ใช่ทุกรอบ"
+    },
+    {
+      "q": "ทีมต้องการตรวจสอบ Lambda version ใหม่ด้วย integration test **ก่อนที่ traffic จริงแม้แต่ 1% จะถูกย้ายมา** และให้ rollback อัตโนมัติถ้า test ล้มเหลว ใน SAM ควรตั้งค่าอย่างไร?",
+      "options": [
+        "ตั้ง Hooks: PreTraffic ใน DeploymentPreference ให้ชี้ไปยัง Lambda function ที่ทำการทดสอบ",
+        "ตั้ง Hooks: PostTraffic ใน DeploymentPreference ให้ชี้ไปยัง Lambda function ที่ทำการทดสอบ",
+        "ตั้ง Alarms ใน DeploymentPreference ให้ชี้ไปยัง alarm ของ error rate ของ function",
+        "ตั้ง Type: AllAtOnce แล้วรัน test ด้วยตนเองหลัง deploy เสร็จเรียบร้อย"
+      ],
+      "answerIndex": 0,
+      "explanation": "**PreTraffic hook** รันฟังก์ชันตรวจสอบ **ก่อนเริ่ม shift traffic** ถ้า fail CodeDeploy rollback · PostTraffic รันหลัง shift ครบจึงช้าเกินไป · Alarms ตรวจ metric ระหว่าง shift ไม่ใช่ test ก่อน shift · AllAtOnce ไม่ gradual และ test ด้วยมือไม่ใช่ automation"
+    },
+    {
+      "q": "ทีมกำลังพัฒนา API ด้วย SAM และต้องการทดสอบ endpoint `GET /hello` ด้วย curl บนเครื่อง developer โดย **ไม่ต้อง deploy ขึ้น AWS** ก่อน ควรใช้คำสั่งใด?",
+      "options": [
+        "sam local start-lambda",
+        "sam local start-api",
+        "sam local invoke",
+        "sam local generate-event"
+      ],
+      "answerIndex": 1,
+      "explanation": "**`sam local start-api`** เปิด local HTTP server จำลอง API Gateway ให้เรียกผ่าน curl/browser · `start-lambda` จำลอง Lambda service endpoint สำหรับ SDK/integration test · `invoke` เรียก function ครั้งเดียวด้วย event ไม่ใช่ HTTP server · `generate-event` แค่สร้าง payload ตัวอย่าง"
+    },
+    {
+      "q": "ทีมเขียน integration test ด้วย AWS SDK ที่เรียก `lambda.invoke()` ไปยัง function ชื่อ `MyFunction` และต้องการให้ test ชี้ไปที่ฟังก์ชันที่รันในเครื่อง **โดยไม่แก้โค้ด test นอกจาก endpoint** ควรใช้คำสั่งใด?",
+      "options": [
+        "sam local start-api",
+        "sam local invoke MyFunction -e event.json",
+        "sam local start-lambda",
+        "sam local generate-event lambda invoke"
+      ],
+      "answerIndex": 2,
+      "explanation": "**`sam local start-lambda`** เปิด endpoint จำลอง **Lambda service** ให้ SDK เรียก invoke ได้ โดยเปลี่ยนแค่ endpoint · start-api จำลอง API Gateway รับ HTTP · `invoke` รันครั้งเดียวผ่าน CLI ไม่รับการเรียกจาก SDK · generate-event สร้าง payload ไม่ได้รันฟังก์ชัน"
+    },
+    {
+      "q": "ทีมต้องทดสอบ function ที่ถูก trigger ด้วย S3 object-created event โดยไม่ต้องอัปโหลดไฟล์จริงขึ้น S3 และไม่ต้องเขียน JSON ของ event เอง ควรใช้ขั้นตอนใดบนเครื่อง developer?",
+      "options": [
+        "sam local start-api แล้วส่ง POST ที่มี body เป็นชื่อ bucket และ key ของไฟล์",
+        "sam local start-lambda แล้วใช้ sam logs --tail ดู event ที่ S3 ส่งเข้ามา",
+        "sam build แล้ว sam package เพื่อให้ S3 ส่ง event มายัง function บนเครื่อง ใน template",
+        "sam local generate-event s3 put สร้าง event แล้วส่งให้ sam local invoke ด้วย -e"
+      ],
+      "answerIndex": 3,
+      "explanation": "**`sam local generate-event`** สร้าง sample event (เช่น S3 put) แล้วป้อนให้ **`sam local invoke -e`** ทดสอบ function เดี่ยวได้ · start-api รับ HTTP ไม่ใช่ S3 event · start-lambda เปิด endpoint ให้ SDK ไม่ได้สร้าง event · build/package ไม่ได้ทำให้ S3 ส่ง event มาที่เครื่อง local"
+    },
+    {
+      "q": "ทีมเขียนแอป SAM ใหม่ และกำลังจะ deploy ครั้งแรก โดยต้องการให้ CLI **ถามค่าที่จำเป็นแบบ interactive** (stack name, region, S3 bucket, confirm changeset) แล้วบันทึกไว้ให้ deploy ครั้งต่อไปไม่ต้องตอบซ้ำ ควรใช้คำสั่งใด?",
+      "options": [
+        "sam deploy --guided",
+        "sam init --guided",
+        "sam package --guided",
+        "sam build --guided"
+      ],
+      "answerIndex": 0,
+      "explanation": "**`sam deploy --guided`** ถามค่าแบบ interactive และบันทึกลง **samconfig.toml** ให้ `sam deploy` ครั้งถัดไปอ่านค่าเดิม · `sam init` ใช้สร้างโปรเจกต์จาก starter template · `sam package` ใช้ zip/อัปโหลด artifact ไม่ใช่ wizard deploy · `sam build` คอมไพล์โค้ดและ dependencies"
+    },
+    {
+      "q": "ทีมต้องการ deploy template SAM ไปยัง AWS ด้วย CLI ซึ่ง template สร้าง IAM role ให้ Lambda โดยอัตโนมัติ และ deploy ล้มเหลวด้วย error InsufficientCapabilities ควรเพิ่มอะไรให้คำสั่ง deploy?",
+      "options": [
+        "--resolve-s3 เพื่อให้ใช้ managed bucket สำหรับ artifact",
+        "--capabilities CAPABILITY_IAM",
+        "--config-env prod เพื่อเลือก environment ใน samconfig.toml",
+        "--parameter-overrides Stage=prod เพื่อส่งค่า parameter ตอน deploy"
+      ],
+      "answerIndex": 1,
+      "explanation": "template ที่สร้าง IAM role ต้องยืนยันด้วย **`--capabilities CAPABILITY_IAM`** (หรือ `CAPABILITY_NAMED_IAM` ถ้ามีชื่อ role กำหนดเอง) · `--resolve-s3` จัดการ bucket ไม่เกี่ยวกับ IAM · `--config-env` เลือก environment ของ config · `--parameter-overrides` ส่งค่า parameters ไม่ได้ให้ capability"
+    },
+    {
+      "q": "ทีม CI ใช้ `aws cloudformation package` และ `aws cloudformation deploy` กับ SAM template ที่ตั้ง CodeUri เป็น local path ผู้ดูแลถามว่าทำไมไม่ต้องใช้ `sam package` และ `sam deploy` โดยเฉพาะ ข้อใดอธิบายถูกต้อง?",
+      "options": [
+        "เพราะ aws cloudformation package แปลง SAM template เป็น CDK app ก่อน แล้วจึงอัปโหลดขึ้น ECR ด้วยเช่นกัน",
+        "เพราะ sam deploy ใช้ engine ของ SAM เองที่ไม่ผ่าน CloudFormation จึงให้ผลต่างจาก CLI ของ CloudFormation ทำให้ไม่มี artifact เหมือนกัน",
+        "เพราะ sam package และ sam deploy เทียบเท่า aws cloudformation package และ deploy ซึ่งอัปโหลดโค้ดขึ้น S3 แล้วเขียน CodeUri ใหม่",
+        "เพราะ aws cloudformation deploy ไม่ต้องใช้ S3 bucket จึงไม่ต้อง package โค้ดก่อน deploy ตามที่ตั้งไว้เสมอ"
+      ],
+      "answerIndex": 2,
+      "explanation": "**`sam package` = `aws cloudformation package`** และ **`sam deploy` = `aws cloudformation deploy`** SAM คือ CloudFormation ที่มี Transform จึงอัปโหลดโค้ดขึ้น **S3** แล้วเขียน CodeUri ใหม่ได้เหมือนกัน · ไม่ได้แปลงเป็น CDK · SAM ใช้ engine ของ CloudFormation เสมอ · deploy ต้องมี artifact บน S3 สำหรับโค้ดใน local path"
+    },
+    {
+      "q": "ทีมมี template เดียวแต่ต้อง deploy ไป dev และ prod ที่มี parameter ต่างกัน ต้องการ **เก็บค่าของแต่ละ environment ไว้ในไฟล์เดียวใน repo** แล้วเลือกใช้ด้วยคำสั่งเดียว ควรทำอย่างไร?",
+      "options": [
+        "เก็บค่า prod ใน template.yaml เป็น Mappings แล้วรัน sam deploy --stack-name prod",
+        "สร้างไฟล์ samconfig.toml แยกไว้นอก project แล้วรัน sam deploy ที่โฟลเดอร์ใดก็ได้ ของ project",
+        "เก็บค่า prod ใน Globals ของ template แล้วรัน sam deploy --guided ทุกครั้ง",
+        "เก็บ [prod.deploy.parameters] ใน samconfig.toml แล้วรัน sam deploy --config-env prod"
+      ],
+      "answerIndex": 3,
+      "explanation": "samconfig.toml จัดโครงสร้างเป็น **environment → command → parameters** เช่น `[prod.deploy.parameters]` และเลือกด้วย **`--config-env prod`** · Mappings เลือกค่าใน template แต่ไม่ได้เลือก parameter ของคำสั่ง CLI · ไฟล์ต้องอยู่ที่ root ของ project ข้าง template (หรือระบุด้วย --config-file) · Globals ใช้ default ของ resource ไม่ใช่ค่า deploy"
+    },
+    {
+      "q": "ทีมมี samconfig.toml ที่ตั้ง `stack_name = \"my-app\"` ไว้ใน [default.deploy.parameters] แต่ engineer ต้อง deploy ครั้งนี้ไปยัง stack `my-app-hotfix` แบบครั้งเดียว **โดยไม่แก้ไฟล์ config** ควรทำอย่างไร?",
+      "options": [
+        "ระบุ --stack-name my-app-hotfix ใน command line เพราะค่าจาก command line ชนะไฟล์ config",
+        "แก้ [global.deploy.parameters] เพราะค่าใน global ชนะค่าของคำสั่ง deploy ในไฟล์ config",
+        "ระบุ --stack-name ใน command line แต่ค่าใน samconfig.toml จะยังชนะเสมอ ในทุกกรณีเสมอ",
+        "สร้างไฟล์ samconfig.yaml ซ้อนไว้ เพราะ YAML จะถูกอ่านก่อนไฟล์ TOML ของ SAM CLI"
+      ],
+      "answerIndex": 0,
+      "explanation": "ค่าที่ระบุใน **command line ชนะไฟล์ config** ดังนั้นใช้ `--stack-name` ได้ทันที · ค่าของคำสั่งเฉพาะ (deploy) **ชนะ global** ไม่ใช่กลับกัน · ลำดับความสำคัญไม่ได้ให้ไฟล์ config ชนะ command line · การมีไฟล์สองรูปแบบไม่ใช่วิธีที่ถูกต้อง"
+    },
+    {
+      "q": "ทีมต้องการ deploy template เดียวกันเป็นสอง stack ใน account เดียว (`app-dev` และ `app-prod`) ให้ memory ของ function ใน prod เป็น 1024 MB ส่วน dev เป็น 256 MB **โดยไม่แก้ template ทุกครั้งที่ deploy** ควรทำอย่างไร?",
+      "options": [
+        "เก็บค่า memory ใน Globals ของ template แล้ว comment ค่าที่ไม่ใช้ก่อน deploy ของ function ทุกตัว",
+        "ใช้ Parameters และ Mappings/Conditions เลือกค่า แล้วส่ง Stage ด้วย --parameter-overrides",
+        "ตั้ง --stack-name ต่างกันอย่างเดียว เพราะ SAM จะปรับ memory ตามชื่อ stack ให้",
+        "ใช้ AutoPublishAlias: !Ref Stage เพื่อให้ alias กำหนด memory ของแต่ละ stage ของ function ทุกตัว"
+      ],
+      "answerIndex": 1,
+      "explanation": "ใช้ **Parameters** (เช่น `Stage`) ส่งค่าด้วย `--parameter-overrides` และใช้ **Mappings/Conditions** เลือก memory/timeout ตาม environment · Globals/comment ต้องแก้ไฟล์ทุกครั้ง · ชื่อ stack ต่างกันแยก resource แต่ไม่เปลี่ยน memory ให้เอง · AutoPublishAlias ใช้ตั้งชื่อ alias ไม่ได้กำหนด memory"
+    },
+    {
+      "q": "ทีมต้องการเรียก function ผ่าน API Gateway ที่ต้อง **ตรวจ request body ด้วย request validation และใช้ API key กับ usage plan** ในแอป SAM ควรกำหนดอย่างไร?",
+      "options": [
+        "ใช้ AWS::Serverless::HttpApi แล้วกำหนด event ของ function เป็น Type: HttpApi ซึ่งมีให้ครบ",
+        "ใช้ AWS::Serverless::StateMachine ที่รับ request ผ่าน Express workflow",
+        "ใช้ AWS::Serverless::Api (REST API) แล้วกำหนด event ของ function เป็น Type: Api",
+        "ใช้ AWS::Serverless::Application นำเข้า API ที่ publish ใน SAR แล้วแก้ค่า"
+      ],
+      "answerIndex": 2,
+      "explanation": "**`AWS::Serverless::Api`** สร้าง **REST API (v1)** ที่มี API keys/usage plans, request validation, WAF · HttpApi (v2) ตัดฟีเจอร์เหล่านี้ออก · StateMachine สร้าง Step Functions ไม่ใช่ API · Application นำเข้า nested app ซึ่งไม่ได้รับประกันว่ามีฟีเจอร์ที่ต้องการ"
+    },
+    {
+      "q": "ทีมต้องการ workflow ประสานงานหลายขั้นตอนใน SAM template เดียวกับ Lambda โดยกำหนด definition และ IAM role ให้อัตโนมัติ **โดยไม่เขียน AWS::StepFunctions::StateMachine และ role เองแบบยาว** ควรใช้ resource ใด?",
+      "options": [
+        "AWS::Serverless::Application",
+        "AWS::Serverless::SimpleTable",
+        "AWS::Serverless::HttpApi",
+        "AWS::Serverless::StateMachine"
+      ],
+      "answerIndex": 3,
+      "explanation": "**`AWS::Serverless::StateMachine`** สร้าง Step Functions state machine พร้อม definition, role และ logging แบบย่อ · Application ใช้นำเข้า nested app · SimpleTable สร้าง DynamoDB table · HttpApi สร้าง HTTP API ไม่ใช่ workflow"
+    },
+    {
+      "q": "ทีมแอป SAM ต้องการให้ container image ที่ build จาก Dockerfile ถูกใช้เป็น Lambda function และต้องการให้คำสั่ง package/deploy อัปโหลด artifact ไปยังที่เก็บที่เหมาะสมโดยอัตโนมัติ artifact จะถูกอัปโหลดไปที่ใด?",
+      "options": [
+        "Amazon ECR สำหรับ container image ส่วนแพ็กเกจแบบ zip ไปที่ S3",
+        "S3 ทั้งสองแบบ เพราะ Lambda รับ artifact จาก S3 เท่านั้น",
+        "Amazon ECR ทั้งสองแบบ เพราะ SAM บังคับให้ zip ถูกแปลงเป็น image",
+        "CodeArtifact สำหรับ container image ส่วน zip ไปที่ S3 เหมือนเดิม"
+      ],
+      "answerIndex": 0,
+      "explanation": "เมื่อ package/deploy SAM อัปโหลด **zip ไป S3** และ **container image ไป ECR** แล้วเขียน template ใหม่ให้ชี้ที่นั่น · Lambda ไม่ได้รับ image จาก S3 · SAM ไม่บังคับแปลง zip เป็น image · CodeArtifact เก็บ package dependencies ไม่ใช่ container image"
+    },
+    {
+      "q": "ทีมเริ่มต้นสร้างโปรเจกต์ serverless ใหม่ ต้องการ scaffold ที่มี template.yaml, ตัวอย่าง handler และโครงสร้างโฟลเดอร์ โดยเลือก runtime และชนิด package (Zip/Image) ได้ ควรเริ่มด้วยคำสั่งใดของ SAM CLI?",
+      "options": [
+        "sam build (คอมไพล์โค้ด)",
+        "sam init (สร้าง scaffold)",
+        "sam deploy --guided (deploy)",
+        "sam publish (เผยแพร่ขึ้น SAR)"
+      ],
+      "answerIndex": 1,
+      "explanation": "**`sam init`** สร้าง scaffold โปรเจกต์จาก starter template โดยเลือก runtime และ package type ได้ · `sam build` คอมไพล์โค้ดและ dependencies ในโปรเจกต์ที่มีอยู่แล้ว · `sam deploy --guided` ใช้ deploy ครั้งแรก · `sam publish` เผยแพร่ขึ้น SAR"
+    },
+    {
+      "q": "ทีมกำลังเปรียบเทียบเครื่องมือ IaC สำหรับโปรเจกต์ที่เป็น Lambda + API Gateway + DynamoDB ล้วน ทีมไม่ถนัดเขียนโปรแกรมและต้องการ **YAML สั้นที่สุด** พร้อมทดสอบ Lambda ในเครื่องด้วย Docker ควรเลือกอะไร?",
+      "options": [
+        "AWS CDK เพราะเขียนด้วยภาษาโปรแกรมและมี local engine ของตัวเองสำหรับ Lambda",
+        "CloudFormation แบบ raw เพราะมี local engine จำลอง Lambda ผ่าน Docker",
+        "AWS SAM เพราะเน้น serverless เขียน YAML สั้นและมี sam local",
+        "AWS CDK เพราะสร้างได้เฉพาะ serverless จึงสั้นกว่า YAML ของ SAM"
+      ],
+      "answerIndex": 2,
+      "explanation": "**SAM** เน้น serverless เขียน YAML สั้น และมี **`sam local`** (Docker) ทดสอบในเครื่อง · CDK เขียนด้วยภาษาโปรแกรมซึ่งทีมไม่ถนัด และไม่มี local engine ของตัวเอง (ใช้ SAM CLI ร่วมได้) · CloudFormation raw ไม่มี local engine · CDK ไม่จำกัดเฉพาะ serverless"
+    },
+    {
+      "q": "ทีมใช้ CDK สร้าง infrastructure อยู่แล้ว แต่ต้องการทดสอบ Lambda function ในเครื่องก่อน deploy ด้วยวิธีเดียวกับทีมที่ใช้ SAM โดย **ไม่ย้ายไปเขียน SAM template** ทำได้อย่างไร?",
+      "options": [
+        "รัน cdk deploy --local เพื่อให้ CDK รัน Lambda ในเครื่องผ่าน Docker",
+        "แปลง CDK app เป็น SAM template ด้วย cdk import แล้วใช้ sam local invoke",
+        "รัน cdk watch เพื่อเปิด local endpoint ที่จำลอง Lambda service ให้เรียก",
+        "รัน cdk synth แล้วใช้ sam local invoke กับ template ที่ synth ออกมา"
+      ],
+      "answerIndex": 3,
+      "explanation": "CDK ใช้ **SAM CLI** ทดสอบ local ได้ โดย **`cdk synth`** แล้ว **`sam local invoke`** กับ template ที่ได้ · ไม่มี flag `--local` ใน cdk deploy · `cdk import` ใช้นำ resource ที่มีอยู่เข้า stack ไม่ใช่แปลงเป็น SAM · `cdk watch` ใช้ deploy อัตโนมัติ (hotswap) ไม่ใช่ local emulator"
+    },
+    {
+      "q": "ทีมใช้ `sam deploy` หลังจาก `sam build` แล้ว พบว่าไม่มี artifact ถูกสร้างอย่างที่คาดไว้ใน `.aws-sam/` ข้อใดคือหน้าที่ของ `sam build` ในลำดับ workflow ที่ถูกต้อง?",
+      "options": [
+        "คอมไพล์โค้ดและติดตั้ง dependencies เป็น artifact ใน .aws-sam/ ก่อนขั้น package และ deploy",
+        "zip artifact แล้วอัปโหลดขึ้น S3 พร้อมเขียน CodeUri ใหม่ใน template ที่ได้ ใน template ที่ได้",
+        "สร้าง CloudFormation stack และ change set จาก template แล้วรอจนสถานะเป็นสำเร็จ ให้เรียบร้อย",
+        "เปิด local HTTP server จำลอง API Gateway เพื่อทดสอบ function ในเครื่อง"
+      ],
+      "answerIndex": 0,
+      "explanation": "ลำดับ **build → package → deploy** โดย **`sam build`** คอมไพล์และติดตั้ง dependencies เป็น artifact ใน `.aws-sam/` · zip + อัปโหลด S3 คือ `sam package` · การสร้าง stack/change set คือ `sam deploy` · local HTTP server คือ `sam local start-api`"
+    }
   ]
 };
 

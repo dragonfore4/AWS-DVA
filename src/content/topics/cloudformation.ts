@@ -885,6 +885,283 @@ const topic: Topic = {
       "answerIndex": 0,
       "explanation": "CloudFormation ส่ง request พร้อม ResponseURL (pre-signed S3 URL) และรอ response ถ้าไม่ได้รับจะรอจน timeout (default 1 ชั่วโมง) แล้ว fail จึงต้องตอบกลับให้ครบทั้ง Create/Update/Delete (ใน Lambda ใช้ cfn-response)"
     }
+  ],
+  "examQuestions": [
+    {
+      "q": "ทีม DevOps มี CloudFormation template ขนาด 180 KB ที่ประกาศ resource ราว 300 ตัว เมื่อรัน `aws cloudformation create-stack --template-body file://template.yaml` กลับได้ error เรื่องขนาด template ทีมต้องการ deploy template นี้ได้ **โดยไม่ต้องแตก stack** ควรทำอย่างไร?",
+      "options": [
+        "แปลง template จาก YAML เป็น JSON เพื่อให้ไฟล์มีขนาดเล็กลงพอส่งตรง",
+        "อัปโหลด template ไป S3 แล้วใช้ `--template-url` ซึ่งรองรับได้ถึง 1 MB",
+        "แตก resource ออกเป็น nested stacks หลายตัวเพื่อลดขนาดแต่ละ template",
+        "ใส่ `--capabilities CAPABILITY_AUTO_EXPAND` เพื่อให้ขยายขนาดที่รับได้"
+      ],
+      "answerIndex": 1,
+      "explanation": "การส่ง template ตรง (`--template-body`) รับได้สูงสุด **51,200 bytes** ส่วน template บน **S3** (`--template-url`) รับได้ถึง **1 MB** และ 300 resource ยังไม่เกิน 500 ต่อ template · JSON มักใหญ่กว่า YAML ไม่ช่วยลดขนาด · nested stacks ใช้ได้แต่ขัดกับเงื่อนไขไม่แตก stack · CAPABILITY_AUTO_EXPAND ใช้ยอมรับ macro/nested application ไม่เกี่ยวกับขนาดไฟล์"
+    },
+    {
+      "q": "นักพัฒนาต้องการเปลี่ยน `AvailabilityZone` ของ EC2 instance ใน stack production แต่กังวลว่าการ update จะสร้าง instance ใหม่และทำให้ physical ID เปลี่ยน ทีมต้องการ **ตรวจผลกระทบล่วงหน้าก่อนลงมือจริง** ควรทำอย่างไร?",
+      "options": [
+        "ตั้ง stack policy ที่ Deny `Update:Replace` แล้วสั่ง update stack ทันที",
+        "เปิด termination protection บน stack ก่อนแล้วจึงสั่ง update ตามปกติ",
+        "สร้าง Change Set แล้วดูว่า resource นั้นจะเป็น Replacement หรือไม่",
+        "ตั้ง DeletionPolicy: Retain บน instance แล้วสั่ง update-stack โดยตรง"
+      ],
+      "answerIndex": 2,
+      "explanation": "**Change Set** แสดงล่วงหน้าว่าแต่ละ resource จะถูกแก้แบบ No Interruption / Some Interruption / **Replacement** (การเปลี่ยน AZ ของ EC2 เป็น Replacement) โดยยังไม่ execute · stack policy กันการ replace ได้แต่ไม่ได้ preview ผลกระทบ · termination protection กันแค่การลบ stack · DeletionPolicy ไม่ได้บอกล่วงหน้าว่าจะเกิด replacement"
+    },
+    {
+      "q": "ทีมใช้ CI pipeline รัน `aws cloudformation deploy` ทุกครั้งที่ merge โค้ด บางครั้ง commit ไม่ได้เปลี่ยน template เลย ทีมต้องการให้ pipeline **fail ทันทีเมื่อไม่มีการเปลี่ยนแปลง** เพื่อแจ้งเตือนว่า build ไม่ได้ผลิต template ใหม่ ควรทำอย่างไร?",
+      "options": [
+        "เพิ่ม option `--no-execute-changeset` ให้คำสั่ง `aws cloudformation deploy`",
+        "เปลี่ยนไปใช้ `update-stack` ซึ่ง error เสมอเมื่อมีการเปลี่ยนแปลงใน template",
+        "ตั้ง rollback trigger ด้วย CloudWatch alarm ที่ดูจำนวน resource ที่เปลี่ยน",
+        "เพิ่ม `--fail-on-empty-changeset` ให้คำสั่ง `aws cloudformation deploy`"
+      ],
+      "answerIndex": 3,
+      "explanation": "`aws cloudformation deploy` โดย default **จบแบบไม่ error** เมื่อ change set ว่าง ต้องใส่ **`--fail-on-empty-changeset`** จึงจะ fail · `--no-execute-changeset` แค่สร้าง change set ไว้ preview ไม่ได้ทำให้ fail · `update-stack` error เมื่อ **ไม่มี** การเปลี่ยนแปลง ไม่ใช่เมื่อมี และทำให้ต้องแยก logic create/update เอง · rollback trigger ดู alarm ระหว่าง deploy ไม่ได้ตรวจ change set ว่าง"
+    },
+    {
+      "q": "ทีมมี template เดียวที่ใช้ deploy EC2 ใน 4 Region โดย AMI ID ต่างกันในแต่ละ Region และรู้ค่าครบทุก Region อยู่แล้ว ทีมต้องการให้ template เลือก AMI ถูกต้องเอง **โดยผู้ deploy ไม่ต้องกรอกค่าใด ๆ** ควรออกแบบอย่างไร?",
+      "options": [
+        "ใช้ Mappings แบบ Region -> AMI และเรียก `!FindInMap` ร่วมกับ `AWS::Region`",
+        "ประกาศ Parameter ชื่อ ImageId ให้ผู้ deploy ระบุ AMI ของ Region ตอน deploy",
+        "ใช้ Conditions แยกตาม Region แล้วสร้าง EC2 resource แยก 4 ตัวในไฟล์เดียว",
+        "ใช้ Outputs + Export AMI ID จาก stack ในแต่ละ Region แล้ว ImportValue เข้ามา"
+      ],
+      "answerIndex": 0,
+      "explanation": "ค่าที่ **รู้ล่วงหน้าครบ** และเป็น lookup table ให้ใช้ **Mappings** แล้วอ่านด้วย `Fn::FindInMap` โดยใช้ pseudo parameter `AWS::Region` เป็น key · Parameter บังคับให้ผู้ deploy ใส่ค่าเอง ขัดเงื่อนไข · Conditions สร้าง resource ซ้ำซ้อนและดูแลยาก ไม่ใช่การ lookup · Export/ImportValue ต้องมี stack อื่นอยู่ก่อนและเกินความจำเป็น"
+    },
+    {
+      "q": "Template ของทีมมี Parameter `DBPassword` สำหรับสร้าง RDS ทีม security พบว่าค่า password ปรากฏเป็น plaintext ในหน้า Parameters ของ stack บน Console ทีมต้องการ **ซ่อนค่านี้จากการแสดงผล** โดยแก้ template ให้น้อยที่สุด ควรทำอย่างไร?",
+      "options": [
+        "ตั้ง `AllowedPattern` ให้ Parameter `DBPassword` เพื่อบังคับรูปแบบรหัส",
+        "ตั้ง property `NoEcho: true` ให้ Parameter `DBPassword` ใน template",
+        "เปลี่ยน Type ของ Parameter เป็น `AWS::EC2::KeyPair::KeyName` แทน String",
+        "ย้ายค่า password ไปไว้ใน Mappings ของ template แทนการใช้ Parameter"
+      ],
+      "answerIndex": 1,
+      "explanation": "**NoEcho** ทำให้ค่า parameter ถูกซ่อน (แสดงเป็นเครื่องหมายดอกจัน) ใน Console/describe เหมาะกับ password · AllowedPattern แค่ validate รูปแบบ ไม่ได้ซ่อนค่า · KeyPair type ใช้กับชื่อ key pair ของ EC2 ไม่ใช่ password · Mappings เป็นค่า hard-code ใน template ทำให้ password อยู่ในไฟล์ซึ่งแย่กว่าเดิม"
+    },
+    {
+      "q": "บริษัทแยก stack เป็น network stack (สร้าง VPC และ subnet) กับ app stack หลายตัวที่ต้องใช้ VPC ID เดียวกัน ทั้งหมดอยู่ใน account และ Region เดียวกันแต่มี lifecycle แยกกัน ทีมต้องการ **แชร์ VPC ID โดยไม่ hard-code** ควรใช้วิธีใด?",
+      "options": [
+        "ทำ network stack เป็น nested stack ภายในทุก app stack เพื่อดึง VPC ID ออกมา",
+        "ใช้ StackSets deploy network stack และ app stack พร้อมกันเพื่อแชร์ค่าระหว่างกัน",
+        "Export VPC ID ใน Outputs ของ network stack แล้ว app stack ใช้ `!ImportValue`",
+        "ใช้ `!GetAtt NetworkStack.VpcId` ใน app stack เพื่ออ้างถึง resource ข้าม stack"
+      ],
+      "answerIndex": 2,
+      "explanation": "**Outputs + Export** แล้ว stack ปลายทางใช้ **Fn::ImportValue** คือ cross-stack reference สำหรับ stack ที่ lifecycle แยกกัน ภายใน account+Region เดียวกัน · nested stack จะสร้าง VPC ซ้ำในทุก app stack · StackSets ใช้ deploy ไปหลาย account/Region ไม่ใช่แชร์ค่า · GetAtt ใช้ได้กับ resource ใน template เดียวกันเท่านั้น"
+    },
+    {
+      "q": "ทีมพยายาม update network stack เพื่อเปลี่ยนค่า output `SubnetId` ที่ถูก Export ไว้ แต่ update ล้มเหลวทุกครั้ง ตรวจพบว่ามี app stack อีก 3 ตัวใช้ `!ImportValue` ค่านั้นอยู่ ทีมต้องการ update ให้สำเร็จ **โดยไม่ลบ network stack** ควรทำอย่างไร?",
+      "options": [
+        "เปิด `--disable-rollback` ตอน update network stack เพื่อบังคับให้ค่าเปลี่ยน",
+        "ใส่ `--capabilities CAPABILITY_NAMED_IAM` ตอน update เพื่อยืนยันการเปลี่ยนค่า",
+        "ตั้ง stack policy ที่ Allow `Update:*` บน network stack แล้ว update ซ้ำอีกครั้ง",
+        "แก้ app stack ทั้ง 3 ให้เลิกอ้างอิง export นั้นก่อน แล้วจึง update network stack"
+      ],
+      "answerIndex": 3,
+      "explanation": "CloudFormation **ไม่ยอมให้แก้หรือลบค่า Export ที่มี stack อื่น ImportValue อยู่** ต้องไปแก้ stack ฝั่ง import ให้เลิกใช้ก่อน · ปิด rollback แค่เก็บ resource ไว้ debug ไม่ได้ข้ามข้อจำกัดนี้ · CAPABILITY_NAMED_IAM ใช้กับ IAM resource ที่ตั้งชื่อเอง · stack policy คุม update action บน resource ไม่ได้ปลดล็อก export ที่ถูก import"
+    },
+    {
+      "q": "ทีมต้องการ template เดียวสำหรับทั้ง dev และ prod โดยรับ Parameter `EnvType` ใน prod ต้องสร้าง RDS read replica เพิ่ม ส่วน dev ไม่ต้องสร้าง ทีมต้องการ **ดูแล template ไฟล์เดียว** ควรออกแบบอย่างไร?",
+      "options": [
+        "ประกาศ Condition `IsProd` ด้วย `!Equals` แล้วผูก `Condition:` ที่ replica",
+        "แยกเป็น template dev และ template prod แล้วเลือกไฟล์ตาม environment ตอน deploy",
+        "ใช้ `!If` ที่ property ของ replica เพื่อเลือกค่า instance class ตาม environment",
+        "ใช้ Mappings แบบ EnvType -> CreateReplica แล้วอ่านค่าด้วย `!FindInMap` ใน resource"
+      ],
+      "answerIndex": 0,
+      "explanation": "การ **สร้างหรือไม่สร้าง resource** ตามเงื่อนไขทำด้วย **Conditions** (ประเมินจาก Parameter ด้วย Fn::Equals) แล้วผูก key `Condition:` ที่ resource · การแยกสอง template ขัดกับเงื่อนไขไฟล์เดียว · `Fn::If` เลือก **ค่า property** แต่ resource ยังถูกสร้างอยู่ · Mappings เก็บค่าคงที่ ไม่สามารถควบคุมการสร้าง resource ได้โดยตรง"
+    },
+    {
+      "q": "Template สร้าง EC2 instance และ Route 53 record ที่ต้องชี้ไปยัง **public DNS name** ของ instance นั้น นักพัฒนาเขียน `!Ref MyInstance` ใน record แต่ได้ค่าเป็น instance ID แทน ควรแก้อย่างไรให้ได้ค่าที่ต้องการ?",
+      "options": [
+        "เปลี่ยนเป็น `!Sub \"${MyInstance}\"` เพื่อให้ได้ค่า DNS name ของ instance",
+        "เปลี่ยนเป็น `!GetAtt MyInstance.PublicDnsName` เพื่อดึง attribute ของ instance",
+        "เปลี่ยนเป็น `!ImportValue MyInstance` เพื่ออ่านค่า DNS ของ instance ที่สร้างไว้",
+        "เปลี่ยนเป็น `!FindInMap [MyInstance, Public, DnsName]` เพื่อ lookup ชื่อ DNS"
+      ],
+      "answerIndex": 1,
+      "explanation": "`!Ref` ของ EC2 คืน **physical ID (instance ID)** ค่าอื่นเช่น PublicDnsName, PrivateIp, AvailabilityZone ต้องใช้ **Fn::GetAtt** · `${MyInstance}` ใน !Sub ให้ผลเท่ากับ Ref คือ instance ID · ImportValue ใช้อ่านค่าที่ stack อื่น Export · FindInMap อ่านจาก Mappings ไม่ใช่ attribute ของ resource"
+    },
+    {
+      "q": "Template สร้าง EC2 พร้อม UserData เป็น bash script หลายบรรทัดที่ต้องแทรกชื่อ stack และ Region ปัจจุบันลงไปในคำสั่ง แต่ deploy แล้ว script ไม่ทำงานเพราะเขียน UserData เป็น string ธรรมดา ข้อใดเขียน UserData ได้ **ถูกต้องและกระชับที่สุด**?",
+      "options": [
+        "`!Sub |` ตามด้วย script ที่อ้าง `${AWS::StackName}` โดยไม่ต้อง encode ใด ๆ",
+        "`!Base64 !Base64` ซ้อนกันสองชั้นแล้วตามด้วย script ที่ต่อ string ด้วย `!Join`",
+        "`Fn::Base64: !Sub |` ตามด้วย script ที่อ้าง `${AWS::StackName}` และ `${AWS::Region}`",
+        "`Fn::Base64: >` ตามด้วย script ที่ต่อชื่อ stack และ Region ด้วยมือในแต่ละบรรทัด"
+      ],
+      "answerIndex": 2,
+      "explanation": "UserData ต้อง wrap ด้วย **Fn::Base64** เสมอ ใช้ **!Sub** แทนค่า pseudo parameter และ `|` เพื่อเก็บการขึ้นบรรทัดใหม่ของ script · ไม่ encode Base64 ทำให้ UserData ไม่ถูกต้อง · ห้ามซ้อน short form ของฟังก์ชันเดียวกัน และ encode สองครั้งก็ผิด · `>` พับบรรทัดเป็น space เดียว ทำให้ bash script หลายบรรทัดพัง"
+    },
+    {
+      "q": "Template สร้าง RDS instance ที่ใช้ property `DBSnapshotIdentifier` เฉพาะใน prod ส่วน dev ต้องสร้าง database ใหม่โดย **ไม่มี property นี้อยู่เลย** ทีมต้องการทำใน resource เดียวโดยไม่ duplicate resource ควรเขียนค่า property อย่างไร?",
+      "options": [
+        "`!If [IsProd, !Ref SnapshotId, \"\"]` เพื่อส่งค่าว่างใน dev แทน snapshot ID",
+        "สร้าง RDS สองตัวที่มี `Condition: IsProd` และ `Condition: IsDev` แยกกัน",
+        "`!If [IsProd, !Ref SnapshotId, !Ref \"AWS::StackName\"]` เพื่อใช้ชื่อแทนใน dev",
+        "`!If [IsProd, !Ref SnapshotId, !Ref \"AWS::NoValue\"]` ที่ property นั้น"
+      ],
+      "answerIndex": 3,
+      "explanation": "เมื่อ Fn::If คืน **AWS::NoValue** จะเท่ากับ **ไม่กำหนด property นั้นเลย** เหมาะกับการใส่ property เฉพาะตอนเงื่อนไขเป็นจริงใน resource เดียว · ค่าว่าง \"\" ยังถือว่ากำหนด property และอาจ error · สร้างสองตัวคือ duplicate resource ขัดเงื่อนไข · ส่งชื่อ stack เป็น snapshot ID ทำให้ restore จาก snapshot ที่ไม่มีอยู่จริง"
+    },
+    {
+      "q": "การสร้าง stack ใหม่ล้มเหลวที่ resource ลำดับท้าย ๆ และ CloudFormation rollback ลบ resource ทั้งหมดจนเป็น `ROLLBACK_COMPLETE` ทำให้ทีมเข้าไปตรวจ resource ที่สร้างสำเร็จไม่ได้ ครั้งหน้าทีมต้องการ **เก็บ resource ที่สร้างสำเร็จไว้ debug** ควรทำอย่างไร?",
+      "options": [
+        "สร้าง stack โดยเลือก preserve successfully provisioned resources",
+        "ตั้ง DeletionPolicy: Snapshot บนทุก resource เพื่อให้เก็บข้อมูลไว้ตอน rollback",
+        "เปิด termination protection บน stack เพื่อกันไม่ให้ rollback ลบ resource ออก",
+        "ตั้ง rollback trigger ผูก CloudWatch alarm เพื่อหยุด rollback เมื่อเกิด error"
+      ],
+      "answerIndex": 0,
+      "explanation": "การ **ปิด rollback / preserve successfully provisioned resources** ทำให้ stack ค้างที่ `CREATE_FAILED` พร้อม resource ที่สร้างสำเร็จไว้ให้ debug · Snapshot ใช้ได้เฉพาะ resource ที่รองรับ snapshot และไม่ได้เก็บ resource ไว้ใช้ · termination protection กันการลบ stack ไม่ได้กัน rollback · rollback trigger ทำให้เกิด rollback เมื่อ alarm เข้า ALARM ไม่ได้หยุด rollback"
+    },
+    {
+      "q": "Stack update ล้มเหลวและ rollback ไม่สำเร็จ stack ค้างที่ `UPDATE_ROLLBACK_FAILED` เพราะมีคนลบ security group ที่ stack จัดการไว้ออกจาก Console โดยตรง ทีมต้องการให้ stack **กลับมาใช้งานและ update ได้อีก** โดยไม่ลบ stack ควรทำอย่างไร?",
+      "options": [
+        "สั่ง `update-stack` ซ้ำด้วย template เดิมเพื่อให้ CloudFormation สร้าง SG ใหม่",
+        "แก้สาเหตุหรือข้าม resource ที่ติด แล้วสั่ง `continue-update-rollback`",
+        "สั่ง `cancel-update-stack` เพื่อยกเลิก update ที่ค้างอยู่และคืนสถานะเดิม",
+        "สร้าง Change Set ใหม่แล้ว execute เพื่อแทนที่ security group ที่หายไป"
+      ],
+      "answerIndex": 1,
+      "explanation": "สถานะ **UPDATE_ROLLBACK_FAILED** ทำให้ stack update ไม่ได้ ต้องแก้สาเหตุแล้วสั่ง **continue-update-rollback** (ข้าม resource ที่ติดได้ด้วย `--resources-to-skip`) · update-stack และ change set ใช้ไม่ได้ขณะ stack อยู่ในสถานะนี้ · cancel-update-stack ใช้ยกเลิก update ที่กำลังทำ (UPDATE_IN_PROGRESS) ไม่ใช่ rollback ที่ล้มเหลว"
+    },
+    {
+      "q": "ทีม deploy เวอร์ชันใหม่ของแอปด้วย CloudFormation update ทีมต้องการให้ CloudFormation **rollback อัตโนมัติถ้า error rate ของแอปพุ่งสูงในช่วงที่ update กำลังทำงาน** โดยไม่ต้องเขียน automation เพิ่มเอง ควรใช้ฟีเจอร์ใด?",
+      "options": [
+        "ตั้ง stack policy ที่ Deny `Update:*` เมื่อ error rate สูงเกิน threshold ที่กำหนด",
+        "ใช้ Custom Resource เรียก Lambda ตรวจ error rate แล้วส่ง FAILED ทุกครั้งที่สูง",
+        "ตั้ง rollback trigger ให้ดู CloudWatch alarm ของ error rate ระหว่าง update",
+        "ตั้ง EventBridge rule จับ alarm แล้วเรียก Lambda สั่ง `cancel-update-stack` เอง"
+      ],
+      "answerIndex": 2,
+      "explanation": "**Rollback triggers** ให้ CloudFormation **เฝ้าดู CloudWatch alarm** ระหว่าง create/update ถ้า alarm เข้า `ALARM` จะ rollback ให้อัตโนมัติ · stack policy คุม action บน resource แบบคงที่ ไม่ได้อ่าน metric · Custom Resource ต้องเขียน Lambda เองและทำงานแค่ตอนที่ resource ถูกประมวลผล · EventBridge + Lambda คือการเขียน automation เองซึ่งขัดเงื่อนไข"
+    },
+    {
+      "q": "บริษัทต้องการให้ developer สร้างและ update stack ที่มี EC2, RDS และ S3 ได้ แต่ **ไม่ต้องการให้ developer มีสิทธิ์สร้าง resource เหล่านั้นเองโดยตรง** ตามหลัก least privilege ควรตั้งค่าอย่างไร?",
+      "options": [
+        "ให้ developer ใส่ `--capabilities CAPABILITY_IAM` ทุกครั้งที่สร้างหรือ update stack",
+        "แนบ policy สร้าง EC2/RDS/S3 ให้ developer โดยตรงแล้วจำกัดด้วย stack policy",
+        "ตั้ง stack policy ที่อนุญาตให้ developer ทำ `Update:*` ได้เฉพาะ resource ที่กำหนด",
+        "ใช้ CloudFormation service role และให้ developer มีแค่ `iam:PassRole`"
+      ],
+      "answerIndex": 3,
+      "explanation": "**Service role** (trust `cloudformation.amazonaws.com`) ทำให้ CloudFormation ใช้สิทธิ์ของ role แทนผู้สั่ง ผู้ใช้ต้องการแค่สิทธิ์ CloudFormation + **iam:PassRole** · CAPABILITY_IAM เป็นแค่การยอมรับว่า template สร้าง IAM resource ไม่ได้ให้สิทธิ์ · การแนบสิทธิ์ให้ developer ตรง ๆ ขัด least privilege · stack policy คุม update action ไม่ใช่การคุมสิทธิ์ IAM"
+    },
+    {
+      "q": "Pipeline deploy template ที่สร้าง IAM role ชื่อกำหนดเอง `RoleName: app-prod-role` แต่ `create-stack` ล้มเหลวด้วย `InsufficientCapabilitiesException` แม้จะใส่ `--capabilities CAPABILITY_IAM` แล้ว ควรแก้คำสั่งอย่างไรให้ deploy ผ่าน?",
+      "options": [
+        "เปลี่ยนเป็น `--capabilities CAPABILITY_NAMED_IAM` เพราะ role มีชื่อกำหนดเอง",
+        "เพิ่ม `--capabilities CAPABILITY_AUTO_EXPAND` ร่วมกับ CAPABILITY_IAM ที่มีอยู่",
+        "ระบุ `--role-arn` เป็น service role ที่มีสิทธิ์ `iam:CreateRole` ให้ stack",
+        "ให้ผู้รัน pipeline มีสิทธิ์ `iam:PassRole` บน role `app-prod-role` ก่อน deploy"
+      ],
+      "answerIndex": 0,
+      "explanation": "IAM resource ที่มี **ชื่อกำหนดเอง** ต้อง acknowledge ด้วย **CAPABILITY_NAMED_IAM** (CAPABILITY_IAM ใช้กับ IAM resource ที่ไม่ได้ตั้งชื่อเอง) · CAPABILITY_AUTO_EXPAND ใช้กับ macro/SAM · service role แก้ปัญหาสิทธิ์ ไม่ใช่การ acknowledge capability · PassRole เกี่ยวกับการส่ง role ให้บริการ ไม่ได้แก้ InsufficientCapabilitiesException"
+    },
+    {
+      "q": "Stack ของทีมมี RDS DBInstance และ S3 bucket ที่เก็บข้อมูลสำคัญ ทีมกำลังจะลบ stack ทั้งก้อนเพื่อย้ายไปใช้ stack ใหม่ ต้องการให้ **bucket และ database ยังคงอยู่หลังลบ stack** เพื่อนำไปใช้ต่อ ควรตั้งค่าอะไร?",
+      "options": [
+        "เปิด termination protection บน stack แล้วลบ stack ตามขั้นตอนปกติ",
+        "ตั้ง `DeletionPolicy: Retain` บน RDS instance และ S3 bucket ก่อนลบ stack",
+        "ตั้ง stack policy ที่ Deny `Update:Delete` บน RDS instance และ S3 bucket",
+        "ตั้ง `DeletionPolicy: Snapshot` บนทั้ง RDS instance และ S3 bucket ก่อนลบ"
+      ],
+      "answerIndex": 1,
+      "explanation": "**DeletionPolicy: Retain** เก็บ resource ไว้ไม่ลบแม้ลบ stack · termination protection ทำให้ **ลบ stack ไม่ได้เลย** ไม่ใช่เก็บ resource · stack policy มีผลเฉพาะตอน update ไม่ใช่ตอนลบ stack · Snapshot ใช้ได้เฉพาะ resource ที่ทำ snapshot ได้ (RDS ได้ แต่ S3 bucket ไม่รองรับ) และ RDS จะถูกลบเหลือแค่ snapshot"
+    },
+    {
+      "q": "ทีมเปลี่ยน property ของ RDS DBInstance ที่ทำให้เกิด **Replacement** ระหว่าง stack update และกังวลว่า instance เดิมจะถูกลบทิ้งพร้อมข้อมูลหลัง instance ใหม่สร้างเสร็จ ทั้งที่ตั้ง `DeletionPolicy: Retain` ไว้แล้ว ควรตั้งค่าเพิ่มเติมอะไร?",
+      "options": [
+        "ตั้ง `DependsOn` ให้ instance ใหม่รอ instance เดิมสร้าง snapshot ให้เสร็จก่อน",
+        "เปิด termination protection บน stack เพื่อกัน instance เดิมไม่ให้ถูกลบออก",
+        "ตั้ง `UpdateReplacePolicy: Retain` (หรือ Snapshot) บน DBInstance นั้นเพิ่ม",
+        "ไม่ต้องตั้งเพิ่ม เพราะ DeletionPolicy: Retain มีผลกับการ replace ด้วยอยู่แล้ว"
+      ],
+      "answerIndex": 2,
+      "explanation": "**DeletionPolicy** มีผลตอนลบ resource ออกจาก stack/ลบ stack ส่วนตอน **replace ระหว่าง update** ต้องใช้ **UpdateReplacePolicy** จึงควรตั้งคู่กัน · DependsOn บังคับลำดับการสร้างเท่านั้น · termination protection กันการลบทั้ง stack ไม่ได้กันการ replace · DeletionPolicy ไม่ครอบคลุมการ replace"
+    },
+    {
+      "q": "Template มี Lambda function และ S3 bucket policy ที่ไม่ได้อ้างอิงกันด้วย `!Ref` หรือ `!GetAtt` แต่ function ต้องถูกสร้างหลังจาก bucket policy เสร็จแล้วเท่านั้น มิฉะนั้น initial invocation จะล้มเหลว ควรทำอย่างไร **โดยไม่แยก stack**?",
+      "options": [
+        "ย้าย bucket policy ไปไว้ด้านบนของ Resources section เพื่อให้สร้างก่อน",
+        "ใส่ `Condition` ที่ Lambda function ให้รอจนกว่า bucket policy จะสร้างเสร็จ",
+        "Export bucket policy ใน Outputs แล้วให้ function อ้างด้วย `!ImportValue`",
+        "ใส่ attribute `DependsOn` ที่ Lambda function ให้ชี้ไปยัง bucket policy"
+      ],
+      "answerIndex": 3,
+      "explanation": "**DependsOn** บังคับลำดับการสร้างเมื่อ CloudFormation เดา dependency เองไม่ได้ (ไม่มี Ref/GetAtt เชื่อมกัน) · CloudFormation เป็น declarative ลำดับในไฟล์ไม่ได้กำหนดลำดับการสร้าง · Condition ควบคุมว่าจะสร้างหรือไม่ ไม่ได้ควบคุมลำดับ · ImportValue ใช้ข้าม stack และอ้างค่าที่ Export ใน stack เดียวกันไม่ได้"
+    },
+    {
+      "q": "Stack production มี DynamoDB table สำคัญ ทีมกังวลว่า developer จะเผลอแก้ template จนทำให้ table ถูก replace ระหว่าง update แต่ยังต้องการให้ update resource อื่นใน stack ได้ตามปกติ ข้อใดป้องกันได้ **ตรงจุดที่สุด**?",
+      "options": [
+        "ตั้ง stack policy ที่ Allow `Update:*` ทั้งหมดและ Deny `Update:Replace` เฉพาะ table",
+        "เปิด termination protection บน stack production เพื่อป้องกัน table ถูกแทนที่",
+        "ตั้ง `DeletionPolicy: Retain` บน table เพื่อกันไม่ให้ table ถูก update หรือ replace",
+        "ตั้ง stack policy ที่ Deny `Update:*` บน table โดยไม่ต้องมี statement Allow อื่น"
+      ],
+      "answerIndex": 0,
+      "explanation": "**Stack policy** กำหนดว่า update action ใดทำได้กับ resource ใด เมื่อตั้งแล้วทุก resource ถูกป้องกันโดย default จึงต้อง **Allow ที่เหลือ** และ Deny `Update:Replace` เฉพาะ table · termination protection กันการลบ stack ทั้งก้อน · DeletionPolicy มีผลตอนลบ ไม่ได้กัน update · Deny อย่างเดียวโดยไม่มี Allow ทำให้ทุก resource update ไม่ได้"
+    },
+    {
+      "q": "ทีมต้องการให้ CloudFormation **ล้าง object ทั้งหมดใน S3 bucket อัตโนมัติก่อนลบ stack** เพราะทุกครั้งที่ลบ stack ฝั่ง dev จะค้างที่ `DELETE_FAILED` จาก bucket ที่ยังมี object อยู่ ทีมต้องการแก้ใน template เดียวกัน ควรทำอย่างไร?",
+      "options": [
+        "ตั้ง `DeletionPolicy: Delete` บน bucket ให้ชัดเจนเพื่อบังคับให้ลบพร้อม object",
+        "เพิ่ม Lambda-backed Custom Resource ที่ลบ object ใน bucket เมื่อได้รับ Delete request",
+        "ตั้ง `DeletionPolicy: Snapshot` บน bucket เพื่อเก็บ object ไว้แล้วจึงลบ bucket",
+        "ตั้ง `DependsOn` บน bucket ให้ลบหลัง resource อื่นทั้งหมดใน stack ลบเสร็จแล้ว"
+      ],
+      "answerIndex": 1,
+      "explanation": "สิ่งที่ CloudFormation ไม่ทำให้เอง เช่น **empty S3 bucket ก่อนลบ** ต้องใช้ **Custom Resource (Lambda-backed)** ที่จัดการ RequestType = Delete · DeletionPolicy: Delete เป็น default อยู่แล้ว และ bucket ที่มี object ก็ยังลบไม่ได้ · Snapshot ไม่รองรับ S3 bucket · DependsOn เปลี่ยนแค่ลำดับ แต่ bucket ยังมี object อยู่"
+    },
+    {
+      "q": "ทีมเขียน Lambda-backed Custom Resource แล้วพบว่าเมื่อสั่งลบ stack, stack ค้างที่ `DELETE_IN_PROGRESS` นานเกือบ 1 ชั่วโมงก่อนจะ fail ตรวจ log พบว่า function ทำงานจบแต่ไม่ได้ทำอะไรกับ request ประเภท Delete ควรแก้อย่างไร?",
+      "options": [
+        "เพิ่ม timeout ของ Lambda เป็น 15 นาทีเพื่อให้มีเวลาประมวลผล Delete request ให้จบ",
+        "ตั้ง `DeletionPolicy: Retain` บน Custom Resource เพื่อไม่ให้ CloudFormation รอ response",
+        "ให้ function ส่ง response SUCCESS/FAILED ไปที่ `ResponseURL` ทุก RequestType รวมถึง Delete",
+        "เปลี่ยน `ServiceToken` เป็น SNS topic ใน Region อื่นเพื่อให้รับ request ได้เร็วขึ้น"
+      ],
+      "answerIndex": 2,
+      "explanation": "CloudFormation รอ response ที่ **pre-signed S3 ResponseURL** ถ้าไม่ส่ง SUCCESS/FAILED กลับจะค้างจนครบ timeout (default **1 ชั่วโมง**) จึงต้องจัดการ **Delete** ด้วย (เช่นใช้ cfn-response) · function จบไปแล้ว timeout ของ Lambda ไม่ใช่ปัญหา · Retain ไม่ได้แก้ต้นเหตุที่ไม่ส่ง response · ServiceToken ที่เป็น SNS ต้องอยู่ **Region เดียวกับ stack**"
+    },
+    {
+      "q": "บริษัทมี 60 AWS accounts ใน AWS Organizations และต้องการ deploy IAM role สำหรับ audit ไปยังทุก account ใน 3 Region และให้ account ใหม่ที่เพิ่มเข้า Organization ได้ role นี้ **อัตโนมัติโดยไม่ต้องสร้าง IAM role สำหรับ StackSets เอง** ควรใช้วิธีใด?",
+      "options": [
+        "StackSets แบบ self-managed permissions พร้อม AdministrationRole และ ExecutionRole",
+        "Nested stacks ใน account กลางที่ ImportValue role ARN ของทุก account เข้ามา",
+        "สร้าง stack แยกในแต่ละ account ด้วย pipeline ที่วนลูป deploy ทุก Region",
+        "StackSets แบบ service-managed permissions พร้อมเปิด automatic deployment"
+      ],
+      "answerIndex": 3,
+      "explanation": "**StackSets** deploy ไปหลาย account/Region จากจุดเดียว และแบบ **service-managed** ใช้ AWS Organizations สร้าง role ให้อัตโนมัติและ **auto-deploy ไปบัญชีใหม่** ได้ · self-managed ต้องสร้าง AdministrationRole/ExecutionRole เองและไม่ auto-deploy ตาม Organization · nested stacks และ cross-stack ทำงานใน account/Region เดียว · pipeline วนลูปเพิ่มภาระและไม่ครอบคลุม account ใหม่อัตโนมัติ"
+    },
+    {
+      "q": "Template ของทีมมี Parameter `LatestAmiId` ที่ต้องได้ AMI ID ล่าสุดของ Amazon Linux ทุกครั้งที่ deploy ปัจจุบันทีมต้องแก้ค่า default ด้วยมือทุกเดือน ทีมต้องการให้ได้ค่าล่าสุดเสมอ **โดยไม่ต้องเขียนโค้ดเพิ่ม** ควรทำอย่างไร?",
+      "options": [
+        "ใช้ SSM Parameter Type ให้ Parameter อ่าน AMI ID จาก Systems Manager Parameter Store",
+        "ใช้ Lambda-backed Custom Resource เรียก `DescribeImages` เพื่อหา AMI ล่าสุดตอน deploy",
+        "ใช้ Mappings แบบ Region -> AMI แล้วอัปเดตตารางทุกครั้งที่มี AMI ใหม่ออกมา",
+        "ใช้ AWS-Specific Parameter Type `AWS::EC2::Image::Id` เพื่อให้เลือก AMI ล่าสุดเอง"
+      ],
+      "answerIndex": 0,
+      "explanation": "**SSM Parameter Types** ให้ CloudFormation ดึงค่าจาก **Systems Manager Parameter Store** ตอน deploy เช่น AMI ID ล่าสุด โดยไม่ต้องเขียนโค้ด · Custom Resource ทำได้แต่ต้องเขียน Lambda เอง ขัดเงื่อนไข · Mappings เป็นค่า hard-code ต้องแก้ด้วยมือเหมือนเดิม · `AWS::EC2::Image::Id` แค่ validate ว่าเป็น AMI ID ที่มีอยู่ ผู้ deploy ยังต้องใส่ค่าเอง"
+    },
+    {
+      "q": "ทีมรัน dev environment บน CloudFormation stack ที่มี EC2, RDS และ load balancer ซึ่งใช้งานเฉพาะเวลาทำการ ผู้จัดการต้องการ **ลดค่าใช้จ่ายช่วงกลางคืนให้มากที่สุด** โดยยังสร้าง environment แบบเดิมกลับมาได้ทุกเช้า วิธีใดตรงกับแนวทางของ CloudFormation ที่สุด?",
+      "options": [
+        "เปิด termination protection บน stack dev แล้วหยุด EC2 ด้วยมือทุกเย็น",
+        "ลบ stack dev ตอนเย็นแล้วสร้าง stack ใหม่จาก template เดิมตอนเช้า",
+        "ตั้ง DeletionPolicy: Retain ทุก resource แล้วลบ stack ทุกเย็นเพื่อประหยัด",
+        "ใช้ StackSets deploy stack dev เข้าไปใน Region ที่ค่าบริการถูกกว่าตอนกลางคืน"
+      ],
+      "answerIndex": 1,
+      "explanation": "แนวทางประหยัดของ CloudFormation คือ **ลบ stack ฝั่ง dev ตอนเย็นแล้วสร้างใหม่ตอนเช้า** เพราะ template ทำให้สร้างซ้ำได้ (reproducible) และการลบ stack ลบ resource ทั้งชุดไม่ตกค้าง · การหยุด EC2 ด้วยมือไม่หยุด RDS/load balancer และเป็นงาน manual · Retain ทำให้ resource ไม่ถูกลบจึงยังเสียเงิน · StackSets ใช้ deploy หลาย account/Region ไม่ใช่การลดค่าใช้จ่ายรายวัน"
+    }
   ]
 };
 

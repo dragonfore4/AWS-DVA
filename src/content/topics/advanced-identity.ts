@@ -768,6 +768,261 @@ const topic: Topic = {
       "answerIndex": 0,
       "explanation": "**IAM role** ให้ temporary credentials หมุนเวียนอัตโนมัติ ไม่ต้องเก็บ long-term key ซึ่งตรงกับ best practice ของ AWS"
     }
+  ],
+  "examQuestions": [
+    {
+      "q": "นักพัฒนาใน Account A ต้องการจัดการ S3 bucket ใน Account B ชั่วคราว โดยทีมไม่ต้องการสร้าง IAM user ใหม่ใน Account B และต้องการ credentials ที่ **หมดอายุเอง** ควรทำอย่างไร?",
+      "options": [
+        "สร้าง role ใน Account B พร้อม trust policy ให้ Account A แล้วเรียก sts:AssumeRole",
+        "สร้าง IAM user ใน Account B แล้วส่ง access key ถาวรให้นักพัฒนาเก็บไว้ใช้งานจาก Account A",
+        "เรียก sts:GetSessionToken ใน Account A เพื่อขอ credentials ชั่วคราวไปใช้จัดการ resource ของ Account B",
+        "เรียก sts:GetCallerIdentity ใน Account A เพื่อรับ credentials ชั่วคราวของ Account B มาใช้งาน"
+      ],
+      "answerIndex": 0,
+      "explanation": "ใช้ **role ใน Account B** ที่มี permission policy + **trust policy** ให้ principal จาก Account A แล้วเรียก **sts:AssumeRole** ได้ temporary credentials ที่หมดอายุเอง · IAM user + key ถาวรขัดโจทย์ที่ไม่ต้องการ user ใหม่และต้องหมดอายุ · GetSessionToken ให้ credentials ของ IAM user เดิมใน account เดิม ข้าม account ไม่ได้ · GetCallerIdentity แค่บอกว่าเราเป็นใคร ไม่ออก credentials"
+    },
+    {
+      "q": "ทีม DevOps ทำงานกับบริษัท third party ที่ต้อง assume role ใน account ของเราเพื่ออ่าน log และกังวลเรื่อง **confused deputy** ควรเพิ่มอะไรใน trust policy ของ role?",
+      "options": [
+        "เพิ่ม condition `aws:MultiFactorAuthPresent` ที่ตรวจว่า third party ใช้ MFA",
+        "เพิ่ม condition `sts:ExternalId` ที่เป็นค่าเฉพาะลูกค้าแต่ละราย",
+        "เพิ่ม condition `iam:PassedToService` ที่จำกัดว่า role ถูกใช้กับ service ใด",
+        "เพิ่ม permission boundary ให้ role เพื่อกันไม่ให้ third party ยกระดับสิทธิ์"
+      ],
+      "answerIndex": 1,
+      "explanation": "**`sts:ExternalId`** ใน trust policy เป็นกลไกป้องกัน **confused deputy** เมื่อให้ third party assume role · MFA condition ตรวจตัวผู้ใช้ ไม่ได้แยกว่าเป็นลูกค้ารายไหน · `iam:PassedToService` ใช้กับ iam:PassRole ไม่ใช่ trust policy · permission boundary จำกัดเพดานสิทธิ์ แต่ไม่แก้ปัญหา confused deputy"
+    },
+    {
+      "q": "แอปมือถือให้ผู้ใช้ล็อกอินด้วย Google แล้วอัปโหลดไฟล์ไป S3 ตรงจากเครื่อง ทีมกำลังพิจารณาเรียก STS ตรงจากแอปด้วย `AssumeRoleWithWebIdentity` แต่ต้องการ **แนวทางที่ AWS แนะนำ** ควรใช้อะไรแทน?",
+      "options": [
+        "เรียก AssumeRoleWithSAML จากแอป เพราะใช้กับ identity provider ภายนอกได้ทุกชนิด",
+        "เรียก GetFederationToken จากแอป โดยฝัง access key ของ IAM user ไว้ในแอปไว้ใช้",
+        "Cognito Identity Pools ที่รับ token จาก Google แล้วออก temporary credentials ให้",
+        "เรียก GetSessionToken จากแอป เพื่อให้ผู้ใช้ Google ได้ credentials พร้อม MFA"
+      ],
+      "answerIndex": 2,
+      "explanation": "AWS **ไม่แนะนำให้เรียก AssumeRoleWithWebIdentity ตรงจาก mobile/web app** ให้ใช้ **Cognito Identity Pools** ซึ่งรับ token จาก Google/Facebook และแลกเป็น credentials ให้ · AssumeRoleWithSAML ใช้กับ SAML 2.0 IdP ไม่ใช่ Google · GetFederationToken ต้องเรียกด้วย IAM user และต้องฝัง key ในแอป · GetSessionToken ใช้กับ IAM user/root ไม่ใช่ผู้ใช้ Google"
+    },
+    {
+      "q": "บริษัทต้องการให้การลบ EC2 instance ทำได้เฉพาะเมื่อ IAM user ยืนยันตัวตนด้วย MFA แล้ว ผู้ใช้ทำงานผ่าน CLI ด้วย access key ของตน ต้อง **บังคับ MFA โดยใช้ policy** ควรทำอย่างไร?",
+      "options": [
+        "ใช้ sts get-caller-identity พร้อม MFA token และตั้ง Condition `aws:MultiFactorAuthPresent`",
+        "ใช้ sts decode-authorization-message ก่อนทุกครั้ง แล้วตั้ง Condition `aws:SourceIp`",
+        "ใช้ sts assume-role กับ role ใน account เดียวกันและตั้ง Condition `aws:PrincipalTag`",
+        "ใช้ sts get-session-token พร้อม MFA token และตั้ง Condition `aws:MultiFactorAuthPresent` ใน policy"
+      ],
+      "answerIndex": 3,
+      "explanation": "ผู้ใช้เรียก **GetSessionToken** พร้อม `--serial-number` และ `--token-code` ได้ credentials ที่มีข้อมูล MFA แล้ว policy ใช้ **`aws:MultiFactorAuthPresent`** บังคับ · GetCallerIdentity ไม่รับ MFA และไม่ออก credentials · DecodeAuthorizationMessage แค่ถอดรหัสข้อความ error และ `aws:SourceIp` ไม่เกี่ยวกับ MFA · AssumeRole ทำได้แต่ `PrincipalTag` ไม่ได้ตรวจ MFA"
+    },
+    {
+      "q": "นักพัฒนาเขียน Deny policy เพื่อบล็อกการ terminate EC2 เมื่อ **ไม่มี MFA** แต่พบว่าผู้ใช้ที่ใช้ long-term access key ตรง ๆ ไม่ถูกบล็อก ทั้งที่ควรถูกบล็อก ควรแก้ condition อย่างไร?",
+      "options": [
+        "เปลี่ยนเป็น `BoolIfExists` กับ `aws:MultiFactorAuthPresent` เป็น false",
+        "เปลี่ยนเป็น `Bool` กับ `aws:MultiFactorAuthPresent` เป็น false และเพิ่ม Allow",
+        "เปลี่ยนเป็น `StringEquals` กับ `aws:MultiFactorAuthAge` เท่ากับ 0 วินาที",
+        "เปลี่ยนเป็น `Null` กับ `aws:TokenIssueTime` เป็น true แล้วเพิ่ม Allow ไว้ท้าย"
+      ],
+      "answerIndex": 0,
+      "explanation": "credentials ที่เป็น **long-term access key** จะ **ไม่มี key `aws:MultiFactorAuthPresent`** เลย จึงต้องใช้ **`BoolIfExists`** เมื่อเขียน Deny เพื่อให้ครอบคลุมกรณี key ไม่มีอยู่ · `Bool` ธรรมดาจะไม่ match เมื่อไม่มี key จึงไม่บล็อก · `MultiFactorAuthAge` เป็น numeric ไม่ใช่ string และไม่ตรงปัญหา · `Null` กับ TokenIssueTime ไม่ได้ตรวจ MFA"
+    },
+    {
+      "q": "developer รัน `aws ec2 run-instances` แล้วได้ error `UnauthorizedOperation` พร้อมข้อความที่ถูก encode ไว้อ่านไม่ออก ต้องการทราบ **policy ใดที่ทำให้ถูก deny** ควรทำอย่างไร?",
+      "options": [
+        "รัน sts get-caller-identity ซึ่งจะแสดงรายละเอียดของ policy ที่ทำให้ request ถูก deny อยู่",
+        "รัน sts decode-authorization-message โดยต้องมีสิทธิ์ sts:DecodeAuthorizationMessage",
+        "รัน iam simulate-custom-policy โดยไม่ต้องมีสิทธิ์พิเศษเพิ่มเติมแต่อย่างใดในการถอดรหัสข้อความ",
+        "ดู error จาก CloudTrail ซึ่งเก็บข้อความ encoded ที่ถอดรหัสให้แล้วสำหรับทุกรายการ API"
+      ],
+      "answerIndex": 1,
+      "explanation": "ใช้ **sts decode-authorization-message** เพื่อถอดรหัส ผลบอก action/resource และ policy ที่เกี่ยวข้อง และผู้เรียกต้องมี **`sts:DecodeAuthorizationMessage`** · GetCallerIdentity บอกแค่ identity ที่ใช้อยู่ ไม่อธิบายการ deny · simulate-custom-policy ต้องมีข้อมูล policy และสิทธิ์ IAM อื่น และไม่ใช่วิธีถอดรหัสข้อความนี้ · CloudTrail ไม่ได้ถอดรหัสข้อความ encoded ให้"
+    },
+    {
+      "q": "ทีมใช้ AWS CLI หลาย profile และสงสัยว่าคำสั่งล่าสุดถูกรันด้วย IAM identity ใด ต้องการตรวจสอบให้เร็วที่สุดโดย **ไม่ต้องให้สิทธิ์ IAM เพิ่ม** ควรใช้คำสั่งใด?",
+      "options": [
+        "aws iam get-user ซึ่งต้องมีสิทธิ์ iam:GetUser บน user นั้นเสมอ",
+        "aws sts get-session-token ซึ่งแสดง Account และ Arn ของผู้เรียกให้ด้วย",
+        "aws sts get-caller-identity ซึ่งไม่ต้องมี permission ใด ๆ",
+        "aws iam list-roles ซึ่งแสดง role ที่ CLI กำลังใช้อยู่ในปัจจุบันของ account"
+      ],
+      "answerIndex": 2,
+      "explanation": "**sts get-caller-identity** คืน Account, UserId, Arn ของ identity ที่ใช้ และ **ไม่ต้องมี permission ใด ๆ** · iam get-user ต้องมีสิทธิ์ และไม่ใช้ได้กับ role · get-session-token ออก credentials ใหม่ ไม่ใช่เครื่องมือตรวจ identity · list-roles แสดง role ทั้งหมดใน account ไม่ได้บอกว่า CLI ใช้ identity ใด"
+    },
+    {
+      "q": "บริษัทให้ user ใน Account A เรียกอ่าน S3 bucket ใน Account B โดยไม่ผ่านการ assume role ขณะนี้ Account B มี bucket policy อนุญาต user นั้นแล้ว แต่ Account A ยังไม่มี IAM policy ใด ๆ ให้ user ผลลัพธ์จะเป็นอย่างไร?",
+      "options": [
+        "สำเร็จ เพราะ bucket policy ใน Account B อนุญาต user นั้นเจาะจงไว้แล้วจึงไม่ต้องมี policy ฝั่ง A",
+        "สำเร็จ เพราะ resource-based policy ถูกประเมินก่อน identity policy เสมอและชนะทุกกรณีแม้ต่าง account",
+        "ถูกปฏิเสธ เพราะ bucket policy ไม่สามารถอ้างถึง principal ที่อยู่ใน account อื่นได้ตั้งแต่ต้น",
+        "ถูกปฏิเสธ เพราะ cross-account ต้องมี Allow ทั้ง identity policy ใน A และ resource policy ใน B"
+      ],
+      "answerIndex": 3,
+      "explanation": "กรณี **cross-account** ต้องได้ **Allow จากทั้งสองฝั่ง**: identity policy ใน Account A **และ** resource-based policy ใน Account B ถ้ามีฝั่งเดียวคือ implicit deny · ข้อที่ว่าสำเร็จเพราะ bucket policy ฝั่งเดียวใช้ได้เฉพาะ account เดียวกัน · ลำดับการประเมิน policy ไม่มีผลต่อผลลัพธ์ · bucket policy อ้าง principal ต่าง account ได้ ปัญหาคือขาด Allow ฝั่ง A"
+    },
+    {
+      "q": "ใน account เดียวกัน IAM policy ของ user ไม่มี statement เกี่ยวกับ S3 bucket หนึ่ง แต่ bucket policy มี Allow ให้ ARN ของ user นั้น และไม่มี Deny ที่ใดเลย ผลของ request ของ user ไปยัง bucket นั้นคือข้อใด?",
+      "options": [
+        "Allow เพราะ IAM policy กับ bucket policy ใน account เดียวกันรวมกันแบบ union",
+        "Deny เพราะ IAM policy ของ user ต้องมี Allow เสมอแม้จะมี bucket policy อนุญาต",
+        "Deny เพราะ implicit deny จาก IAM policy ชนะ Allow ที่มาจาก resource policy",
+        "Allow แต่เฉพาะเมื่อ user ได้ assume role ก่อน เพราะ bucket policy ใช้กับ role เท่านั้น"
+      ],
+      "answerIndex": 0,
+      "explanation": "ใน **account เดียวกัน** AWS รวม identity policy กับ resource policy แบบ **union** มี Allow ฝั่งใดฝั่งหนึ่งและไม่มี explicit Deny ก็ **Allow** · การบังคับให้ IAM policy ต้องมี Allow ใช้กับ cross-account ไม่ใช่ account เดียวกัน · implicit deny ไม่ชนะ Allow · bucket policy ระบุ IAM user เป็น principal ได้ ไม่ต้อง assume role"
+    },
+    {
+      "q": "ใน account เดียวกัน IAM policy ของ user อนุญาต `s3:*` บน bucket หนึ่ง แต่ bucket policy มี explicit Deny สำหรับ user นั้นต่อ `s3:DeleteObject` user ต้องการลบ object ผลจะเป็นอย่างไร?",
+      "options": [
+        "ลบได้ เพราะ IAM policy ที่ผูกกับ user มีลำดับความสำคัญสูงกว่า bucket policy",
+        "ถูกปฏิเสธ เพราะ explicit Deny ในฝั่งใดก็ชนะ Allow ทุกอย่าง",
+        "ลบได้ เพราะ bucket policy ถูกประเมินก่อน และ IAM policy ที่ประเมินทีหลังชนะ",
+        "ถูกปฏิเสธเฉพาะเมื่อ user อยู่คนละ account กับ bucket เท่านั้นจึงจะมีผล"
+      ],
+      "answerIndex": 1,
+      "explanation": "หลัก **Explicit Deny > Explicit Allow > Implicit Deny** — Deny ฝั่งใดก็ตามชนะ ผลจึงเป็น Deny · IAM policy ไม่ได้มีลำดับเหนือ bucket policy · ลำดับการประเมินไม่มีผลต่อผลลัพธ์ · explicit Deny ทำงานทั้ง same-account และ cross-account"
+    },
+    {
+      "q": "ทีมมี user 200 คนใน IAM group เดียว และต้องการให้แต่ละคนอ่าน/เขียนได้เฉพาะ prefix `home/<ชื่อ user>/` ใน S3 bucket เดียวกัน โดย **ใช้ policy เดียวและไม่สร้าง policy ต่อคน** ควรทำอย่างไร?",
+      "options": [
+        "ใช้ policy variable `${aws:username}` ใน Resource โดยตั้ง Version เป็น 2008-10-17 แล้วแนบกับ group",
+        "สร้าง customer managed policy ต่อ user 200 ตัว แล้วแนบเข้ากับแต่ละ user ตามชื่อของตนเอง",
+        "ใช้ policy variable `${aws:username}` ใน Resource และ Version 2012-10-17 แล้วแนบกับ group",
+        "ใช้ permission boundary ที่ระบุ prefix ของแต่ละ user แล้วแนบกับ IAM group ให้ทุกคนในกลุ่ม"
+      ],
+      "answerIndex": 2,
+      "explanation": "**`${aws:username}`** ถูกแทนด้วยชื่อ user ตอน evaluate จึงใช้ policy เดียวแนบ **group** ได้ และต้องใช้ **Version 2012-10-17** · Version 2008-10-17 ไม่รองรับ policy variables · policy ต่อคนไม่ scale ขัดโจทย์ · permission boundary ใช้กับ user/role ไม่ใช่ group และเป็นแค่เพดานสิทธิ์ ไม่ใช่ตัวให้สิทธิ์"
+    },
+    {
+      "q": "ทีมต้องการแยกสิทธิ์ของ session ที่ federate เข้ามาตาม tag `team` ของ principal เช่น ให้ทีมเข้าถึงเฉพาะ resource ที่ติด tag ตรงกับทีมของตน โดย **ใช้ policy ชุดเดียว** ควรใช้ตัวแปรใดใน policy?",
+      "options": [
+        "`${aws:SourceIp}` เพื่อเทียบ IP ของผู้เรียกกับ tag ของ resource",
+        "`${aws:CurrentTime}` เพื่อเทียบเวลาปัจจุบันกับ tag ของ resource",
+        "`${aws:userid}` เพื่อเทียบ unique ID ของ principal กับ tag ของ resource",
+        "`${aws:PrincipalTag/team}` เพื่อเทียบ tag ของ principal กับ resource"
+      ],
+      "answerIndex": 3,
+      "explanation": "**`${aws:PrincipalTag/team}`** อ้างถึงค่า tag ของ principal ที่เรียก ใช้ทำ attribute-based access ด้วย policy เดียวได้ · `aws:SourceIp` และ `aws:CurrentTime` เป็นตัวแปรเรื่อง IP และเวลา ไม่เกี่ยวกับ tag ทีม · `aws:userid` เป็น unique ID ของผู้ใช้ ไม่ใช่ค่า tag ของทีม"
+    },
+    {
+      "q": "ทีมแพลตฟอร์มต้องการให้ developer สร้าง IAM role ให้ Lambda ของตนเองได้ แต่ต้อง **กันไม่ให้ developer สร้าง role ที่มีสิทธิ์เกินขอบเขต** และยกระดับสิทธิ์ตัวเองเป็น admin ควรใช้อะไร?",
+      "options": [
+        "บังคับให้ role ที่สร้างต้องแนบ permission boundary ผ่าน condition `iam:PermissionsBoundary`",
+        "ใช้ SCP ที่ระดับ account เพื่อกำหนดสิทธิ์สูงสุดของ developer แต่ละคนแยกกันเป็นรายบุคคล",
+        "ให้ developer ใช้ AWS managed policy AdministratorAccess แล้วใช้ CloudTrail ตรวจสอบย้อนหลัง",
+        "แนบ permission boundary ให้ IAM group ของ developer เพื่อจำกัดสิทธิ์ทั้งกลุ่ม"
+      ],
+      "answerIndex": 0,
+      "explanation": "ใช้ **permission boundary** เป็นเพดานสิทธิ์ และบังคับด้วย condition **`iam:PermissionsBoundary`** ว่า role ที่สร้างต้องแนบ boundary เดียวกัน เพื่อกัน privilege escalation · SCP เป็นเพดานระดับ account/OU ไม่ใช่ราย user · Admin + CloudTrail เป็นการตรวจหลังเกิดเหตุ ไม่ใช่การป้องกัน · permission boundary ใช้กับ **group ไม่ได้**"
+    },
+    {
+      "q": "IAM user มี identity policy อนุญาต `iam:CreateUser` และ `s3:*` แต่ถูกตั้ง permission boundary ที่อนุญาตเฉพาะ `s3:*` และ `cloudwatch:*` เมื่อ user พยายามสร้าง IAM user ใหม่ ผลจะเป็นอย่างไร?",
+      "options": [
+        "สร้างได้ เพราะ identity policy ให้ Allow โดยตรง และ boundary ไม่ได้ Deny ไว้",
+        "สร้างไม่ได้ เพราะสิทธิ์จริงคือส่วนตัดกันของ identity policy กับ permission boundary",
+        "สร้างได้ เพราะ boundary จะถูกรวมกับ identity policy แบบ union ได้สิทธิ์ทั้งหมด",
+        "สร้างไม่ได้เฉพาะเมื่อมี SCP ที่ Deny เท่านั้น เพราะ boundary ไม่มีผลต่อ IAM"
+      ],
+      "answerIndex": 1,
+      "explanation": "**Permission boundary ไม่ให้สิทธิ์เอง** — effective permission = **intersection** ของ identity policy กับ boundary `iam:CreateUser` ไม่อยู่ใน boundary จึงทำไม่ได้ · ไม่จำเป็นต้องมี Deny ใน boundary เพราะสิ่งที่ไม่ได้ Allow ใน boundary ถือว่าไม่ผ่าน · boundary ไม่ใช่ union · boundary มีผลต่อทุก action รวม IAM โดยไม่ต้องพึ่ง SCP"
+    },
+    {
+      "q": "ทีมความปลอดภัยต้องการจำกัดสิทธิ์สูงสุดของ IAM role ตัวเดียวใน account ที่ใช้ร่วมกัน โดย **ไม่กระทบ role อื่นใน account** และไม่แก้ SCP ขององค์กร ควรเลือกกลไกใด?",
+      "options": [
+        "สร้าง SCP ใหม่ที่ผูกกับ account นั้น เพราะเป็นเพดานสิทธิ์ที่เจาะจงระดับ role",
+        "ส่ง session policy ตอน AssumeRole ทุกครั้ง เพราะผูกถาวรกับ role นั้น",
+        "แนบ permission boundary ให้ role นั้น เพราะเป็นเพดานสิทธิ์ระดับ user/role",
+        "แนบ inline policy ที่ Allow ทุก action ให้ role เพื่อกำหนดสิทธิ์สูงสุดที่ใช้ได้"
+      ],
+      "answerIndex": 2,
+      "explanation": "**Permission boundary** = เพดานระดับ **user/role** เจาะจงรายตัวได้ · **SCP** = เพดานระดับ account/OU กระทบทุก principal ใน account และโจทย์ห้ามแก้ SCP · **Session policy** เป็นเพดานระดับ session ต้องส่งทุกครั้งที่ assume ไม่ได้ผูกถาวร · inline policy ที่ Allow ทุกอย่างเป็นการให้สิทธิ์ ไม่ใช่การจำกัด"
+    },
+    {
+      "q": "developer ที่มีสิทธิ์น้อยพยายามสร้าง EC2 instance พร้อมผูก instance profile ที่ใช้ role ระดับ Admin ทีมต้องการ **กันการยกระดับสิทธิ์แบบนี้** ควรควบคุมด้วยสิทธิ์ใด?",
+      "options": [
+        "จำกัด `iam:GetRole` ไม่ให้ developer ดูรายละเอียดของ role ระดับ Admin ผ่าน console หรือ CLI",
+        "จำกัด `sts:AssumeRole` ไม่ให้ developer assume role ระดับ Admin ได้โดยตรงด้วยตัวเอง",
+        "จำกัด `ec2:RunInstances` ให้ทำได้เฉพาะ instance type ขนาดเล็กและ AMI ที่ทีมกำหนดเท่านั้น",
+        "จำกัด `iam:PassRole` ให้ผ่านได้เฉพาะ role ที่อนุญาต ด้วย Resource ที่เป็น ARN ของ role นั้น"
+      ],
+      "answerIndex": 3,
+      "explanation": "การผูก role ให้ service ต้องมี **`iam:PassRole`** บน role นั้น จึงควรจำกัด Resource เป็น ARN ของ role ที่อนุญาต (และใช้ `iam:PassedToService`) เพื่อกัน privilege escalation · GetRole แค่ดูรายละเอียด ไม่ได้ควบคุมการ pass · AssumeRole ไม่เกี่ยวเพราะ EC2 เป็นผู้ assume ไม่ใช่ developer · จำกัด instance type ไม่แก้ช่องโหว่การผูก role"
+    },
+    {
+      "q": "ทีมให้สิทธิ์ `iam:PassRole` บน role ที่ trust `ec2.amazonaws.com` แล้ว developer พยายามนำ role นี้ไปเป็น execution role ของ Lambda แต่ไม่สำเร็จ ต้องแก้ที่จุดใดจึงจะ **ใช้ role กับ Lambda ได้**?",
+      "options": [
+        "แก้ trust policy ของ role ให้ trust `lambda.amazonaws.com`",
+        "แก้ identity policy ของ developer ให้ Allow `iam:PassRole` บน Resource `*`",
+        "แก้ permission boundary ของ developer ให้ Allow `lambda:CreateFunction`",
+        "แนบ managed policy AWSLambdaBasicExecutionRole ให้ role โดยไม่แก้ trust policy"
+      ],
+      "answerIndex": 0,
+      "explanation": "role จะถูก pass ให้ service ใดได้ก็ต่อเมื่อ **trust policy** อนุญาต service principal นั้น assume — ต้อง trust **`lambda.amazonaws.com`** · ขยาย PassRole เป็น `*` ไม่ช่วยและเสี่ยงเกินจำเป็น · boundary ของ developer ไม่เกี่ยวกับ trust ของ role · permission policy กำหนดสิ่งที่ role ทำได้ ไม่ใช่ว่าใครมา assume ได้"
+    },
+    {
+      "q": "บริษัทมี Active Directory บน on-premises อยู่แล้วและต้องการให้ workload บน AWS authenticate ด้วย AD เดิม โดย **ไม่ย้ายหรือ replicate ข้อมูล user ขึ้น AWS** ผู้ใช้ยังต้องจัดการที่ on-premises เท่านั้น ควรเลือกอะไร?",
+      "options": [
+        "AWS Managed Microsoft AD พร้อม trust กับ on-premises AD แบบ forest trust",
+        "AD Connector ซึ่งทำหน้าที่ proxy ส่ง request ไปยัง on-premises AD",
+        "Simple AD ที่ทีมสร้าง user ซ้ำบน AWS ให้เหมือนกับ on-premises AD",
+        "Cognito User Pool ที่ import user จาก on-premises AD เข้ามาไว้ใน pool"
+      ],
+      "answerIndex": 1,
+      "explanation": "**AD Connector** เป็น directory gateway/proxy ส่งต่อไปยัง **on-premises AD** user ยังจัดการที่ on-prem และไม่เก็บข้อมูลบน AWS · Managed Microsoft AD สร้าง AD จริงบน AWS แม้ trust กับ on-prem ได้ แต่เป็นการมี directory บน AWS · Simple AD เชื่อม/trust กับ on-prem ไม่ได้ · Cognito เป็น directory ของ app user และ import ขัดโจทย์ที่ไม่ย้ายข้อมูล"
+    },
+    {
+      "q": "บริษัทต้องการ Active Directory จริงบน AWS ที่รองรับ MFA และ **ทำ trust relationship กับ on-premises AD** เพื่อให้ผู้ใช้ทั้งสองฝั่ง authenticate ได้ ควรเลือกบริการใด?",
+      "options": [
+        "AD Connector ซึ่งทำ trust relationship กับ on-premises AD ผ่านการ replicate ข้อมูล user",
+        "Simple AD ซึ่งพัฒนาจาก Samba 4 และทำ trust กับ on-premises AD ได้",
+        "AWS Managed Microsoft AD ที่ AWS ดูแล domain controller และทำ forest trust ได้",
+        "Amazon Cognito Identity Pool ซึ่งเก็บ user และทำ trust กับ on-premises AD ให้โดยตรง"
+      ],
+      "answerIndex": 2,
+      "explanation": "**AWS Managed Microsoft AD** คือ AD จริงบน AWS รองรับ MFA และสร้าง **trust** กับ on-prem AD ได้ · AD Connector เป็น proxy ไม่ใช่ trust และไม่ได้เก็บ user บน AWS · Simple AD เชื่อม/trust กับ on-prem ไม่ได้และไม่รองรับ MFA · Identity Pool แลก token เป็น credentials ไม่ใช่ Active Directory"
+    },
+    {
+      "q": "สตาร์ทอัพขนาดเล็กไม่มี on-premises AD แต่ต้องการ directory ที่ compatible กับ AD สำหรับ EC2 Windows จำนวนน้อย โดย **ค่าใช้จ่ายน้อยที่สุด** และไม่ต้องใช้ MFA ควรเลือกอะไร?",
+      "options": [
+        "AWS Managed Microsoft AD ซึ่งเป็น AD จริงและราคาถูกที่สุดสำหรับ workload ขนาดเล็ก",
+        "AD Connector ที่ตั้งค่า proxy ไปยัง directory ที่ทีมสร้างบน EC2 เอง",
+        "IAM user หนึ่งคนต่อพนักงาน แล้วใช้ domain join กับ EC2 Windows ผ่าน IAM",
+        "Simple AD ซึ่งเป็น directory ที่ AD-compatible ราคาถูกและจัดการ user บน AWS"
+      ],
+      "answerIndex": 3,
+      "explanation": "**Simple AD** (Samba 4) ราคาถูก จัดการ user บน AWS เหมาะเมื่อ **ไม่มี on-prem AD** และไม่ต้อง MFA/trust · Managed Microsoft AD ให้ฟีเจอร์ครบกว่าแต่ไม่ใช่ตัวเลือกที่ถูกที่สุด · AD Connector ต้องมี AD ปลายทางอยู่แล้ว ซึ่งโจทย์ไม่มี · IAM user ใช้ domain join กับ Windows ไม่ได้"
+    },
+    {
+      "q": "ทีมต้องการ SSO ให้พนักงานเข้าหลาย AWS account โดยใช้ identity จาก AWS Managed Microsoft AD ที่มีอยู่แล้ว และ **ไม่สร้าง IAM user ในแต่ละ account** ควรใช้บริการใด?",
+      "options": [
+        "AWS IAM Identity Center ที่ใช้ AWS Managed Microsoft AD เป็น identity source",
+        "Cognito User Pool ที่ federate กับ AD แล้วให้พนักงานล็อกอินเข้า AWS console",
+        "Cognito Identity Pool ที่สร้าง IAM user ชั่วคราวในแต่ละ account ให้พนักงาน",
+        "AWS STS GetFederationToken ที่เรียกจาก IAM user กลางของแต่ละ account"
+      ],
+      "answerIndex": 0,
+      "explanation": "**IAM Identity Center** ทำ SSO ข้ามหลาย account และใช้ **AWS Managed Microsoft AD** (หรือ on-prem AD ผ่าน AD Connector) เป็น identity source ได้ · Cognito User Pool/Identity Pool ออกแบบสำหรับผู้ใช้ application ไม่ใช่ workforce SSO เข้า account · Identity Pool ออก temporary credentials ไม่ได้สร้าง IAM user · GetFederationToken ต้องมี IAM user และต้องสร้าง broker เอง"
+    },
+    {
+      "q": "ทีมสงสัยเรื่อง quota ของ policy จึงถามว่า จะเลือก policy ประเภทใดสำหรับสิทธิ์เฉพาะองค์กรที่ต้อง **ใช้ซ้ำกับหลาย role และแก้ที่เดียวมีผลทุกที่** พร้อม rollback version ได้สูงสุด 5 version?",
+      "options": [
+        "Inline policy ที่ฝังในแต่ละ role และแก้ไขแยกทีละ role ได้อย่างอิสระโดยมี version",
+        "Customer managed policy ที่แนบกับหลาย principal และเก็บ version ได้สูงสุด 5 versions",
+        "AWS managed policy ที่ทีมแก้ไขเนื้อหาให้ตรงกับความต้องการขององค์กรได้เอง",
+        "Permission boundary ที่ผูกแบบ 1:1 กับ role แต่ละตัวและไม่มี version ให้ rollback"
+      ],
+      "answerIndex": 1,
+      "explanation": "**Customer managed policy** แนบได้หลาย principal แก้ที่เดียวมีผลทุกที่ และเก็บ **สูงสุด 5 versions** rollback ได้ · inline policy ผูก 1:1 กับ principal ไม่มี versioning และถูกลบพร้อม principal · AWS managed policy AWS ดูแล แก้เองไม่ได้ · permission boundary เป็นเพดานสิทธิ์ ไม่ใช่ policy ให้สิทธิ์ที่ใช้ซ้ำแบบนี้"
+    },
+    {
+      "q": "ใน account เดียวกัน user ต้องการเข้าถึง S3 ด้วย Allow จาก resource-based policy แต่ต้องการ **ยังคงสิทธิ์เดิมของ user ไว้ระหว่างทำงาน** ไม่สละสิทธิ์เดิมชั่วคราวเหมือนการ assume role ข้อใดอธิบายความแตกต่างนี้ถูกต้อง?",
+      "options": [
+        "Resource-based policy ทำให้ principal สละสิทธิ์เดิม ส่วน AssumeRole จะรวมสิทธิ์เดิมกับสิทธิ์ใหม่",
+        "ทั้ง resource-based policy และ AssumeRole รวมสิทธิ์เดิมกับสิทธิ์ใหม่เสมอเป็น union",
+        "Resource-based policy ให้ principal คงสิทธิ์เดิม ส่วน AssumeRole จะสละสิทธิ์เดิมไปใช้สิทธิ์ของ role",
+        "ทั้ง resource-based policy และ AssumeRole สละสิทธิ์เดิมทั้งหมดไปใช้สิทธิ์ใหม่"
+      ],
+      "answerIndex": 2,
+      "explanation": "เมื่อใช้ **resource-based policy** principal **ยังคงสิทธิ์เดิม** ขณะที่ **AssumeRole สละสิทธิ์เดิม** ไปใช้สิทธิ์ของ role แทน (ไม่รวมกัน) · ตัวเลือกที่สลับกันผิดเพราะกลับด้านความจริง · AssumeRole ไม่ใช่ union · resource policy ไม่ทำให้สละสิทธิ์เดิม"
+    }
   ]
 };
 
