@@ -89,6 +89,13 @@ const topic: Topic = {
           "variant": "warn",
           "body": "อย่าสับสน: **Standard queue ไม่รับประกันลำดับและอาจส่งซ้ำ** ถ้าโจทย์ต้องการ strict ordering หรือ no-duplicate ต้องเลือก **FIFO** เสมอ และระวังเรื่อง throughput ของ FIFO ที่ต่ำกว่า Standard",
           "title": "กับดักข้อสอบ"
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            "**CreateQueue**: ตั้ง **`MessageRetentionPeriod`** ได้ **60 วินาที – 14 วัน** (default **4 วัน**) และ **`FifoQueue`** (เปลี่ยน standard <-> FIFO ภายหลังไม่ได้)",
+            "**DeleteQueue**: ลบ queue **พร้อมข้อความทั้งหมด** ต้อง **รอ 60 วินาที** ก่อนสร้าง queue ชื่อเดิมใหม่"
+          ]
         }
       ]
     },
@@ -933,6 +940,17 @@ const topic: Topic = {
       ],
       "answerIndex": 1,
       "explanation": "การให้ AWS service เขียนเข้า SQS ต้องใช้ **SQS access policy (resource-based policy)** ที่ระบุ service principal และควรใส่ `aws:SourceArn`/`aws:SourceAccount` ป้องกัน confused deputy; IAM role ฝั่ง S3 ไม่ใช่วิธีที่ใช้; FIFO ไม่เกี่ยว (และ S3 ส่งเข้า FIFO ไม่ได้); long polling เกี่ยวกับฝั่ง consumer. ถ้า queue ใช้ SSE-KMS แบบ CMK ต้องให้สิทธิ์ KMS ด้วย."
+    },
+    {
+      "q": "ต้องการให้ SQS queue ใหม่เก็บข้อความไว้นานที่สุดเท่าที่ทำได้ ควรตั้ง MessageRetentionPeriod เป็นเท่าไร?",
+      "options": [
+        "14 วัน (1,209,600 วินาที)",
+        "4 วัน (ค่า default)",
+        "7 วัน",
+        "365 วัน"
+      ],
+      "answerIndex": 0,
+      "explanation": "`MessageRetentionPeriod` ตั้งได้ **60 วินาที ถึง 14 วัน** (ค่า default **4 วัน**) ส่วน 365 วันเป็น retention สูงสุดของ Kinesis Data Streams"
     }
   ]
 };

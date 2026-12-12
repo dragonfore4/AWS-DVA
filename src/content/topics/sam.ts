@@ -190,7 +190,7 @@ const topic: Topic = {
         {
           "type": "bulletList",
           "items": [
-            "ตัวอย่าง template: **DynamoDBCrudPolicy**, **DynamoDBReadPolicy**, **S3ReadPolicy**, **S3CrudPolicy**, **SQSSendMessagePolicy**, **SNSPublishMessagePolicy**, **LambdaInvokePolicy**",
+            "ตัวอย่าง template: **DynamoDBCrudPolicy**, **DynamoDBReadPolicy**, **S3ReadPolicy**, **S3CrudPolicy**, **SQSPollerPolicy** (poll SQS: ReceiveMessage/DeleteMessage/ChangeMessageVisibility), **SQSSendMessagePolicy**, **SNSPublishMessagePolicy**, **LambdaInvokePolicy**",
             "ลดความเสี่ยงให้สิทธิ์เกินจำเป็น (over-permissive)",
             "ยังใช้ raw IAM policy / managed policy ARN ผสมได้"
           ]
