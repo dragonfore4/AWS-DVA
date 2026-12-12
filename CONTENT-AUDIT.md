@@ -367,3 +367,24 @@ Sections not in the lecture outline were removed, then checked against two indep
 **Corrections to earlier statements in this audit:** Copilot was described as outside DVA scope. The exam guide lists it, so that was wrong, and `DVA-SERVICE-SCOPE.md` was missing it. Code Signing and Object Lock were assumed to be in the exam guide; a full-text search found neither. The in-scope list and exam guide are both marked non-exhaustive, so absence is not proof the exam never asks.
 
 **Facts from the learner-note comparison** (course coverage, not AWS truth): CodeStar, CodeGuru, Copilot, SAR and Cognito Sync *are* in the course notes, and the course was not checked for the rest. Those items were still removed or kept per the rules above.
+
+---
+
+## Round 6 — Re-applying items after the merge with Round 5 (Dec 2026)
+
+Local `main` had an unpushed commit (`8ccb90c`, kept on branch `backup/local-main-8ccb90c`) that conflicted with Rounds 5/5b on `origin/main`. Round 5 is the newer, outline-based structure, so the work was rebased onto it on branch `content/dva-merge-main`: the merge was aborted, and only items the outline version lacked were re-applied (additions only — no origin content removed or reordered).
+
+| Topic | Re-applied | Checked against |
+|---|---|---|
+| `api-gateway` | integration `type` values `AWS_PROXY`, `AWS`, `HTTP_PROXY`, `HTTP`, `MOCK` (+1 question) | API Gateway "Choose an integration type" |
+| `other-serverless` | AppSync authorization type values and field directives | AppSync "Configuring authorization" |
+| `messaging` | `CreateQueue` `MessageRetentionPeriod` (60 s – 14 days, default 4 days), `FifoQueue`; `DeleteQueue` 60 s rule (+1 question) | SQS API reference |
+| `sam` | `SQSPollerPolicy` | SAM policy template list |
+| `elastic-beanstalk` | X-Ray daemon via `XRayEnabled` or `.ebextensions/xray-daemon.config` | Beanstalk "Configuring X-Ray debugging" |
+| `lambda` | account concurrency is shared per Region, so one function can throttle others; reserve up to unreserved − 100 (+1 question) | Lambda "Understanding scaling", "Configuring reserved concurrency" |
+
+Not re-applied because Round 5 already covers them: X-Ray write/read APIs (`monitoring` → `xray-instrumentation`), Lambda X-Ray tracing and env vars (`lambda-monitoring-xray`). Not re-applied because Round 5 deliberately removed or reordered them: the Monitoring-before-Messaging order, CloudFormation Change Sets / Drift / Nested Stacks / Stack Notifications.
+
+`CLAUDE.md` was updated so the ordering rule points at the lecture outline; learner notes are now described as a gap check only.
+
+Result: 29 topics, 740 questions; `npm run build` passes; structural check 0 problems. Note: `cli-sdk.ts`, `route53.ts` and `s3.ts` contain trailing commas, so they are valid TypeScript but not strict JSON — scripts that `JSON.parse` the topic objects must use a JS evaluator instead (already the case on `origin/main`).

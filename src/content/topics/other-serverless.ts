@@ -323,6 +323,12 @@ const topic: Topic = {
             "**Real-time**: ใช้ **WebSocket** (หรือ **MQTT over WebSocket**) สำหรับ subscription",
             "**Custom domain**: AppSync สร้าง **CloudFront distribution** ให้เอง ต้องมี certificate **ACM ใน `us-east-1`** และสร้าง DNS record ชี้ไป distribution นั้น"
           ]
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            "ค่า authorization type ใน API/CLI: **`API_KEY`**, **`AWS_IAM`**, **`AMAZON_COGNITO_USER_POOLS`**, **`OPENID_CONNECT`**, **`AWS_LAMBDA`** — ระบุ mode เพิ่มเติมระดับ field ด้วย directive เช่น `@aws_iam`, `@aws_cognito_user_pools`"
+          ]
         }
       ]
     },

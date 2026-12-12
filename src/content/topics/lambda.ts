@@ -627,6 +627,12 @@ const topic: Topic = {
           "variant": "tip",
           "body": "ถ้าต้องการ **หยุดฟังก์ชันชั่วคราว** (เช่น สงสัยมี bug) ตั้ง **reserved concurrency = 0** จะ throttle ทุก invocation ทันที เป็นวิธี 'kill switch' ที่ออกสอบบ่อย",
           "title": "Tips: ตั้ง Reserved = 0 เพื่อหยุดฟังก์ชัน"
+        },
+        {
+          "type": "callout",
+          "variant": "warn",
+          "title": "กับดักข้อสอบ: ฟังก์ชันหนึ่ง throttle ทำให้ฟังก์ชันอื่นล้มได้",
+          "body": "concurrency limit เป็นของ **ทั้งบัญชีต่อ Region** (default 1,000) ฟังก์ชันทั้งหมดใช้ pool เดียวกัน — ถ้า Function A (เรียกจาก ALB) ใช้ concurrency จนเต็ม Function B (เรียกจาก API Gateway) ก็ถูก **throttle ไปด้วย** (starve) วิธีป้องกันคือ **Reserved Concurrency** ให้ฟังก์ชันสำคัญ (reserve ได้ไม่เกิน unreserved ลบ 100) และจำกัดเพดานฟังก์ชันที่อาจกินโควต้า"
         }
       ]
     },
@@ -1445,6 +1451,17 @@ const topic: Topic = {
       ],
       "answerIndex": 1,
       "explanation": "Lambda จัดการ daemon เอง (ไม่ต้องติดตั้ง) และปรับ sampling rate ไม่ได้; ต้องมีสิทธิ์ X-Ray ใน execution role (AWSXRayDaemonWriteAccess)."
+    },
+    {
+      "q": "Lambda 2 ฟังก์ชันในบัญชีเดียวกัน Region เดียวกัน: ฟังก์ชัน A มี traffic พุ่งจนใช้ concurrency เกือบเต็ม แล้วฟังก์ชัน B ที่สำคัญเริ่มถูก throttle ควรแก้อย่างไร?",
+      "options": [
+        "เพิ่ม memory ของฟังก์ชัน B",
+        "เปิด Active Tracing",
+        "ตั้ง Reserved Concurrency ให้ฟังก์ชัน B (และจำกัดเพดานของ A)",
+        "ย้ายฟังก์ชัน B เข้า VPC"
+      ],
+      "answerIndex": 2,
+      "explanation": "concurrency limit ใช้ร่วมกันทั้งบัญชีต่อ Region จึงมีฟังก์ชันหนึ่งกิน quota ของอีกฟังก์ชันได้ **Reserved Concurrency** รับประกันโควต้าให้ B และจำกัดเพดานของ A"
     }
   ]
 };

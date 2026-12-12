@@ -179,6 +179,12 @@ const topic: Topic = {
           "variant": "tip",
           "body": "โจทย์แนว 'expose API ที่เก็บข้อความลง SQS โดยไม่ใช้ Lambda เพื่อลด cost' คำตอบคือ **AWS Service Integration** (มักคู่กับ mapping template เพื่อแปลง request เป็น SQS SendMessage action)",
           "title": "Tips สำหรับการสอบ"
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            "ค่า **`type`** ของ integration ที่ต้องจำ: **`AWS_PROXY`** = Lambda proxy  |  **`AWS`** = Lambda custom (non-proxy) และ AWS service integration อื่น  |  **`HTTP_PROXY`** = HTTP proxy  |  **`HTTP`** = HTTP custom (ต้องตั้ง mapping เอง)  |  **`MOCK`** = ตอบกลับเองโดยไม่ไป backend"
+          ]
         }
       ]
     },
@@ -1033,6 +1039,17 @@ const topic: Topic = {
       ],
       "answerIndex": 0,
       "explanation": "การเปลี่ยนแปลงใน API Gateway มีผลหลังจาก Deploy ไปยัง stage เท่านั้น"
+    },
+    {
+      "q": "ต้องการให้ API Gateway ส่ง request ทั้งก้อนไปยัง Lambda โดยไม่ต้องเขียน mapping template ต้องตั้ง integration type เป็นค่าใด?",
+      "options": [
+        "AWS",
+        "HTTP",
+        "AWS_PROXY",
+        "MOCK"
+      ],
+      "answerIndex": 2,
+      "explanation": "**AWS_PROXY** คือ Lambda proxy integration (ส่ง request ทั้งหมดเข้า event) ส่วน **AWS** คือ non-proxy ที่ต้องตั้ง mapping template, **HTTP** สำหรับ HTTP backend และ **MOCK** ไม่ไป backend"
     }
   ]
 };
