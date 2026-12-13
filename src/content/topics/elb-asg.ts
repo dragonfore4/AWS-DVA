@@ -157,7 +157,7 @@ const topic: Topic = {
         {
           "type": "bulletList",
           "items": [
-            "**Dynamic port mapping**: ECS ตั้ง host port = **0** แล้ว port จริงถูกสุ่มจาก ephemeral range ของ instance จากนั้น register เข้า target group เป็นคู่ **instance ID + port** ทำให้ **หลาย task ของ service เดียวกันรันบน instance เดียวกันได้** (ใช้กับ ALB เท่านั้น)",
+            "**Dynamic port mapping**: ECS ตั้ง host port = **0** แล้ว port จริงถูกสุ่มจาก ephemeral range ของ instance จากนั้น register เข้า target group เป็นคู่ **instance ID + port** ทำให้ **หลาย task ของ service เดียวกันรันบน instance เดียวกันได้** (รองรับทั้ง **ALB และ NLB**; Classic Load Balancer ไม่รองรับ)",
             "**502 Bad Gateway**: target ตอบกลับไม่ถูกรูปแบบ  |  **503 Service Unavailable**: target group **ไม่มี target ที่ register** (หรือทุกตัวเป็น unused)  |  **504 Gateway Timeout**: target ตอบไม่ทันเวลา",
             "**4xx** ที่ ALB ส่งคืนมักมาจากฝั่ง client  |  **5xx** มาจาก ALB หรือ target — ดูแยกใน CloudWatch metrics (`HTTPCode_ELB_5XX_Count` กับ `HTTPCode_Target_5XX_Count`)"
           ]
@@ -1191,12 +1191,12 @@ const topic: Topic = {
       "q": "ทีมรัน container หลาย task ของ service เดียวกันบน **EC2 instance ตัวเดียว** ผ่าน ECS และต้องการให้ทุก task ได้ traffic ผ่าน load balancer โดยไม่ชนกันที่ port ควรใช้ load balancer และกลไกใด?",
       "options": [
         "ALB ร่วมกับ dynamic port mapping โดยตั้ง host port เป็น 0",
-        "NLB ร่วมกับ dynamic port mapping โดยตั้ง host port เป็น 0",
+        "Gateway Load Balancer ร่วมกับ dynamic port mapping โดยตั้ง host port เป็น 0",
         "ALB โดยกำหนด static host port เดียวกันให้ทุก task แล้วใช้ listener rule แยก",
         "CLB ที่ register instance ด้วย port เดียว แล้วให้ ECS สลับ task ที่ port นั้น"
       ],
       "answerIndex": 0,
-      "explanation": "**Dynamic port mapping** ตั้ง host port = **0** ให้ ECS สุ่ม ephemeral port แล้ว register เป็นคู่ **instance ID + port** ทำให้หลาย task บน instance เดียวกันได้ — **ใช้กับ ALB เท่านั้น** · NLB ใช้ไม่ได้ตามที่ lesson ระบุ · static port เดียวกันทำให้ task ชนกัน · CLB register ได้ port เดียวต่อ instance"
+      "explanation": "**Dynamic port mapping** ตั้ง host port = **0** ให้ ECS สุ่ม ephemeral port แล้ว register เป็นคู่ **instance ID + port** ทำให้หลาย task บน instance เดียวกันได้ ใช้กับ **ALB** (และ NLB ก็รองรับเช่นกัน) · Gateway Load Balancer ใช้กับ virtual appliance ไม่ใช่ใช้กระจาย traffic ไป ECS task · static port เดียวกันทำให้ task ชนกัน · CLB register ได้ port เดียวต่อ instance จึงไม่รองรับ dynamic port"
     },
     {
       "q": "แอปมีเว็บ request ที่ใช้เวลาประมวลผลต่างกันมาก (บางอันหลายวินาที บางอันเสี้ยววินาที) ทำให้ instance บางตัวคิวยาวทั้งที่ ALB กระจายแบบ round robin อยู่ ต้องการปรับให้ส่ง request ไป target ที่ว่างที่สุด **โดยไม่เปลี่ยนชนิด LB** ควรทำอย่างไร?",

@@ -681,11 +681,11 @@ const topic: Topic = {
       "options": [
         "L1 construct เช่น s3.CfnBucket",
         "L3 construct (pattern) เช่น ApplicationLoadBalancedFargateService",
-        "L1 construct เช่น s3.CfnBucket พร้อมเขียน property ครบทุกตัวด้วยตนเอง",
+        "Custom Resource ที่เรียก S3 API สร้าง bucket เอง",
         "L2 construct เช่น s3.Bucket"
       ],
       "answerIndex": 3,
-      "explanation": "**L2** (curated) มี **default ที่ปลอดภัย** และ helper methods เช่น `grantRead()` ลด boilerplate เป็นระดับที่ใช้บ่อยที่สุด · L1 (`Cfn*`) ไม่มี default ต้องตั้ง property เองและไม่มี helper · L3 เป็น pattern รวมหลาย resource ไม่ใช่ bucket เดี่ยว"
+      "explanation": "**L2** (curated) มี **default ที่ปลอดภัย** และ helper methods เช่น `grantRead()` ลด boilerplate เป็นระดับที่ใช้บ่อยที่สุด · L1 (`Cfn*`) ไม่มี default ต้องตั้ง property เองและไม่มี helper · L3 เป็น pattern รวมหลาย resource ไม่ใช่ bucket เดี่ยว · Custom Resource ต้องเขียนโค้ด Lambda เองและไม่มี helper ซึ่งตรงข้ามกับเขียนโค้ดน้อยที่สุด"
     },
     {
       "q": "ทีมต้องการควบคุม property ทุกตัวของ AWS::S3::Bucket ที่ CDK L2 ยังไม่เปิดให้ตั้ง โดยยังอยู่ใน CDK app เดิม และยอมเขียนโค้ดเพิ่มเอง ควรใช้อะไร?",

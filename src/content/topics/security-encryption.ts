@@ -142,7 +142,7 @@ const topic: Topic = {
           "items": [
             "**AWS Managed Keys**: หมุนอัตโนมัติทุก **1 ปี** (เปิดอยู่แล้ว แก้ไม่ได้)",
             "**Customer Managed Keys**: เปิด automatic rotation ได้เอง default **ทุก 1 ปี** และตั้ง custom period ได้ (90–2560 วัน) รวมทั้งหมุนแบบ **on-demand** ได้",
-            "**Imported key material / Asymmetric keys**: ต้องหมุนแบบ manual (สร้าง key ใหม่ + เปลี่ยน alias) เพราะ automatic rotation รองรับเฉพาะ symmetric ที่ KMS สร้างเอง",
+            "**Imported key material**: เปิด automatic rotation ไม่ได้ แต่ symmetric key หมุนได้ด้วย **on-demand rotation** (นำเข้า key material ชุดใหม่แล้วเรียก `RotateKeyOnDemand`, key ID เดิม) หรือหมุนแบบ manual (สร้าง key ใหม่ + เปลี่ยน alias) · **Asymmetric keys**: หมุนได้แบบ manual เท่านั้น",
             "ตอนหมุน key, **key ID และ ARN เดิมไม่เปลี่ยน** KMS เก็บ backing key เก่าไว้ถอด ciphertext เดิมได้"
           ]
         },
@@ -1188,12 +1188,12 @@ const topic: Topic = {
       "q": "ทีมนำเข้า key material ของตัวเองเข้า KMS (imported key material) และต้องการหมุน key เป็นระยะ จะ **เลือกวิธีหมุน key อย่างไร** ถึงจะถูกต้อง?",
       "options": [
         "เปิด automatic rotation ของ KMS ซึ่งหมุน imported key material ทุก 1 ปีให้อัตโนมัติ",
-        "ตั้ง automatic rotation แบบ custom period 90 วันซึ่งรองรับ imported key material",
-        "หมุนแบบ manual โดยสร้าง KMS key ใหม่แล้วเปลี่ยน alias ให้ชี้ key ใหม่",
-        "เรียก on-demand rotation เพื่อให้ KMS สร้าง key material ใหม่แทน key ที่นำเข้ามา"
+        "ตั้ง automatic rotation แบบ custom period 90 วัน ซึ่งรองรับ imported key material",
+        "นำเข้า key material ชุดใหม่แล้วเรียก on-demand rotation (หรือหมุนแบบ manual)",
+        "เรียก on-demand rotation โดยไม่นำเข้าอะไรเพิ่ม ให้ KMS สร้าง key material ใหม่แทน"
       ],
       "answerIndex": 2,
-      "explanation": "**Imported key material และ asymmetric keys** หมุนแบบ **manual** (สร้าง key ใหม่ + เปลี่ยน alias) เพราะ automatic rotation รองรับเฉพาะ symmetric key ที่ KMS สร้างเอง · automatic rotation ทุก 1 ปี และ custom period (90–2560 วัน) ใช้กับ imported key ไม่ได้ · on-demand rotation ก็ไม่ใช้กับกรณีนี้เช่นกัน"
+      "explanation": "symmetric key ที่ใช้ **imported key material** หมุนได้ด้วย **on-demand rotation**: นำเข้า key material ชุดใหม่ (สถานะ `PENDING_ROTATION`) แล้วเรียก `RotateKeyOnDemand` โดย key ID เดิมไม่เปลี่ยน หรือหมุนแบบ **manual** (สร้าง key ใหม่ + เปลี่ยน alias) · automatic rotation ใช้กับ imported key material ไม่ได้ · custom period (90–2560 วัน) ก็เป็นส่วนหนึ่งของ automatic rotation จึงใช้ไม่ได้เช่นกัน · on-demand rotation ของ imported key ไม่ได้ให้ KMS สร้าง material เอง ต้องนำเข้าชุดใหม่ก่อน"
     },
     {
       "q": "บริษัทใช้ DynamoDB global tables ใน 2 region และต้องการเข้ารหัสด้วย KMS key ที่ ciphertext เข้ารหัสใน region หนึ่ง **ถอดรหัสได้ใน region อื่นโดยไม่ต้องเรียก API ข้าม region** ควรใช้อะไร?",
@@ -1330,13 +1330,13 @@ const topic: Topic = {
     {
       "q": "ทีมสร้าง CloudFormation template สำหรับ RDS และต้องการให้ master password **ไม่ปรากฏใน template** โดย password อยู่ใน Secrets Manager แล้ว และใช้ version ที่หมุนล่าสุด ควรเขียนอย่างไร?",
       "options": [
-        "EC2 Dedicated Host ที่จำกัด host ให้ทีมใช้เพียงผู้เดียวและตั้ง key policy ตาม instance ID ของเครื่อง",
-        "AWS CloudHSM ที่เก็บ key ไว้ใน HSM ของทีมเอง แล้วให้ instance เรียกใช้ผ่าน PKCS#11 ตามปกติ",
-        "KMS Grants ที่ให้ instance profile ใช้ key เฉพาะตอนที่ instance กำลังประมวลผลข้อมูลลับอยู่",
-        "AWS Nitro Enclaves ที่ใช้ attestation กับ condition `kms:RecipientAttestation` ใน key policy"
+        "ใช้ dynamic reference `{{resolve:ssm:...}}` ชี้ไปที่ secret ใน Secrets Manager",
+        "ประกาศ parameter แบบ `NoEcho: true` แล้วพิมพ์ password ตอนสร้าง stack",
+        "ใส่ password เป็น plaintext ใน template แล้วจำกัดสิทธิ์อ่าน S3 bucket ของ template",
+        "ใช้ dynamic reference `{{resolve:secretsmanager:...}}` ใน property ของ password"
       ],
       "answerIndex": 3,
-      "explanation": "**dynamic reference `{{resolve:secretsmanager:...}}`** ดึงค่าตอน create/update stack โดยไม่เก็บค่าใน template และใช้ AWSCURRENT ถ้าไม่ระบุ stage · `NoEcho` อย่างเดียวไม่พอตามบทเรียน (ค่ายังต้องถูกส่งเข้ามาเอง) · `ssm` ใช้กับ Parameter Store ไม่ใช่ Secrets Manager · plaintext ใน template คือสิ่งที่โจทย์ห้าม"
+      "explanation": "**dynamic reference `{{resolve:secretsmanager:...}}`** ดึงค่าตอน create/update stack โดยไม่เก็บค่าใน template และใช้ version `AWSCURRENT` (ล่าสุด) ถ้าไม่ระบุ · `{{resolve:ssm:...}}` ใช้กับ Parameter Store ไม่ใช่ Secrets Manager · `NoEcho` แค่ซ่อนการแสดงผล แต่ค่ายังต้องถูกส่งเข้ามาเองทุกครั้ง · plaintext ใน template คือสิ่งที่โจทย์ห้าม"
     },
     {
       "q": "ทีมใช้ CloudFormation เพื่อสร้าง IAM user และต้องการตั้ง LoginProfile password จาก Parameter Store SecureString ที่ version 10 โดยค่า **ไม่ถูกเก็บใน template** ควรเลือก dynamic reference แบบใด?",
@@ -1352,10 +1352,10 @@ const topic: Topic = {
     {
       "q": "CodeBuild project ต้องใช้ database password ระหว่าง integration test และทีมไม่ต้องการให้ค่า password ถูกเปิดเผยในหน้า project config หรือ CLI ที่ใครดูก็เห็น ควรทำอย่างไร?",
       "options": [
-        "ใช้ AWS managed key ใน KMS ซึ่งเป็น single-tenant HSM ที่ AWS ไม่สามารถเข้าถึง key ได้เลย",
+        "ใส่ password เป็น plaintext environment variable ใน CodeBuild project",
         "ใช้ buildspec `env` mapping แบบ `secrets-manager` และให้ service role มีสิทธิ์อ่าน secret",
-        "ใช้ customer managed key ปกติของ KMS ซึ่ง key material ถูกเก็บอยู่ใน HSM ของทีมเองอยู่แล้ว",
-        "ใช้ CloudHSM แยกต่างหากเท่านั้น เพราะ KMS ไม่สามารถเชื่อมต่อกับ CloudHSM ในรูปแบบใดได้เลย"
+        "ประกาศ password ไว้ในส่วน `variables` ของ buildspec โดยตรง",
+        "เก็บ password ในไฟล์ `.env` ใน repository แล้วให้ build อ่านไฟล์นั้น"
       ],
       "answerIndex": 1,
       "explanation": "ใช้ buildspec `env` แบบ **`secrets-manager`** (หรือ `parameter-store`) และให้ **service role** มี `secretsmanager:GetSecretValue` (และ `kms:Decrypt` ถ้าจำเป็น) ค่าจะถูก mask ใน build log · plaintext env var เห็นได้ในคอนโซล/CLI เป็นกับดัก · `variables` ใน buildspec เก็บค่า plaintext · ไฟล์ใน repo ทำให้ secret อยู่ใน source control ซึ่งไม่ปลอดภัย"
@@ -1363,10 +1363,10 @@ const topic: Topic = {
     {
       "q": "ทีมต้องการเข้ารหัส CloudWatch Logs ของ log group เดิมด้วย customer managed KMS key และพบว่าการ associate ผ่าน console ทำกับ log group เดิมไม่ได้ ควรทำอย่างไร?",
       "options": [
-        "AWS KMS สำหรับออก TLS certificate ซึ่งใช้เข้ารหัส in-flight ได้โดยตรงสำหรับ endpoint ของทีม",
-        "AWS Secrets Manager เพื่อเก็บ certificate พร้อม rotation ให้ลูกค้าที่เชื่อมต่อเข้ามาใช้งาน",
+        "ใช้ `aws logs create-log-group --kms-key-id` กับ log group เดิม",
+        "เปิด KMS encryption ในหน้า Logs settings ระดับ account ให้ทุก log group",
         "ใช้ `aws logs associate-kms-key` และอนุญาต `logs.<region>.amazonaws.com` ใน key policy",
-        "AWS CloudHSM เพื่อออก TLS certificate ให้ endpoint โดยที่ AWS เป็นผู้ดูแล key ทั้งหมดให้"
+        "ให้ Lambda execution role มีสิทธิ์ `kms:Encrypt` บน key แล้ว log จะถูกเข้ารหัส"
       ],
       "answerIndex": 2,
       "explanation": "กับ **log group เดิม** ต้องใช้ CLI/API **`associate-kms-key`** และ key policy ต้องอนุญาต service principal **`logs.<region>.amazonaws.com`** ด้วย (symmetric key เท่านั้น) · การผูกทำที่ระดับ log group ไม่ใช่ทั้ง account · `create-log-group --kms-key-id` ใช้ตอนสร้างใหม่เท่านั้น · ปัญหามักอยู่ที่ key policy ไม่ใช่สิทธิ์ของ Lambda"
@@ -1374,9 +1374,9 @@ const topic: Topic = {
     {
       "q": "ทีมประมวลผลข้อมูลลับสุดยอดบน EC2 และต้องการให้ **แม้แต่ root ของ parent instance** ก็อ่านข้อมูลที่กำลังประมวลผลไม่ได้ และให้ KMS ถอดรหัสให้เฉพาะโค้ดที่ผ่าน attestation ควรเลือกอะไร?",
       "options": [
-        "Secrets Manager สำหรับทุกค่า เพราะเข้ารหัสด้วย KMS เสมอและมีราคาถูกกว่า Parameter Store มาก",
-        "Lambda environment variables ทุกค่า เพราะรวมได้ไม่จำกัดขนาดและไม่มีค่าใช้จ่ายเพิ่มเติมเลย",
-        "Secrets Manager กับ rotation ทุก 30 วัน เพราะเป็นวิธีที่ถูกที่สุดสำหรับ API key ทั้งหมด",
+        "EC2 Dedicated Host ที่จำกัด host ให้ทีมใช้เพียงผู้เดียวแล้วตั้ง key policy ตาม instance ID",
+        "AWS CloudHSM ที่เก็บ key ไว้ใน HSM ของทีมเอง แล้วให้ instance เรียกใช้ผ่าน PKCS#11",
+        "KMS Grants ที่ให้ instance profile ใช้ key ได้เฉพาะตอนประมวลผลข้อมูลลับ",
         "AWS Nitro Enclaves ที่ใช้ attestation และ condition `kms:RecipientAttestation` ใน key policy"
       ],
       "answerIndex": 3,
@@ -1386,9 +1386,9 @@ const topic: Topic = {
       "q": "องค์กรที่มีข้อกำหนด compliance เข้มต้องการ HSM แบบ **single-tenant** ที่ AWS ไม่มีสิทธิ์เข้าถึง key เลย แต่ยังอยากใช้ KMS API ตามปกติสำหรับบริการอื่นด้วย ควรออกแบบอย่างไร?",
       "options": [
         "ใช้ CloudHSM เป็น backing ของ KMS Custom Key Store เพื่อเก็บ key material ใน HSM ของตนเอง",
-        "เพิ่ม `--with-decryption` โดยไม่ต้องให้สิทธิ์ KMS เพราะ SSM decrypt ให้ด้วยสิทธิ์ของ service เอง",
-        "เปลี่ยนเป็น `get-parameters-by-path` เพราะคืนค่า plaintext ของ SecureString ให้โดยอัตโนมัติ",
-        "เปลี่ยน parameter เป็นชนิด String เพื่อให้ได้ค่าจริง โดยที่ KMS ยังเข้ารหัสค่านั้นไว้ตามเดิม"
+        "ใช้ customer managed key ปกติของ KMS เพราะ key material อยู่ใน HSM ของทีมอยู่แล้ว",
+        "ใช้ AWS managed key (`aws/...`) ซึ่งเป็น single-tenant และ AWS เข้าถึง key ไม่ได้",
+        "ใช้ CloudHSM แยกต่างหากเท่านั้น เพราะ KMS เชื่อมต่อกับ CloudHSM ไม่ได้"
       ],
       "answerIndex": 0,
       "explanation": "**CloudHSM** เป็น dedicated single-tenant HSM (FIPS 140-2 Level 3) ที่ทีมคุม key เอง และเชื่อมกับ KMS ผ่าน **Custom Key Store** ได้ ทำให้ใช้ KMS API เดิมแต่ key material อยู่ใน HSM ของเรา · KMS ปกติเป็น multi-tenant และ AWS managed key ทีมไม่ได้ควบคุม · customer managed key ปกติ key material ไม่ได้อยู่ใน HSM ของทีม · ข้อสุดท้ายผิดเพราะ KMS เชื่อมกับ CloudHSM ได้"

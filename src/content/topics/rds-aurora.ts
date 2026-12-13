@@ -909,7 +909,7 @@ const topic: Topic = {
         "เปิด IAM Database Authentication แล้วให้ EC2 role ถือ password ของ DB เป็น policy variable",
         "ย้าย password ไปไว้ใน User Data ของ EC2 แล้วให้แอปอ่านจาก instance metadata",
         "เปิด IAM Database Authentication และให้แอปขอ authentication token อายุ 15 นาทีด้วย role ของ EC2",
-        "เปิด KMS encryption at rest ของ RDS เพื่อให้แอปไม่ต้องใช้ password ตอนเชื่อมต่อ ทั้งที่ต้องใช้ใน custom group"
+        "เปิด KMS encryption at rest ของ RDS เพื่อให้แอปไม่ต้องใช้ password ตอนเชื่อมต่อ"
       ],
       "answerIndex": 2,
       "explanation": "**IAM Database Authentication** (MySQL, PostgreSQL, MariaDB) ใช้ **token อายุ 15 นาที** จาก IAM แทน password และใช้ IAM role ของ EC2 ได้ จัดการแบบรวมศูนย์ ทราฟฟิกถูกเข้ารหัสด้วย SSL · policy variable ไม่ได้เก็บ DB password · User Data/metadata ก็ยังเป็นการเก็บ password ไว้ · KMS at rest ไม่เกี่ยวกับ authentication"
@@ -995,7 +995,7 @@ const topic: Topic = {
       "q": "แอปแสดงยอดคงเหลือบัญชีที่ **ต้องไม่ stale** แม้เพียงชั่วคราว และยอมรับ write ช้าลงเล็กน้อยได้ ทีมใช้ ElastiCache หน้า RDS อยู่ ควรใช้ caching strategy ใด?",
       "options": [
         "Lazy Loading อย่างเดียวโดยไม่ตั้ง TTL เพื่อให้ cache เติมตอน miss เสมอ",
-        "Lazy Loading พร้อม TTL สั้น 1 วินาที เพื่อให้ทุก request อ่านจาก DB เกือบเสมอ ที่ผู้ใช้จะเลือกเอง",
+        "Lazy Loading พร้อม TTL สั้น 1 วินาที เพื่อให้ทุก request อ่านจาก DB เกือบเสมอ",
         "Write-Through โดยอัปเดต cache พร้อมเขียน DB และเสริม lazy loading/TTL สำหรับข้อมูลที่ยังไม่เคยถูกเขียน",
         "ปิด cache แล้วให้ทุก request อ่าน DB โดยตรงเพราะ cache ย่อมมี stale เสมอ"
       ],
@@ -1019,10 +1019,10 @@ const topic: Topic = {
         "Cluster Mode Enabled ที่แบ่งเป็น shards โดยแต่ละ shard มี primary และ replicas",
         "Cluster Mode Disabled ที่มี 1 primary และ replicas สูงสุด 5 ตัวต่อ cluster",
         "Cluster Mode Disabled แล้วเพิ่ม replicas ไปเรื่อย ๆ เพื่อ partition ข้อมูล",
-        "ใช้ Memcached เพราะเป็น engine เดียวที่แบ่งข้อมูลเป็น shards ได้ โดยไม่ต้องใช้ IAM role"
+        "ใช้ Memcached ที่แบ่งข้อมูลเป็น shards และมี replica ต่อ shard สำหรับ failover"
       ],
       "answerIndex": 0,
-      "explanation": "**Cluster Mode Enabled** แบ่งข้อมูลเป็น **shards** (สูงสุด 500 nodes ต่อ cluster) แต่ละ shard มี primary + replicas เหมาะกับ horizontal scaling และ data partitioning · **Cluster Mode Disabled** มี primary เดียว + replicas สูงสุด 5 ไม่ partition ข้อมูล · Memcached ก็ shard ได้ แต่ไม่มี replica/failover ไม่ตรงกับ \"shard มี primary + replicas\""
+      "explanation": "**Cluster Mode Enabled** แบ่งข้อมูลเป็น **shards** แต่ละ shard มี primary + replicas เหมาะกับ horizontal scaling และ data partitioning · **Cluster Mode Disabled** มี primary เดียว + replicas สูงสุด 5 ไม่ partition ข้อมูล · การเพิ่ม replicas เพิ่มแค่การอ่าน ไม่ได้ partition ข้อมูล · Memcached แบ่งข้อมูลได้ แต่ **ไม่มี replica และ failover** จึงไม่ตรงกับ \"shard มี primary + replicas\""
     },
     {
       "q": "ทีม security ต้องการให้แอปเชื่อมต่อ ElastiCache โดยใช้ **IAM authentication** แทน password และบริษัทใช้ cluster ElastiCache for Memcached อยู่ ควรทำอย่างไร?",

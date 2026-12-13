@@ -706,7 +706,7 @@ const topic: Topic = {
       "explanation": "**SimpleTable** สร้าง DynamoDB table แบบ minimal โดยกำหนดแค่ primary key เหมาะ use case ง่าย ๆ · `AWS::DynamoDB::Table` ใช้ได้ (และจำเป็นถ้าต้องการ GSI/streams) แต่เขียนยาวกว่า · Application ใช้นำเข้า nested app ไม่ใช่สร้าง table · StateMachine สร้าง Step Functions ไม่ใช่ table"
     },
     {
-      "q": "ทีมต้องการให้ Lambda function เรียกใช้ API ผ่าน HTTP โดยเป็น proxy ง่าย ๆ ไม่ต้องใช้ API keys, usage plans หรือ request validation และต้องการ **ค่าใช้จ่ายต่ำและ latency ต่ำ** ใน SAM ควรกำหนด event type ใด?",
+      "q": "ทีมต้องการให้ client เรียก Lambda function ผ่าน HTTP โดยเป็น proxy ง่าย ๆ ไม่ต้องใช้ API keys, usage plans หรือ request validation และต้องการ **ค่าใช้จ่ายต่ำและ latency ต่ำ** ใน SAM ควรกำหนด event type ใด?",
       "options": [
         "Type: Api ซึ่งสร้าง API Gateway REST API (v1)",
         "Type: HttpApi ซึ่งสร้าง API Gateway HTTP API (v2)",

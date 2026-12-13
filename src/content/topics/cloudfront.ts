@@ -1139,7 +1139,7 @@ const topic: Topic = {
         "ใช้ได้กับทุก origin ผ่าน edge และยังได้ประโยชน์จากการ cache"
       ],
       "answerIndex": 3,
-      "explanation": "**CloudFront Signed URL** ให้สิทธิ์ที่ edge ครอบคลุม **ทุก origin** และ leverage caching โดย sign ด้วย key ของ trusted key group · S3 pre-signed URL ใช้ IAM identity ของผู้สร้างและเข้า S3 โดยตรงเท่านั้น (ตัวเลือกแรกอธิบายพฤติกรรมนั้น) · CloudFront signed URL ไม่จำกัดแค่ S3 และไม่ต้อง public · ต้องมี private key sign เสมอ ไม่ได้ตรวจจาก IAM ผู้เรียก"
+      "explanation": "**CloudFront Signed URL** ให้สิทธิ์ที่ edge ครอบคลุม **ทุก origin** และ leverage caching โดย sign ด้วย key ของ trusted key group · การใช้สิทธิ์ IAM ของผู้สร้าง URL เข้า S3 โดยตรงคือพฤติกรรมของ **S3 pre-signed URL** ไม่ใช่ของ CloudFront · CloudFront signed URL ไม่จำกัดแค่ S3 และไม่ต้องเปิด bucket เป็น public · ต้องมี private key sign เสมอ ไม่ได้ตรวจจาก IAM ของผู้เรียก"
     },
     {
       "q": "บริษัทสื่อมีสิทธิ์เผยแพร่ซีรีส์เฉพาะในญี่ปุ่นและเกาหลีใต้ และต้องการให้ CloudFront **ปฏิเสธ request จากประเทศอื่นทั้งหมด** โดยไม่แก้โค้ดของ origin ควรตั้งค่าอย่างไร?",

@@ -1587,7 +1587,7 @@ const topic: Topic = {
       "explanation": "**Annotations** เป็น key-value ที่ **index** ใช้ filter/search trace ใน console ได้ (สูงสุด 50 ต่อ trace) · **Metadata** ไม่ index ค้นหาไม่ได้ เหมาะเก็บข้อมูลเพิ่มเติม · `X-Amzn-Trace-Id` เป็นรูปแบบ trace ID ที่ X-Ray กำหนดเอง (`1-<epoch>-<random>`) ใส่ค่าอื่นไม่ได้ · Logs Insights ค้นหา log ไม่ใช่ trace ใน X-Ray"
     },
     {
-      "q": "แอปบน Lambda ที่เปิด active tracing สร้าง trace จำนวนมาก ทีมต้องการ **ลดสัดส่วน trace ที่เก็บ** เหลือประมาณ 1% สำหรับ endpoint `/health` ที่ถูกเรียกถี่ โดย **ไม่ต้องแก้โค้ดหรือ redeploy** ควรทำอย่างไร?",
+      "q": "API บน API Gateway (เปิด X-Ray tracing) ที่เรียก Lambda สร้าง trace จำนวนมาก ทีมต้องการ **ลดสัดส่วน trace ที่เก็บ** เหลือประมาณ 1% สำหรับ endpoint `/health` ที่ถูกเรียกถี่ โดย **ไม่ต้องแก้โค้ดหรือ redeploy** ควรทำอย่างไร?",
       "options": [
         "ตั้งค่า sampling rate ในโค้ดของ Lambda ด้วย X-Ray SDK แล้ว deploy เวอร์ชันใหม่",
         "ตั้ง sampling rule ที่ API Gateway ให้ดูเฉพาะ header `X-Amzn-Trace-Id` ที่ลงท้ายด้วย health",
@@ -1595,7 +1595,7 @@ const topic: Topic = {
         "สร้าง sampling rule ใน X-Ray ที่ match URL path `/health` และตั้ง rate 0.01"
       ],
       "answerIndex": 3,
-      "explanation": "**Sampling rules** ตั้งที่ X-Ray console/API ได้โดยไม่ต้องแก้โค้ดหรือ redeploy โดย match ด้วย URL path, HTTP method ฯลฯ และกำหนด reservoir + rate (default คือ 1 req/s + 5%) · แก้ในโค้ดต้อง deploy ใหม่และขัดเงื่อนไข · header trace ID ไม่ได้ใช้ match rule และเป็น ID ที่ระบบสร้าง · ปิด/เปิด tracing เป็นการตัดสินใจทั้ง function ไม่ใช่เฉพาะ endpoint"
+      "explanation": "**Sampling rules** ตั้งที่ X-Ray console/API ได้โดยไม่ต้องแก้โค้ดหรือ redeploy โดย match ด้วย URL path, HTTP method ฯลฯ และมีผลที่จุดเริ่ม trace (API Gateway) ซึ่งเป็นผู้ตัดสินใจ sampling ให้ Lambda ที่อยู่ถัดไป (sampling ของ Lambda เองปรับไม่ได้) · แก้ในโค้ดต้อง deploy ใหม่และขัดเงื่อนไข · header trace ID ไม่ได้ใช้ match rule และเป็น ID ที่ระบบสร้าง · ปิด/เปิด tracing เป็นการตัดสินใจทั้ง function ไม่ใช่เฉพาะ endpoint"
     },
     {
       "q": "ทีมรัน container บน ECS Fargate และเปิด X-Ray SDK ในแอปแล้ว แต่ไม่พบ trace ใน X-Ray เลย ทีมตรวจสอบพบว่าแอป instrument ถูกต้อง ทีมต้องการ **ให้ trace ส่งถึง X-Ray** บน Fargate ควรทำอย่างไร?",
@@ -1678,12 +1678,12 @@ const topic: Topic = {
       "q": "ผู้ตรวจสอบภายนอกต้องการหลักฐานว่า log file ของ CloudTrail ที่เก็บใน S3 **ไม่ถูกแก้ไขหรือลบ** หลังถูกเขียนลงไป ทีมต้องการเปิดฟีเจอร์ที่ **พิสูจน์ความถูกต้องของไฟล์ log** ควรตั้งค่าอย่างไร?",
       "options": [
         "เปิด CloudTrail Insights บน trail เพื่อตรวจจับการแก้ไขไฟล์ log",
-        "เปิด data events ของ S3 บน bucket ที่เก็บ log เพื่อดูว่าใครแก้ไฟล์",
-        "เปลี่ยน trail เป็น multi-region trail เพื่อให้ log ไม่ถูกแก้ไข",
+        "เปิด S3 Object Lock บน bucket ที่เก็บ log เพื่อพิสูจน์ว่าไฟล์ไม่ถูกแก้",
+        "เข้ารหัสไฟล์ log ด้วย SSE-KMS เพื่อพิสูจน์ว่าไฟล์ไม่ถูกแก้ไข",
         "เปิด log file integrity validation บน trail"
       ],
       "answerIndex": 3,
-      "explanation": "**Log File Integrity Validation** ใช้ SHA-256 hashing + RSA signing สร้าง digest file พิสูจน์ว่า log ไม่ถูกแก้ไข/ลบ · Insights ตรวจจับกิจกรรม API ผิดปกติ ไม่เกี่ยวกับความถูกต้องของไฟล์ · data events ของ S3 บันทึกการเข้าถึง object แต่ไม่ได้พิสูจน์เนื้อหา log · multi-region ขยายการจับ event ไม่เกี่ยวกับ tamper"
+      "explanation": "**Log File Integrity Validation** ใช้ SHA-256 hashing + RSA signing สร้าง digest file พิสูจน์ว่า log ไม่ถูกแก้ไข/ลบ · Insights ตรวจจับกิจกรรม API ผิดปกติ ไม่เกี่ยวกับความถูกต้องของไฟล์ · Object Lock **ป้องกัน** การลบ/แก้ แต่ไม่ได้ **พิสูจน์** ว่าไฟล์ที่อยู่ตรงกับที่ CloudTrail เขียน · SSE-KMS เข้ารหัสข้อมูล ไม่ได้ให้หลักฐานว่าไฟล์ไม่ถูกเปลี่ยน"
     },
     {
       "q": "บริษัทต้องเก็บ audit log การเรียก API ของ **ทุก account ใน AWS Organizations ทุก Region** ไว้ 7 ปีและต้อง query ย้อนหลังได้ ทีมต้องการ **ตั้งค่าจากจุดเดียว** ควรทำอย่างไร?",

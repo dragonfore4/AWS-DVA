@@ -187,7 +187,7 @@ export function CommandPalette({ items }: { items: SearchItem[] }) {
               onChange={(e) => setQuery(e.target.value)}
               onKeyDown={onInputKey}
               placeholder="ค้นหาทุกอย่างในเนื้อหา เช่น Bucket Key, exponential backoff, GSI..."
-              className="flex-1 bg-transparent py-3.5 text-[0.95rem] text-[var(--ink)] outline-none placeholder:text-[var(--ink-faint)]"
+              className="min-w-0 flex-1 bg-transparent py-3.5 text-base text-[var(--ink)] outline-none placeholder:text-[var(--ink-faint)] md:text-[0.95rem]"
             />
             <kbd className="rounded border border-[var(--rule)] bg-[var(--bg-soft)] px-1.5 py-0.5 font-mono text-[0.65rem] text-[var(--ink-faint)]">
               Esc

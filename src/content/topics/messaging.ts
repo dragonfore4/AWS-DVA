@@ -269,7 +269,7 @@ const topic: Topic = {
       "blocks": [
         {
           "type": "paragraph",
-          "text": "**SNS FIFO topic** ให้ทั้ง **ordering** และ **deduplication** เหมือน SQS FIFO ใช้ **MessageGroupId** และ deduplication id (หรือ content-based dedup) แต่มีข้อจำกัดสำคัญคือ subscribe ได้เฉพาะ **SQS FIFO queue** เท่านั้น (ไม่รองรับ Lambda/HTTP/email โดยตรง)"
+          "text": "**SNS FIFO topic** ให้ทั้ง **ordering** และ **deduplication** เหมือน SQS FIFO ใช้ **MessageGroupId** และ deduplication id (หรือ content-based dedup) subscriber ที่รักษาลำดับและ dedup ได้ตลอดเส้นทางคือ **SQS FIFO queue** ส่วน **SQS standard queue** ก็ subscribe FIFO topic ได้ (ตั้งแต่ ก.ย. 2023 — เดิมได้เฉพาะ FIFO queue) แต่จะไม่รักษาลำดับและอาจได้ข้อความซ้ำ ทั้งนี้ subscribe Lambda/HTTP/email โดยตรงไม่ได้"
         },
         {
           "type": "heading",
@@ -846,12 +846,12 @@ const topic: Topic = {
       "q": "ข้อใดอธิบาย SNS FIFO topic ได้ถูกต้อง?",
       "options": [
         "subscribe อะไรก็ได้รวมถึง Lambda และ HTTP",
-        "รับประกัน ordering และ deduplication และ subscribe ได้เฉพาะ SQS FIFO queue เท่านั้น",
+        "รับประกัน ordering และ deduplication และใช้ SQS FIFO queue เป็น subscriber เพื่อรักษาลำดับตลอดเส้นทาง",
         "ไม่รองรับ message filtering",
         "ไม่ต้องใช้ MessageGroupId"
       ],
       "answerIndex": 1,
-      "explanation": "SNS FIFO topic ให้ ordering และ deduplication เหมือน SQS FIFO และต้อง subscribe ด้วย SQS FIFO queue เท่านั้น (endpoint type อื่นไม่รองรับ) ต้องใช้ MessageGroupId และ deduplication id/content-based dedup สามารถใช้ message filtering ได้"
+      "explanation": "SNS FIFO topic ให้ ordering และ deduplication เหมือน SQS FIFO และใช้ **SQS FIFO queue** เป็น subscriber เพื่อรักษาลำดับตลอดเส้นทาง (SQS standard queue ก็ subscribe ได้ตั้งแต่ ก.ย. 2023 แต่ไม่รักษาลำดับ; Lambda/HTTP/email subscribe โดยตรงไม่ได้) ต้องใช้ MessageGroupId และ deduplication id/content-based dedup สามารถใช้ message filtering ได้"
     },
     {
       "q": "Producer เขียนข้อมูลเข้า shard เดิมเร็วเกินไปจนเจอ ProvisionedThroughputExceededException แนวทางแก้ที่เหมาะสมที่สุดคือ?",
@@ -1106,7 +1106,7 @@ const topic: Topic = {
         "SNS FIFO topic ที่ subscribe ด้วย SQS standard queue พร้อมเปิด content-based dedup"
       ],
       "answerIndex": 0,
-      "explanation": "**SNS FIFO topic** ให้ ordering + dedup โดยใช้ MessageGroupId และ subscribe ได้เฉพาะ **SQS FIFO queue** · Lambda/HTTP/email เป็น subscriber ของ FIFO topic ไม่ได้ · standard topic ไม่รับประกันลำดับ ต่อให้ปลายทางเป็น FIFO · FIFO topic ส่งเข้า standard queue ไม่ได้ จึงเป็น architecture ที่ใช้ไม่ได้"
+      "explanation": "**SNS FIFO topic** ให้ ordering + dedup โดยใช้ MessageGroupId และต้อง subscribe ด้วย **SQS FIFO queue** จึงรักษาลำดับและไม่ซ้ำได้ตลอดเส้นทาง · Lambda subscribe FIFO topic โดยตรงไม่ได้ (ต้องผ่าน SQS) · standard topic ไม่รับประกันลำดับ ต่อให้ปลายทางเป็น FIFO · SQS standard queue subscribe FIFO topic ได้ (ตั้งแต่ ก.ย. 2023) แต่ไม่รักษาลำดับและอาจได้ข้อความซ้ำ จึงไม่ตรงเงื่อนไข"
     },
     {
       "q": "ทีมมี Kinesis Data Stream 4 shard ที่ producer ใช้ partition key เป็น `deviceType` ซึ่งมีแค่ 3 ค่า ทีมเพิ่ม shard เป็น 8 แล้วแต่ยังเจอ `ProvisionedThroughputExceededException` อยู่ที่ shard เดิม ๆ ทีมต้องการแก้ปัญหา **โดยไม่เพิ่ม shard อีก** ควรทำอย่างไร?",
@@ -1208,7 +1208,7 @@ const topic: Topic = {
       "explanation": "S3 **ซ้ำ event + prefix เดียวกันไม่ได้** ใช้ **SNS fan-out**: S3 ส่งเข้า topic เดียว แล้ว topic แยกไปหลาย SQS queue · bucket สามใบเพิ่มต้นทุนและความซับซ้อนโดยไม่จำเป็น · queue เดียว message ถูก consumer เพียงตัวเดียวรับไป ทีมอื่นจะไม่ได้ event เหมือนกัน · notification ซ้อนกันคือสิ่งที่ถูกจำกัดตั้งแต่ต้น"
     },
     {
-      "q": "แอปบน Lambda เดิมใช้ SQS standard queue ที่ทีมตั้ง Maximum concurrency ไว้ ทีมพบว่าช่วง peak Lambda scale เร็วจนท่วม database ที่มี connection จำกัด ทีมต้องการ **จำกัดจำนวน Lambda ที่อ่านจาก queue นี้พร้อมกัน** โดยไม่กระทบ function อื่นในบัญชี ควรตั้งอะไร?",
+      "q": "แอปบน Lambda อ่านจาก SQS standard queue ที่ทีม **ยังไม่ได้ตั้งค่า concurrency ใด ๆ** ทีมพบว่าช่วง peak Lambda scale เร็วจนท่วม database ที่มี connection จำกัด ทีมต้องการ **จำกัดจำนวน Lambda ที่อ่านจาก queue นี้พร้อมกัน** โดยไม่กระทบ function อื่นในบัญชี ควรตั้งอะไร?",
       "options": [
         "ตั้ง reserved concurrency บนทุก function ในบัญชีเพื่อจำกัดการ scale ทั้งหมด",
         "ลด visibility timeout ของ queue เพื่อให้ message ถูกส่งให้ Lambda ช้าลง",

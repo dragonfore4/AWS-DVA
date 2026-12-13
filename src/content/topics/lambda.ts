@@ -1518,7 +1518,7 @@ const topic: Topic = {
         "เอา EFS ออกอย่างเดียว เพราะ Provisioned Concurrency และ /tmp 2 GB ใช้ร่วมได้"
       ],
       "answerIndex": 2,
-      "explanation": "SnapStart **ไม่รองรับ** Provisioned Concurrency, Amazon EFS และ ephemeral storage **มากกว่า 512 MB** และใช้ได้เฉพาะ **published version / alias ที่ชี้ version** (ไม่ใช่ $LATEST) · SnapStart ใช้ได้ทั้ง zip และ container image · Provisioned Concurrency ใช้ร่วมไม่ได้"
+      "explanation": "SnapStart **ไม่รองรับ** Provisioned Concurrency, Amazon EFS และ ephemeral storage **มากกว่า 512 MB** และใช้ได้เฉพาะ **published version / alias ที่ชี้ version** (ไม่ใช่ $LATEST) · การเปลี่ยนแค่ $LATEST เป็น alias ไม่พอ เพราะ Provisioned Concurrency, EFS และ /tmp 2 GB ยังใช้ร่วมไม่ได้ · การย้ายเป็น container image ไม่ช่วย (บทเรียนระบุว่า SnapStart ใช้กับ container image ไม่ได้) · Provisioned Concurrency ก็ต้องเอาออกด้วย ไม่ใช่แค่ EFS"
     },
     {
       "q": "Developer สร้าง deployment package แบบ .zip ขนาด 120 MB (ยังไม่แตกไฟล์ ~210 MB) และ upload ผ่าน Lambda console ไม่สำเร็จ ต้องการ deploy โดย **ไม่เปลี่ยนรูปแบบ packaging** ควรทำอย่างไร?",
@@ -1723,11 +1723,11 @@ const topic: Topic = {
       "options": [
         "ลด batch size ของ event source mapping เหลือ 1 เพื่อไม่ให้มี message อื่นร่วม batch",
         "เปิด ReportBatchItemFailures และคืน batchItemFailures ของ message ที่ล้มเหลว",
-        "ให้ฟังก์ชันลบ message ที่สำเร็จเองด้วย DeleteMessageBatch แล้วค่อย throw error",
+        "ตั้ง DLQ พร้อม maxReceiveCount = 1 บน queue เพื่อแยก message ที่ล้มเหลวออก",
         "เปลี่ยนเป็น FIFO queue เพื่อให้ Lambda ข้ามเฉพาะ message ที่ล้มเหลวไปประมวลผลต่อ"
       ],
       "answerIndex": 1,
-      "explanation": "**Partial batch response** (`ReportBatchItemFailures` + คืน `batchItemFailures` พร้อม `itemIdentifier`) ทำให้เฉพาะ message ที่ระบุกลับเข้า queue · batch size 1 ได้ผลแต่ throughput และต้นทุนแย่มาก · ลบเองแล้ว throw ใช้ได้บางกรณีแต่เป็น workaround ที่เสี่ยงและไม่ใช่วิธีที่แนะนำ · FIFO ไม่ข้าม message ที่ล้มเหลว (กลับทำให้ message group ติด)"
+      "explanation": "**Partial batch response** (`ReportBatchItemFailures` + คืน `batchItemFailures` พร้อม `itemIdentifier`) ทำให้เฉพาะ message ที่ระบุกลับเข้า queue · batch size 1 ได้ผลแต่ throughput และต้นทุนแย่มาก · DLQ ที่ maxReceiveCount = 1 ย้าย message ที่ล้มเหลวออกจาก queue ไปเลย ไม่ได้ให้กลับเข้า queue และ 9 message ที่สำเร็จก็ยังถูกประมวลผลซ้ำ · FIFO ไม่ข้าม message ที่ล้มเหลว (กลับทำให้ message group ติด)"
     },
     {
       "q": "Developer เปิด ReportBatchItemFailures บน DynamoDB Streams event source mapping แล้ว แต่ในโค้ดเมื่อพบ record ที่ล้มเหลว ฟังก์ชันกลับ throw exception ออกมาแทนการคืนค่า Lambda จะทำอย่างไร?",

@@ -716,7 +716,7 @@ const topic: Topic = {
       "options": [
         "Cognito User Pool ซึ่งเป็น user directory ที่ออก JWT หลัง authenticate สำเร็จ",
         "Cognito Identity Pool ซึ่งเก็บ user directory และออก JWT ให้แอปโดยตรง",
-        "Cognito Identity Pool ซึ่งเก็บ user directory พร้อม password policy และออก JWT ให้แอปโดยตรง",
+        "IAM user หนึ่งคนต่อผู้ใช้แอปแต่ละคน พร้อมกำหนด password policy ผ่าน IAM",
         "AWS Directory Service Simple AD บน EC2 ที่ทีมต้อง patch และดูแลเอง"
       ],
       "answerIndex": 0,
@@ -836,9 +836,9 @@ const topic: Topic = {
       "q": "ทีมตั้งค่า ALB `authenticate-cognito` แล้วแต่ผู้ใช้ล็อกอินแล้ว redirect กลับมาไม่สำเร็จ ตรวจพบว่า Cognito app client ยังไม่ได้ตั้ง callback URL ของ ALB ต้องแก้โดย **ไม่เปลี่ยน architecture** ควรเพิ่ม callback URL ใดใน app client?",
       "options": [
         "`https://<ALB DNS หรือ CNAME>/callback` ตามที่ Hosted UI ใช้ทั่วไปทุกกรณี",
-        "`allow` ซึ่งส่ง request ต่อไป backend โดยไม่มี user claims และไม่ redirect ไป IdP เลย",
+        "`http://<ALB DNS หรือ CNAME>/oauth2/idpresponse` บน HTTP listener พอร์ต 80",
         "`https://<User Pool domain>/login` ซึ่งเป็นหน้า Hosted UI ของ User Pool",
-        "`https://<ALB DNS หรือ CNAME>/oauth2/idpresponse` โดยเขียนเป็นตัวพิมพ์เล็กทั้งหมด"
+        "`https://<ALB DNS หรือ CNAME>/oauth2/idpresponse` (ตัวพิมพ์เล็ก)"
       ],
       "answerIndex": 3,
       "explanation": "ALB ต้องการ callback URL **`https://<ALB DNS หรือ CNAME>/oauth2/idpresponse`** (ตัวพิมพ์เล็กทั้งหมด) ใน app client · `/callback` ไม่ใช่ path ที่ ALB ใช้ · HTTP ใช้ไม่ได้เพราะต้อง HTTPS listener · URL ของ Hosted UI คือหน้า login ไม่ใช่ปลายทาง redirect กลับไปยัง ALB"
@@ -914,8 +914,8 @@ const topic: Topic = {
       "options": [
         "ขอ certificate จาก ACM ใน ap-southeast-1 เพราะ User Pool อยู่ region เดียวกัน",
         "อัปโหลด certificate ไปที่ IAM server certificate store ใน ap-southeast-1",
-        "ขอ certificate จาก ACM ใน region us-east-1 แล้วผูกกับ custom domain ของ User Pool",
-        "ใช้ access token ขอ token ชุดใหม่ เพราะ access token มีอายุยาวที่สุดในบรรดา token ทั้งสามชนิด"
+        "ขอ certificate จาก ACM ใน us-east-1 แล้วผูกกับ custom domain",
+        "ขอ certificate จาก ACM ใน us-east-1 แล้วติดตั้งบน ALB ที่อยู่หน้า Hosted UI"
       ],
       "answerIndex": 2,
       "explanation": "Hosted UI custom domain ต้องใช้ **ACM certificate ใน us-east-1** ไม่ว่า User Pool จะอยู่ region ใด · ACM ใน ap-southeast-1 ใช้กับ custom domain ของ Hosted UI ไม่ได้ · IAM certificate store ไม่ใช่วิธีที่ Cognito ใช้ · Hosted UI เป็นบริการที่ AWS host ให้ ไม่ได้ทำงานผ่าน ALB ของทีม"

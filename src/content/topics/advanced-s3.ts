@@ -630,10 +630,10 @@ const topic: Topic = {
     {
       "q": "ทีมต้อง upload ไฟล์วิดีโอ 20 GB จากสำนักงานในยุโรปไปยัง bucket ใน us-east-1 ให้เร็วที่สุด โดยเน้นทั้งการแบ่งส่งแบบขนานและลดผลกระทบจากระยะทาง ควรทำอย่างไร?",
       "options": [
-        "ขึ้นต้นด้วย x-amz-meta- และ S3 เก็บ key เป็นตัวพิมพ์เล็ก",
-        "ขึ้นต้นด้วย x-amz-tag- และ S3 เก็บ key ตามตัวพิมพ์ที่ส่งมา",
-        "ขึ้นต้นด้วย x-amz-system- และ S3 เก็บ key เป็นตัวพิมพ์ใหญ่",
-        "ไม่มีข้อกำหนดชื่อ header เพราะ S3 เก็บอะไรก็ได้ตามที่ส่งมา"
+        "ใช้ multipart upload ร่วมกับ S3 Transfer Acceleration",
+        "ใช้ single PUT ร่วมกับ S3 Transfer Acceleration",
+        "ใช้ byte-range fetches แบบขนานเพื่อส่งไฟล์",
+        "ใช้ multipart upload ร่วมกับ S3 Select เพื่อลดข้อมูล"
       ],
       "answerIndex": 0,
       "explanation": "ไฟล์ >5 GB **ต้องใช้ multipart upload** (แนะนำเมื่อ >100 MB) ซึ่ง upload แบบขนาน และ **Transfer Acceleration** ส่งผ่าน edge location ที่ใกล้แล้ววิ่งบน AWS private network ใช้ร่วมกันได้ · single PUT รองรับได้ไม่เกิน 5 GB · byte-range fetches ใช้ตอน **download** ไม่ใช่ upload · S3 Select กรองข้อมูลตอนอ่านไม่เกี่ยวกับการ upload"

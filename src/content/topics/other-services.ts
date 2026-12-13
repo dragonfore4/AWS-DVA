@@ -209,7 +209,7 @@ const topic: Topic = {
         {
           "type": "callout",
           "variant": "warn",
-          "body": "ข้อสอบชอบถามว่า message ใหญ่กว่า 1 MB ควรใช้อะไร: **Kinesis จำกัด 1 MB** เปลี่ยนไม่ได้ แต่ **MSK ปรับ config ให้รองรับ message ใหญ่กว่า 1 MB ได้** ดังนั้นถ้าต้องส่ง message ขนาดใหญ่ MSK เป็นคำตอบ",
+          "body": "ข้อสอบชอบถามว่า message ขนาดใหญ่ควรใช้อะไร: **Kinesis Data Streams รองรับ record ได้สูงสุด 10 MiB** (**เดิม 1 MB** — ข้อสอบเก่ายังอาจใช้ค่านี้) และขยายเกินนั้นไม่ได้ ส่วน **MSK default 1 MB แต่ปรับ config ให้ใหญ่กว่านั้นได้** ดังนั้นถ้าต้องส่ง message ใหญ่กว่าเพดานของ Kinesis MSK เป็นคำตอบ",
           "title": "กับดัก: ขนาด message"
         }
       ]
@@ -628,13 +628,13 @@ const topic: Topic = {
     {
       "q": "ข้อใดถูกต้องเกี่ยวกับขนาด message ของ Amazon MSK เทียบกับ Kinesis Data Streams?",
       "options": [
-        "Kinesis มี record limit ที่ 1 MB ส่วน MSK สามารถปรับ config ให้รองรับ message ใหญ่กว่า 1 MB ได้ (default 1 MB)",
+        "Kinesis มี record limit สูงสุด 10 MiB (เดิม 1 MB) ส่วน MSK default 1 MB แต่ปรับ config ให้รองรับ message ใหญ่กว่านั้นได้",
         "MSK และ Kinesis รองรับ message ขนาดเท่ากันที่ 1 MB",
         "MSK จำกัดที่ 256 KB เท่านั้น",
-        "Kinesis รองรับได้ถึง 10 MB โดย default"
+        "Kinesis จำกัดที่ 256 KB ต่อ record เท่านั้น"
       ],
       "answerIndex": 0,
-      "explanation": "Kinesis Data Streams มี data record limit ที่ 1 MB ต่อ record (hard limit) ส่วน MSK มี default message size 1 MB แต่สามารถ configure ให้รองรับ message ที่ใหญ่กว่า 1 MB ได้"
+      "explanation": "Kinesis Data Streams รองรับ data record ได้สูงสุด **10 MiB** (เดิม 1 MB — ข้อสอบเก่ายังอาจใช้ค่านี้) และขยายเกินนั้นไม่ได้ ส่วน MSK มี default message size 1 MB แต่ configure ให้ใหญ่กว่านั้นได้ ทั้งคู่ไม่ได้จำกัดที่ 256 KB"
     },
     {
       "q": "ต้องการ provision และ auto-renew TLS/SSL certificate ฟรีเพื่อใช้กับ Application Load Balancer ควรใช้บริการใด?",
@@ -991,15 +991,15 @@ const topic: Topic = {
       "explanation": "**MSK** คือ fully managed Apache Kafka จึงใช้ **Kafka API/tooling เดิม** ได้ เหมาะกับการ migrate · Kinesis ใช้ API ของ AWS (shard) ไม่ใช่ Kafka API ต้องแก้โค้ด · SQS FIFO ไม่รองรับโปรโตคอล Kafka · EventBridge เป็น event bus ไม่ใช่ Kafka-compatible endpoint"
     },
     {
-      "q": "ระบบ streaming ส่ง message เดี่ยวขนาด 5 MB ต่อ record และทีมกำลังเลือกระหว่าง Kinesis Data Streams กับ Amazon MSK ต้องการ **ส่ง message ขนาดนี้ได้** โดยปรับการตั้งค่า ควรเลือกอะไร?",
+      "q": "ระบบ streaming ต้องส่ง message เดี่ยวขนาด **15 MB** ต่อ record และทีมกำลังเลือกระหว่าง Kinesis Data Streams กับ Amazon MSK ต้องการ **ส่ง message ขนาดนี้ได้** โดยปรับการตั้งค่า ควรเลือกอะไร?",
       "options": [
-        "Kinesis Data Streams เพราะปรับ record size เกิน 1 MB ได้ด้วยการเพิ่มจำนวน shard",
-        "Kinesis Data Streams เพราะขอเพิ่ม quota ของ record size ผ่าน Service Quotas ได้",
-        "Amazon MSK เพราะ default อนุญาต message ได้ถึง 10 MB โดยไม่ต้องปรับ config ใด ๆ",
-        "Amazon MSK เพราะปรับ config ให้รองรับ message ใหญ่กว่า 1 MB ได้"
+        "Kinesis Data Streams เพราะ record ปรับให้ใหญ่ได้ไม่จำกัดด้วยการเพิ่ม shard",
+        "Kinesis Data Streams เพราะขอเพิ่มขนาด record เกิน 10 MiB ผ่าน Service Quotas ได้",
+        "Amazon MSK เพราะ default อนุญาต message ได้ถึง 20 MB โดยไม่ต้องปรับ config",
+        "Amazon MSK เพราะปรับ config ให้รองรับ message ใหญ่กว่าค่า default ได้"
       ],
       "answerIndex": 3,
-      "explanation": "**Kinesis จำกัด 1 MB ต่อ record** (hard limit ปรับไม่ได้) ส่วน **MSK default 1 MB แต่ปรับ config ให้ใหญ่กว่า 1 MB ได้** (เช่น 10 MB) · เพิ่ม shard เพิ่ม throughput ไม่ได้ขยายขนาด record · ขอ quota เพิ่มไม่ได้เพราะเป็น hard limit · MSK default คือ 1 MB ไม่ใช่ 10 MB ต้องปรับ config เอง"
+      "explanation": "**Kinesis Data Streams รองรับ record ได้สูงสุด 10 MiB** (ค่าเดิม 1 MB ซึ่งข้อสอบเก่ายังอาจใช้) จึงส่ง 15 MB ไม่ได้ · **MSK default 1 MB แต่ปรับ config ให้ใหญ่กว่านั้นได้** · เพิ่ม shard เพิ่ม throughput ไม่ได้ขยายขนาด record · ขนาด record สูงสุดของ Kinesis ขอเพิ่มเกิน 10 MiB ไม่ได้ · MSK default คือ 1 MB ไม่ใช่ 20 MB ต้องปรับ config เอง"
     },
     {
       "q": "ทีมต้องการ HTTPS สำหรับเว็บที่ใช้ CloudFront และ ALB ในหลาย region ใน ap-southeast-1 พบว่า certificate จาก ACM ไม่ปรากฏให้เลือกใน CloudFront แม้ออก certificate ไว้แล้ว ควรแก้อย่างไร?",

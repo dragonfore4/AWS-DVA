@@ -673,13 +673,13 @@ const topic: Topic = {
     {
       "q": "ทีมต้องลบ **ถาวร** เฉพาะ version หนึ่งของ object ที่มี sensitive data ใน bucket ที่เปิด versioning การเรียก DELETE ธรรมดาแล้วข้อมูลยังอยู่ในระบบ จะต้องทำอย่างไร?",
       "options": [
-        "restore จาก S3 Glacier ที่ replicate ไว้อัตโนมัติให้แล้ว",
-        "เปิด versioning ใหม่อีกครั้งเพื่อให้ไฟล์กลับมาเป็นปัจจุบัน",
-        "ลบ delete marker ของ object นั้นออกจาก bucket",
-        "upload ไฟล์เดียวกันใหม่แล้วลบ version id เดิมออกให้หมด"
+        "DELETE object โดยไม่ระบุ version id อีกครั้ง",
+        "suspend versioning ของ bucket แล้วค่อย DELETE object",
+        "DELETE object โดยระบุ version id ของ version นั้น",
+        "ตั้ง lifecycle ย้าย version นั้นไป Glacier Deep Archive"
       ],
       "answerIndex": 2,
-      "explanation": "การลบถาวรต้อง **ระบุ version id** เฉพาะเจาะจง · DELETE ธรรมดาสร้างแค่ delete marker · **suspend versioning ไม่ลบ version เดิม** · lifecycle ย้ายไป Deep Archive ยังเก็บข้อมูลไว้ ไม่ใช่การลบ"
+      "explanation": "การลบถาวรต้อง **DELETE โดยระบุ version id** ของ version ที่ต้องการ (ต้องมีสิทธิ์ `s3:DeleteObjectVersion`) · DELETE โดยไม่ระบุ version id แค่สร้าง **delete marker** ข้อมูล version เดิมยังอยู่ · **suspend versioning ไม่ลบ version เดิม** · lifecycle ย้ายไป Deep Archive ยังเก็บข้อมูลไว้ ไม่ใช่การลบ"
     },
     {
       "q": "ทีมตั้ง Cross-Region Replication จาก bucket ใน us-east-1 ไป eu-west-1 แต่ตั้งค่าไม่สำเร็จ ทั้งที่ IAM role ถูกต้องแล้ว และเปิด versioning ที่ destination ไว้แล้ว สิ่งที่น่าจะขาดคืออะไร?",
@@ -695,10 +695,10 @@ const topic: Topic = {
     {
       "q": "เปิด replication ไปแล้ว แต่ใน source bucket มี object เก่า 2 TB ที่ upload ก่อนตั้งค่า ทีมต้องการให้ object เก่าไปปรากฏที่ destination ด้วย ควรทำอย่างไร?",
       "options": [
-        "ยังไม่ได้เปิด versioning ที่ source bucket",
-        "ต้องเปิด Transfer Acceleration ที่ทั้งสอง bucket ก่อนเสมอ",
-        "ต้องตั้ง storage class ของ destination เป็น Glacier ก่อนเสมอ",
-        "ต้องปิด Block Public Access ของ destination bucket ก่อนเสมอ"
+        "ใช้ S3 Batch Replication กับ object ที่มีอยู่เดิม",
+        "รอให้ replication ทยอย sync object เก่าเองอัตโนมัติ",
+        "ปิดแล้วเปิด replication rule ใหม่เพื่อให้ทำย้อนหลัง",
+        "ตั้ง lifecycle rule ให้ copy object เก่าไป destination"
       ],
       "answerIndex": 0,
       "explanation": "หลังเปิด replication จะ replicate เฉพาะ **object ใหม่** ส่วน object เดิมต้องใช้ **S3 Batch Replication** · replication ไม่ sync ของเก่าให้เอง · การเปิดปิดใหม่ไม่ย้อนหลัง · lifecycle rule ทำ transition/expiration ภายใน bucket ไม่ได้ copy ไป bucket อื่น"
@@ -706,13 +706,13 @@ const topic: Topic = {
     {
       "q": "ทีมตั้ง replication bucket1 → bucket2 และ bucket2 → bucket3 แล้วเขียน object ใหม่ลง bucket1 แต่ไม่พบ object นั้นใน bucket3 ทีมควรเข้าใจอย่างไร?",
       "options": [
-        "รอสักครู่ เพราะ replication จะ sync object เก่าให้อัตโนมัติเอง",
-        "ใช้ S3 Batch Replication กับ object เดิมที่มีอยู่",
-        "ปิดแล้วเปิด replication ใหม่เพื่อให้ replicate ย้อนหลังเองทั้งหมด",
-        "ตั้ง lifecycle rule ให้ copy object เก่าไป destination ให้เรียบร้อย"
+        "รอสักครู่ เพราะ bucket2 จะส่งต่อ object ไป bucket3 ให้ตามลำดับ",
+        "ตั้ง replication จาก bucket1 ไป bucket3 โดยตรง เพราะไม่มี chaining",
+        "เปิด versioning ที่ bucket3 แล้ว object จาก bucket1 จะตามมาเอง",
+        "เปลี่ยน bucket2 → bucket3 เป็น SRR เพราะ SRR ส่งต่อ object ได้"
       ],
       "answerIndex": 1,
-      "explanation": "S3 replication **ไม่มี chaining** object ที่มาจาก replication ไม่ถูก replicate ต่อ ต้องตั้ง bucket1 → bucket3 โดยตรง · replication เป็น **asynchronous** ไม่ใช่ synchronous · Block Public Access ไม่เกี่ยว · SRR ก็ไม่ chain เช่นกัน"
+      "explanation": "S3 replication **ไม่มี chaining** object ที่มาจาก replication จะไม่ถูก replicate ต่อ จึงต้องตั้ง **bucket1 → bucket3 โดยตรง** · การรอไม่ช่วย เพราะ bucket2 ไม่ส่งต่อ object ที่ replicate มา · versioning เป็นข้อกำหนดของ replication แต่ไม่ทำให้เกิด chaining · SRR ก็ไม่ chain เช่นเดียวกับ CRR"
     },
     {
       "q": "ทีม ops ต้องการรวม log จากหลาย bucket ใน Region เดียวกันมาไว้ที่ bucket กลาง โดยอัตโนมัติและไม่ต้องข้าม Region ควรใช้อะไร?",
@@ -789,7 +789,7 @@ const topic: Topic = {
         "Glacier ทุกแบบมี durability ต่ำกว่า Standard เพราะต้อง restore ก่อน"
       ],
       "answerIndex": 0,
-      "explanation": "ทุก class มี **durability 11 nines เท่ากัน** ต่างกันที่ availability, ราคา, minimum duration และ retrieval time · ความถี่การเข้าถึงไม่เกี่ยวกับ durability · ระยะเวลาเก็บก็ไม่เกี่ยว · One Zone-IA ต่างที่ availability 99.5% และความเสี่ยงของ AZ เดียว ไม่ใช่ตัวเลข durability ที่ AWS ระบุไว้ในบทเรียน"
+      "explanation": "ทุก class มี **durability 11 nines เท่ากัน** ต่างกันที่ availability, ราคา, minimum duration และ retrieval time · ความถี่การเข้าถึงไม่เกี่ยวกับ durability · ระยะเวลาเก็บก็ไม่เกี่ยว · Glacier ต้อง restore ก่อนอ่าน แต่ไม่ได้ทำให้ durability ต่ำลง"
     },
     {
       "q": "ทีมต้องการ IAM policy ให้ผู้ใช้ทำ API call ต่อ S3 ได้ตามบทบาทของตน แต่ bucket policy ของ account เดียวกันมี explicit Deny ต่อ principal นั้น ผลคืออะไร?",

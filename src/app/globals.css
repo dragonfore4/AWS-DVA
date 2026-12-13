@@ -177,6 +177,24 @@ em, i {
   text-underline-offset: 3px;
 }
 
+/* Mobile: never let one long unbroken token (API name, URL, ARN) make the page wider than the
+   screen — that is what lets the browser zoom the page out. Wrap anywhere inside content blocks,
+   and clip any remaining sideways overflow at the page level. Code blocks (pre) keep their own scroll. */
+html,
+body {
+  max-width: 100%;
+  overflow-x: clip;
+}
+main :where(p, li, span, strong, em, a, h1, h2, h3, h4, td, th, dd, dt, div),
+.prose-rt,
+.prose-rt * {
+  overflow-wrap: anywhere;
+}
+:not(pre) > code {
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+
 /* Inline code */
 :not(pre) > code {
   background: var(--bg-soft);
