@@ -172,15 +172,47 @@ export function Quiz({
                 })}
               </div>
               {hasAnswered && (
-                <div className="prose-rt mt-3.5 rounded-lg bg-[var(--bg-soft)] px-4 py-3 text-[0.88rem] leading-7 text-[var(--ink)]/85">
-                  <span className="font-medium text-[var(--ink)]">เฉลย: </span>
-                  {rich(q.explanation)}
-                </div>
+                <Explanation text={q.explanation} />
               )}
             </li>
           );
         })}
       </ol>
+    </div>
+  );
+}
+
+/**
+ * Explanation box. Exam-style explanations separate "why the answer is right"
+ * and "why each distractor is wrong" with " · "; those render as one bullet per
+ * line. Text without the separator (the basic set) renders as a paragraph.
+ */
+function Explanation({ text }: { text: string }) {
+  const parts = text
+    .split(" · ")
+    .map((p) => p.trim())
+    .filter(Boolean);
+  const box =
+    "prose-rt mt-3.5 rounded-lg bg-[var(--bg-soft)] px-4 py-3 text-[0.88rem] leading-7 text-[var(--ink)]/85";
+  const label = <span className="font-medium text-[var(--ink)]">เฉลย: </span>;
+
+  if (parts.length < 2) {
+    return (
+      <div className={box}>
+        {label}
+        {rich(text)}
+      </div>
+    );
+  }
+
+  return (
+    <div className={box}>
+      {label}
+      <ul className="mt-1.5 list-disc space-y-1.5 pl-5 marker:text-[var(--ink-faint)]">
+        {parts.map((p, i) => (
+          <li key={i}>{rich(p)}</li>
+        ))}
+      </ul>
     </div>
   );
 }

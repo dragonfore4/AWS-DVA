@@ -547,7 +547,7 @@ const topic: Topic = {
         "sam build --logs"
       ],
       "answerIndex": 0,
-      "explanation": "sam logs ดึง CloudWatch Logs ของ Lambda function ในstack มาแสดงผ่าน CLI ใส่ --tail เพื่อ stream แบบ real-time และระบุ --name / --stack-name ได้ ช่วย debug หลัง deploy โดยไม่ต้องเปิด console"
+      "explanation": "sam logs ดึง CloudWatch Logs ของ Lambda function ใน stack มาแสดงผ่าน CLI ใส่ --tail เพื่อ stream แบบ real-time และระบุ --name / --stack-name ได้ ช่วย debug หลัง deploy โดยไม่ต้องเปิด console"
     },
     {
       "q": "ใน SAM template AWS::Serverless::HttpApi ต่างจาก AWS::Serverless::Api อย่างไร?",
