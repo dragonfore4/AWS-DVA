@@ -861,213 +861,213 @@ const topic: Topic = {
   ],
   "examQuestions": [
     {
-      "q": "ทีมของบริษัท logistics สร้าง subnet `10.0.1.0/24` สำหรับ application server ที่รันใน Auto Scaling group และวางแผนว่าจะ scale ได้สูงสุดเท่าจำนวน IP ที่ใช้ได้จริง ทีมต้องการคำนวณจำนวน **IP ที่ใช้ได้จริงของ subnet นี้ทั้งหมด** ก่อนหักส่วนที่ resource อื่นใช้ ควรวางแผนไว้กี่ IP?",
+      "q": "A logistics company creates the subnet `10.0.1.0/24` for application servers that run in an Auto Scaling group. The team plans to scale up to the number of IP addresses that are actually available. The team needs to calculate the **total number of usable IP addresses in this subnet**, before accounting for addresses used by other resources. How many IP addresses should the team plan for?",
       "options": [
-        "251 IP เพราะ AWS reserve 5 IP ในทุก subnet",
-        "254 IP เพราะ AWS reserve เพียง network address และ broadcast address ของ subnet",
-        "256 IP เพราะ CIDR /24 ให้ IP ใช้ได้ครบทุกตัวใน subnet",
-        "250 IP เพราะ AWS reserve 6 IP ในทุก subnet ที่อยู่ใน VPC เดียวกัน"
+        "251 IP addresses, because AWS reserves 5 IP addresses in every subnet",
+        "254 IP addresses, because AWS reserves only the network address and the broadcast address of a subnet",
+        "256 IP addresses, because a /24 CIDR block makes every address in the subnet usable",
+        "250 IP addresses, because AWS reserves 6 IP addresses in every subnet within the same VPC"
       ],
       "answerIndex": 0,
-      "explanation": "/24 มี 256 IP และ AWS reserve **5 IP** ในทุก subnet (network address, VPC router, DNS, อนาคต, และ broadcast) เหลือใช้ได้ **251** · 254 เป็นการคำนวณแบบเครือข่ายทั่วไปที่ reserve เพียง 2 ตัว ซึ่งไม่ใช่กฎของ AWS · 256 ใช้ไม่ได้เพราะ network และ broadcast รวมถึงที่ AWS reserve ใช้เป็นที่อยู่ของ instance ไม่ได้ · 250 ผิดเพราะ reserve 5 ไม่ใช่ 6"
+      "explanation": "A /24 has 256 IP addresses and AWS reserves **5 IP addresses** in every subnet (network address, VPC router, DNS, future use, and broadcast), which leaves **251** usable · 254 is the generic networking calculation that reserves only 2 addresses, which is not the AWS rule · 256 is not possible because the network and broadcast addresses, plus the addresses AWS reserves, cannot be assigned to instances · 250 is wrong because AWS reserves 5 addresses, not 6"
     },
     {
-      "q": "นักพัฒนาของสตาร์ทอัพ launch EC2 ใน subnet ที่ถูกตั้งชื่อว่า `public-1a` และมี public IPv4 ถูก assign ให้แล้ว VPC มี Internet Gateway แนบอยู่ และ Security Group อนุญาต outbound ทุก traffic แต่ instance ยัง `curl` ออก internet ไม่ได้และผู้ใช้ภายนอกเข้า port 80 ไม่ได้ ทีมควรตรวจ **สาเหตุที่พบบ่อยที่สุด** ของอาการนี้เป็นอันดับแรกคืออะไร?",
+      "q": "A developer at a startup launches an EC2 instance in a subnet named `public-1a`, and a public IPv4 address is assigned to the instance. The VPC has an internet gateway attached, and the security group allows all outbound traffic. However, the instance cannot `curl` out to the internet and external users cannot reach port 80. What is the **most common cause** that the team should check FIRST?",
       "options": [
-        "ตรวจว่า VPC มี Internet Gateway แนบอยู่มากกว่าหนึ่งตัวเพื่อรองรับ traffic ขาออก",
-        "ตรวจว่า route table ที่ผูกกับ subnet มี route `0.0.0.0/0` ชี้ไปยัง Internet Gateway",
-        "ตรวจว่า Security Group ของ instance ระบุ source เป็นชื่อ subnet ที่ถูกต้องใน inbound rule",
-        "ตรวจว่า Network ACL ของ VPC เป็น default NACL ซึ่ง deny traffic ทั้งหมดไว้ก่อน"
+        "Check that the VPC has more than one internet gateway attached to support outbound traffic",
+        "Check that the route table associated with the subnet has a `0.0.0.0/0` route that targets the internet gateway",
+        "Check that the instance's security group specifies the correct subnet name as the source in its inbound rule",
+        "Check that the VPC's network ACL is the default network ACL, which denies all traffic by default"
       ],
       "answerIndex": 1,
-      "explanation": "subnet จะเป็น public ก็ต่อเมื่อ **route table ของ subnet มี `0.0.0.0/0` → Internet Gateway** (ชื่อ subnet เป็นเพียงป้ายชื่อ) ถ้าไม่มี route นี้ traffic ออก internet ไม่ได้แม้มี public IP และ IGW แนบอยู่ · VPC ต้องการ IGW เพียงหนึ่งตัวต่อ VPC (แนบหลายตัวไม่ได้) · Security Group ระบุ source เป็นชื่อ subnet ไม่ได้ (ระบุได้เป็น CIDR หรือ SG) · default NACL **อนุญาต** ทุก traffic ไม่ใช่ deny"
+      "explanation": "A subnet is public only if its **route table has `0.0.0.0/0` → internet gateway** (the subnet name is just a label). Without this route, traffic cannot reach the internet even when a public IP address is assigned and an internet gateway is attached · A VPC needs only one internet gateway (multiple cannot be attached) · A security group cannot use a subnet name as a source (it accepts a CIDR block or a security group) · The default network ACL **allows** all traffic, it does not deny it"
     },
     {
-      "q": "แอป batch ของบริษัทการเงินรันบน EC2 ใน private subnet และต้องดาวน์โหลด OS patch และ package จาก internet เป็นประจำ ทีม security กำหนดว่า **ห้ามให้ internet เริ่มเชื่อมต่อเข้ามาที่ instance** และทีม infra เล็กไม่ต้องการ patch หรือ scale instance สำหรับ NAT เอง ควรใช้อะไร?",
+      "q": "A financial company runs a batch application on EC2 instances in a private subnet. The instances must regularly download OS patches and packages from the internet. The security team requires that **the internet must not be able to initiate connections to the instances**, and the small infrastructure team does not want to patch or scale instances for NAT themselves. What should the team use?",
       "options": [
-        "NAT Instance ใน public subnet โดยปิด source/destination check บน instance",
-        "Internet Gateway ที่ route จาก private subnet ไปโดยตรงสำหรับ destination ทุกปลายทาง",
-        "NAT Gateway ที่วางใน public subnet และมี route จาก private subnet ไปยัง NAT Gateway",
-        "NAT Gateway ที่วางไว้ใน private subnet เดียวกับ application server เพื่อลด hop"
+        "A NAT instance in a public subnet with the source/destination check disabled on the instance",
+        "An internet gateway with a route from the private subnet directly to it for all destinations",
+        "A NAT gateway placed in a public subnet, with a route from the private subnet to the NAT gateway",
+        "A NAT gateway placed in the same private subnet as the application servers to reduce hops"
       ],
       "answerIndex": 2,
-      "explanation": "**NAT Gateway** เป็น managed service ที่วางใน **public subnet** (มี route ไป IGW) ให้ instance ใน private subnet เริ่มเชื่อมต่อออก internet ได้แต่ internet เริ่มเชื่อมต่อเข้ามาไม่ได้ และ AWS ดูแล patch/scale ให้ · NAT Instance ใช้งานได้แต่ต้อง patch ตั้งค่า source/destination check และ scale เอง ขัดข้อกำหนดเรื่องภาระการดูแล · route ไป IGW จาก private subnet ตรง ๆ จะทำให้ instance ที่มี public IP ถูกเข้าถึงจาก internet ได้ และ subnet นั้นกลายเป็น public · NAT Gateway ใน private subnet ไม่มีเส้นทางออก IGW จึงใช้งานไม่ได้"
+      "explanation": "A **NAT gateway** is a managed service placed in a **public subnet** (which has a route to the internet gateway). It lets instances in a private subnet initiate outbound connections to the internet while preventing the internet from initiating connections to them, and AWS handles patching and scaling · A NAT instance works but requires you to patch it, configure the source/destination check, and scale it yourself, which conflicts with the operational-overhead requirement · Routing directly to an internet gateway from a private subnet would make the subnet public and let instances with public IPs be reached from the internet · A NAT gateway in a private subnet has no path to the internet gateway, so it cannot work"
     },
     {
-      "q": "ระบบ production ของบริษัทอีคอมเมิร์ซมี private subnet ใน 3 AZ แต่ใช้ zonal NAT Gateway เพียงตัวเดียวใน AZ-a ทุก subnet ใช้ route table เดียวกันชี้ไปที่ NAT Gateway นั้น เมื่อ AZ-a มีปัญหา ทุก AZ เสียการเชื่อมต่อ internet ขาออกทันที ทีมต้องการ **high availability ที่ดีขึ้นโดยไม่พึ่ง AZ เดียว** และไม่ต้องจ่าย data transfer ข้าม AZ โดยไม่จำเป็น ควรปรับอย่างไร?",
+      "q": "An e-commerce company's production system has private subnets in 3 Availability Zones but uses only a single zonal NAT gateway in AZ-a. All subnets use the same route table that points to that NAT gateway. When AZ-a has an issue, every AZ immediately loses outbound internet connectivity. The team needs **better high availability that does not depend on a single AZ** and does not want to pay for unnecessary cross-AZ data transfer. How should the team change the design?",
       "options": [
-        "เพิ่ม NAT Gateway ตัวที่สองใน AZ-a แล้ว route ทุก private subnet ไปยังทั้งสองตัวเพื่อกระจายโหลด",
-        "เพิ่ม Elastic IP ตัวที่สองให้ NAT Gateway ตัวเดิมใน AZ-a เพื่อให้มี redundancy ข้าม AZ",
-        "เปลี่ยนเป็น NAT Instance ใน Auto Scaling group ข้าม 3 AZ ที่ทุก subnet ใช้ route เดียวกัน",
-        "สร้าง NAT Gateway ในทุก AZ และให้ route table ของแต่ละ AZ ชี้ไปยัง NAT Gateway ใน AZ ตัวเอง"
+        "Add a second NAT gateway in AZ-a and route all private subnets to both gateways to distribute load",
+        "Add a second Elastic IP address to the existing NAT gateway in AZ-a to provide cross-AZ redundancy",
+        "Replace the NAT gateway with NAT instances in an Auto Scaling group across 3 AZs, with all subnets using the same route",
+        "Create a NAT gateway in every AZ and point each AZ's route table to the NAT gateway in its own AZ"
       ],
       "answerIndex": 3,
-      "explanation": "NAT Gateway แบบ zonal เป็น resource **ผูกกับ AZ เดียว** (redundant ภายใน AZ นั้น ปัจจุบันมี Regional NAT Gateway ที่ขยายข้าม AZ อัตโนมัติ แต่ข้อสอบมักถามแบบ zonal ต่อ AZ) การออกแบบ HA ที่ถูกต้องคือสร้าง NAT Gateway ต่อ AZ และให้ route table ของแต่ละ AZ ชี้ไป NAT ใน AZ เดียวกัน ทำให้ AZ หนึ่งล่มไม่กระทบอีกสอง และไม่เสียค่าข้าม AZ · NAT ตัวที่สองใน AZ เดียวกันก็ล่มพร้อมกันเมื่อ AZ ล่ม และ route table มี default route ชี้ได้ตัวเดียว · EIP เพิ่มไม่ได้ทำให้ NAT ข้าม AZ · NAT Instance ใน ASG ต้องจัดการ failover เอง ซับซ้อนกว่าและ route table ยังชี้ instance ตัวเดียวอยู่"
+      "explanation": "A zonal NAT gateway is a resource **bound to a single AZ** (redundant within that AZ; a Regional NAT gateway that spans AZs automatically now exists, but the exam usually asks about the zonal, per-AZ design). The correct HA design is one NAT gateway per AZ, with each AZ's route table pointing to the NAT gateway in the same AZ, so a failure in one AZ does not affect the other two and there are no cross-AZ charges · A second NAT gateway in the same AZ fails together with the AZ, and a route table can have only one default route target · An additional EIP does not make a NAT gateway span AZs · NAT instances in an ASG require you to manage failover yourself, which is more complex, and the route table still points to a single instance"
     },
     {
-      "q": "ทีม security ของบริษัทเกมพบจาก log ว่า IP address หนึ่งของผู้โจมตีส่งคำขอจำนวนมากมายัง web tier ใน public subnet และต้องการ **บล็อกเฉพาะ IP นี้** ที่ระดับ subnet โดยที่ traffic ของผู้ใช้อื่นยังเข้าได้ตามปกติและไม่ต้องแก้ Security Group ของ instance ทีละตัว ควรทำอย่างไร?",
+      "q": "The security team at a gaming company finds in the logs that a single attacker IP address is sending a large number of requests to the web tier in a public subnet. The team needs to **block only this IP address** at the subnet level, while traffic from other users continues to be accepted and without editing the security group of each instance individually. What should the team do?",
       "options": [
-        "เพิ่ม rule แบบ deny ใน Network ACL ของ subnet สำหรับ IP นั้น โดยให้เลข rule ต่ำกว่า rule ที่ allow",
-        "เพิ่ม rule แบบ deny ใน Security Group ของ web tier สำหรับ IP นั้น",
-        "ลบ IP นั้นออกจาก inbound rule ของ Security Group แล้วเพิ่มทุก IP อื่นที่ต้องการอนุญาตแทน",
-        "ลบ route ไปยัง Internet Gateway ออกจาก route table ของ subnet นั้นชั่วคราว"
+        "Add a deny rule for that IP address to the subnet's network ACL, using a rule number lower than the allow rules",
+        "Add a deny rule for that IP address to the web tier's security group",
+        "Remove that IP address from the security group's inbound rules and add every other IP address that should be allowed instead",
+        "Temporarily remove the route to the internet gateway from the subnet's route table"
       ],
       "answerIndex": 0,
-      "explanation": "**NACL** รองรับทั้ง allow และ **deny** rule และประเมินตามเลข rule จากต่ำไปสูง จึงเพิ่ม deny สำหรับ IP เดียวด้วยเลขต่ำกว่า allow ได้ · Security Group มีแต่ allow rule ไม่มี deny rule · การแก้ SG เป็น allow-list ของทุก IP อื่นทำไม่ได้จริงกับผู้ใช้ทั่วไปบน internet และต้องแก้ทีละ SG · ลบ route ไป IGW ตัด internet ทั้ง subnet ซึ่งกระทบผู้ใช้ปกติทุกคน"
+      "explanation": "A **network ACL** supports both allow and **deny** rules and evaluates them in order from the lowest rule number to the highest, so a deny rule for a single IP address with a lower number than the allow rules works · Security groups have only allow rules and no deny rules · Converting the security group to an allow list of every other IP address is not practical for general internet users and requires editing each security group · Removing the route to the internet gateway cuts off internet access for the entire subnet and affects all legitimate users"
     },
     {
-      "q": "ทีมของบริษัทค้าปลีกสร้าง custom NACL ใหม่ ผูกกับ public subnet ของ web tier แล้วเพิ่ม inbound rule อนุญาต TCP 443 จาก 0.0.0.0/0 และเพิ่ม outbound rule อนุญาตเฉพาะ TCP 80 และ 443 ไปยัง 0.0.0.0/0 Security Group ของ instance อนุญาต 443 แล้วเช่นกัน แต่ผู้ใช้ยังเชื่อมต่อ HTTPS ไม่ได้ สาเหตุที่เป็นไปได้มากที่สุดคืออะไร?",
+      "q": "A retail company creates a new custom network ACL and associates it with the public subnet of its web tier. The team adds an inbound rule that allows TCP 443 from 0.0.0.0/0 and an outbound rule that allows only TCP 80 and 443 to 0.0.0.0/0. The instance's security group also allows port 443, but users still cannot connect over HTTPS. What is the most likely cause?",
       "options": [
-        "NACL เป็น stateful ดังนั้นต้องลบ outbound rule ออกเพื่อให้ response ของ connection ผ่านได้",
-        "NACL เป็น stateless จึงต้องมี outbound rule อนุญาต ephemeral ports (1024-65535) ให้ response ออกไปยัง client",
-        "Security Group ต้องเปิด ephemeral ports ทั้ง inbound และ outbound เพราะ NACL ส่งต่อให้ตรวจ",
-        "custom NACL ใหม่ allow ทั้งหมดเป็นค่าเริ่มต้นและ conflict กับ rule ของ Security Group"
+        "Network ACLs are stateful, so the outbound rule must be removed to let the connection's responses through",
+        "Network ACLs are stateless, so an outbound rule must allow the ephemeral ports (1024-65535) for responses to reach the client",
+        "The security group must open the ephemeral ports for both inbound and outbound traffic because the network ACL defers to it",
+        "A new custom network ACL allows all traffic by default and conflicts with the security group rules"
       ],
       "answerIndex": 1,
-      "explanation": "**NACL เป็น stateless** ไม่จำ connection ต้องอนุญาตทั้งขาเข้าและขาออกแยกกัน response ของ HTTPS ออกที่ **ephemeral port (1024-65535)** ของ client ดังนั้น outbound rule ที่อนุญาตเฉพาะ 80/443 จะ drop response · NACL ไม่ใช่ stateful (นั่นคือ Security Group) · SG เป็น stateful ไม่ต้องเปิด ephemeral ports · custom NACL ใหม่ **deny ทั้งหมด** เป็นค่าเริ่มต้นจนกว่าจะเพิ่ม allow (default NACL ต่างหากที่ allow ทั้งหมด)"
+      "explanation": "**Network ACLs are stateless**: they do not track connections, so inbound and outbound traffic must be allowed separately. The HTTPS response leaves on the client's **ephemeral port (1024-65535)**, so an outbound rule that allows only 80/443 drops the response · Network ACLs are not stateful (that describes security groups) · Security groups are stateful and do not need ephemeral ports opened · A new custom network ACL **denies all traffic** by default until allow rules are added (it is the default network ACL that allows everything)"
     },
     {
-      "q": "web server ใน VPC ของบริษัทประกันเชื่อมต่อฐานข้อมูล RDS ไม่ได้ ทีมสงสัยว่ามี traffic ถูก **ปฏิเสธ** ที่ชั้น network แต่ยังไม่ทราบว่าถูกปฏิเสธที่ Security Group หรือ NACL ต้องการหลักฐานระดับ network interface พร้อมเก็บไว้วิเคราะห์ย้อนหลังใน S3 โดยไม่ต้องติดตั้ง agent บน instance ควรใช้อะไร?",
+      "q": "A web server in an insurance company's VPC cannot connect to an RDS database. The team suspects that traffic is being **rejected** at the network layer, but does not know whether the security group or the network ACL is rejecting it. The team needs network-interface-level evidence that can be stored in Amazon S3 for later analysis, without installing an agent on the instance. What should the team use?",
       "options": [
-        "เปิด VPC Flow Logs แล้วอ่าน payload ของแพ็กเก็ตที่ถูก REJECT เพื่อดูเนื้อหาของ traffic",
-        "เปิด CloudTrail data events ของ S3 และ RDS เพื่อดู traffic ระดับแพ็กเก็ตที่ถูกปฏิเสธ",
-        "เปิด VPC Flow Logs ส่งไปยัง S3 แล้วดู field `action` ที่เป็น ACCEPT หรือ REJECT",
-        "เปิด VPC Traffic Mirroring ไปยัง S3 โดยตรง เพื่อให้เห็น action ACCEPT หรือ REJECT ของทุกแพ็กเก็ต"
+        "Enable VPC Flow Logs and read the payload of the REJECTed packets to see the contents of the traffic",
+        "Enable CloudTrail data events for S3 and RDS to see the rejected packet-level traffic",
+        "Enable VPC Flow Logs with S3 as the destination and inspect the `action` field for ACCEPT or REJECT",
+        "Enable VPC Traffic Mirroring directly to S3 so that the ACCEPT or REJECT action of every packet is visible"
       ],
       "answerIndex": 2,
-      "explanation": "**VPC Flow Logs** บันทึกข้อมูลของ traffic (src/dst IP, port, protocol, bytes, **action ACCEPT/REJECT**) ระดับ VPC/subnet/ENI และส่งไป S3, CloudWatch Logs หรือ Firehose ได้ โดยไม่ต้องติดตั้ง agent · Flow Logs ไม่เก็บ payload ของแพ็กเก็ต (เก็บเฉพาะ metadata) · CloudTrail บันทึก API calls ไม่ใช่ network traffic · Traffic Mirroring คัดลอกแพ็กเก็ตจริงไปยัง appliance/NLB เพื่อตรวจสอบ ส่งตรงไป S3 ไม่ได้ และไม่แสดง action ACCEPT/REJECT"
+      "explanation": "**VPC Flow Logs** record traffic information (source/destination IP, port, protocol, bytes, and the **ACCEPT/REJECT action**) at the VPC, subnet, or ENI level and can deliver it to S3, CloudWatch Logs, or Firehose without installing an agent · Flow Logs do not capture packet payloads (metadata only) · CloudTrail records API calls, not network traffic · Traffic Mirroring copies actual packets to an appliance or NLB for inspection, it cannot send directly to S3, and it does not show an ACCEPT/REJECT action"
     },
     {
-      "q": "บริษัทมี VPC A, VPC B และ VPC C ในหนึ่ง Region โดย A peer กับ B และ B peer กับ C ทีมต้องการให้ instance ใน A สื่อสารกับ instance ใน C ได้ ใช้ **VPC Peering เท่านั้น** (ไม่ใช้ Transit Gateway) และ CIDR ของทั้งสาม VPC ไม่ซ้อนทับกัน ควรทำอย่างไร?",
+      "q": "A company has VPC A, VPC B, and VPC C in one Region. A is peered with B, and B is peered with C. The team needs instances in A to communicate with instances in C using **VPC peering only** (no Transit Gateway). The CIDR blocks of the three VPCs do not overlap. What should the team do?",
       "options": [
-        "เพิ่ม route ใน A ที่ส่ง traffic ของ CIDR ฝั่ง C ผ่าน peering ของ A-B ไปยัง B",
-        "แก้ Security Group ใน B ให้ส่งต่อ traffic จาก A ไปยัง C",
-        "เปิดฟีเจอร์ transitive routing บน peering connection ของ A-B และ B-C",
-        "สร้าง peering connection ระหว่าง A และ C โดยตรง และอัปเดต route table ทั้งสองฝั่ง"
+        "Add a route in A that sends traffic for C's CIDR block through the A-B peering connection to B",
+        "Modify the security group in B to forward traffic from A to C",
+        "Enable the transitive routing feature on the A-B and B-C peering connections",
+        "Create a peering connection directly between A and C and update the route tables on both sides"
       ],
       "answerIndex": 3,
-      "explanation": "VPC Peering **ไม่เป็น transitive**: A-B และ B-C ไม่ได้ทำให้ A คุยกับ C ได้ ต้องสร้าง peering **A-C โดยตรง** และอัปเดต route table ทั้งสองฝั่ง (ถ้ามีหลาย VPC มากควรใช้ Transit Gateway) · route ผ่าน B ไม่ทำงานเพราะ peering ไม่ forward traffic ของ VPC อื่น · Security Group ไม่ใช่ตัวส่งต่อ traffic · ไม่มีฟีเจอร์ transitive routing บน peering connection"
+      "explanation": "VPC peering is **not transitive**: A-B and B-C do not let A communicate with C. You must create a **direct A-C peering connection** and update the route tables on both sides (with many VPCs, Transit Gateway is preferable) · Routing through B does not work because a peering connection does not forward traffic from other VPCs · A security group does not forward traffic · There is no transitive routing feature on a peering connection"
     },
     {
-      "q": "ทีมพยายามสร้าง VPC Peering ระหว่าง VPC ของบริษัทที่ใช้ CIDR `10.0.0.0/16` กับ VPC ของ partner ที่เป็น account อื่นใน Region เดียวกันซึ่งก็ใช้ `10.0.0.0/16` เช่นกัน การสร้าง request ล้มเหลว และต้องการเชื่อมสองเครือข่ายนี้โดยใช้ VPC Peering ปัญหาหลักคืออะไร?",
+      "q": "A team tries to create a VPC peering connection between the company's VPC, which uses CIDR block `10.0.0.0/16`, and a partner's VPC in a different account in the same Region that also uses `10.0.0.0/16`. The request fails, and the team still needs to connect the two networks using VPC peering. What is the main problem?",
       "options": [
-        "CIDR ของสอง VPC ซ้อนทับกัน ซึ่ง VPC Peering ไม่อนุญาตให้สร้าง",
-        "VPC Peering ใช้ข้าม AWS account ไม่ได้ ต้องเป็น account เดียวกันเท่านั้น",
-        "Security Group ฝั่ง partner ต้องอนุญาต traffic จาก CIDR ของบริษัทก่อน จึงจะสร้าง peering request ได้",
-        "VPC Peering ต้องมี Internet Gateway แนบกับทั้งสองฝั่งก่อนจึงจะสร้างได้"
+        "The CIDR blocks of the two VPCs overlap, which VPC peering does not allow",
+        "VPC peering cannot be used across AWS accounts and works only within the same account",
+        "The partner's security group must first allow traffic from the company's CIDR block before a peering request can be created",
+        "VPC peering requires an internet gateway to be attached to both VPCs before it can be created"
       ],
       "answerIndex": 0,
-      "explanation": "VPC Peering **ไม่อนุญาตให้ CIDR ซ้อนทับกัน** เพราะ routing ระหว่างสองเครือข่ายจะกำกวม ต้องออกแบบ CIDR ไม่ซ้ำก่อนสร้าง · peering ใช้ข้าม account ได้ (ต้องให้ฝั่งปลายทาง accept) และข้าม Region ได้ด้วย (inter-Region peering) · Security Group มีผลกับ traffic หลังเชื่อมต่อแล้ว ไม่ใช่เงื่อนไขของการสร้าง peering request · peering ไม่ต้องใช้ Internet Gateway เพราะ traffic วิ่งบน AWS private network"
+      "explanation": "VPC peering **does not allow overlapping CIDR blocks** because routing between the two networks would be ambiguous, so the CIDR blocks must be planned to be unique before the connection is created · Peering works across accounts (the accepter side must accept the request) and across Regions (inter-Region peering) · Security groups affect traffic after the connection is established, they are not a precondition for creating a peering request · Peering does not need an internet gateway because traffic travels over the AWS private network"
     },
     {
-      "q": "แอป data processing ของบริษัท media ใน private subnet อ่านเขียนข้อมูลกับ S3 bucket ใน Region เดียวกันหลายร้อย GB ต่อวัน ปัจจุบัน traffic ผ่าน NAT Gateway ทำให้ค่า data processing สูงมาก ทีมต้องการให้ traffic ไป S3 **ไม่ผ่าน NAT Gateway และไม่ออก internet** โดย **ค่าใช้จ่ายต่ำที่สุด** และไม่ต้องเข้าถึง S3 จาก on-premises ควรใช้อะไร?",
+      "q": "A media company's data processing application in a private subnet reads and writes hundreds of GB per day to an S3 bucket in the same Region. Currently the traffic goes through a NAT gateway, which results in very high data processing charges. The team wants traffic to S3 to **bypass the NAT gateway and stay off the internet** at the **LOWEST cost**, and does not need to reach S3 from on premises. What should the team use?",
       "options": [
-        "Interface VPC Endpoint (AWS PrivateLink) สำหรับ S3 ใน private subnet",
-        "Gateway VPC Endpoint สำหรับ S3 พร้อม route table entry",
-        "NAT Gateway เพิ่มอีกหนึ่งตัวในแต่ละ AZ พร้อม route ไปยัง S3 โดยตรง",
-        "Site-to-Site VPN จาก VPC ไปยัง S3 ผ่าน Virtual Private Gateway"
+        "An interface VPC endpoint (AWS PrivateLink) for S3 in the private subnet",
+        "A gateway VPC endpoint for S3 with a route table entry",
+        "An additional NAT gateway in each AZ with a route directly to S3",
+        "A Site-to-Site VPN from the VPC to S3 through a virtual private gateway"
       ],
       "answerIndex": 1,
-      "explanation": "**Gateway VPC Endpoint** สำหรับ S3 (และ DynamoDB) **ไม่มีค่าใช้จ่าย** ทำงานผ่าน route table entry และไม่ผ่าน NAT/internet จึงถูกที่สุดเมื่อไม่ต้องการเข้าถึงจาก on-premises · Interface Endpoint สำหรับ S3 ทำได้และเข้าถึงจาก on-premises ได้ แต่คิดค่า endpoint ต่อชั่วโมงและค่า data processing · NAT Gateway ยังคิดค่า data processing ต่อ GB และ traffic ออกผ่าน internet path · Site-to-Site VPN ใช้เชื่อม on-premises กับ VPC ไม่ใช่เส้นทางสู่ S3 และมีค่าใช้จ่ายต่อ connection"
+      "explanation": "A **gateway VPC endpoint** for S3 (and DynamoDB) has **no additional charge**, works through a route table entry, and bypasses NAT and the internet, so it is the cheapest option when on-premises access is not required · An interface endpoint for S3 works and is reachable from on premises, but it incurs hourly endpoint charges and data processing charges · A NAT gateway still charges data processing per GB and sends traffic over the internet path · Site-to-Site VPN connects on premises to a VPC, it is not a path to S3, and it incurs charges per connection"
     },
     {
-      "q": "ระบบ on-premises ของบริษัทผลิตต้องเรียก API ของ Amazon SQS ที่ใช้ผ่าน VPC endpoint ใน VPC ของ AWS โดยมี Direct Connect เชื่อมอยู่แล้ว และนโยบายกำหนดว่า traffic **ต้องไม่ออกผ่าน internet** ทีมต้องเลือกชนิด VPC endpoint ที่ใช้เข้าถึงจาก on-premises ได้ ควรเลือกอะไร?",
+      "q": "A manufacturing company's on-premises system must call the Amazon SQS API through a VPC endpoint in an AWS VPC. A Direct Connect connection already exists, and the policy requires that traffic **must not traverse the internet**. The team must choose a type of VPC endpoint that can be accessed from on premises. Which should the team choose?",
       "options": [
-        "Gateway Endpoint เพราะเข้าถึงจาก on-premises ได้โดยเพิ่ม route table entry ฝั่ง Direct Connect",
-        "Gateway Endpoint โดยผูก Security Group ของ on-premises กับ endpoint เพื่อควบคุมการเข้าถึง",
-        "Interface Endpoint (AWS PrivateLink) เพราะมี private IP ใน VPC ที่ on-premises เข้าถึงผ่าน Direct Connect หรือ VPN ได้",
-        "NAT Gateway ที่มี route จาก on-premises ไปยัง public endpoint ของ SQS ผ่าน Direct Connect"
+        "A gateway endpoint, because it can be reached from on premises by adding a route table entry on the Direct Connect side",
+        "A gateway endpoint with the on-premises security group attached to the endpoint to control access",
+        "An interface endpoint (AWS PrivateLink), because it has private IP addresses in the VPC that on premises can reach over Direct Connect or VPN",
+        "A NAT gateway with a route from on premises to the public SQS endpoint over Direct Connect"
       ],
       "answerIndex": 2,
-      "explanation": "**Interface Endpoint (PrivateLink)** สร้าง ENI ที่มี private IP ใน subnet ของ VPC จึงเข้าถึงได้จาก on-premises ผ่าน Direct Connect/VPN โดยไม่ผ่าน internet และรองรับบริการส่วนใหญ่ รวมถึง SQS · Gateway Endpoint (S3, DynamoDB) ทำงานผ่าน route table ใน VPC เท่านั้น **เข้าถึงจาก on-premises ไม่ได้** · Gateway Endpoint ไม่ผูก Security Group (Security Group ใช้กับ Interface Endpoint) · NAT Gateway ใช้ให้ resource ใน VPC ออก internet ไม่ใช่ให้ on-premises เข้า และ public endpoint ของ SQS อยู่บน internet"
+      "explanation": "An **interface endpoint (PrivateLink)** creates an ENI with a private IP address in a VPC subnet, so it can be reached from on premises over Direct Connect or VPN without traversing the internet, and it supports most services including SQS · Gateway endpoints (S3, DynamoDB) work only through route tables inside the VPC and **cannot be reached from on premises** · Security groups cannot be attached to gateway endpoints (security groups apply to interface endpoints) · A NAT gateway lets resources in a VPC reach the internet, not the other way around for on premises, and the public SQS endpoint is on the internet"
     },
     {
-      "q": "บริษัทต้องเชื่อมต่อ data center กับ VPC ภายในสองสามวันเพื่อทำ migration ฐานข้อมูลชั่วคราว ต้องการ **การเข้ารหัสในตัวระหว่างทาง** ตั้งค่าได้เร็ว และค่าใช้จ่ายต่ำ ไม่ต้องการสั่งเดินสาย physical กับ partner ใด ๆ ควรเลือกอะไร?",
+      "q": "A company needs to connect its data center to a VPC for a couple of days to perform a temporary database migration. The company needs **built-in encryption in transit**, fast setup, and low cost, and does not want to order any physical cabling with a partner. What should the company choose?",
       "options": [
-        "AWS Direct Connect ที่ provision physical connection แบบ dedicated พร้อมเปิดใช้ MACsec",
-        "VPC Peering ระหว่าง VPC กับเครือข่าย on-premises ผ่าน peering connection ที่ขอจาก AWS",
-        "AWS Direct Connect ร่วมกับ Direct Connect Gateway เพื่อเชื่อมหลาย VPC เข้ากับ on-premises",
-        "AWS Site-to-Site VPN (IPsec) ผ่าน Virtual Private Gateway และ Customer Gateway"
+        "AWS Direct Connect with a provisioned dedicated physical connection and MACsec enabled",
+        "VPC peering between the VPC and the on-premises network through a peering connection requested from AWS",
+        "AWS Direct Connect with a Direct Connect gateway to connect multiple VPCs to on premises",
+        "AWS Site-to-Site VPN (IPsec) using a virtual private gateway and a customer gateway"
       ],
       "answerIndex": 3,
-      "explanation": "**Site-to-Site VPN** ใช้ IPsec เข้ารหัส traffic ผ่าน internet ตั้งค่าได้ภายในไม่กี่นาทีถึงชั่วโมง ไม่ต้องมี physical circuit และค่าใช้จ่ายต่ำ เหมาะกับการเชื่อมชั่วคราว · Direct Connect ต้อง provision circuit ใช้เวลาหลายสัปดาห์ ราคาสูง และโดยปกติ traffic ไม่ถูกเข้ารหัสเอง (MACsec ใช้ได้เฉพาะ dedicated connection บางรุ่น) · VPC Peering เชื่อมระหว่าง VPC กับ VPC เท่านั้น ไม่รองรับ on-premises · Direct Connect Gateway ก็ยังต้องมี Direct Connect connection ซึ่งไม่ตรงกับ 'สองสามวัน'"
+      "explanation": "**Site-to-Site VPN** encrypts traffic with IPsec over the internet, can be set up in minutes to hours, needs no physical circuit, and is low cost, which suits a temporary connection · Direct Connect requires provisioning a circuit that takes weeks, is expensive, and normally does not encrypt traffic by itself (MACsec is available only on certain dedicated connections) · VPC peering connects only one VPC to another VPC and does not support on-premises networks · A Direct Connect gateway still requires a Direct Connect connection, which does not fit a timeframe of a couple of days"
     },
     {
-      "q": "บริษัทวิจัยจีโนมต้องส่งข้อมูลหลายสิบ TB ต่อวันจาก data center ไป AWS อย่างต่อเนื่องหลายปี ต้องการ **bandwidth สูงสม่ำเสมอและ latency ที่คาดเดาได้** ไม่ต้องการพึ่ง public internet และยอมให้เวลาตั้งค่านานหลายสัปดาห์ ควรเลือกอะไร?",
+      "q": "A genomics research company must continuously transfer tens of TB of data per day from its data center to AWS for several years. The company needs **consistently high bandwidth and predictable latency**, does not want to depend on the public internet, and can accept a setup time of several weeks. What should the company choose?",
       "options": [
-        "AWS Direct Connect ซึ่งเป็น dedicated private connection",
-        "AWS Site-to-Site VPN สองเส้นแบบ ECMP เพื่อให้ได้ throughput รวมสูงขึ้น",
-        "VPC Peering ระหว่าง VPC กับ data center ผ่าน Transit Gateway",
-        "AWS Snowball Edge ที่ส่งอุปกรณ์ไปรับข้อมูลเป็นรอบ ๆ ทุกสัปดาห์"
+        "AWS Direct Connect, a dedicated private connection",
+        "Two AWS Site-to-Site VPN connections using ECMP to achieve higher aggregate throughput",
+        "VPC peering between the VPC and the data center through Transit Gateway",
+        "AWS Snowball Edge devices shipped to collect the data in periodic batches every week"
       ],
       "answerIndex": 0,
-      "explanation": "**Direct Connect** ให้ dedicated private connection (1/10/100 Gbps) พร้อม bandwidth สม่ำเสมอ latency คาดเดาได้ และไม่ผ่าน public internet เหมาะกับการถ่ายข้อมูลปริมาณมากต่อเนื่อง ยอมเวลาตั้งค่านานได้ · Site-to-Site VPN วิ่งบน internet ประสิทธิภาพขึ้นกับสภาพ internet และแต่ละ tunnel มี throughput จำกัด · VPC Peering/Transit Gateway เชื่อมระหว่าง VPC ด้วยกัน (หรือ attach VPN/DX) แต่ไม่ใช่ช่องทางเชื่อม data center ในตัวเอง · Snowball เหมาะกับ migration ครั้งเดียวแบบ offline ไม่ใช่การส่งต่อเนื่องแบบ network"
+      "explanation": "**Direct Connect** provides a dedicated private connection (1/10/100 Gbps) with consistent bandwidth, predictable latency, and no use of the public internet, which suits continuous large-volume transfer where a long setup time is acceptable · Site-to-Site VPN runs over the internet, so performance depends on internet conditions and each tunnel has limited throughput · VPC peering and Transit Gateway connect VPCs to each other (or attach VPN/DX) but are not a connection to a data center by themselves · Snowball suits one-time offline migration, not continuous network-based transfer"
     },
     {
-      "q": "ทีมออกแบบระบบ three-tier บน AWS ประกอบด้วย ALB, application tier และ database tier ใน VPC เดียว ต้องการให้ **เฉพาะ application tier เท่านั้นที่เข้าถึง database ได้** และ application tier รับ traffic จาก load balancer เท่านั้น โดยทีมไม่ต้องการแก้ rule ทุกครั้งที่ instance scale เข้าออก ควรออกแบบอย่างไร?",
+      "q": "A team designs a three-tier system on AWS consisting of an ALB, an application tier, and a database tier in a single VPC. The team needs **only the application tier to be able to reach the database** and the application tier to accept traffic only from the load balancer, without editing rules every time instances scale in or out. How should the team design this?",
       "options": [
-        "ใช้ NACL อนุญาต CIDR ของ subnet แต่ละ tier ให้คุยกันแล้วปล่อย Security Group เป็นค่า default",
-        "ใช้ Security Group chain: ALB SG เป็น source ของ App SG และ App SG เป็น source ของ DB SG",
-        "วาง database ใน public subnet เดียวกับ application tier และจำกัดด้วย Security Group ที่อนุญาตเฉพาะ port ของ database",
-        "ให้ Security Group ของ DB อนุญาต CIDR ทั้ง VPC ที่ port ของ database เพราะ traffic ภายใน VPC เชื่อถือได้"
+        "Use network ACLs to allow the CIDR blocks of each tier's subnets to communicate and leave the security groups at their defaults",
+        "Use security group chaining: the ALB security group is the source for the app security group, and the app security group is the source for the DB security group",
+        "Place the database in the same public subnet as the application tier and restrict access with a security group that allows only the database port",
+        "Configure the DB security group to allow the entire VPC CIDR block on the database port because traffic inside the VPC is trusted"
       ],
       "answerIndex": 1,
-      "explanation": "**Security Group chaining** อ้างอิง SG เป็น source ระหว่าง tier (ALB SG → App SG → DB SG) ทำให้ผ่านได้เฉพาะ resource ที่แนบ SG ของ tier ก่อนหน้า และไม่ต้องแก้ rule เมื่อ IP เปลี่ยนเพราะ scale · NACL ระดับ subnet กว้างกว่า stateless และ SG default ไม่ได้จำกัดการเข้าถึงให้เฉพาะ tier · database ใน public subnet เพิ่มพื้นผิวโจมตี ไม่ควรทำแม้จำกัดด้วย SG · CIDR ทั้ง VPC ให้ทุก resource ใน VPC เข้าถึง database ได้ ไม่ใช่เฉพาะ app tier"
+      "explanation": "**Security group chaining** references a security group as the source between tiers (ALB SG → App SG → DB SG), so only resources attached to the previous tier's security group are allowed, and no rules need to change when IP addresses change because of scaling · Network ACLs operate at the broader subnet level and are stateless, and default security groups do not restrict access to a single tier · A database in a public subnet increases the attack surface and should not be done even when restricted by a security group · Allowing the whole VPC CIDR block lets every resource in the VPC reach the database, not only the app tier"
     },
     {
-      "q": "ทีมกำลังออกแบบ VPC ใหม่และต้องการ CIDR block ที่ **ใหญ่ที่สุดเท่าที่ AWS อนุญาต** สำหรับ VPC (primary CIDR) โดย on-premises ใช้ช่วง `172.16.0.0/12` อยู่และต้องเชื่อมต่อกันผ่าน VPN ในอนาคต ทีมต้องการให้ไม่ซ้อนทับกับ on-premises ควรเลือก CIDR block ใด?",
+      "q": "A team is designing a new VPC and wants the **largest CIDR block that AWS allows** for the VPC (primary CIDR). The on-premises network uses the range `172.16.0.0/12` and will be connected through VPN in the future. The team needs a CIDR block that does not overlap with the on-premises network. Which CIDR block should the team choose?",
       "options": [
-        "ใช้ CIDR block 10.0.0.0/8",
-        "ใช้ CIDR block 172.16.0.0/12",
-        "ใช้ CIDR block 10.0.0.0/16",
-        "ใช้ CIDR block 192.168.0.0/32"
+        "Use CIDR block 10.0.0.0/8",
+        "Use CIDR block 172.16.0.0/12",
+        "Use CIDR block 10.0.0.0/16",
+        "Use CIDR block 192.168.0.0/32"
       ],
       "answerIndex": 2,
-      "explanation": "VPC รองรับ CIDR ขนาดตั้งแต่ **/16 (ใหญ่สุด) ถึง /28 (เล็กสุด)** และ `10.0.0.0/16` ไม่ซ้อนทับกับ `172.16.0.0/12` ของ on-premises · `10.0.0.0/8` ใหญ่เกินกว่า /16 ที่ AWS อนุญาต จึงสร้างไม่ได้ · `172.16.0.0/12` ซ้อนทับกับ on-premises เองทั้งหมด และก็ใหญ่กว่า /16 · `192.168.0.0/32` เล็กกว่า /28 ที่อนุญาต (และไม่ใช่ block ที่ใหญ่ที่สุด)"
+      "explanation": "A VPC supports CIDR blocks from **/16 (largest) to /28 (smallest)**, and `10.0.0.0/16` does not overlap with the on-premises `172.16.0.0/12` · `10.0.0.0/8` is larger than the /16 that AWS allows, so it cannot be created · `172.16.0.0/12` overlaps completely with the on-premises range and is also larger than /16 · `192.168.0.0/32` is smaller than the /28 minimum allowed (and is not the largest block)"
     },
     {
-      "q": "ทีมของบริษัทค้าปลีกตรวจปัญหา connection ที่ไม่ผ่านไปยัง instance พบว่า VPC Flow Logs แสดง REJECT สำหรับ traffic ขาเข้าที่ port 8443 ในขณะที่ Security Group ของ instance อนุญาต inbound TCP 8443 จาก source ที่ถูกต้องแล้ว ทีมต้องการหาว่า traffic ถูกปฏิเสธที่ชั้นไหนต่อ ขั้นตรวจถัดไปที่เหมาะสมที่สุดคืออะไร?",
+      "q": "A retail company is troubleshooting a connection that does not reach an instance. VPC Flow Logs show REJECT for inbound traffic on port 8443, while the instance's security group already allows inbound TCP 8443 from the correct source. The team needs to determine which layer is rejecting the traffic. What is the most appropriate NEXT step?",
       "options": [
-        "ตรวจ Security Group outbound rule ว่าอนุญาต response กลับหรือไม่ เพราะ SG ไม่ใช่ stateful",
-        "ตรวจ route table ของ subnet ว่ามี route ไปยัง Internet Gateway สำหรับ port 8443 หรือไม่",
-        "ตรวจ MTU ของ instance ว่าตั้ง jumbo frame ไม่ตรงกับ path ของ traffic ขาเข้าหรือไม่",
-        "ตรวจ Network ACL ของ subnet ว่ามี deny rule หรือไม่อนุญาต ephemeral ports ขาออก"
+        "Check the security group outbound rules to see whether responses are allowed, because security groups are not stateful",
+        "Check the subnet's route table for a route to the internet gateway for port 8443",
+        "Check the instance's MTU to see whether jumbo frames are misconfigured for the inbound traffic path",
+        "Check the subnet's network ACL for a deny rule or for missing outbound ephemeral port rules"
       ],
       "answerIndex": 3,
-      "explanation": "เมื่อ SG อนุญาตแล้วแต่ยังมี REJECT ในชั้น network ผู้ต้องสงสัยถัดไปคือ **NACL** ของ subnet (deny rule หรือขาด ephemeral port เพราะ stateless) เนื่องจาก NACL ทำหน้าที่คู่กับ SG ในเส้นทางเดียวกัน · SG เป็น stateful จึงไม่ต้องมี outbound rule สำหรับ response ของ connection ที่อนุญาตแล้ว · route table ไปยัง IGW เกี่ยวกับการเข้าถึงอินเทอร์เน็ต ไม่ทำให้เกิด REJECT ใน Flow Logs ของ port เฉพาะ · MTU ทำให้ packet ถูกทิ้งหรือแตก ไม่ใช่การ REJECT ตามกฎ"
+      "explanation": "When the security group allows the traffic but REJECT still appears at the network layer, the next suspect is the subnet's **network ACL** (a deny rule, or missing ephemeral ports because it is stateless), since the network ACL works alongside the security group in the same traffic path · Security groups are stateful, so no outbound rule is needed for responses to an already allowed connection · A route to the internet gateway relates to internet reachability and would not cause a REJECT for a specific port in Flow Logs · MTU issues cause packets to be dropped or fragmented, not rule-based REJECTs"
     },
     {
-      "q": "ทีมของบริษัท SaaS ขนาดเล็กกำลังเปรียบเทียบ NAT Gateway กับ NAT Instance สำหรับ private subnet ที่ต้องดึง package จาก internet พวกเขาต้องการ **ไม่ต้อง patch ระบบปฏิบัติการหรือดูแล scaling เอง** และต้องการ bandwidth ที่ปรับตามโหลดอัตโนมัติ ควรเลือกอย่างไร?",
+      "q": "A small SaaS company is comparing a NAT gateway with a NAT instance for a private subnet that must pull packages from the internet. The team wants to **avoid patching the operating system or managing scaling themselves** and wants bandwidth that adjusts automatically with load. Which should the team choose?",
       "options": [
-        "NAT Gateway เพราะ AWS บริหารจัดการให้และ scale bandwidth ได้ถึง 100 Gbps โดยอัตโนมัติ",
-        "NAT Instance เพราะ AWS patch ระบบปฏิบัติการให้และ scale bandwidth ตามขนาด instance อัตโนมัติ",
-        "NAT Instance เพราะใช้ Security Group และเป็น bastion host ได้ในตัว จึงดูแลน้อยกว่า",
-        "NAT Gateway เพราะใช้ Security Group ควบคุมได้และใช้เป็น bastion host ได้ในตัวเดียวกัน"
+        "A NAT gateway, because AWS manages it and it scales bandwidth automatically up to 100 Gbps",
+        "A NAT instance, because AWS patches its operating system and scales bandwidth automatically with the instance size",
+        "A NAT instance, because it uses security groups and can act as a bastion host, so it needs less management",
+        "A NAT gateway, because it can be controlled with security groups and can also be used as a bastion host"
       ],
       "answerIndex": 0,
-      "explanation": "**NAT Gateway** เป็น managed service: AWS patch และ scale bandwidth ให้ (ถึง 100 Gbps) มี redundancy ภายใน AZ ตรงกับข้อกำหนดไม่ต้องดูแลเอง · NAT Instance เป็น EC2 ธรรมดา ต้อง patch เอง เลือกขนาด instance เอง และต้องทำ HA เอง AWS ไม่ได้ patch ให้ · NAT Instance ใช้ Security Group และทำเป็น bastion ได้จริงแต่เป็นภาระดูแลเพิ่ม ไม่ใช่ข้อดีตามเงื่อนไข · NAT Gateway ไม่รองรับ Security Group (ใช้ NACL ที่ subnet) และใช้เป็น bastion ไม่ได้"
+      "explanation": "A **NAT gateway** is a managed service: AWS patches it and scales bandwidth for it (up to 100 Gbps), and it is redundant within an AZ, which meets the requirement to avoid managing it yourself · A NAT instance is an ordinary EC2 instance that you must patch, size, and make highly available yourself, and AWS does not patch it for you · A NAT instance does support security groups and can serve as a bastion, but that adds management burden and is not an advantage under the stated requirement · A NAT gateway does not support security groups (use network ACLs on the subnet) and cannot be used as a bastion host"
     },
     {
-      "q": "ทีมสร้าง Private Hosted Zone สำหรับ `db.corp.internal` แล้ว associate กับ VPC แล้ว แต่ EC2 ใน VPC ยัง resolve ชื่อนี้ไม่ได้ ตรวจพบว่า VPC ปิด DNS attribute ไว้ ทีมต้อง **ตั้งค่า attribute ของ VPC ให้ถูกต้อง** เพื่อให้ private hosted zone ใช้งานได้ ควรทำอย่างไร?",
+      "q": "A team creates a private hosted zone for `db.corp.internal` and associates it with a VPC, but EC2 instances in the VPC still cannot resolve the name. The team finds that the VPC has its DNS attributes disabled. The team must **set the VPC attributes correctly** so that the private hosted zone works. What should the team do?",
       "options": [
-        "เปิดเฉพาะ `enableDnsHostnames` เพราะ `enableDnsSupport` เปิดอยู่เสมอและแก้ไขไม่ได้",
-        "เปิดทั้ง `enableDnsSupport` และ `enableDnsHostnames` ของ VPC ที่ associate กับ zone",
-        "สร้าง DHCP options set ใหม่ที่ชี้ DNS server ไปที่ public resolver แล้วปิด `enableDnsSupport`",
-        "เปิดเฉพาะ `enableDnsSupport` เพราะ `enableDnsHostnames` ใช้กับ public DNS hostname เท่านั้น"
+        "Enable only `enableDnsHostnames`, because `enableDnsSupport` is always enabled and cannot be changed",
+        "Enable both `enableDnsSupport` and `enableDnsHostnames` on the VPC associated with the zone",
+        "Create a new DHCP options set that points the DNS server to a public resolver and disable `enableDnsSupport`",
+        "Enable only `enableDnsSupport`, because `enableDnsHostnames` applies only to public DNS hostnames"
       ],
       "answerIndex": 1,
-      "explanation": "private hosted zone ต้องให้ VPC เปิดทั้ง `enableDnsSupport` (ให้ Route 53 Resolver ตอบ query) และ `enableDnsHostnames` จึงจะ resolve ชื่อใน zone ได้ · `enableDnsSupport` ปรับเปลี่ยนได้และไม่ได้เปิดอยู่เสมอ · DHCP options ที่ชี้ไป public resolver ทำให้ไม่ผ่าน Route 53 Resolver จึงไม่เห็น private zone · เปิดเพียง attribute เดียวไม่เพียงพอสำหรับ private hosted zone"
+      "explanation": "A private hosted zone requires the VPC to have both `enableDnsSupport` (so the Route 53 Resolver can answer queries) and `enableDnsHostnames` enabled before names in the zone can be resolved · `enableDnsSupport` can be changed and is not always enabled · A DHCP options set that points to a public resolver bypasses the Route 53 Resolver, so it cannot see the private zone · Enabling only one attribute is not sufficient for a private hosted zone"
     },
     {
-      "q": "วิศวกรสร้าง custom NACL ใหม่เพื่อแทนที่ default NACL ของ subnet ในระบบ staging และผูกกับ subnet ทันทีโดยยังไม่ได้เพิ่ม rule ใด ๆ เลย ขณะที่ Security Group ของ instance ยัง allow ทุก traffic อยู่ ผลที่เกิดขึ้นกับ traffic ของ instance ใน subnet นั้นคืออะไร?",
+      "q": "An engineer creates a new custom network ACL to replace the default network ACL for a subnet in a staging environment and associates it with the subnet immediately without adding any rules. The security group of the instances still allows all traffic. What happens to the traffic of the instances in that subnet?",
       "options": [
-        "ทุก traffic ถูก allow เหมือน default NACL เพราะ Security Group allow อยู่ จึงยังไม่มีผลกระทบ",
-        "เฉพาะ inbound ถูก deny ส่วน outbound ยัง allow เพราะ NACL เป็น stateful",
-        "ทุก traffic ทั้งขาเข้าและขาออกถูก deny จนกว่าจะเพิ่ม allow rule ใน NACL",
-        "Security Group เข้ามาทำหน้าที่แทนและตัดสินว่า traffic ผ่านได้หรือไม่เพียงลำพัง"
+        "All traffic is allowed, as with the default network ACL, because the security group allows it, so there is no impact",
+        "Only inbound traffic is denied and outbound traffic is still allowed because network ACLs are stateful",
+        "All inbound and outbound traffic is denied until allow rules are added to the network ACL",
+        "The security group takes over and alone decides whether traffic is allowed"
       ],
       "answerIndex": 2,
-      "explanation": "**custom NACL** ที่สร้างใหม่ **deny ทุก traffic ทั้ง inbound และ outbound** เป็นค่าเริ่มต้นจนกว่าจะเพิ่ม allow rule (ต่างจาก default NACL ที่ allow ทั้งหมด) และ NACL ถูกประเมินก่อนถึง Security Group ที่ระดับ subnet · SG allow ไม่ override NACL deny เพราะ traffic ต้องผ่านทั้งสองชั้น · NACL เป็น stateless ไม่ใช่ stateful และ deny ทั้งสองทิศทาง · SG ไม่ได้ทำหน้าที่แทน NACL"
+      "explanation": "A newly created **custom network ACL denies all traffic, both inbound and outbound**, by default until allow rules are added (unlike the default network ACL, which allows everything), and the network ACL is evaluated at the subnet level before traffic reaches the security group · A security group allow does not override a network ACL deny because traffic must pass both layers · Network ACLs are stateless, not stateful, and deny in both directions · The security group does not take over the network ACL's role"
     }
   ]
 };

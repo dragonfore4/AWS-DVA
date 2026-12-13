@@ -798,224 +798,224 @@ const topic: Topic = {
   ],
   "examQuestions": [
     {
-      "q": "บริษัทบริหารสินทรัพย์เก็บรายงานการเงินใน bucket `fin-reports` ซึ่งปัจจุบันใช้ SSE-S3 ตามค่า default ผู้ตรวจสอบภายในต้องการทราบย้อนหลังว่า **ใครเรียกใช้ key ถอดรหัสไฟล์เมื่อไหร่** และฝ่าย security ต้องการกำหนดสิทธิ์การใช้ key ผ่าน key policy ของตัวเอง โดยต้องการให้ S3 ยังเป็นผู้เข้ารหัส/ถอดรหัสให้ ควรเลือกวิธีใดที่ **ตั้งค่าน้อยที่สุด**?",
+      "q": "An asset management company stores financial reports in the `fin-reports` bucket, which currently uses SSE-S3 by default. Internal auditors need to know retroactively **who used the decryption key and when**, and the security team wants to control key usage through its own key policy. S3 must continue to perform the encryption and decryption. Which solution requires the **LEAST configuration**?",
       "options": [
-        "SSE-KMS ด้วย customer managed key แล้วใช้ CloudTrail ตรวจสอบการเรียกใช้ key",
-        "SSE-S3 แล้วเปิด S3 server access logging ที่ bucket เพื่อดูว่าใครเรียกถอดรหัสและเมื่อไหร่",
-        "SSE-C โดยให้แอปส่ง key มากับทุก request พร้อมบันทึกการใช้ key ลงฐานข้อมูลของแอปเอง",
-        "Client-Side Encryption ด้วย key ที่เก็บไว้ใน HSM ของบริษัท แล้วบันทึกการใช้ key ที่ฝั่งแอป"
+        "SSE-KMS with a customer managed key, and use AWS CloudTrail to audit key usage",
+        "SSE-S3 with S3 server access logging enabled on the bucket to see who requested decryption and when",
+        "SSE-C, with the application sending the key on every request and recording key usage in its own database",
+        "Client-side encryption with a key stored in the company's HSM, with key usage logged on the application side"
       ],
       "answerIndex": 0,
-      "explanation": "**SSE-KMS** บันทึกทุกการใช้ key ลง **CloudTrail** และควบคุมสิทธิ์ด้วย key policy/IAM โดยตั้งค่าเพียงระบุ KMS key ให้ bucket · SSE-S3 ให้ S3 จัดการ key ทั้งหมด จึงควบคุมและ audit การใช้ key เองไม่ได้ (server access logs บันทึก request ไม่ใช่การใช้ key) · SSE-C ต้องส่ง key ทุก request และ S3 ไม่มี trail ของ key ให้ ต้องสร้าง log เอง · Client-Side ต้องพัฒนาและดูแลการเข้ารหัสเองทั้งหมด ซึ่งมากกว่าที่จำเป็น และ S3 ก็ไม่ได้เป็นผู้เข้ารหัสให้"
+      "explanation": "**SSE-KMS** logs every use of the key in **CloudTrail** and controls permissions through the key policy and IAM, and the only setup is to specify the KMS key for the bucket · SSE-S3 has S3 manage the keys entirely, so key usage cannot be controlled or audited (server access logs record requests, not key usage) · SSE-C requires sending the key on every request and S3 provides no key trail, so you must build your own logging · Client-side encryption requires building and maintaining all the encryption yourself, which is more than necessary, and S3 would not perform the encryption"
     },
     {
-      "q": "แอปวิเคราะห์ภาพถ่ายดาวเทียมของสตาร์ทอัพอ่าน object นับล้านชิ้นจาก bucket ที่ใช้ SSE-KMS ด้วย customer managed key และเริ่มได้รับ `ThrottlingException` จาก KMS ในช่วงงาน batch ฝ่าย compliance ยืนยันว่า **ต้องยังใช้ KMS key ของบริษัทและตรวจสอบผ่าน CloudTrail ได้** ทีมต้องการลดปัญหา throttling โดยแก้ที่ฝั่ง S3 ให้มากที่สุด ควรทำอย่างไร?",
+      "q": "A startup's satellite imagery analysis application reads millions of objects from a bucket that uses SSE-KMS with a customer managed key, and it begins receiving `ThrottlingException` errors from AWS KMS during batch jobs. The compliance team confirms that the company's **KMS key must still be used and must remain auditable through CloudTrail**. The team wants to reduce throttling by making the change on the S3 side as much as possible. What should the team do?",
       "options": [
-        "เปลี่ยน default encryption ของ bucket เป็น SSE-S3 เพื่อให้การอ่านไม่ต้องเรียก KMS อีกต่อไป",
-        "เปิด S3 Bucket Key ที่ bucket เพื่อให้ S3 ลดจำนวนการเรียก KMS API",
-        "เปลี่ยนเป็น DSSE-KMS เพื่อให้ S3 กระจายการเรียกไปยัง data key สองชั้นและลดโหลดต่อ key",
-        "เพิ่ม retry พร้อม exponential backoff ใน SDK ของแอปให้นานขึ้น โดยไม่เปลี่ยนค่าที่ bucket"
+        "Change the bucket's default encryption to SSE-S3 so that reads no longer need to call KMS",
+        "Enable an S3 Bucket Key on the bucket so that S3 reduces the number of KMS API calls",
+        "Switch to DSSE-KMS so that S3 spreads calls across two layers of data keys and reduces the load on each key",
+        "Increase the retries with exponential backoff in the application's SDK for longer, without changing any bucket settings"
       ],
       "answerIndex": 1,
-      "explanation": "**S3 Bucket Key** ให้ S3 ใช้ bucket-level key ภายใน ลดการเรียก KMS ได้ราว 99% ทั้งค่าใช้จ่ายและ throttling โดยยังคงเป็น SSE-KMS ที่ audit ได้ (อีกทางคือขอเพิ่ม KMS quota) · SSE-S3 แก้ throttling ได้แต่เสียการควบคุมและ audit key ซึ่งผิดเงื่อนไข · DSSE-KMS ไม่รองรับ S3 Bucket Key จึงไม่ช่วยลดการเรียก KMS · backoff ช่วยลดอาการชั่วคราว แต่ไม่ลดจำนวน request ที่ไป KMS"
+      "explanation": "An **S3 Bucket Key** lets S3 use a bucket-level key internally, which reduces KMS calls by about 99% (both cost and throttling) while remaining auditable SSE-KMS (another option is to request a KMS quota increase) · SSE-S3 would resolve throttling but loses control and auditing of the key, which violates the requirement · DSSE-KMS does not support S3 Bucket Keys, so it does not reduce KMS calls · Backoff helps with transient symptoms but does not reduce the number of requests to KMS"
     },
     {
-      "q": "หน่วยงานภาครัฐแห่งหนึ่งต้องปฏิบัติตามมาตรฐานความปลอดภัยที่กำหนดให้ข้อมูลที่เก็บใน S3 ต้องผ่านการเข้ารหัส **สองชั้นอิสระต่อกัน** โดยใช้ key จาก AWS KMS ทีมพัฒนาไม่ต้องการเขียนไลบรารีเข้ารหัสฝั่ง client และต้องการให้ S3 ดำเนินการให้ทั้งหมดผ่านการระบุ header ตอน upload ควรเลือกอะไร?",
+      "q": "A government agency must comply with a security standard that requires data stored in S3 to be encrypted in **two independent layers** by using keys from AWS KMS. The development team does not want to write client-side encryption libraries and wants S3 to do all of the work through a header specified at upload time. What should the team choose?",
       "options": [
-        "SSE-KMS พร้อมเปิด S3 Bucket Key เพื่อให้ S3 เข้ารหัสทั้งระดับ bucket และระดับ object เป็นสองชั้น",
-        "SSE-C ที่ส่ง key สองชุดมาในแต่ละ request เพื่อให้ S3 เข้ารหัสด้วยทั้งสอง key ตามลำดับ",
-        "DSSE-KMS โดยระบุ header `x-amz-server-side-encryption: aws:kms:dsse`",
-        "SSE-S3 ร่วมกับ default encryption ของ bucket เพื่อให้ object ถูกเข้ารหัสจากทั้งสองการตั้งค่า"
+        "SSE-KMS with an S3 Bucket Key enabled so that S3 encrypts at both the bucket level and the object level in two layers",
+        "SSE-C, sending two keys with each request so that S3 encrypts with both keys in sequence",
+        "DSSE-KMS, by specifying the header `x-amz-server-side-encryption: aws:kms:dsse`",
+        "SSE-S3 combined with the bucket's default encryption so that objects are encrypted by both settings"
       ],
       "answerIndex": 2,
-      "explanation": "**DSSE-KMS** (`aws:kms:dsse`) เข้ารหัสข้อมูล 2 ชั้นด้วย KMS ตามข้อกำหนด compliance ที่เข้มงวด และ S3 ทำให้ทั้งหมดผ่าน header · SSE-KMS เป็นการเข้ารหัสชั้นเดียว Bucket Key แค่ลดการเรียก KMS ไม่ได้เพิ่มชั้นการเข้ารหัส · SSE-C รับ key เพียงหนึ่งชุดต่อ request และไม่ใช่ dual-layer · SSE-S3 ที่ตั้งทั้ง header และ default encryption ยังเป็นการเข้ารหัสชั้นเดียว"
+      "explanation": "**DSSE-KMS** (`aws:kms:dsse`) encrypts data in 2 layers by using KMS to meet strict compliance requirements, and S3 does all of it through a header · SSE-KMS is single-layer encryption, and a Bucket Key only reduces KMS calls and does not add an encryption layer · SSE-C accepts only one key per request and is not dual-layer · SSE-S3 specified through both the header and default encryption is still single-layer encryption"
     },
     {
-      "q": "ทีม security ของบริษัทอีคอมเมิร์ซต้องการให้ bucket `orders-archive` **ปฏิเสธ PutObject ทุกครั้งที่ไม่ระบุ SSE-KMS** มีหลายทีมและหลาย account อัปโหลดเข้า bucket นี้ด้วยเครื่องมือหลากหลาย ปัจจุบันตั้ง default encryption เป็น SSE-S3 และต้องการให้การบังคับอยู่ที่ฝั่ง S3 เพื่อไม่ต้องไล่แก้ทุกแอป ควรทำอย่างไร?",
+      "q": "An e-commerce company's security team wants the `orders-archive` bucket to **deny every PutObject that does not specify SSE-KMS**. Multiple teams and accounts upload to this bucket by using a variety of tools. The bucket's default encryption is currently SSE-S3, and the team wants enforcement on the S3 side so that it does not have to modify every application. What should the team do?",
       "options": [
-        "เปลี่ยน default encryption ของ bucket เป็น SSE-KMS เพื่อให้ S3 ปฏิเสธ object ที่ไม่ได้ระบุ header เข้ารหัส",
-        "แนบ IAM policy ที่มี condition เข้ารหัสให้ทุก user และ role ของบริษัททีละรายการที่เขียนเข้า bucket นี้",
-        "เปิด S3 Object Lock แบบ compliance mode เพื่อให้ S3 ปฏิเสธ object ที่ไม่ผ่านการเข้ารหัสที่ต้องการ",
-        "เพิ่ม bucket policy แบบ Deny `s3:PutObject` เมื่อ `s3:x-amz-server-side-encryption` ไม่เท่ากับ `aws:kms`"
+        "Change the bucket's default encryption to SSE-KMS so that S3 rejects objects that do not specify an encryption header",
+        "Attach an IAM policy with an encryption condition individually to every company user and role that writes to this bucket",
+        "Enable S3 Object Lock in compliance mode so that S3 rejects objects that do not meet the required encryption",
+        "Add a bucket policy that denies `s3:PutObject` when `s3:x-amz-server-side-encryption` is not equal to `aws:kms`"
       ],
       "answerIndex": 3,
-      "explanation": "การ **บังคับ** ทำได้ด้วย **bucket policy** แบบ Deny PutObject พร้อม condition บน `s3:x-amz-server-side-encryption` ซึ่งครอบคลุมทุก principal รวมถึงต่าง account · default encryption เพียงเข้ารหัสให้ตามค่า ไม่ปฏิเสธ request ใด ๆ · IAM policy ต้องแก้ทุก identity และไม่ครอบคลุม principal ต่าง account · Object Lock ป้องกันการลบ/เขียนทับ ไม่ใช่ตัวบังคับการเข้ารหัส"
+      "explanation": "**Enforcement** is done with a **bucket policy** that denies PutObject with a condition on `s3:x-amz-server-side-encryption`, which covers every principal, including those in other accounts · Default encryption only encrypts by default and does not reject any request · An IAM policy would need to be updated for every identity and does not cover principals in other accounts · Object Lock protects against deletion and overwrites and does not enforce encryption"
     },
     {
-      "q": "ทีมพัฒนาของบริษัทประกันต้องการเข้ารหัส object ฝั่ง server แต่ **S3 ต้องไม่เก็บ encryption key ไว้เลย** และไม่ต้องการใช้ KMS เพราะนโยบายภายในให้ key อยู่ใน HSM ของบริษัทเท่านั้น แอปจะส่ง key มาทุกการอ่านและเขียน มีข้อกำหนดอะไรเกี่ยวกับการเชื่อมต่อที่ต้องทำตาม และควรเลือกวิธีใด?",
+      "q": "An insurance company's development team wants to encrypt objects on the server side, but **S3 must never store the encryption key**, and the team does not want to use KMS because internal policy requires the key to remain only in the company's HSM. The application will send the key with every read and write. Which connection requirement applies, and which method should the team choose?",
       "options": [
-        "SSE-C โดยส่ง key ใน HTTP header ของทุก request และต้องเรียกผ่าน HTTPS เท่านั้น",
-        "SSE-KMS โดยนำเข้า key ของบริษัทเป็น imported key material แล้วเรียกผ่าน HTTP หรือ HTTPS ก็ได้",
-        "Client-Side Encryption โดยส่ง key ใน header ให้ S3 ถอดรหัสให้ตอน GET เมื่อผู้ใช้ร้องขอ object",
-        "SSE-S3 โดยระบุ key ของบริษัทใน header `x-amz-server-side-encryption-customer-key` ตอน upload"
+        "SSE-C, sending the key in an HTTP header on every request, and calls must use HTTPS only",
+        "SSE-KMS, importing the company's key as imported key material, and calling over either HTTP or HTTPS",
+        "Client-side encryption, sending the key in a header so that S3 decrypts the object on GET when users request it",
+        "SSE-S3, specifying the company's key in the `x-amz-server-side-encryption-customer-key` header at upload time"
       ],
       "answerIndex": 0,
-      "explanation": "**SSE-C**: S3 ใช้ key ที่ส่งมาในแต่ละ request เข้ารหัส/ถอดรหัสแล้วทิ้ง ไม่เก็บ key และ **บังคับ HTTPS** (ใช้ผ่าน Console ไม่ได้) · SSE-KMS เก็บ key material ใน KMS ซึ่งขัดกับเงื่อนไขว่า key อยู่ใน HSM ของบริษัทเท่านั้น และ imported key ก็ยังอยู่ใน KMS · Client-Side เข้ารหัสที่ client เอง S3 ไม่ได้ถอดรหัสให้ · SSE-S3 ใช้ key ที่ S3 จัดการเอง ไม่รับ key จากลูกค้า (header `customer-key` เป็นของ SSE-C) · หมายเหตุ: ตั้งแต่เม.ย. 2026 SSE-C ถูกปิดเป็นค่าเริ่มต้นกับ bucket ใหม่ (และ bucket เดิมที่ไม่มี object แบบ SSE-C) ต้องเปิดผ่าน PutBucketEncryption (BlockedEncryptionTypes = NONE) ก่อนใช้งาน"
+      "explanation": "**SSE-C**: S3 uses the key sent with each request to encrypt or decrypt and then discards it without storing it, and it **requires HTTPS** (it cannot be used through the Console) · SSE-KMS stores key material in KMS, which violates the requirement that the key stay only in the company's HSM, and an imported key still resides in KMS · Client-side encryption is performed by the client itself, and S3 does not decrypt for you · SSE-S3 uses keys that S3 manages itself and does not accept customer keys (the `customer-key` header belongs to SSE-C) · Note: since April 2026, SSE-C is disabled by default for new buckets (and for existing buckets that have no SSE-C objects) and must be enabled through PutBucketEncryption (BlockedEncryptionTypes = NONE) before use"
     },
     {
-      "q": "บริษัทด้านสุขภาพต้องส่งผลตรวจผู้ป่วยขึ้น S3 โดยมีข้อกำหนดว่า **ข้อมูลต้องถูกเข้ารหัสบนเครื่อง client ก่อนออกจากเครือข่ายภายใน** เพื่อให้ S3 และ AWS ไม่เคยเห็น plaintext เลย และทีมต้องจัดการ key เองทั้งหมด การเชื่อมต่อทั้งหมดใช้ HTTPS อยู่แล้ว ควรใช้วิธีใด?",
+      "q": "A healthcare company must upload patient test results to Amazon S3 with the requirement that **data must be encrypted on the client machine before it leaves the internal network**, so that S3 and AWS never see plaintext, and the team must manage all the keys itself. All connections already use HTTPS. Which method should the company use?",
       "options": [
-        "SSE-KMS ด้วย customer managed key ที่เปิด key rotation อัตโนมัติและบังคับ HTTPS ด้วย bucket policy",
-        "Client-Side Encryption ด้วย Amazon S3 Client-Side Encryption Library ก่อน upload",
-        "SSE-C ที่ส่ง key ของบริษัทมากับทุก request ผ่าน HTTPS ให้ S3 ใช้เข้ารหัสแล้วทิ้ง key ทันที",
-        "DSSE-KMS เพื่อให้ข้อมูลถูกเข้ารหัสสองชั้นทันทีที่ถึง S3 ก่อนเขียนลงดิสก์ในแต่ละ AZ"
+        "SSE-KMS with a customer managed key that has automatic key rotation enabled and HTTPS enforced by a bucket policy",
+        "Client-side encryption with the Amazon S3 Client-Side Encryption Library before upload",
+        "SSE-C, sending the company's key with every request over HTTPS so that S3 encrypts the data and discards the key immediately",
+        "DSSE-KMS so that data is encrypted in two layers as soon as it reaches S3, before it is written to disk in each AZ"
       ],
       "answerIndex": 1,
-      "explanation": "**Client-Side Encryption** เข้ารหัสก่อนอัปโหลด S3 เห็นเป็น ciphertext ล้วน และลูกค้าจัดการ key เอง · SSE-KMS เข้ารหัสหลังข้อมูลถึง S3 แล้ว (S3 รับ plaintext ผ่าน TLS) · SSE-C ส่ง plaintext ไปให้ S3 เข้ารหัสด้วย key ที่ลูกค้าส่งมา S3 จึงยังเห็น plaintext ชั่วขณะ · DSSE-KMS เป็น server-side เช่นกัน จึงไม่ตรงข้อกำหนดว่า S3 ต้องไม่เห็น plaintext"
+      "explanation": "**Client-side encryption** encrypts before upload, so S3 sees only ciphertext and the customer manages the keys · SSE-KMS encrypts after the data reaches S3 (S3 receives plaintext over TLS) · SSE-C sends plaintext to S3, which encrypts it with the key the customer sends, so S3 still sees plaintext momentarily · DSSE-KMS is also server-side, so it does not meet the requirement that S3 must never see plaintext"
     },
     {
-      "q": "เว็บแอปแบบ single-page ของบริษัทหนึ่งโฮสต์อยู่ที่ `https://app.example.com` ซึ่งเป็น static website ใน bucket A เมื่อ JavaScript พยายาม `fetch` ไฟล์ฟอนต์จาก bucket B (static website อีกตัวที่เปิด public read แล้ว) เบราว์เซอร์แสดงข้อผิดพลาด CORS ใน console ทีมต้องการแก้ปัญหาโดย **เปลี่ยนเฉพาะที่จำเป็นเท่านั้น** ควรทำที่ไหน?",
+      "q": "A company's single-page web application is hosted at `https://app.example.com` as a static website in bucket A. When its JavaScript tries to `fetch` a font file from bucket B (another static website that already has public read enabled), the browser shows a CORS error in the console. The team wants to fix the problem by **changing only what is necessary**. Where should the team make the change?",
       "options": [
-        "เพิ่ม CORS configuration ที่ bucket A ให้ AllowedOrigins เป็นโดเมนของ bucket B เพื่อให้เบราว์เซอร์อนุญาต",
-        "เพิ่ม bucket policy ที่ bucket B อนุญาต `s3:GetObject` ให้ bucket A เพื่อให้ A ดึงไฟล์จาก B ได้โดยตรง",
-        "เพิ่ม CORS configuration ที่ bucket B ให้ AllowedOrigins เป็น `https://app.example.com`",
-        "ปิด Block Public Access ที่ account ทั้งหมดเพราะข้อผิดพลาดนี้เกิดจากการที่ B ไม่ได้เปิด public ให้สมบูรณ์"
+        "Add a CORS configuration on bucket A with AllowedOrigins set to the domain of bucket B so that the browser allows the request",
+        "Add a bucket policy on bucket B that allows `s3:GetObject` for bucket A so that A can fetch the file from B directly",
+        "Add a CORS configuration on bucket B with AllowedOrigins set to `https://app.example.com`",
+        "Turn off Block Public Access for the entire account, because this error occurs when B is not fully public"
       ],
       "answerIndex": 2,
-      "explanation": "CORS ต้องตั้งที่ **bucket ปลายทาง (B)** ซึ่งเป็นผู้ตอบ `Access-Control-Allow-Origin` โดย AllowedOrigins ต้องตรงกับ origin ของต้นทางรวม scheme (`https://`) และเบราว์เซอร์จะส่ง preflight `OPTIONS` มาถามก่อน · ตั้งที่ A ผิดฝั่ง เพราะ A ไม่ได้เป็นผู้ตอบ header · bucket policy ให้สิทธิ์อ่านจาก identity ไม่ได้เกี่ยวกับ CORS (และ bucket ไม่ได้เป็นผู้ดึงไฟล์ เบราว์เซอร์ผู้ใช้เป็นผู้ดึง) · B เปิด public แล้ว ปัญหาไม่ได้มาจาก Block Public Access"
+      "explanation": "CORS must be configured on the **destination bucket (B)**, which is the one that returns `Access-Control-Allow-Origin`. AllowedOrigins must match the origin of the requester, including the scheme (`https://`), and the browser sends a preflight `OPTIONS` request first · Configuring A is the wrong side, because A does not return the header · A bucket policy grants read permissions to an identity and is unrelated to CORS (and the bucket does not fetch the file, the user's browser does) · B is already public, so the problem is not Block Public Access"
     },
     {
-      "q": "องค์กรต้องการป้องกันการลบ object version แบบถาวรโดยไม่ได้ตั้งใจใน bucket `legal-docs` โดย **ต้องยืนยันด้วยรหัส MFA ทุกครั้งที่ลบ version ถาวร** ผู้ดูแลระบบที่เป็น IAM user ซึ่งมี `AdministratorAccess` เปิดฟีเจอร์นี้ผ่าน Console ไม่สำเร็จ แม้ bucket ยังไม่ได้เปิด versioning ควรทำอย่างไรให้ตรงตามเงื่อนไข?",
+      "q": "An organization wants to prevent accidental permanent deletion of object versions in the `legal-docs` bucket and **require MFA confirmation every time a version is permanently deleted**. An IAM user administrator with `AdministratorAccess` fails to enable this feature through the Console, and the bucket does not yet have versioning enabled. What should the organization do to meet the requirement?",
       "options": [
-        "ให้ IAM admin เปิด MFA Delete ผ่าน Console หลังแนบ policy ที่อนุญาต `iam:EnableMFADevice` เพิ่ม",
-        "เปิด Object Lock แบบ governance mode แล้วให้ S3 บังคับ MFA เมื่อลบ version โดยอัตโนมัติ",
-        "ให้ root user เปิด MFA Delete ผ่าน Console โดยไม่ต้องเปิด versioning เพราะถือเป็นตัวเลือกแยกกัน",
-        "เปิด versioning แล้วให้ root user เปิด MFA Delete ผ่าน CLI"
+        "Have an IAM admin enable MFA Delete through the Console after attaching a policy that additionally allows `iam:EnableMFADevice`",
+        "Enable Object Lock in governance mode so that S3 automatically enforces MFA when deleting versions",
+        "Have the root user enable MFA Delete through the Console without enabling versioning, because it is a separate option",
+        "Enable versioning, and have the root user enable MFA Delete through the CLI"
       ],
       "answerIndex": 3,
-      "explanation": "**MFA Delete** ต้องเปิด **versioning** ก่อน และตั้งค่าได้เฉพาะ **root user ผ่าน CLI/API** เท่านั้น จึงเป็นพฤติกรรมปกติที่ IAM admin ทำใน Console ไม่ได้ · การเพิ่ม policy ให้ IAM user ไม่ช่วยเพราะเงื่อนไขคือ root · Object Lock เป็นกลไกคนละตัว ไม่ได้เปิด MFA Delete ให้ · Console เปิด MFA Delete ไม่ได้ และ MFA Delete ผูกกับ versioning จึงต้องเปิดก่อน"
+      "explanation": "**MFA Delete** requires **versioning** to be enabled first and can be configured only by the **root user through the CLI or API**, so it is expected that an IAM admin cannot do it in the Console · Adding a policy to an IAM user does not help, because the requirement is the root user · Object Lock is a different mechanism and does not enable MFA Delete · The Console cannot enable MFA Delete, and MFA Delete is tied to versioning, so versioning must be enabled first"
     },
     {
-      "q": "ทีม audit ของบริษัทฟินเทคต้องการ log ของ request ที่เข้า bucket `customer-data` เพื่อวิเคราะห์รูปแบบการเข้าถึงด้วย Athena โดยต้องการให้ **ไม่มีค่าบริการส่ง log** (จ่ายเฉพาะค่า storage) และตั้งค่า log delivery ให้ถูกต้องตามข้อกำหนดของ S3 มี bucket อื่นอยู่ใน account และ Region เดียวกันแล้ว ควรเลือกอย่างไร?",
+      "q": "An audit team at a fintech company wants logs of requests to the `customer-data` bucket so that it can analyze access patterns with Amazon Athena. The team wants **no charge for log delivery** (paying only for storage) and wants log delivery configured correctly according to S3 requirements. Another bucket already exists in the same account and Region. What should the team choose?",
       "options": [
-        "เปิด S3 server access logging ส่งไปยัง bucket อีกใบใน account และ Region เดียวกัน",
-        "เปิด S3 server access logging โดยให้เขียน log กลับเข้า bucket `customer-data` เองเพื่อลดจำนวน bucket",
-        "เปิด S3 server access logging โดยส่ง log ไป bucket ใน Region อื่นเพื่อเพิ่มความทนทานต่อ disaster",
-        "เปิด CloudTrail data events ของ S3 ซึ่งบันทึก request ครบถ้วนและมีค่าส่งมอบ log เป็นศูนย์"
+        "Enable S3 server access logging and send the logs to another bucket in the same account and Region",
+        "Enable S3 server access logging and write the logs back into the `customer-data` bucket itself to reduce the number of buckets",
+        "Enable S3 server access logging and send the logs to a bucket in another Region for greater disaster resilience",
+        "Enable CloudTrail data events for S3, which record requests completely and have zero log delivery cost"
       ],
       "answerIndex": 0,
-      "explanation": "Server access logs ส่งไป S3 **ไม่มีค่าบริการส่ง log** จ่ายเฉพาะ storage โดย bucket ปลายทางต้องอยู่ **Region และ account เดียวกัน** และ query ด้วย Athena ได้ · ชี้กลับ bucket เดิมจะเกิด loop ของ log (log สร้าง log ต่อเนื่อง) · ปลายทางข้าม Region ไม่รองรับ · CloudTrail data events คิดค่าบริการตามจำนวน event และใช้เมื่อต้องการความครบถ้วน ไม่ตรงเงื่อนไขไม่มีค่าส่ง log"
+      "explanation": "Server access logs delivered to S3 have **no log delivery charge** (you pay only for storage), the destination bucket must be in the **same Region and account**, and the logs can be queried with Athena · Pointing back at the same bucket creates a logging loop (logs generating more logs) · A cross-Region destination is not supported · CloudTrail data events are charged by event count and are used when completeness is required, which does not meet the no-delivery-charge requirement"
     },
     {
-      "q": "ผู้ตรวจสอบของบริษัทพบว่า server access logs ของ bucket `contracts` บางช่วงขาด request บางรายการ ขณะที่ข้อกำหนดทางกฎหมายต้องการหลักฐานการเรียก API **ระดับ object ที่ครบถ้วนไม่ตกหล่น** ทีมลองเปลี่ยนปลายทางของ server access logs ไป CloudWatch Logs แล้วแต่ยังไม่มั่นใจ ควรใช้อะไรเป็นหลักฐานหลัก?",
+      "q": "A company's auditor finds that the server access logs of the `contracts` bucket are missing some requests during certain periods, while a legal requirement calls for **complete, gap-free evidence of object-level API calls**. The team tried changing the destination of the server access logs to CloudWatch Logs but is still unsure. What should the team use as the primary evidence?",
       "options": [
-        "คงใช้ server access logs ต่อและกำหนดให้ส่งมอบ log ถี่ขึ้นเป็นทุก 5 นาทีเพื่อให้ไม่ตกหล่น",
-        "เปิด CloudTrail data events สำหรับ S3 object-level API calls",
-        "ใช้ server access logs ที่ส่งไป CloudWatch Logs แล้วอ่านผ่าน Logs Insights ซึ่งมีการรับประกันความครบถ้วน",
-        "เปิด S3 Versioning และ MFA Delete เพื่อให้ได้ประวัติการเข้าถึงของ object ทุกเวอร์ชันครบถ้วน"
+        "Continue using server access logs and configure log delivery every 5 minutes so that nothing is lost",
+        "Enable CloudTrail data events for S3 object-level API calls",
+        "Use server access logs delivered to CloudWatch Logs and read them with Logs Insights, which guarantees completeness",
+        "Enable S3 Versioning and MFA Delete to obtain a complete access history for every version of each object"
       ],
       "answerIndex": 1,
-      "explanation": "Server access logs ส่งแบบ **best-effort** ไม่รับประกันความครบถ้วนหรือเวลา จึงไม่ใช่ audit trail ที่สมบูรณ์ ต้องใช้ **CloudTrail data events** บันทึก object-level API calls · ไม่มีการตั้งความถี่ส่ง log แบบรับประกัน · การเปลี่ยนปลายทางเป็น CloudWatch Logs เปลี่ยนรูปแบบและการ query แต่ไม่เปลี่ยนลักษณะ best-effort · versioning/MFA Delete เก็บประวัติของ object แต่ไม่บันทึกว่าใครเรียก API ใด"
+      "explanation": "Server access logs are delivered on a **best-effort** basis with no guarantee of completeness or timing, so they are not a complete audit trail. Use **CloudTrail data events** to record object-level API calls · There is no setting for guaranteed log delivery frequency · Changing the destination to CloudWatch Logs changes the format and querying but not the best-effort nature · Versioning and MFA Delete retain object history but do not record who called which API"
     },
     {
-      "q": "แพลตฟอร์มคอร์สออนไลน์เก็บวิดีโอบทเรียนใน bucket private ลูกค้าที่ล็อกอินและชำระเงินแล้วต้องดาวน์โหลดไฟล์ได้เป็นเวลา 30 นาทีหลังกดซื้อ ลูกค้าไม่มี AWS account และทีมต้องการให้สิทธิ์ผูกกับ **IAM role ของ backend ที่สร้าง URL** โดยไม่เปิด bucket เป็น public และไม่ต้องแจก credential ให้ลูกค้า ควรทำอย่างไร?",
+      "q": "An online course platform stores lesson videos in a private bucket. Customers who are logged in and have paid must be able to download a file for 30 minutes after purchase. Customers do not have AWS accounts, and the team wants the access to be tied to the **IAM role of the backend that generates the URL**, without making the bucket public and without distributing credentials to customers. What should the team do?",
       "options": [
-        "สร้าง IAM user ให้ลูกค้าแต่ละคนพร้อม policy `s3:GetObject` เฉพาะไฟล์ที่ซื้อ แล้วส่ง access key ให้ใช้งาน",
-        "เปิด bucket เป็น public read แล้วเก็บ URL ไว้หลังหน้า login เพื่อให้เฉพาะผู้ที่ชำระเงินเห็นลิงก์ดาวน์โหลด",
-        "ให้ backend สร้าง pre-signed URL ด้วย SDK โดยกำหนดอายุ 30 นาที แล้วส่งให้ลูกค้า",
-        "ให้ลูกค้าเรียก `sts:AssumeRole` ด้วยบัญชี federated ของตัวเอง เพื่อรับ credential ชั่วคราวของ role ดาวน์โหลด"
+        "Create an IAM user for each customer with a policy that allows `s3:GetObject` only on the purchased file, and send the access key to the customer",
+        "Make the bucket public read and keep the URL behind a login page so that only paying users see the download link",
+        "Have the backend generate a pre-signed URL with the SDK, set to expire in 30 minutes, and send it to the customer",
+        "Have customers call `sts:AssumeRole` with their own federated accounts to receive temporary credentials for a download role"
       ],
       "answerIndex": 2,
-      "explanation": "**Pre-signed URL** ให้สิทธิ์ชั่วคราวแก่ผู้ไม่มี AWS credentials โดยสืบทอดสิทธิ์ของ principal ที่สร้าง URL และกำหนดอายุได้ · IAM user ต่อลูกค้าไม่ scale และเพิ่มภาระจัดการ/หมุน credentials · public read ทำให้ใครที่รู้ URL โหลดได้ตลอด ผิดหลัก private · AssumeRole ต้องมี identity ที่ trust ได้ ซึ่งลูกค้าที่ไม่มี AWS account หรือ IdP ที่ผูกไว้ทำไม่ได้ และเพิ่มความซับซ้อนมาก"
+      "explanation": "A **pre-signed URL** grants temporary access to people without AWS credentials by inheriting the permissions of the principal that generated the URL, and you can set its expiration · An IAM user per customer does not scale and adds the burden of managing and rotating credentials · Public read lets anyone who knows the URL download indefinitely, which violates the private requirement · AssumeRole requires a trusted identity, which customers without an AWS account or a linked IdP do not have, and it adds significant complexity"
     },
     {
-      "q": "นักพัฒนาของบริษัทที่ปรึกษาต้องสร้างลิงก์ดาวน์โหลดรายงาน `q4.pdf` ใน bucket `reports` ให้ลูกค้าใช้ได้นาน **5 วัน** โดยสร้างด้วย AWS CLI จากเครื่องที่ใช้ IAM user ปกติ และต้องไม่เกินข้อจำกัดของ S3 ซึ่งคำสั่งใดถูกต้อง?",
+      "q": "A developer at a consulting company must create a download link for the report `q4.pdf` in the `reports` bucket that customers can use for **5 days**. The link will be generated with the AWS CLI from a machine that uses a regular IAM user, and it must not exceed S3 limits. Which command is correct?",
       "options": [
-        "`aws s3 presign s3://reports/q4.pdf --expires-in 5` เพราะค่าของ option นี้ระบุเป็นจำนวนวัน",
-        "`aws s3 presign s3://reports/q4.pdf --expires-in 1209600` เพื่อให้มีเวลาเผื่อเป็นสองเท่าของที่ต้องการ",
-        "`aws s3 presign s3://reports/q4.pdf` เพราะค่า default ของคำสั่งนี้หมดอายุที่ 7 วันอยู่แล้ว",
+        "`aws s3 presign s3://reports/q4.pdf --expires-in 5`, because the value of this option is specified in days",
+        "`aws s3 presign s3://reports/q4.pdf --expires-in 1209600`, to allow double the time that is needed",
+        "`aws s3 presign s3://reports/q4.pdf`, because the default value for this command already expires at 7 days",
         "`aws s3 presign s3://reports/q4.pdf --expires-in 432000`"
       ],
       "answerIndex": 3,
-      "explanation": "CLI/SDK ตั้งอายุ pre-signed URL ได้สูงสุด **604800 วินาที (7 วัน)** 5 วัน = **432000 วินาที** ผ่าน `--expires-in` · หน่วยของ `--expires-in` คือ **วินาที** ค่า 5 จึงหมดอายุใน 5 วินาที · 1209600 (14 วัน) เกินเพดาน 7 วัน · ค่า default ของ CLI คือ 3600 วินาที (1 ชั่วโมง) ไม่ใช่ 7 วัน"
+      "explanation": "The CLI and SDKs allow a pre-signed URL lifetime of at most **604800 seconds (7 days)**, and 5 days = **432000 seconds** through `--expires-in` · The unit of `--expires-in` is **seconds**, so a value of 5 expires in 5 seconds · 1209600 (14 days) exceeds the 7-day ceiling · The CLI default is 3600 seconds (1 hour), not 7 days"
     },
     {
-      "q": "พนักงานฝ่ายขายสร้าง pre-signed URL ด้วย IAM user ของตนเองเพื่อส่งไฟล์ข้อเสนอให้พาร์ทเนอร์ อายุ URL ตั้งไว้ 7 วัน ต่อมาในวันที่ 2 ผู้ดูแลระบบเพิกถอนสิทธิ์ `s3:GetObject` ของ IAM user นั้นเพราะพนักงานย้ายแผนก พาร์ทเนอร์เปิด URL เดิมในวันที่ 3 ซึ่งยังไม่หมดอายุ ผลเป็นอย่างไร?",
+      "q": "A sales employee generates a pre-signed URL with their own IAM user to send a proposal file to a partner. The URL is set to expire in 7 days. On day 2, an administrator revokes the `s3:GetObject` permission of that IAM user because the employee changed departments. The partner opens the original URL on day 3, before it has expired. What is the result?",
       "options": [
-        "เข้าถึงไม่ได้ เพราะ URL ใช้สิทธิ์ของผู้สร้าง เมื่อสิทธิ์ถูกเพิกถอนแล้ว URL ก็ใช้ไม่ได้ด้วย",
-        "เข้าถึงได้ เพราะสิทธิ์ถูกฝังไว้ใน URL ตั้งแต่ตอนสร้าง และคงอยู่จนกว่า URL จะหมดอายุ",
-        "เข้าถึงได้ เพราะ S3 ตรวจเฉพาะลายเซ็นและเวลาหมดอายุ ไม่ตรวจสิทธิ์ปัจจุบันของผู้สร้างอีก",
-        "เข้าถึงไม่ได้ เฉพาะกรณีที่ลบ IAM user ทิ้งเท่านั้น ส่วนการเพิกถอนสิทธิ์ไม่กระทบ URL"
+        "Access is denied, because the URL uses the creator's permissions, and once those permissions are revoked, the URL no longer works",
+        "Access succeeds, because the permissions are embedded in the URL when it is created and remain until the URL expires",
+        "Access succeeds, because S3 checks only the signature and expiration time and does not check the creator's current permissions",
+        "Access is denied only if the IAM user is deleted, while revoking permissions does not affect the URL"
       ],
       "answerIndex": 0,
-      "explanation": "ผู้ถือ pre-signed URL มี **สิทธิ์เท่ากับ principal ที่สร้าง URL** ณ เวลาที่ใช้ ถ้าสิทธิ์ถูกเพิกถอนหรือถูกลบ URL จะใช้ไม่ได้ทันที · สิทธิ์ไม่ได้ถูกฝังไว้ถาวรใน URL · S3 ประเมินสิทธิ์ของผู้สร้างตอนใช้ ไม่ได้ตรวจแค่ลายเซ็นกับเวลา · การเพิกถอนสิทธิ์ส่งผลเช่นเดียวกับการลบ user ไม่ใช่เฉพาะกรณีลบ"
+      "explanation": "A holder of a pre-signed URL has the **same permissions as the principal that generated the URL** at the time of use. If those permissions are revoked or the user is deleted, the URL stops working immediately · Permissions are not permanently embedded in the URL · S3 evaluates the creator's permissions at the time of use and does not check only the signature and time · Revoking permissions has the same effect as deleting the user, not only deletion"
     },
     {
-      "q": "bucket ขนาดใหญ่ของบริษัทถูกใช้ร่วมกันโดยทีม finance (อ่าน/เขียน prefix `finance/`), ทีม sales (อ่าน/เขียน prefix `sales/`) และ pipeline analytics (อ่านอย่างเดียวทั้ง bucket) bucket policy ใบเดียวยาวหลายร้อยบรรทัดและแก้ยาก ทีมต้องการ **แยกการจัดการสิทธิ์ตาม use case** โดยไม่ต้องแตก bucket เป็นหลายใบและให้แต่ละทีมมีจุดเข้าถึงเป็นของตัวเอง ควรใช้อะไร?",
+      "q": "A company's large bucket is shared by the finance team (read/write on the `finance/` prefix), the sales team (read/write on the `sales/` prefix), and an analytics pipeline (read-only on the whole bucket). The single bucket policy is hundreds of lines long and hard to change. The team wants to **manage permissions separately for each use case** without splitting the bucket into multiple buckets, and wants each team to have its own access endpoint. What should the team use?",
       "options": [
-        "สร้าง S3 Object Lambda Access Point ให้แต่ละทีมเพื่อกรอง prefix ที่ไม่เกี่ยวข้องออกก่อนส่งข้อมูลให้ทีม",
-        "สร้าง S3 Access Point แยกตามทีม โดยแต่ละอันมี access point policy ของตัวเอง",
-        "สร้าง S3 Multi-Region Access Point หนึ่งอันแล้วเขียน policy ย่อยแยกตามทีมภายใน policy ของ access point นั้น",
-        "ออก pre-signed URL ที่หมดอายุ 7 วันให้ทุกคนในแต่ละทีม แทนการกำหนด policy ที่ระดับ bucket"
+        "Create an S3 Object Lambda Access Point for each team to filter out unrelated prefixes before returning data to the team",
+        "Create an S3 Access Point for each team, each with its own access point policy",
+        "Create a single S3 Multi-Region Access Point and write sub-policies for each team within that access point's policy",
+        "Issue pre-signed URLs that expire in 7 days to everyone on each team instead of defining policies at the bucket level"
       ],
       "answerIndex": 1,
-      "explanation": "**S3 Access Points** ให้แต่ละ use case มี DNS name และ **access point policy** ของตัวเอง ลดความซับซ้อนของ bucket policy เดียว · Object Lambda ใช้แปลงข้อมูลตอน GET ไม่ใช่วิธีหลักแยกสิทธิ์ (และยังต้องมี access point รองรับอยู่) · Multi-Region Access Point ใช้กับการเข้าถึงหลาย Region จึงไม่ตอบโจทย์ bucket เดียวที่ต้องแยกสิทธิ์ · pre-signed URL เป็นสิทธิ์ชั่วคราวรายไฟล์ ไม่เหมาะเป็นระบบจัดการสิทธิ์ถาวร"
+      "explanation": "**S3 Access Points** give each use case its own DNS name and **access point policy**, which reduces the complexity of a single bucket policy · Object Lambda transforms data on GET and is not the primary way to separate permissions (and it still requires a supporting access point) · A Multi-Region Access Point is for access across multiple Regions, so it does not fit a single bucket that needs separated permissions · Pre-signed URLs are temporary per-file permissions and are not suitable as a permanent permission management system"
     },
     {
-      "q": "ทีมข้อมูลของบริษัทประกันภัยมี pipeline อยู่ใน VPC ที่ต้องอ่าน bucket `claims-data` และนโยบาย security กำหนดว่า **ต้องเข้าถึง access point ของ bucket ได้จากภายใน VPC เท่านั้น ห้ามเข้าผ่านอินเทอร์เน็ต** ปัจจุบัน subnet ของ pipeline เป็น private และไม่มี NAT Gateway ควรตั้งค่าอย่างไร?",
+      "q": "An insurance company's data team has a pipeline in a VPC that must read the `claims-data` bucket, and the security policy requires that **the bucket's access point be reachable only from within the VPC and never through the internet**. The pipeline's subnets are currently private and have no NAT gateway. How should the team configure this?",
       "options": [
-        "สร้าง access point แบบ Internet origin แล้วเพิ่ม Security Group ที่จำกัด IP ของ VPC ให้เข้าถึงได้เท่านั้น",
-        "สร้าง access point แบบ Internet origin แล้วเปิด NAT Gateway ให้เฉพาะ subnet ของ pipeline ออกอินเทอร์เน็ต",
-        "สร้าง access point แบบ VPC origin และเข้าถึงผ่าน VPC endpoint ที่ endpoint policy อนุญาต bucket และ access point",
-        "สร้าง access point แบบ VPC origin แล้วให้ pipeline เข้าถึงผ่าน Internet Gateway โดยไม่ต้องสร้าง VPC endpoint"
+        "Create an access point with an Internet origin and add a security group that restricts access to the VPC's IP addresses only",
+        "Create an access point with an Internet origin and enable a NAT gateway only for the pipeline's subnets to reach the internet",
+        "Create an access point with a VPC network origin and access it through a VPC endpoint whose endpoint policy allows the bucket and the access point",
+        "Create an access point with a VPC origin and let the pipeline access it through an internet gateway without creating a VPC endpoint"
       ],
       "answerIndex": 2,
-      "explanation": "**VPC origin** จำกัดให้เข้า access point ได้จากภายใน VPC เท่านั้น และต้องสร้าง **VPC endpoint** โดย endpoint policy ต้องอนุญาตทั้ง target bucket และ access point · Internet origin เปิดทางอินเทอร์เน็ตอยู่แล้ว และ Security Group ไม่ได้ผูกกับ access point · NAT Gateway เป็นเส้นทางออกอินเทอร์เน็ต ไม่ใช่การจำกัดการเข้าถึง · VPC origin ต้องเข้าผ่าน VPC endpoint ไม่ใช่ Internet Gateway"
+      "explanation": "A **VPC origin** restricts access to the access point to within the VPC only, and you must create a **VPC endpoint** whose endpoint policy allows both the target bucket and the access point · An Internet origin already opens the internet path, and security groups are not associated with access points · A NAT gateway is a path out to the internet and is not a way to restrict access · A VPC origin must be reached through a VPC endpoint, not an internet gateway"
     },
     {
-      "q": "บริษัทอีคอมเมิร์ซเก็บไฟล์ข้อมูลลูกค้า CSV ชุดเดียวใน S3 ทีม analytics ต้องเห็นข้อมูลที่ **ลบ PII (ชื่อและเบอร์โทร) ออกแล้ว** ส่วนทีม marketing ต้องเห็นข้อมูลเต็ม ผู้บริหารไม่ต้องการเก็บสำเนาข้อมูลหลายชุดเพื่อลดความเสี่ยงข้อมูลหลุดและค่าเก็บ และต้องการให้ทั้งสองทีมอ่านจาก object ต้นฉบับชุดเดียวกัน ควรใช้อะไร?",
+      "q": "An e-commerce company stores a single customer data CSV file in Amazon S3. The analytics team must see the data with **PII (names and phone numbers) removed**, while the marketing team must see the full data. Executives do not want multiple copies of the data, to reduce the risk of data leaks and storage costs, and want both teams to read from the same original object. What should the company use?",
       "options": [
-        "เปิด S3 Replication ไป bucket ที่สอง แล้วให้ Lambda ลบ PII ในสำเนาเพื่อให้ analytics อ่านจาก bucket นั้น",
-        "สร้าง S3 Access Point สองอันโดยอันของ analytics จำกัดให้เข้าถึงได้เฉพาะ prefix ที่ไม่มีข้อมูลส่วนบุคคล",
-        "เขียน bucket policy ให้ทีม analytics อ่านได้เฉพาะคอลัมน์ที่ไม่ใช่ PII ของไฟล์ CSV ตัวเดียวกัน",
-        "S3 Object Lambda ที่ใช้ Lambda redact PII ตอน GET ผ่าน Object Lambda Access Point"
+        "Enable S3 Replication to a second bucket and use Lambda to remove PII in the copy so that analytics reads from that bucket",
+        "Create two S3 Access Points, with the analytics access point restricted to a prefix that contains no personal data",
+        "Write a bucket policy that lets the analytics team read only the non-PII columns of the same CSV file",
+        "S3 Object Lambda, using a Lambda function to redact PII on GET through an Object Lambda Access Point"
       ],
       "answerIndex": 3,
-      "explanation": "**S3 Object Lambda** แปลงข้อมูลตอน GET/HEAD/LIST โดยมี object ต้นฉบับชุดเดียว (single source of truth) ให้แต่ละแอปเห็นมุมมองต่างกัน · Replication สร้างสำเนาซ้ำซึ่งผู้บริหารไม่ต้องการ · Access Point ธรรมดาจัดการสิทธิ์ตาม prefix ไม่ได้แปลงเนื้อหาภายในไฟล์ · bucket policy ควบคุมสิทธิ์ระดับ object/prefix ไม่ใช่ระดับคอลัมน์ภายในไฟล์ (หมายเหตุ: Object Lambda เปิดให้เฉพาะลูกค้าเดิมตั้งแต่ พ.ย. 2025 แต่ยังเป็นหัวข้อสอบ)"
+      "explanation": "**S3 Object Lambda** transforms data on GET, HEAD, and LIST while keeping a single original object (single source of truth), so each application sees a different view · Replication creates duplicate copies, which the executives do not want · A regular Access Point manages permissions by prefix and does not transform content inside files · A bucket policy controls permissions at the object or prefix level, not at the column level inside a file (note: Object Lambda has been available only to existing customers since November 2025, but it is still an exam topic)"
     },
     {
-      "q": "นักพัฒนาของบริษัทสื่อต้องสร้าง S3 Object Lambda เพื่อแปลงไฟล์ XML เป็น JSON ตอนแอปอ่านไฟล์ โดยมี bucket `media-xml` อยู่แล้วและมี Lambda function ที่เขียนไว้แล้ว ทีมไม่แน่ใจลำดับการเตรียมทรัพยากร ข้อใดเป็นลำดับตั้งค่าที่ถูกต้อง?",
+      "q": "A developer at a media company must create an S3 Object Lambda to convert XML files to JSON when an application reads them. The `media-xml` bucket already exists, and the Lambda function has already been written. The team is unsure of the order in which to prepare the resources. Which setup order is correct?",
       "options": [
-        "สร้าง S3 Access Point ก่อน แล้วสร้าง Object Lambda Access Point ชี้ไปที่ access point นั้นพร้อม Lambda function",
-        "สร้าง Object Lambda Access Point ชี้ตรงไปที่ bucket พร้อม Lambda function โดยไม่ต้องมี access point อื่นก่อน",
-        "ตั้ง S3 Event Notification ให้เรียก Lambda ทุกครั้งที่มี GET แล้วให้ Lambda เขียน JSON ทับ object เดิม",
-        "สร้าง CloudFront Function ที่ origin request ของ bucket เพื่อแปลง XML เป็น JSON ก่อนส่งให้แอป"
+        "Create an S3 Access Point first, and then create an Object Lambda Access Point that points to that access point along with the Lambda function",
+        "Create an Object Lambda Access Point that points directly at the bucket along with the Lambda function, with no other access point needed first",
+        "Configure an S3 Event Notification to invoke Lambda on every GET and have Lambda write the JSON over the original object",
+        "Create a CloudFront Function on the bucket's origin request to convert XML to JSON before it is sent to the application"
       ],
       "answerIndex": 0,
-      "explanation": "Object Lambda ทำงานร่วมกับ **S3 Access Point เสมอ**: ต้องมี supporting access point ก่อน แล้วสร้าง **Object Lambda Access Point** ผูกกับ Lambda function · ชี้ตรงไปที่ bucket โดยไม่มี access point ไม่ได้ · S3 Event Notification ไม่มี event สำหรับ GET และการเขียนทับ object ทำลายข้อมูลต้นฉบับ · CloudFront Function ทำงานที่ edge ไม่มี network access และไม่ใช่วิธีแปลงข้อมูลของ S3 Object Lambda"
+      "explanation": "Object Lambda **always works with an S3 Access Point**: a supporting access point must exist first, and then you create an **Object Lambda Access Point** that is associated with the Lambda function · It cannot point directly at a bucket without an access point · S3 Event Notifications have no event for GET, and overwriting the object destroys the original data · A CloudFront Function runs at the edge, has no network access, and is not how S3 Object Lambda transforms data"
     },
     {
-      "q": "บริษัทแห่งหนึ่งมี bucket policy ที่ Deny `s3:PutObject` เมื่อ `s3:x-amz-server-side-encryption` ไม่เท่ากับ `aws:kms` และ default encryption ของ bucket ตั้งเป็น SSE-S3 แอปเก่าตัวหนึ่งเรียก `PutObject` โดยแนบ header `x-amz-server-side-encryption: AES256` เมื่อ deploy แล้วผู้ดูแลคาดว่า default encryption จะช่วยให้ผ่านได้ ผลลัพธ์ของ request เป็นอย่างไร?",
+      "q": "A company has a bucket policy that denies `s3:PutObject` when `s3:x-amz-server-side-encryption` is not equal to `aws:kms`, and the bucket's default encryption is set to SSE-S3. A legacy application calls `PutObject` with the header `x-amz-server-side-encryption: AES256`. After deployment, the administrator expects that default encryption will let the request pass. What is the result of the request?",
       "options": [
-        "สำเร็จ เพราะ default encryption ถูกประเมินก่อน bucket policy และ object ถูกเข้ารหัสด้วย SSE-S3 อยู่แล้ว",
-        "ถูกปฏิเสธ เพราะ bucket policy ถูกประเมินก่อนและ header `AES256` ไม่ตรงเงื่อนไข `aws:kms`",
-        "สำเร็จ โดย S3 จะแก้ header ของ request เป็น `aws:kms` ให้ตรงตาม policy อัตโนมัติก่อนบันทึก object",
-        "ถูกปฏิเสธเฉพาะเมื่ออัปโหลดผ่าน Console ส่วน SDK หรือ CLI ยังผ่านได้เพราะ policy ตรวจเฉพาะ header ของ Console"
+        "It succeeds, because default encryption is evaluated before the bucket policy and the object is already encrypted with SSE-S3",
+        "It is denied, because the bucket policy is evaluated first and the `AES256` header does not match the `aws:kms` condition",
+        "It succeeds, with S3 automatically changing the request header to `aws:kms` to match the policy before saving the object",
+        "It is denied only when uploading through the Console, while the SDK and CLI can still succeed because the policy checks only the Console's header"
       ],
       "answerIndex": 1,
-      "explanation": "**Bucket policy ถูกประเมินก่อน default encryption** และ Deny ที่ condition ตรง (`AES256` ≠ `aws:kms`) ทำให้ request ถูกปฏิเสธ · default encryption ไม่ได้ถูกประเมินก่อน policy และไม่ override Deny · S3 ไม่แก้ header ของ request ให้ตาม policy · เงื่อนไข Deny ใช้กับทุกช่องทางที่ส่ง header นี้ ไม่ขึ้นกับ Console, SDK หรือ CLI"
+      "explanation": "The **bucket policy is evaluated before default encryption**, and a Deny whose condition matches (`AES256` ≠ `aws:kms`) causes the request to be denied · Default encryption is not evaluated before the policy and does not override a Deny · S3 does not modify request headers to conform to a policy · The Deny condition applies to every channel that sends this header, regardless of the Console, SDK, or CLI"
     },
     {
-      "q": "ทีมผลิตภัณฑ์ของบริษัทหนึ่งสร้าง bucket ใหม่ในปี 2026 โดยไม่ได้ตั้ง default encryption ไม่ได้มี bucket policy ใด ๆ และไม่ได้ระบุ header เข้ารหัสในแอปที่อัปโหลด ผู้ตรวจสอบ compliance ถามว่า object ที่ upload เข้ามาถูกเก็บในสถานะการเข้ารหัสแบบใดตามพฤติกรรมปัจจุบันของ S3 ที่ทีมต้องบันทึกไว้ในเอกสาร?",
+      "q": "A company's product team creates a new bucket in 2026 without setting default encryption, without any bucket policy, and without specifying an encryption header in the uploading application. A compliance auditor asks in what encryption state the uploaded objects are stored, according to the current behavior of S3 that the team must record in its documentation. What is the correct answer?",
       "options": [
-        "เก็บแบบไม่เข้ารหัสจนกว่าทีมจะตั้ง default encryption ที่ระดับ bucket ด้วยตนเอง",
-        "ถูกเข้ารหัสด้วย SSE-KMS โดยใช้ AWS managed key `aws/s3` ซึ่ง S3 สร้างให้เมื่อสร้าง bucket",
-        "ถูกเข้ารหัสด้วย SSE-S3 (AES-256) โดยอัตโนมัติเป็นค่า default ตั้งแต่ ม.ค. 2023",
-        "ถูกปฏิเสธการ upload เพราะ S3 กำหนดให้ทุก PutObject ต้องระบุ header การเข้ารหัสอย่างชัดเจน"
+        "They are stored unencrypted until the team manually sets default encryption at the bucket level",
+        "They are encrypted with SSE-KMS using the AWS managed key `aws/s3`, which S3 creates when the bucket is created",
+        "They are automatically encrypted with SSE-S3 (AES-256) by default, since January 2023",
+        "The upload is rejected, because S3 requires every PutObject to explicitly specify an encryption header"
       ],
       "answerIndex": 2,
-      "explanation": "ตั้งแต่ ม.ค. 2023 S3 เข้ารหัส object ใหม่ทุกชิ้นด้วย **SSE-S3 (AES-256) เป็นค่า default** โดยอัตโนมัติ จึงไม่มีกรณีที่ object ใหม่ไม่เข้ารหัส · SSE-KMS ไม่ใช่ default ต้องตั้งเองหรือระบุใน request · S3 ไม่ปฏิเสธ upload ที่ไม่มี header เข้ารหัส (จะปฏิเสธได้เมื่อมี bucket policy Deny เท่านั้น)"
+      "explanation": "Since January 2023, S3 automatically encrypts every new object with **SSE-S3 (AES-256) as the default**, so there is no case in which a new object is unencrypted · SSE-KMS is not the default and must be configured or specified in the request · S3 does not reject uploads that lack an encryption header (it rejects them only when a bucket policy Deny applies)"
     },
     {
-      "q": "ฝ่าย security ของบริษัทต้องการให้ bucket `shared-drop` ปฏิเสธ PutObject ที่ **ไม่ได้ส่ง header การเข้ารหัสมาเลย** โดยไม่สนใจว่าผู้ส่งต้องการใช้วิธีใด (SSE-S3 หรือ SSE-KMS ยอมรับทั้งคู่ ขอเพียงต้องระบุ) ควรเขียน condition ใน statement แบบ Deny ของ bucket policy อย่างไรจึงตรงตามโจทย์?",
+      "q": "A company's security team wants the `shared-drop` bucket to deny PutObject requests that **do not send any encryption header at all**, regardless of the method the sender chooses (both SSE-S3 and SSE-KMS are acceptable, as long as one is specified). How should the condition in the Deny statement of the bucket policy be written to meet this requirement?",
       "options": [
-        "ใช้ `StringNotEquals` กับ key `s3:x-amz-server-side-encryption` เป็น `AES256`",
-        "ใช้ `Bool` condition กับ key `aws:SecureTransport` เป็น `false` เพื่อปฏิเสธคำขอที่ไม่เข้ารหัสระหว่างทาง",
-        "ใช้ `StringEquals` กับ key `s3:x-amz-server-side-encryption-customer-algorithm` เป็น `AES256`",
-        "ใช้ `Null` condition กับ key `s3:x-amz-server-side-encryption` เป็น `true`"
+        "Use `StringNotEquals` on the key `s3:x-amz-server-side-encryption` with the value `AES256`",
+        "Use a `Bool` condition on the key `aws:SecureTransport` set to `false` to deny requests that are not encrypted in transit",
+        "Use `StringEquals` on the key `s3:x-amz-server-side-encryption-customer-algorithm` with the value `AES256`",
+        "Use a `Null` condition on the key `s3:x-amz-server-side-encryption` set to `true`"
       ],
       "answerIndex": 3,
-      "explanation": "`Null` condition กับ `s3:x-amz-server-side-encryption` เป็น `true` จะตรงเมื่อ **ไม่มี header นี้เลย** จึง Deny request ที่ไม่ระบุการเข้ารหัส และยอมรับทั้ง AES256 และ aws:kms · `StringNotEquals AES256` จะบังคับ SSE-S3 อย่างเดียวและปฏิเสธ SSE-KMS ด้วย ไม่ตรงโจทย์ · `aws:SecureTransport` ตรวจว่าใช้ HTTPS ไม่ใช่การเข้ารหัสของ object · `customer-algorithm` เป็น key ของ SSE-C ไม่ได้ครอบคลุมกรณีไม่มี header"
+      "explanation": "A `Null` condition on `s3:x-amz-server-side-encryption` set to `true` matches when **the header is absent**, so it denies requests that specify no encryption and accepts both AES256 and aws:kms · `StringNotEquals AES256` would enforce SSE-S3 only and would also deny SSE-KMS, which does not fit the requirement · `aws:SecureTransport` checks for HTTPS, not object encryption · `customer-algorithm` is an SSE-C key and does not cover the case where no header is present"
     }
   ]
 };

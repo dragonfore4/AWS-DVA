@@ -831,235 +831,235 @@ const topic: Topic = {
   ],
   "examQuestions": [
     {
-      "q": "บริษัท e-commerce แห่งหนึ่งประมวลผลคำสั่งซื้อด้วย Lambda 5 ฟังก์ชันที่ต้องรันเรียงตามลำดับ ปัจจุบันฟังก์ชันแรกเรียกฟังก์ชันถัดไปด้วย SDK ภายในโค้ด ทำให้เมื่อขั้นตอนกลางล้มเหลวทีมต้องไล่ดู log ของหลายฟังก์ชันเพื่อหาว่าหยุดที่ขั้นตอนไหน นอกจากนี้ทีมยังต้อง retry เฉพาะ error ชั่วคราวและอยากเห็นสถานะแต่ละขั้นตอนเป็นภาพ ทีมต้องการเปลี่ยนสถาปัตยกรรมเพื่อ **ลดโค้ด orchestration ที่ต้องดูแลเองให้น้อยที่สุด**",
+      "q": "An e-commerce company processes orders with five AWS Lambda functions that must run in sequence. Currently, the first function invokes the next one by using the SDK inside its code. When an intermediate step fails, the team must search the logs of several functions to find where the processing stopped. The team also needs to retry only transient errors and wants to see the status of each step visually. The team wants to change the architecture to **minimize the orchestration code that the team must maintain**. Which solution will meet these requirements?",
       "options": [
-        "สร้าง Amazon SQS queue คั่นระหว่างทุกฟังก์ชัน แล้วตั้ง event source mapping พร้อม redrive policy ไป DLQ ของแต่ละคิวไว้ด้วย",
-        "เก็บสถานะแต่ละขั้นตอนไว้ใน DynamoDB table แล้วให้ทุกฟังก์ชันอ่านสถานะก่อนทำงานและเรียกขั้นตอนถัดไปต่อด้วยตัวเอง",
-        "สร้าง state machine ใน AWS Step Functions ที่เรียก Lambda แต่ละตัวเป็น Task state พร้อมกำหนด `Retry` และ `Catch` ในนิยาม",
-        "ใช้ Amazon EventBridge rule ต่อเป็นสายให้ฟังก์ชันหนึ่ง publish event เพื่อ trigger ฟังก์ชันถัดไปตามลำดับที่กำหนดไว้ในแต่ละ rule"
+        "Place an Amazon SQS queue between each pair of functions, and configure an event source mapping with a redrive policy to a dead-letter queue (DLQ) for each queue.",
+        "Store the status of each step in an Amazon DynamoDB table. Have every function read the status before it runs and then invoke the next step itself.",
+        "Create a state machine in AWS Step Functions that invokes each Lambda function as a Task state, and define `Retry` and `Catch` in the definition.",
+        "Chain the functions by using Amazon EventBridge rules. Have each function publish an event that triggers the next function in the order defined in each rule."
       ],
       "answerIndex": 2,
-      "explanation": "Step Functions ให้นิยามลำดับ, Retry/Catch และมี visual execution history ใน console โดยไม่ต้องเขียนโค้ดควบคุมลำดับเอง จึงตรงกับ constraint ที่สุด · SQS คั่นแต่ละขั้นตอนช่วยเรื่อง buffering แต่ไม่มีภาพรวมของ workflow ทั้งสาย และยังต้องเขียน logic ส่งต่อ/ติดตามสถานะเองในทุกฟังก์ชัน · DynamoDB เก็บสถานะ ทำให้ทีมต้องเขียนและดูแล state machine เองทั้งหมด ซึ่งเพิ่มโค้ด orchestration แทนที่จะลด · EventBridge chaining ให้ loose coupling แต่ไม่มี retry ตามชนิด error ต่อขั้นตอน และไม่มี execution history แบบเรียงลำดับให้ debug"
+      "explanation": "Step Functions lets you define the sequence and Retry/Catch, and it provides a visual execution history in the console without any custom sequencing code, so it best meets the constraint · An SQS queue between steps provides buffering but gives no overview of the whole workflow, and every function still needs custom logic to pass work along and track status · Storing status in DynamoDB means the team must write and maintain the entire state machine itself, which adds orchestration code instead of reducing it · EventBridge chaining provides loose coupling but has no per-step retry by error type and no ordered execution history for debugging"
     },
     {
-      "q": "ทีม data engineering ของบริษัทสื่อออกแบบ workflow ประมวลผลภาพ โดยขั้นตอนแรกอ่านรายการไฟล์ภาพจาก S3 prefix หนึ่งแล้วส่งออกเป็น JSON array ซึ่งจำนวนไฟล์ในแต่ละวันไม่เท่ากัน ตั้งแต่หลักสิบถึงหลักพัน ขั้นตอนถัดไปต้องรัน Lambda เดียวกันกับไฟล์แต่ละไฟล์แบบขนาน และ workflow ถูกเรียกด้วย Standard Workflow อยู่แล้ว ทีมต้องการ state ที่ **รองรับจำนวน item ที่ไม่รู้ล่วงหน้าโดยไม่ต้องแก้นิยามทุกครั้ง**",
+      "q": "A data engineering team at a media company is designing an image-processing workflow. The first step reads a list of image files under an S3 prefix and outputs it as a JSON array. The number of files varies from day to day, from tens to thousands. The next step must run the same Lambda function on each file in parallel. The workflow is already started as a Standard Workflow. The team needs a state that **handles an unknown number of items without changing the definition each time**. Which state should the team use?",
       "options": [
-        "Parallel state ที่กำหนด branch ไว้ล่วงหน้าตามจำนวนไฟล์ แล้วให้แต่ละ branch เรียก Lambda ตัวเดียวกัน",
-        "Choice state ที่ตรวจความยาวของ array แล้วเลือกเส้นทางไป Task state ที่เหมาะกับจำนวนไฟล์นั้น",
-        "Task state ที่เรียก Lambda ตัวเดียวและให้ Lambda นั้นวนลูปประมวลผลไฟล์ทั้งหมดใน array ภายในโค้ด",
-        "Map state ที่ชี้ `ItemsPath` ไปยัง array นั้น และกำหนด `ItemProcessor` เป็น Task ที่เรียก Lambda"
+        "A Parallel state with a predefined branch for each file, where every branch invokes the same Lambda function.",
+        "A Choice state that checks the length of the array and routes to a Task state suited to that number of files.",
+        "A single Task state that invokes one Lambda function, which loops through all files in the array in its own code.",
+        "A Map state with `ItemsPath` pointing to the array and an `ItemProcessor` defined as a Task that invokes the Lambda function."
       ],
       "answerIndex": 3,
-      "explanation": "Map state วนรัน sub-workflow เดียวกันกับทุก item ใน array และรองรับจำนวน item ที่เปลี่ยนไปได้ในแต่ละ execution จึงตอบโจทย์นี้ · Parallel state ต้องนิยามจำนวน branch คงที่ใน state machine ทำให้ปรับตามจำนวนไฟล์ไม่ได้ · Choice state เป็นเพียงการเลือกเส้นทางหนึ่งเส้นตามเงื่อนไข ไม่ได้ทำซ้ำกับแต่ละ item · การวนลูปในโค้ด Lambda ตัวเดียวเสี่ยงชน timeout สูงสุด 30 นาที ไม่ได้ขนานแบบ managed และเสียทั้ง retry/visibility ต่อไฟล์ที่ Step Functions ให้"
+      "explanation": "A Map state runs the same sub-workflow for every item in the array and supports a different number of items in each execution, which fits this requirement · A Parallel state requires a fixed number of branches in the state machine definition, so it cannot adapt to the number of files · A Choice state only selects one path based on a condition and does not repeat work for each item · Looping inside a single Lambda function risks hitting the maximum timeout (the source states 30 minutes), is not managed parallelism, and loses the per-file retry and visibility that Step Functions provides"
     },
     {
-      "q": "แอปตรวจสอบคำขอสินเชื่อต้องเรียกบริการภายใน 3 ตัวคือ ตรวจสต็อกวงเงิน, ตรวจประวัติเครดิต และคำนวณค่าธรรมเนียม ซึ่งไม่ขึ้นต่อกันและต้องรันพร้อมกันทุกครั้งเพื่อลดเวลารวม จากนั้นต้องรวมผลลัพธ์ทั้งสามเป็นข้อมูลชุดเดียวก่อนส่งต่อให้ขั้นตอนตัดสินใจ ทีมใช้ Step Functions อยู่แล้ว และจำนวนบริการเป็น **3 ตัวคงที่ไม่เปลี่ยน** ต้องการวิธีที่ **เหมาะสมและเรียบง่ายที่สุด**",
+      "q": "A loan application service must call three internal services: a credit-limit check, a credit-history check, and a fee calculation. The calls are independent and must run at the same time on every request to reduce total latency. The three results must then be combined into a single data set before they are passed to a decision step. The team already uses Step Functions, and the number of services is **fixed at three and will not change**. Which solution is the MOST appropriate and simplest?",
       "options": [
-        "Parallel state ที่มี 3 branch โดยผลลัพธ์ของทุก branch ถูกรวมเป็น array เป็น output ของ state",
-        "Map state ที่วนตาม array ชื่อบริการ 3 ตัวซึ่งกำหนดเป็น input คงที่ และใช้ `MaxConcurrency` ให้เท่ากับ 3",
-        "Task state 3 ตัวที่เชื่อมกันด้วย `Next` แล้วใช้ `ResultPath` เก็บผลของแต่ละตัวสะสมไว้ใน input เดียวกัน",
-        "Lambda ตัวเดียวที่เรียกบริการทั้ง 3 ด้วย thread แล้วรวมผลเอง โดย Step Functions มีเพียง Task state เดียว"
+        "A Parallel state with three branches, where the results of all branches are combined into an array as the output of the state.",
+        "A Map state that iterates over a fixed input array of the three service names, with `MaxConcurrency` set to 3.",
+        "Three Task states connected with `Next`, using `ResultPath` to accumulate each result in the same input.",
+        "A single Lambda function that calls all three services by using threads and combines the results, with only one Task state in Step Functions."
       ],
       "answerIndex": 0,
-      "explanation": "Parallel state รัน branch ที่ต่างกันพร้อมกัน แล้วส่งผลรวมเป็น array เรียงตามลำดับ branch เหมาะกับงานต่างชนิดที่จำนวนคงที่ · Map state เหมาะกับการรัน step ชุดเดียวกันกับแต่ละ item ไม่ใช่ 3 งานที่ต่างกัน จึงต้องแตกเงื่อนไขเพิ่มเอง · Task ต่อกันด้วย Next รันแบบเรียงลำดับ จึงไม่ลดเวลารวมตามที่ต้องการ · Lambda เดียวทำ multithreading ทำให้ย้ายภาระ orchestration ไปไว้ในโค้ด และเสีย retry/catch แยกต่อบริการ"
+      "explanation": "A Parallel state runs different branches at the same time and returns the combined results as an array in branch order, which suits a fixed number of different tasks · A Map state is designed to run the same steps on each item, not three different tasks, so extra conditional logic would be needed · Tasks chained with Next run sequentially, so they do not reduce total time as required · A single multithreaded Lambda function moves the orchestration burden into code and loses per-service retry/catch"
     },
     {
-      "q": "ใน state machine ของระบบแจ้งเตือนขนส่ง Task state หนึ่งเรียก Lambda ที่ต่อ API ของบริษัทขนส่งภายนอก ซึ่งมักล้มเหลวชั่วคราวเนื่องจาก rate limit ทีมต้องการให้ลองใหม่ได้สูงสุด 3 ครั้งโดยเว้นช่วงเพิ่มขึ้นเรื่อย ๆ และถ้ายังไม่สำเร็จให้ย้ายไป state ชื่อ `NotifyFailure` เพื่อส่ง SNS ทีมไม่ต้องการเพิ่ม state ใหม่เพื่อวนลูปเอง จึงต้องเลือก **การตั้งค่าที่ถูกต้องบน Task state เดียว**",
+      "q": "In a state machine for a shipment notification system, a Task state invokes a Lambda function that calls an external carrier API. The API often fails transiently because of rate limiting. The team wants up to 3 retries with increasing intervals. If the call still fails, the workflow must move to a state named `NotifyFailure` to send an Amazon SNS notification. The team does not want to add new states to create a retry loop. The team must choose the **correct configuration on a single Task state**. Which configuration meets these requirements?",
       "options": [
-        "กำหนด `Catch` ด้วย `ErrorEquals: [\"States.ALL\"]` และ `Next` เป็น `NotifyFailure` พร้อมตั้ง `BackoffRate` ภายใน Catch",
-        "กำหนด `Retry` ด้วย `IntervalSeconds`, `MaxAttempts: 3`, `BackoffRate` แล้วกำหนด `Catch` ให้ `Next` เป็น `NotifyFailure`",
-        "กำหนด `Retry` ด้วย `MaxAttempts: 3` และ `BackoffRate` เท่านั้น แล้วให้ state ถัดไปตรวจ error จาก output เพื่อส่ง SNS",
-        "เพิ่ม Choice state หลัง Task ที่ตรวจตัวนับรอบแล้ววนกลับ Task เดิมสูงสุด 3 รอบก่อนไป `NotifyFailure`"
+        "Define `Catch` with `ErrorEquals: [\"States.ALL\"]` and `Next` set to `NotifyFailure`, and set `BackoffRate` inside the Catch.",
+        "Define `Retry` with `IntervalSeconds`, `MaxAttempts: 3`, and `BackoffRate`, and define `Catch` with `Next` set to `NotifyFailure`.",
+        "Define `Retry` with only `MaxAttempts: 3` and `BackoffRate`, and have the next state check the output for errors before sending the SNS notification.",
+        "Add a Choice state after the Task that checks a counter and loops back to the same Task up to 3 times before going to `NotifyFailure`."
       ],
       "answerIndex": 1,
-      "explanation": "Retry ทำหน้าที่ลองซ้ำพร้อม backoff ส่วน Catch ทำงานหลัง retry หมดแล้วจึงส่งต่อไป fallback state ดังนั้นต้องใช้คู่กันบน Task เดียว · Catch อย่างเดียวไม่มี retry หรือ backoff เลย (BackoffRate เป็นฟิลด์ของ Retry) จึงไปที่ NotifyFailure ทันทีเมื่อล้มครั้งแรก · Retry อย่างเดียวเมื่อหมดครั้งแล้วจะ fail ทั้ง execution ไม่ได้ไป state ถัดไปเอง ถ้าไม่มี Catch · Choice วนลูปต้องเขียนตัวนับและ backoff เองจึงเพิ่มความซับซ้อนซึ่งทีมไม่ต้องการ"
+      "explanation": "Retry performs the retries with backoff, and Catch runs after retries are exhausted to route to a fallback state, so both are needed together on a single Task · Catch alone has no retry or backoff (BackoffRate is a field of Retry), so it goes to NotifyFailure immediately on the first failure · Retry alone fails the whole execution when attempts are exhausted and does not move to another state without a Catch · A Choice-based loop requires a hand-written counter and backoff, adding the complexity the team wants to avoid"
     },
     {
-      "q": "ทีมแพลตฟอร์มชำระเงินตั้ง `Catch` บน Task state ที่เรียกระบบตัดบัตร เพื่อส่ง error ไปยัง state `HandleFailure` ซึ่งต้องใช้ข้อมูลคำสั่งซื้อเดิม เช่น `orderId` และ `amount` ร่วมกับรายละเอียด error เพื่อเขียนลงตารางบันทึก แต่หลังเพิ่ม Catch พบว่า input ที่ `HandleFailure` ได้รับมีเพียง `Error` กับ `Cause` เท่านั้น และข้อมูลคำสั่งซื้อหายไป ต้องแก้โดย **ไม่เปลี่ยน state ปลายทาง**",
+      "q": "A payments platform team configures a `Catch` on a Task state that calls a card-charging system. The Catch sends errors to a `HandleFailure` state, which needs the original order data, such as `orderId` and `amount`, together with the error details to write to a log table. After the Catch was added, the input that `HandleFailure` receives contains only `Error` and `Cause`, and the order data is missing. The team must fix this **without changing the destination state**. Which solution will meet these requirements?",
       "options": [
-        "เพิ่ม `ResultPath: \"$\"` ใน Catch เพื่อให้ error ถูกผนวกเข้าไปกับ input เดิมของ workflow โดยอัตโนมัติ",
-        "เพิ่ม `InputPath: \"$.error\"` ใน Task state เพื่อให้ error ถูกส่งต่อพร้อมข้อมูลเดิมของ workflow ไปยัง state ถัดไป",
-        "เพิ่ม `ResultPath: \"$.error\"` ใน Catch เพื่อให้ error ถูกแทรกเข้าไปใน input เดิมที่ฟิลด์ `error`",
-        "เพิ่ม `OutputPath: \"$.orderId\"` ใน Task state เพื่อคงข้อมูลคำสั่งซื้อไว้ก่อนเกิด error"
+        "Add `ResultPath: \"$\"` to the Catch so that the error is automatically appended to the original workflow input.",
+        "Add `InputPath: \"$.error\"` to the Task state so that the error is passed along with the original workflow data to the next state.",
+        "Add `ResultPath: \"$.error\"` to the Catch so that the error is inserted into the original input in the `error` field.",
+        "Add `OutputPath: \"$.orderId\"` to the Task state to keep the order data from before the error occurred."
       ],
       "answerIndex": 2,
-      "explanation": "เมื่อ Catch ไม่ระบุ ResultPath (หรือเป็น `$`) error output จะแทนที่ input ทั้งหมด การตั้ง `$.error` ทำให้ error ถูกใส่เป็นฟิลด์หนึ่งใน input เดิมจึงเก็บ orderId และ amount ไว้ได้ · `ResultPath: \"$\"` เป็นค่า default ที่ทำให้ error ทับ input ทั้งก้อน ซึ่งเป็นสาเหตุของปัญหา · InputPath ใช้กรอง input ก่อนเข้า state ไม่ได้กำหนดว่า error ของ Catch จะไปอยู่ที่ใด · OutputPath กรอง output ของ state เองและไม่มีผลต่อรูปแบบข้อมูลที่ Catch ส่งไป fallback"
+      "explanation": "When a Catch does not specify ResultPath (or uses `$`), the error output replaces the entire input; setting `$.error` places the error as a field inside the original input, so orderId and amount are preserved · `ResultPath: \"$\"` is the default behavior that overwrites the whole input with the error, which is the cause of the problem · InputPath filters the input before it enters the state and does not control where the Catch error is placed · OutputPath filters the state's own output and has no effect on the data shape that the Catch sends to the fallback"
     },
     {
-      "q": "ทีมสร้าง state machine สำหรับ onboard ลูกค้า โดย Task state หนึ่งเรียก API ของพาร์ตเนอร์ภายนอกผ่าน HTTP endpoint ซึ่งอาจล้มเหลวด้วยหลายสาเหตุ เช่น หมดเวลา, ไม่มีสิทธิ์เรียก หรือ Lambda ส่งข้อผิดพลาดแบบ custom ที่ชื่อเปลี่ยนไปตามเวอร์ชัน ทีมต้องการให้ทุกกรณีตกไปที่ fallback state เดียวสำหรับส่งอีเมลแจ้งทีมซัพพอร์ต และ **ไม่อยากแก้ state machine ทุกครั้งที่มีชื่อ error ใหม่**",
+      "q": "A team builds a state machine to onboard customers. A Task state calls a partner's API through an HTTP endpoint. The call can fail for many reasons, such as a timeout, missing permissions, or a custom error from a Lambda function whose name changes between versions. The team wants every failure to go to a single fallback state that emails the support team, and the team **does not want to modify the state machine each time a new error name appears**. Which solution will meet these requirements?",
       "options": [
-        "ระบุ `ErrorEquals: [\"States.TaskFailed\"]` ใน `Catch` ที่ชี้ไปยัง fallback state",
-        "ระบุ `ErrorEquals: [\"States.Timeout\", \"States.Permissions\"]` ใน `Catch` ที่ชี้ไปยัง fallback state",
-        "ระบุ `ErrorEquals` เป็นชื่อ error แบบ custom ทุกตัวที่ทีมเคยพบ แล้วอัปเดตรายการเมื่อมี error ใหม่",
-        "ระบุ `ErrorEquals: [\"States.ALL\"]` ใน `Catch` ที่ชี้ไปยัง fallback state"
+        "Specify `ErrorEquals: [\"States.TaskFailed\"]` in a `Catch` that points to the fallback state.",
+        "Specify `ErrorEquals: [\"States.Timeout\", \"States.Permissions\"]` in a `Catch` that points to the fallback state.",
+        "Specify `ErrorEquals` as every custom error name the team has encountered, and update the list when new errors appear.",
+        "Specify `ErrorEquals: [\"States.ALL\"]` in a `Catch` that points to the fallback state."
       ],
       "answerIndex": 3,
-      "explanation": "`States.ALL` เป็น wildcard ที่จับ error ทุกชนิด จึงรองรับ error ชื่อใหม่โดยไม่ต้องแก้ state machine และควรวางไว้เป็น Catcher สุดท้ายเสมอ · `States.TaskFailed` เป็น wildcard จับ error ของ Task ทุกชนิด **ยกเว้น `States.Timeout`** ซึ่งโจทย์มีกรณีหมดเวลาด้วย จึงไม่ครอบคลุม · การระบุ Timeout กับ Permissions ครอบคลุมเพียงสองประเภท ยังพลาด error แบบ custom จาก Lambda · การไล่ระบุชื่อเองทำให้ต้องแก้นิยามทุกครั้งที่ชื่อเปลี่ยน ซึ่งขัดกับ constraint โดยตรง"
+      "explanation": "`States.ALL` is a wildcard that matches every error, so it handles errors with new names without modifying the state machine, and it should always be the last catcher · `States.TaskFailed` is a wildcard that matches all Task errors **except `States.Timeout`**, and this scenario includes timeouts, so it is not sufficient · Listing Timeout and Permissions covers only two types and still misses custom Lambda errors · Listing names manually requires editing the definition whenever a name changes, which directly violates the constraint"
     },
     {
-      "q": "บริษัทประกันภัยมี workflow ออกกรมธรรม์ที่ต้องส่งอีเมลขออนุมัติไปยังผู้จัดการ ผู้จัดการจะกดลิงก์ในเว็บซึ่งอาจใช้เวลาหลายวัน เว็บนั้นเรียก API Gateway และ Lambda ที่ทีมเขียนไว้ เมื่อได้รับการอนุมัติ workflow ต้องไปต่อทันที ทีมต้องการหยุด execution ไว้โดย **ไม่ต้องมีส่วนใด poll สถานะ และไม่ต้องกำหนดเวลารอตายตัว**",
+      "q": "An insurance company has a policy-issuing workflow that must email an approval request to a manager. The manager clicks a link on a web page, which can take several days. The page calls an API Gateway endpoint backed by a Lambda function that the team wrote. When approval is granted, the workflow must continue immediately. The team wants to pause the execution **without any component polling for status and without a fixed wait time**. Which solution will meet these requirements?",
       "options": [
-        "ใช้ integration pattern `.waitForTaskToken` ส่ง task token ไปในอีเมล แล้วให้ Lambda เรียก `SendTaskSuccess` พร้อม token เมื่อกดอนุมัติ",
-        "ใช้ `Wait` state ตั้งเวลา 3 วัน แล้วให้ state ถัดไปตรวจผลการอนุมัติจากตารางใน DynamoDB ที่เว็บอัปเดตไว้ก่อนหน้า",
-        "ใช้ pattern Request Response เรียก SNS ส่งอีเมล แล้วให้ Lambda ตัวใหม่ตรวจสถานะการอนุมัติทุก 5 นาทีด้วย EventBridge schedule",
-        "ใช้ pattern `.sync` เรียก Lambda ที่ส่งอีเมลและรอจน Lambda ตอบ แล้วให้ Lambda นั้นค้างรอผลอนุมัติจากผู้จัดการต่อไปเรื่อย ๆ"
+        "Use the `.waitForTaskToken` integration pattern, include the task token in the email, and have the Lambda function call `SendTaskSuccess` with the token when the manager approves.",
+        "Use a `Wait` state set to 3 days, and have the next state check the approval result in a DynamoDB table that the web page updated earlier.",
+        "Use the Request Response pattern to call Amazon SNS to send the email, and have a new Lambda function check the approval status every 5 minutes by using an EventBridge schedule.",
+        "Use the `.sync` pattern to invoke a Lambda function that sends the email and waits for the function to respond, and have that function keep waiting for the manager's approval."
       ],
       "answerIndex": 0,
-      "explanation": "`.waitForTaskToken` หยุด execution จนกว่าจะมี SendTaskSuccess/SendTaskFailure พร้อม token ซึ่งเหมาะกับการรอคนหรือระบบภายนอกที่ใช้เวลาไม่แน่นอน · Wait state หน่วงตามเวลาที่ตั้งไว้และต้องพึ่ง polling จาก DynamoDB จึงขัดกับข้อกำหนดทั้งสองข้อ · Request Response ไปต่อทันทีโดยไม่รอผล และการ poll ด้วย EventBridge เป็นสิ่งที่ไม่ต้องการ · การให้ Lambda ค้างรอผลอนุมัติเป็นหลายวันเป็นไปไม่ได้เพราะ Lambda รันสูงสุด 30 นาที"
+      "explanation": "`.waitForTaskToken` pauses the execution until SendTaskSuccess/SendTaskFailure is called with the token, which suits waiting for a person or external system for an unpredictable time · A Wait state delays for a set time and depends on polling a DynamoDB table, which violates both requirements · Request Response continues immediately without waiting for a result, and polling with EventBridge is exactly what the team wants to avoid · Having a Lambda function wait for days is impossible because Lambda can run for at most 30 minutes"
     },
     {
-      "q": "ทีมวิเคราะห์ข้อมูลมี workflow ที่ต้องส่งงานประมวลผลไปยัง AWS Batch job ซึ่งปกติรัน 20-40 นาที จากนั้นรวมผลลัพธ์จาก S3 ใน state ถัดไป ปัจจุบันทีมเรียก Batch ด้วยการตั้ง Task state แบบค่าเริ่มต้นแล้วเขียน Lambda คอย poll ด้วย `DescribeJobs` ทุก 1 นาทีใน loop แต่ค่าบำรุงรักษาสูง ทีมต้องการเปลี่ยนวิธีเพื่อ **ตัด loop polling ออกโดยใช้ความสามารถของ Step Functions เอง**",
+      "q": "An analytics team has a workflow that submits a processing job to AWS Batch, which normally runs for 20 to 40 minutes. A later state then combines the results from Amazon S3. Currently the team invokes Batch by using a default Task state and a Lambda function that polls `DescribeJobs` every minute in a loop, but the maintenance cost is high. The team wants to change the approach to **remove the polling loop by using Step Functions' own capabilities**. Which solution will meet these requirements?",
       "options": [
-        "เปลี่ยน resource เป็นแบบ `.waitForTaskToken` และให้ container ใน Batch job เรียก `SendTaskSuccess` เองเมื่อเสร็จ",
-        "เปลี่ยน resource ของ Task เป็นแบบ Run a Job โดยลงท้ายด้วย `.sync` เช่น `arn:aws:states:::batch:submitJob.sync`",
-        "คงรูปแบบ Request Response เดิมแล้วเพิ่ม `TimeoutSeconds` ให้ยาวกว่าเวลารันสูงสุดของ job เพื่อให้ state รอจนเสร็จ",
-        "คงรูปแบบ Request Response แล้วเพิ่ม Wait state 40 นาทีก่อนไป state ที่อ่านผลจาก S3"
+        "Change the resource to the `.waitForTaskToken` pattern, and have the container in the Batch job call `SendTaskSuccess` itself when it finishes.",
+        "Change the Task resource to the Run a Job pattern, which ends in `.sync`, such as `arn:aws:states:::batch:submitJob.sync`.",
+        "Keep the Request Response pattern and increase `TimeoutSeconds` beyond the maximum job run time so that the state waits until the job finishes.",
+        "Keep the Request Response pattern and add a 40-minute Wait state before the state that reads the results from S3."
       ],
       "answerIndex": 1,
-      "explanation": "`.sync` ทำให้ Step Functions จัดการ polling/รอสถานะของ Batch job ให้เองและไปต่อเมื่อ job จบ จึงตัด loop ของทีมออกได้ · `.waitForTaskToken` ใช้ได้จริงแต่ต้องแก้ container ให้เรียก API กลับพร้อม token ซึ่งเพิ่มโค้ดและความรับผิดชอบ ไม่ใช่วิธีที่เรียบง่ายที่สุดสำหรับ service ที่รองรับ .sync · Request Response ไปต่อทันทีหลังส่งงานโดยไม่รอ job ต่อให้ตั้ง Timeout ก็ไม่ทำให้รอผล · Wait state ตายตัวเสี่ยงอ่านผลก่อน job เสร็จหรือเสียเวลารอเกินจำเป็น"
+      "explanation": "`.sync` makes Step Functions handle the polling and waiting for the Batch job status and continue when the job completes, which removes the team's loop · `.waitForTaskToken` works but requires changing the container to call back with the token, which adds code and responsibility and is not the simplest option for a service that supports .sync · Request Response continues immediately after submitting the job without waiting, and setting a timeout does not make it wait for the result · A fixed Wait state risks reading results before the job finishes or waiting longer than necessary"
     },
     {
-      "q": "โรงงานแห่งหนึ่งมีโปรแกรมตรวจสอบคุณภาพรันบนเซิร์ฟเวอร์ใน data center ของตัวเอง ซึ่งไม่เปิด inbound port ใด ๆ จากอินเทอร์เน็ต งานแต่ละชิ้นใช้เวลาหลายชั่วโมง และ workflow บน AWS ต้องหยุดรอจนโปรแกรมนี้ส่งผลกลับ ทีมต้องการให้ตัวโปรแกรมเป็นฝ่าย **เริ่มติดต่อมารับงานเองผ่าน HTTPS ขาออกเท่านั้น**",
+      "q": "A factory runs a quality-inspection program on servers in its own data center, which does not open any inbound ports from the internet. Each job takes several hours, and a workflow on AWS must pause until the program returns its result. The team wants the program itself to **initiate contact to pick up work over outbound HTTPS only**. Which solution will meet these requirements?",
       "options": [
-        "ให้ Task ใช้ Lambda ที่เชื่อม VPN หรือ Direct Connect เข้าไปเรียกเซิร์ฟเวอร์ของโรงงานเพื่อสั่งงาน",
-        "ตั้ง Task state ที่ publish ข้อความเข้า SNS topic โดยมีเซิร์ฟเวอร์ subscribe ผ่าน HTTPS endpoint ที่เปิดรับจากภายนอก",
-        "สร้าง Activity ใน Step Functions ให้ worker เรียก `GetActivityTask` เพื่อรับงานแล้วส่งผลด้วย `SendTaskSuccess` พร้อม `taskToken`",
-        "ใช้ ECS task แบบ `.sync` ที่ต่อ VPN ไปยังเซิร์ฟเวอร์ของโรงงานเพื่อส่งงานและรอผล"
+        "Use a Task with a Lambda function that connects through a VPN or AWS Direct Connect to call the factory server and dispatch the work.",
+        "Configure a Task state that publishes a message to an Amazon SNS topic, with the server subscribed through an HTTPS endpoint that accepts requests from the internet.",
+        "Create an Activity in Step Functions, have the worker call `GetActivityTask` to receive work, and return the result with `SendTaskSuccess` and the `taskToken`.",
+        "Use an ECS task with the `.sync` pattern that connects through a VPN to the factory server to send the work and wait for the result."
       ],
       "answerIndex": 2,
-      "explanation": "Activity ออกแบบมาให้ worker ที่อยู่ที่ไหนก็ได้ poll งานผ่าน HTTPS ขาออก และรายงานผลด้วย token ได้โดยไม่ต้องเปิด inbound · Lambda ผ่าน VPN เป็นฝ่ายเรียกเข้าไปหาเซิร์ฟเวอร์ และถูกจำกัดที่ 30 นาที จึงรองรับงานหลายชั่วโมงไม่ได้ · SNS HTTPS subscription ต้องให้เซิร์ฟเวอร์เปิดรับ request จากภายนอก ซึ่งขัดกับ constraint เรื่อง inbound · ECS task แบบ .sync ยังต้องมี container ตัวกลางที่ต่อเข้าเซิร์ฟเวอร์เอง เพิ่ม infrastructure และไม่ใช่การให้ worker มา poll งาน"
+      "explanation": "An Activity is designed so that a worker located anywhere can poll for work over outbound HTTPS and report results by using a token, without opening any inbound access · A Lambda function over VPN is the one calling into the server, and it is limited to 30 minutes, so it cannot support multi-hour jobs · An SNS HTTPS subscription requires the server to accept requests from outside, which violates the inbound constraint · An ECS task with .sync still needs an intermediary container that connects to the server, adds infrastructure, and does not let the worker poll for work"
     },
     {
-      "q": "worker ของระบบเรนเดอร์วิดีโอรับงานผ่าน Step Functions Activity และแต่ละงานรันนาน 6 ชั่วโมง ที่ผ่านมามี instance ถูก terminate กลางคันจน workflow ค้างรอเต็ม `TimeoutSeconds` ที่ตั้งไว้ 8 ชั่วโมงถึงจะ fail ทีมต้องการให้ execution **ตรวจพบ worker ที่หายไปภายในไม่กี่นาที** โดยยังคงให้งานปกติใช้เวลาได้เต็ม 6 ชั่วโมง",
+      "q": "Workers in a video rendering system receive jobs through a Step Functions Activity, and each job runs for 6 hours. In the past, some instances were terminated mid-job, and the workflow waited until the full `TimeoutSeconds` of 8 hours expired before failing. The team wants the execution to **detect a lost worker within a few minutes** while still allowing normal jobs to run for the full 6 hours. Which solution will meet these requirements?",
       "options": [
-        "ลด `TimeoutSeconds` ของ state ลงเหลือ 10 นาที และให้ worker เรียก `SendTaskSuccess` ซ้ำทุก 5 นาทีเพื่อต่ออายุ",
-        "ตั้ง `Retry` พร้อม `ErrorEquals` เป็น `States.Timeout` และ `MaxAttempts` ให้เหมาะสมบน state เดิมเพื่อให้ตรวจพบเร็ว",
-        "เพิ่ม Catch บน state เดิมโดยตั้ง `States.ALL` ไป fallback state ที่เรียก `DescribeInstances` ตรวจสถานะ worker",
-        "กำหนด `HeartbeatSeconds` บน Activity task state และให้ worker เรียก `SendTaskHeartbeat` เป็นระยะระหว่างทำงาน"
+        "Reduce the state's `TimeoutSeconds` to 10 minutes, and have the worker call `SendTaskSuccess` repeatedly every 5 minutes to extend it.",
+        "Set `Retry` with `ErrorEquals` of `States.Timeout` and an appropriate `MaxAttempts` on the existing state so that failures are detected sooner.",
+        "Add a Catch with `States.ALL` on the existing state that routes to a fallback state that calls `DescribeInstances` to check the worker status.",
+        "Set `HeartbeatSeconds` on the Activity Task state, and have the worker call `SendTaskHeartbeat` periodically while it works."
       ],
       "answerIndex": 3,
-      "explanation": "HeartbeatSeconds ทำให้ state fail เมื่อไม่ได้รับ SendTaskHeartbeat ภายในช่วงที่กำหนด จึงตรวจจับ worker ล่มได้เร็วโดยไม่ต้องรอ TimeoutSeconds ทั้งก้อน · ลด TimeoutSeconds เหลือ 10 นาทีจะทำให้งานปกติ 6 ชั่วโมงถูก fail ก่อนเวลา และ SendTaskSuccess คือการจบงาน ไม่ใช่การต่ออายุ · Retry ทำงานหลังเกิด error แล้วเท่านั้น ถ้าไม่มี heartbeat ก็ยังไม่เกิด error จนกว่าจะหมด Timeout เดิม · Catch เป็นการจัดการหลัง fail ไม่ได้ทำให้ตรวจพบเร็วขึ้น"
+      "explanation": "HeartbeatSeconds makes the state fail when no SendTaskHeartbeat is received within the configured interval, so a crashed worker is detected quickly without waiting for the full TimeoutSeconds · Reducing TimeoutSeconds to 10 minutes would fail normal 6-hour jobs prematurely, and SendTaskSuccess completes the task rather than extending it · Retry runs only after an error occurs, and without a heartbeat no error occurs until the original timeout expires · Catch handles a failure after it happens and does not make detection faster"
     },
     {
-      "q": "แพลตฟอร์มโฆษณาออนไลน์รับ event การคลิกประมาณ 300,000 รายการต่อวินาทีในช่วงพีก แต่ละ event ผ่านการ validate, enrich และบันทึกลง DynamoDB ซึ่งใช้เวลารวมไม่เกิน 30 วินาที ทีมไม่มีความต้องการดู execution history แบบ visual ใน console เพราะมี log ใน CloudWatch Logs แล้ว และยอมรับได้ถ้า step ถูกประมวลผลซ้ำเป็นครั้งคราว ทีมต้องการเลือก workflow type ที่ **รองรับอัตราสูงและมีต้นทุนต่อ execution ต่ำที่สุด**",
+      "q": "An online advertising platform receives click events at about 300,000 per second at peak. Each event is validated, enriched, and written to Amazon DynamoDB, and the whole process takes no more than 30 seconds. The team does not need a visual execution history in the console because it already has logs in Amazon CloudWatch Logs, and it can tolerate occasional duplicate processing of a step. The team must choose the workflow type that **supports the high rate at the lowest cost per execution**. Which workflow type meets these requirements?",
       "options": [
-        "Express Workflow เพราะรองรับ execution rate สูงมาก และคิดค่าบริการตามจำนวน execution, duration และ memory",
-        "Standard Workflow เพราะคิดตามจำนวน state transition ซึ่งถูกกว่าเมื่อมีเพียงไม่กี่ state ต่อ execution และรองรับ rate เท่ากัน",
-        "Standard Workflow ร่วมกับการขอเพิ่ม quota ของ StartExecution เพื่อให้รองรับ 300,000 ต่อวินาที",
-        "Express Workflow เพราะเก็บ execution history ตลอดอายุการใช้งานให้ดูแบบ visual ได้ใน console และรับประกัน exactly-once"
+        "Express Workflow, because it supports a very high execution rate and is billed by the number of executions, duration, and memory.",
+        "Standard Workflow, because it is billed per state transition, which is cheaper with only a few states per execution, and it supports the same rate.",
+        "Standard Workflow with a quota increase request for StartExecution so that it can support 300,000 per second.",
+        "Express Workflow, because it keeps the execution history for the lifetime of the workflow with a visual view in the console and guarantees exactly-once execution."
       ],
       "answerIndex": 0,
-      "explanation": "Express Workflow ออกแบบมาสำหรับ event ปริมาณสูง (มากกว่า 100,000 ต่อวินาที) งานสั้นไม่เกิน 5 นาที และราคาตาม execution/duration/memory ซึ่งถูกกว่าสำหรับงานสั้นจำนวนมหาศาล · Standard จำกัด execution rate ราว 2,000 ต่อวินาทีและคิดตาม state transition จึงทั้งรับไม่ไหวและแพงในปริมาณนี้ · การขอเพิ่ม quota ของ Standard ไม่ได้ทำให้ถึงระดับเป็นแสนต่อวินาทีและยังแพงกว่า · ข้อความว่า Express มี visual history และ exactly-once เป็นข้อเท็จจริงที่ผิด เพราะ Express ใช้ CloudWatch Logs และ async เป็น at-least-once"
+      "explanation": "Express Workflow is designed for high-volume events (more than 100,000 per second) and short executions of up to 5 minutes, and it is priced by execution/duration/memory, which is cheaper for huge numbers of short executions · Standard limits the execution rate to roughly 2,000 per second and is billed per state transition, so it can neither handle nor afford this volume · Requesting a higher Standard quota does not reach hundreds of thousands per second and would still cost more · The claim that Express has a visual history and exactly-once execution is factually wrong, because Express uses CloudWatch Logs and asynchronous Express is at-least-once"
     },
     {
-      "q": "ธนาคารแห่งหนึ่งสร้าง workflow อนุมัติสินเชื่อ ซึ่งหลังตรวจเอกสารอัตโนมัติจะหยุดรอเจ้าหน้าที่ตรวจสอบซึ่งอาจใช้เวลา 2-7 วัน ฝ่ายกำกับดูแลกำหนดให้ต้องเก็บประวัติการทำงานของทุก state ไว้ตรวจสอบย้อนหลังและต้องไม่ทำขั้นตอนตัดเงินซ้ำ แม้ปริมาณงานมีเพียงหลายร้อยรายการต่อวัน ทีมต้องเลือก workflow type ที่ **ตรงกับข้อกำหนดด้านระยะเวลาและการรับประกันการทำงาน**",
+      "q": "A bank builds a loan-approval workflow. After automated document checks, the workflow pauses for a human officer to review, which can take 2 to 7 days. Regulators require that the execution history of every state be retained for later audit and that the funds-transfer step must not run twice. The volume is only a few hundred requests per day. The team must choose the workflow type that **matches the duration and execution-guarantee requirements**. Which workflow type meets these requirements?",
       "options": [
-        "Express Workflow แบบ synchronous เพราะรับประกัน at-most-once และเปิด CloudWatch Logs ระดับ ALL เพื่อเก็บประวัติครบทุก state",
-        "Standard Workflow เพราะรันได้สูงสุด 1 ปี มี execution history และรับประกัน exactly-once",
-        "Express Workflow แบบ asynchronous เพราะ rate สูงกว่าและส่ง log ครบทุก state ไปยัง CloudWatch Logs เพื่อตรวจสอบย้อนหลัง",
-        "Express Workflow ที่ต่อกับ Lambda ซึ่งเขียนสถานะทุก state ลง DynamoDB เพื่อให้รันข้ามสัปดาห์ได้ด้วยตัวเอง"
+        "Synchronous Express Workflow, because it guarantees at-most-once execution, with CloudWatch Logs set to level ALL to capture every state.",
+        "Standard Workflow, because it can run for up to 1 year, keeps an execution history, and guarantees exactly-once execution.",
+        "Asynchronous Express Workflow, because it has a higher rate and sends logs for every state to CloudWatch Logs for later audit.",
+        "Express Workflow integrated with Lambda, which writes the status of each state to DynamoDB so that it can run across weeks on its own."
       ],
       "answerIndex": 1,
-      "explanation": "Standard รันได้ถึง 1 ปี รองรับการรอคนหลายวัน มี execution history ใน console และ exactly-once ตามที่กำกับดูแลต้องการ · Express sync ให้ at-most-once และจำกัด 5 นาที จึงรอเจ้าหน้าที่หลายวันไม่ได้ ถึง log ครบก็ไม่ช่วยเรื่องระยะเวลา · Express async เป็น at-least-once ซึ่งอาจทำตัดเงินซ้ำ และก็จำกัด 5 นาทีเช่นกัน · การเก็บสถานะลง DynamoDB เพื่อต่อ Express หลายรอบเป็นการสร้าง orchestration เองและยังไม่มี exactly-once ของ Step Functions"
+      "explanation": "Standard runs for up to 1 year, supports waiting for people for several days, provides an execution history in the console, and offers the exactly-once execution that regulators require · Synchronous Express provides at-most-once and is limited to 5 minutes, so it cannot wait days for an officer, and complete logs do not fix the duration problem · Asynchronous Express is at-least-once, which could cause a duplicate funds transfer, and it is also limited to 5 minutes · Persisting state in DynamoDB to chain Express runs builds custom orchestration and still lacks Step Functions' exactly-once guarantee"
     },
     {
-      "q": "สตาร์ทอัพสร้างแอปแชตสำหรับทีมขาย ผู้ใช้ใช้งานบนมือถือที่สัญญาณขาด ๆ หาย ๆ ต้องเห็นข้อความใหม่ทันทีโดยไม่ต้องรีเฟรช และเขียนข้อความได้แม้ออฟไลน์ แล้ว sync เมื่อกลับมาออนไลน์ ฝั่ง backend ต้องการให้ client ระบุเฉพาะฟิลด์ที่ต้องใช้ในแต่ละหน้าจอเพื่อประหยัด bandwidth และข้อมูลอยู่ใน DynamoDB ทีมไม่อยากดูแลเซิร์ฟเวอร์ WebSocket เอง ต้องการ API layer ที่ **ตอบโจทย์ real-time และ offline ด้วย managed service**",
+      "q": "A startup builds a chat app for sales teams. Users are on mobile devices with intermittent connectivity. They must see new messages immediately without refreshing, and they must be able to write messages while offline and have them sync when they come back online. On the backend, the client should request only the fields needed for each screen to save bandwidth, and the data is stored in Amazon DynamoDB. The team does not want to manage its own WebSocket servers. The team needs an API layer that **meets the real-time and offline requirements as a managed service**. Which solution will meet these requirements?",
       "options": [
-        "Amazon API Gateway WebSocket API ที่ใช้ Lambda จัดการ `$connect` และ `$default` พร้อมเก็บ connection ID ใน DynamoDB",
-        "Amazon API Gateway REST API ที่ใช้ Lambda proxy เชื่อม DynamoDB และเปิด caching เพื่อลด latency ของข้อความใหม่",
-        "AWS AppSync ที่ใช้ GraphQL subscriptions ผ่าน WebSocket และ resolver ต่อ DynamoDB โดยตรง",
-        "Amazon CloudFront ที่ cache ข้อความล่าสุดไว้ที่ edge location และใช้ Lambda@Edge ดึงข้อมูลเพิ่มจาก DynamoDB เมื่อ cache หมดอายุ"
+        "Amazon API Gateway WebSocket API with Lambda functions handling `$connect` and `$default`, and connection IDs stored in DynamoDB.",
+        "Amazon API Gateway REST API with a Lambda proxy integration to DynamoDB and caching enabled to reduce latency for new messages.",
+        "AWS AppSync with GraphQL subscriptions over WebSocket and resolvers that connect directly to DynamoDB.",
+        "Amazon CloudFront caching the latest messages at edge locations, with Lambda@Edge fetching more data from DynamoDB when the cache expires."
       ],
       "answerIndex": 2,
-      "explanation": "AppSync เป็น managed GraphQL ที่มี subscriptions แบบ real-time ผ่าน WebSocket, ให้ client เลือกฟิลด์เอง, resolver ต่อ DynamoDB ได้ตรง และรองรับ offline sync ผ่าน SDK/Amplify DataStore · API Gateway WebSocket ให้ real-time ได้แต่เป็น REST/message ไม่ใช่ GraphQL, ต้องเขียน Lambda และจัดการ connection ID เอง และไม่มี offline sync ในตัว · REST API เป็น request-response ไม่มี push ถึง client การทำ caching ก็ไม่แก้เรื่องข้อความใหม่แบบทันที · CloudFront/Lambda@Edge เหมาะกับ content delivery ไม่ใช่ real-time push หรือ offline sync"
+      "explanation": "AppSync is a managed GraphQL service with real-time subscriptions over WebSocket, lets clients select their own fields, connects resolvers directly to DynamoDB, and supports offline sync through its SDK/Amplify DataStore · API Gateway WebSocket provides real-time messaging but is not GraphQL, requires writing Lambda code and managing connection IDs, and has no built-in offline sync · A REST API is request-response with no push to clients, and caching does not deliver new messages instantly · CloudFront/Lambda@Edge is for content delivery, not real-time push or offline sync"
     },
     {
-      "q": "ทีมแพลตฟอร์มภายในบริษัทโลจิสติกส์มี AppSync API สำหรับข้อมูลพัสดุ แอปมือถือของพนักงานส่งของล็อกอินผ่าน Cognito user pool ส่วนระบบ batch ภายในที่รันบน ECS ต้องเรียก mutation บางตัวด้วย IAM role ของ task ทีมไม่ต้องการแยกเป็นสอง API เพราะ schema เดียวกัน และต้องการให้ผู้ใช้แอปเห็นเฉพาะ query ที่อนุญาต ขณะที่ mutation ภายในจำกัดสำหรับ IAM เท่านั้น ต้องตั้งค่า **ใน API เดียวและแยกสิทธิ์ตามชนิดผู้เรียก**",
+      "q": "An internal platform team at a logistics company has an AWS AppSync API for parcel data. The delivery staff's mobile app signs in through an Amazon Cognito user pool. An internal batch system running on Amazon ECS must call certain mutations by using the task's IAM role. The team does not want two separate APIs because the schema is the same. App users must see only the permitted queries, while the internal mutations must be limited to IAM callers. The team must configure this **in a single API and separate permissions by caller type**. Which solution will meet these requirements?",
       "options": [
-        "ตั้ง default authorization เป็น `AWS_IAM` อย่างเดียวและให้ผู้ใช้แอปแลก Cognito token เป็น IAM credentials ผ่าน Identity pool ก่อนเรียก",
-        "ตั้ง `AWS_LAMBDA` เป็น mode เดียว แล้วให้ authorizer function ตรวจทั้ง Cognito token และ SigV4 signature จาก ECS เอง",
-        "ตั้ง `API_KEY` เป็น additional mode และฝัง key เดียวกันไว้ทั้งในแอปมือถือและใน task definition ของ ECS",
-        "ตั้ง default authorization เป็น `AMAZON_COGNITO_USER_POOLS` และเพิ่ม `AWS_IAM` เป็น additional mode แล้วใช้ `@aws_iam` กำกับ field ที่เปิดให้ IAM"
+        "Set the default authorization to `AWS_IAM` only, and have app users exchange their Cognito token for IAM credentials through an identity pool before calling.",
+        "Set `AWS_LAMBDA` as the only mode, and have the authorizer function validate both the Cognito token and the SigV4 signature from ECS itself.",
+        "Set `API_KEY` as an additional mode, and embed the same key in both the mobile app and the ECS task definition.",
+        "Set the default authorization to `AMAZON_COGNITO_USER_POOLS`, add `AWS_IAM` as an additional mode, and annotate the fields that IAM may access with `@aws_iam`."
       ],
       "answerIndex": 3,
-      "explanation": "AppSync รองรับ multiple authorization modes ใน API เดียว โดยตั้ง Cognito เป็น default แล้วเพิ่ม IAM เป็น additional และกำกับสิทธิ์ระดับ field ด้วย directive เช่น `@aws_iam` · การใช้ IAM อย่างเดียวบังคับให้ผู้ใช้แอปต้องผ่าน Identity pool เพิ่ม และสูญเสียการกำหนดสิทธิ์ตาม Cognito group โดยตรง · AWS_LAMBDA ต้องเขียนและดูแล authorizer ตรวจสอบเองซึ่งเพิ่มภาระ และ SigV4 ไม่ใช่รูปแบบที่ authorizer รับมาตรวจให้ · API key ใช้ร่วมกันทุกฝ่ายแยกตัวตนไม่ได้และไม่เหมาะกับ production ที่ต้องการความปลอดภัย"
+      "explanation": "AppSync supports multiple authorization modes in one API: set Cognito as the default, add IAM as an additional mode, and control access at the field level with directives such as `@aws_iam` · Using IAM only forces app users through an identity pool and loses direct Cognito group-based authorization · AWS_LAMBDA requires writing and maintaining a custom authorizer, which adds overhead, and SigV4 is not a format that a Lambda authorizer receives for validation · A shared API key cannot distinguish callers and is not suitable for production security"
     },
     {
-      "q": "นักพัฒนา frontend ของทีมสตาร์ทอัพกำลังต่อ React app เข้ากับ AppSync API ที่เพิ่งสร้างบน sandbox account ทีมยังไม่ได้สร้าง Cognito user pool หรือตัดสินใจเรื่อง identity provider และต้องการให้ frontend เรียก API ได้ภายในวันนี้ด้วยค่าที่ใส่ใน config ของแอป ข้อมูลที่ใช้เป็นข้อมูลทดสอบทั้งหมดและจะลบทิ้ง ทีมต้องเลือก authorization mode ที่ **เริ่มใช้ได้เร็วที่สุดโดยไม่ต้องตั้ง identity system เพิ่ม** และต้องรู้ข้อจำกัดของ mode นั้นด้วย",
+      "q": "A frontend developer at a startup is connecting a React app to a newly created AppSync API in a sandbox account. The team has not yet created a Cognito user pool or chosen an identity provider, and it wants the frontend to call the API today by using values placed in the app's configuration. All data is test data and will be deleted. The team must choose the authorization mode that **can be used the fastest without setting up any additional identity system**, and it must also understand the limitations of that mode. Which option meets these requirements?",
       "options": [
-        "`API_KEY` เหมาะกับการทดสอบหรือเปิด public ชั่วคราว แต่ key มีอายุกำหนดได้และไม่ควรใช้ใน production ที่ต้องการความปลอดภัยสูง",
-        "`AWS_IAM` เพราะ frontend เซ็นด้วย SigV4 ได้ทันที โดยไม่ต้องมี credentials จาก Cognito Identity pool หรือ role ใด ๆ",
-        "`OPENID_CONNECT` เพราะ AppSync ออก JWT ให้แอปเองโดยอัตโนมัติ ไม่ต้องมี OIDC provider ภายนอกมาเกี่ยวข้อง",
-        "`AWS_LAMBDA` เพราะ AppSync สร้าง authorizer function เริ่มต้นให้และเปิดรับ request จากทุกแหล่งโดยไม่ต้องเขียนโค้ด"
+        "`API_KEY`, which is suitable for testing or temporary public access, but the key has a configurable expiration and should not be used in production that requires strong security.",
+        "`AWS_IAM`, because the frontend can sign requests with SigV4 immediately, without credentials from a Cognito identity pool or any role.",
+        "`OPENID_CONNECT`, because AppSync automatically issues JWTs to the app itself, with no external OIDC provider involved.",
+        "`AWS_LAMBDA`, because AppSync creates a default authorizer function and accepts requests from any source without writing any code."
       ],
       "answerIndex": 0,
-      "explanation": "API_KEY ไม่ต้องมี identity provider ใด ๆ ใช้ได้ทันทีผ่าน header `x-api-key` เหมาะกับ dev/test แต่ไม่ระบุตัวผู้ใช้และไม่ควรใช้ใน production · AWS_IAM ต้องมี credentials ที่ลงนามได้ ซึ่งฝั่ง browser ต้องได้จาก Cognito Identity pool หรือ role จึงต้องตั้งระบบ identity เพิ่ม · OPENID_CONNECT ต้องมี OIDC provider ที่ออก token อยู่แล้ว AppSync ไม่ออก JWT เอง · AWS_LAMBDA ต้องให้ทีมเขียนและ deploy authorizer เอง AppSync ไม่ได้สร้างให้"
+      "explanation": "API_KEY requires no identity provider and works immediately through the `x-api-key` header, which suits dev/test, but it does not identify users and should not be used in production · AWS_IAM requires signing credentials, which a browser must obtain from a Cognito identity pool or role, so an additional identity setup is needed · OPENID_CONNECT requires an existing OIDC provider that issues tokens, and AppSync does not issue JWTs itself · AWS_LAMBDA requires the team to write and deploy its own authorizer, which AppSync does not create"
     },
     {
-      "q": "บริษัทท่องเที่ยวสร้าง AppSync API ใน region ap-southeast-1 และต้องการให้แอปเรียกผ่านโดเมนของบริษัทคือ `api.example.com` แทน URL เริ่มต้น โดยโดเมนจัดการอยู่ใน Route 53 ทีมมี ACM certificate สำหรับ `*.example.com` ที่ออกไว้แล้วใน ap-southeast-1 สำหรับ ALB ของเว็บไซต์ และต้องการ **เตรียม certificate และ DNS ให้ custom domain ใช้งานได้ถูกต้อง**",
+      "q": "A travel company creates an AppSync API in the ap-southeast-1 Region and wants apps to call it through the company's domain, `api.example.com`, instead of the default URL. The domain is managed in Amazon Route 53. The team already has an ACM certificate for `*.example.com` issued in ap-southeast-1 for the website's Application Load Balancer. The team needs to **prepare the certificate and DNS so that the custom domain works correctly**. Which solution will meet these requirements?",
       "options": [
-        "ใช้ certificate เดิมใน ap-southeast-1 ผูกกับ custom domain เพราะ AppSync API อยู่ region เดียวกัน แล้วสร้าง alias ไปยัง API",
-        "ขอ ACM certificate ใหม่ใน `us-east-1` เพราะ AppSync สร้าง CloudFront distribution ให้ จากนั้นสร้าง DNS record ชี้ไปยัง distribution นั้น",
-        "ขอ ACM certificate ใหม่ใน `us-east-1` แต่สร้าง CNAME ชี้ไปที่ endpoint เริ่มต้นของ AppSync API ใน ap-southeast-1 โดยตรง",
-        "import certificate เข้า IAM server certificate store ใน ap-southeast-1 แล้วผูกกับ custom domain ของ AppSync"
+        "Use the existing certificate in ap-southeast-1 for the custom domain because the AppSync API is in the same Region, and create an alias to the API.",
+        "Request a new ACM certificate in `us-east-1` because AppSync creates a CloudFront distribution, and then create a DNS record that points to that distribution.",
+        "Request a new ACM certificate in `us-east-1`, but create a CNAME that points directly to the default endpoint of the AppSync API in ap-southeast-1.",
+        "Import a certificate into the IAM server certificate store in ap-southeast-1 and associate it with the AppSync custom domain."
       ],
       "answerIndex": 1,
-      "explanation": "ตามเอกสาร AppSync custom domain ใช้ CloudFront ที่ AWS จัดการให้ จึงต้องใช้ ACM certificate ใน us-east-1 และสร้าง DNS record ชี้ไปที่ CloudFront distribution domain ที่ได้ · certificate ใน ap-southeast-1 ใช้กับ ALB ได้แต่ CloudFront ไม่ใช้ ACM นอก us-east-1 จึงผูกไม่ได้ · การชี้ DNS ไปที่ endpoint เดิมข้าม distribution จะทำให้ TLS ของโดเมนไม่ตรงกับ certificate และไม่ผ่าน custom domain ที่สร้างไว้ · IAM server certificate store เป็นทางเลือกเก่าของ ELB/CloudFront ไม่ใช่วิธีที่ AppSync ใช้"
+      "explanation": "According to the AppSync documentation, a custom domain uses a CloudFront distribution that AWS manages, so the ACM certificate must be in us-east-1 and the DNS record must point to the CloudFront distribution domain name that is returned · A certificate in ap-southeast-1 works with an ALB, but CloudFront does not use ACM certificates outside us-east-1, so it cannot be associated · Pointing DNS at the original endpoint bypasses the distribution, so the TLS certificate would not match the domain and the custom domain that was created would not be used · The IAM server certificate store is a legacy option for ELB/CloudFront and is not the method AppSync uses"
     },
     {
-      "q": "ทีมเล็ก 3 คนของบริษัทค้าปลีกพัฒนาเว็บแอป React ที่เก็บโค้ดใน Git repository และต้องการให้ทุก push ไป branch `main` build และ deploy ขึ้นโฮสติ้งพร้อมสร้าง preview แยกสำหรับแต่ละ pull request นอกจากนี้ยังต้องเพิ่มระบบล็อกอินด้วย Cognito และที่เก็บไฟล์ผู้ใช้บน S3 อย่างรวดเร็วโดยไม่มีคนดูแลโครงสร้างพื้นฐานโดยเฉพาะ ทีมต้องการบริการที่ **รวม hosting, CI/CD และ backend แบบ serverless ไว้ในที่เดียว**",
+      "q": "A three-person team at a retail company develops a React web app stored in a Git repository. The team wants every push to the `main` branch to be built and deployed to hosting, with a separate preview for each pull request. The team also needs to quickly add Amazon Cognito sign-in and S3 storage for user files without a dedicated infrastructure team. The team wants a service that **combines hosting, CI/CD, and a serverless backend in one place**. Which service meets these requirements?",
       "options": [
-        "AWS CodePipeline ที่เชื่อม CodeBuild และ CodeDeploy deploy ไป S3 + CloudFront โดยทีมเขียน CloudFormation สร้าง Cognito และ S3 เอง",
-        "AWS Elastic Beanstalk ที่ deploy แอปบน EC2 ด้วย Git integration และเพิ่ม Cognito กับ S3 ผ่านไฟล์ `.ebextensions`",
-        "AWS Amplify ซึ่งมี Hosting พร้อม CI/CD จาก Git, PR previews และเชื่อม Cognito, AppSync, S3 ได้",
-        "AWS App Runner ที่ build และ deploy จาก repository เป็น container service พร้อม auto scaling"
+        "AWS CodePipeline with CodeBuild and CodeDeploy deploying to S3 and CloudFront, with the team writing CloudFormation to create Cognito and S3 itself.",
+        "AWS Elastic Beanstalk deploying the app on EC2 with Git integration, adding Cognito and S3 through `.ebextensions` files.",
+        "AWS Amplify, which provides Hosting with Git-based CI/CD and pull request previews and integrates with Cognito, AppSync, and S3.",
+        "AWS App Runner building and deploying from the repository as a container service with automatic scaling."
       ],
       "answerIndex": 2,
-      "explanation": "Amplify รวม Hosting, CI/CD จาก Git, preview ต่อ PR และ CLI/Console เพื่อเพิ่ม Cognito/AppSync/S3 โดยไม่ต้องตั้ง infrastructure เองทั้งหมด · CodePipeline+CodeBuild+CodeDeploy ทำได้ แต่ทีมต้องประกอบ pipeline และเขียน IaC เองทั้งหมด ซึ่งเพิ่มภาระ · Elastic Beanstalk เป็น platform ของแอปฝั่ง server บน EC2 ไม่ใช่โฮสติ้ง static SPA และไม่มี preview ต่อ PR · App Runner รัน web service แบบ container ไม่ใช่ static hosting และไม่มี backend อย่าง auth/storage ให้"
+      "explanation": "Amplify combines Hosting, Git-based CI/CD, per-PR previews, and a CLI/console to add Cognito/AppSync/S3 without setting up all the infrastructure yourself · CodePipeline with CodeBuild and CodeDeploy can work, but the team must assemble the pipeline and write all the IaC itself, which adds overhead · Elastic Beanstalk is a platform for server-side apps on EC2, not static SPA hosting, and it has no per-PR previews · App Runner runs container-based web services, not static hosting, and provides no backend such as auth or storage"
     },
     {
-      "q": "แอปมือถือสำหรับพนักงานตรวจสอบในพื้นที่ห่างไกลสร้างด้วย Amplify ผู้ใช้จดบันทึกการตรวจสอบได้ตลอดแม้ไม่มีสัญญาณหลายชั่วโมง และข้อมูลต้องไปรวมที่ cloud เมื่อกลับมาออนไลน์ โดยหากแก้ record เดียวกันจากสองเครื่องต้องมีกลไก conflict resolution ทีมใช้ Amplify DataStore เป็น data layer ฝั่ง client และต้องรู้ว่า **บริการ AWS ฝั่ง cloud ที่ DataStore ใช้ sync ข้อมูล** คืออะไร",
+      "q": "A mobile app for field inspectors in remote areas is built with Amplify. Users record inspection notes for hours without any signal, and the data must be consolidated in the cloud when they return online. If the same record is edited from two devices, a conflict resolution mechanism is required. The team uses Amplify DataStore as the client-side data layer and needs to know **which AWS cloud service DataStore uses to sync data**. Which service is it?",
       "options": [
-        "Amazon Cognito Sync ซึ่งเก็บข้อมูลแบบ key-value ของผู้ใช้และ sync ข้ามอุปกรณ์ผ่าน identity pool ที่ตั้งไว้ใน Cognito",
-        "AWS DataSync ซึ่งใช้ agent ย้ายข้อมูลระหว่าง on-premises กับ S3 หรือ EFS ตามกำหนดเวลาที่ตั้งไว้ล่วงหน้า",
-        "Amazon DynamoDB Streams ที่ push การเปลี่ยนแปลงของตารางไปยังอุปกรณ์ทุกเครื่องของผู้ใช้โดยตรงโดยไม่ผ่านบริการอื่น",
-        "AWS AppSync ซึ่งให้ GraphQL API, subscriptions และ conflict resolution สำหรับการ sync จากอุปกรณ์"
+        "Amazon Cognito Sync, which stores per-user key-value data and syncs it across devices through the identity pool configured in Cognito.",
+        "AWS DataSync, which uses an agent to move data between on-premises storage and Amazon S3 or Amazon EFS on a predefined schedule.",
+        "Amazon DynamoDB Streams, which pushes table changes directly to all of a user's devices without going through any other service.",
+        "AWS AppSync, which provides the GraphQL API, subscriptions, and conflict resolution for syncing from devices."
       ],
       "answerIndex": 3,
-      "explanation": "Amplify DataStore เก็บข้อมูลบนอุปกรณ์และ sync กับ cloud ผ่าน AppSync (GraphQL API ที่มี subscriptions และ conflict resolution) ซึ่งตรงกับโจทย์ · Cognito Sync เป็นบริการ sync ข้อมูลโปรไฟล์ key-value รุ่นเก่า ไม่ใช่ตัว sync ของ DataStore และไม่มี GraphQL/conflict resolution แบบเดียวกัน · AWS DataSync ใช้ย้ายไฟล์ปริมาณมากระหว่างระบบจัดเก็บ ไม่เกี่ยวกับการ sync ข้อมูลแอปมือถือ · DynamoDB Streams ส่ง change record ให้ consumer ฝั่ง server ไม่สามารถ push ตรงไปยังอุปกรณ์มือถือหรือจัดการ offline ได้"
+      "explanation": "Amplify DataStore stores data on the device and syncs with the cloud through AppSync (a GraphQL API with subscriptions and conflict resolution), which matches the scenario · Cognito Sync is a legacy service for syncing key-value profile data, is not what DataStore uses to sync, and lacks the same GraphQL and conflict resolution · AWS DataSync moves large volumes of files between storage systems and is unrelated to syncing mobile app data · DynamoDB Streams delivers change records to server-side consumers and cannot push directly to mobile devices or handle offline scenarios"
     },
     {
-      "q": "ทีมสร้าง state machine สำหรับตรวจสอบคำสั่งซื้อที่รับ input เป็น JSON เช่น `{\"orderId\":\"A1\",\"orderTotal\":15000}` หากยอดเกิน 10,000 บาทต้องส่งต่อให้ขั้นตอนอนุมัติของผู้จัดการ ถ้าไม่เกินให้ไปจัดส่งทันที ปัจจุบันทีมเขียน Lambda เล็ก ๆ เพียงเพื่อเปรียบเทียบตัวเลขแล้วคืนชื่อเส้นทาง ซึ่งเสียค่า invoke และต้อง deploy แยก ทีมต้องการ **ตัดสินใจเส้นทางภายใน state machine โดยตรงโดยไม่ต้องเรียก Lambda**",
+      "q": "A team builds a state machine that validates orders. The input is JSON such as `{\"orderId\":\"A1\",\"orderTotal\":15000}`. If the total exceeds 10,000 baht, the order must go to a manager approval step. Otherwise, it must go straight to shipping. Currently the team writes a small Lambda function solely to compare the number and return a path name, which incurs invocation costs and requires a separate deployment. The team wants to **decide the path inside the state machine itself without invoking Lambda**. Which solution will meet these requirements?",
       "options": [
-        "Choice state ที่ใช้ rule `NumericGreaterThan` กับ `$.orderTotal` ที่ 10000 และกำหนด `Default` เป็นขั้นตอนจัดส่ง",
-        "Pass state ที่ใส่ธง `needApproval` ลงใน output ตามค่า `orderTotal` แล้วให้ state ถัดไปอ่านธงนั้นเพื่อเลือกเส้นทางเอง",
-        "Parallel state ที่มีสอง branch คือ approval และ shipping แล้วให้แต่ละ branch ข้ามตัวเองตามค่า `orderTotal`",
-        "Wait state ที่ตั้ง `SecondsPath` ตาม `$.orderTotal` เพื่อหน่วงเวลาก่อนเข้าเส้นทางที่เหมาะสม"
+        "A Choice state with a `NumericGreaterThan` rule on `$.orderTotal` set to 10000, and `Default` set to the shipping step.",
+        "A Pass state that adds a `needApproval` flag to the output based on `orderTotal`, and a next state that reads the flag to choose the path itself.",
+        "A Parallel state with two branches, approval and shipping, where each branch skips itself based on the value of `orderTotal`.",
+        "A Wait state with `SecondsPath` set from `$.orderTotal` to delay before entering the appropriate path."
       ],
       "answerIndex": 0,
-      "explanation": "Choice state ประเมินเงื่อนไขบน input เช่น NumericGreaterThan แล้วเลือก Next ได้เองโดยไม่ต้องใช้ Lambda และใช้ Default รองรับกรณีที่ไม่ตรงเงื่อนไขใดเลย · Pass state ไม่มีความสามารถในการตัดสินใจหรือแตกเส้นทางตามค่า มันแค่ส่งผ่าน/แทรกข้อมูล · Parallel รันทุก branch พร้อมกันเสมอ จึงทำให้ทั้ง approval และ shipping ทำงานทั้งคู่ ไม่ใช่การเลือกทางเดียว · Wait state หน่วงเวลาตาม seconds/timestamp ไม่ได้แยกเส้นทางตามจำนวนเงิน"
+      "explanation": "A Choice state evaluates conditions on the input, such as NumericGreaterThan, and selects Next by itself without Lambda, and Default handles the case where no condition matches · A Pass state cannot make decisions or branch on values; it only passes or injects data · A Parallel state always runs all branches at the same time, so both approval and shipping would run, rather than selecting a single path · A Wait state delays by seconds or timestamp and does not route by amount"
     },
     {
-      "q": "แผนกการตลาดต้องการให้ workflow ประมวลผลภาพทำงานอัตโนมัติ เมื่อมีไฟล์ใหม่อัปโหลดเข้า S3 bucket และเมื่อแอปภายในเรียก endpoint บน API Gateway ที่ทีมเปิดไว้ ทั้งสองแหล่งต้องเริ่ม execution ใหม่ของ state machine เดียวกันโดยส่งข้อมูล input เข้าไป ทีมสงสัยว่า integration จาก S3 ผ่าน EventBridge และจาก API Gateway ต้องเรียก **Step Functions API ตัวใดเพื่อเริ่ม workflow**",
+      "q": "A marketing department wants an image-processing workflow to run automatically when a new file is uploaded to an S3 bucket and when an internal app calls an endpoint on an API Gateway that the team exposes. Both sources must start a new execution of the same state machine and pass input data. The team wants to know **which Step Functions API** the integration from S3 through Amazon EventBridge and the integration from API Gateway must call to start the workflow. Which API is it?",
       "options": [
-        "`CreateActivity` ซึ่งทั้งสองแหล่งเรียกเพื่อสร้าง activity ใหม่ให้ worker มารับ event ไปประมวลผล",
-        "`StartExecution` ซึ่ง EventBridge rule และ API Gateway service integration เรียกพร้อมส่ง input",
-        "`SendTaskSuccess` ซึ่งทั้งสองแหล่งเรียกเพื่อส่งข้อมูลเข้า state machine ที่รออยู่ให้เริ่มทำงาน",
-        "`StartSyncExecution` ซึ่ง EventBridge เรียกเพื่อรอผลลัพธ์กลับมาสำหรับทุก Standard Workflow"
+        "`CreateActivity`, which both sources call to create a new activity for a worker to pick up the event and process it.",
+        "`StartExecution`, which the EventBridge rule and the API Gateway service integration call with the input.",
+        "`SendTaskSuccess`, which both sources call to send data to a waiting state machine so that it starts working.",
+        "`StartSyncExecution`, which EventBridge calls to wait for the result for every Standard Workflow."
       ],
       "answerIndex": 1,
-      "explanation": "StartExecution เป็น API สำหรับสร้าง execution ใหม่ของ state machine และเป็นสิ่งที่ EventBridge target และ API Gateway AWS service integration เรียก · CreateActivity สร้าง activity resource สำหรับ worker ภายนอก ไม่ได้ start workflow · SendTaskSuccess ใช้ตอบกลับ task ที่รอ token อยู่แล้ว ใช้เริ่ม execution ใหม่ไม่ได้ · StartSyncExecution ใช้ได้กับ Express Workflow เท่านั้น ไม่รองรับ Standard Workflow จึงใช้เป็นวิธีมาตรฐานของทุก state machine ไม่ได้"
+      "explanation": "StartExecution is the API that creates a new execution of a state machine, and it is what EventBridge targets and API Gateway AWS service integrations call · CreateActivity creates an activity resource for external workers and does not start a workflow · SendTaskSuccess is used to respond to a task that is already waiting for a token, and it cannot start a new execution · StartSyncExecution works only with Express Workflows and does not support Standard Workflows, so it cannot be the standard method for every state machine"
     },
     {
-      "q": "บริษัทข้อมูลมีงาน ETL ที่ถูกสั่งจาก IoT gateway ประมาณ 40,000 ครั้งต่อวินาที แต่ละ execution ประกอบด้วย 8 state รันรวมประมาณ 10 วินาทีและไม่ต้องรอคน ปัจจุบันใช้ Standard Workflow และพบว่าค่าใช้จ่ายสูงมากเพราะคิดตาม state transition อีกทั้งชนข้อจำกัดอัตราการเริ่ม execution ทีมไม่ต้องการ execution history ใน console และมี CloudWatch Logs อยู่แล้ว ทีมต้องการ **ลดค่าใช้จ่ายและรองรับอัตรานี้โดยแก้ที่ชนิด workflow**",
+      "q": "A data company has an ETL job triggered by IoT gateways about 40,000 times per second. Each execution has 8 states, runs for about 10 seconds in total, and does not wait for a person. The company currently uses a Standard Workflow and finds the cost very high because it is billed per state transition, and it also hits the execution start rate limit. The team does not need an execution history in the console and already has CloudWatch Logs. The team wants to **reduce cost and support this rate by changing the workflow type**. Which solution will meet these requirements?",
       "options": [
-        "คง Standard Workflow แล้วรวม 8 state ให้เหลือน้อยลงด้วย Parallel state เพื่อลดจำนวน transition ต่อ execution",
-        "คง Standard Workflow แล้วเพิ่ม Wait state ระหว่างขั้นตอนเพื่อกระจายอัตราการเริ่ม execution ให้ต่ำกว่า quota",
-        "เปลี่ยนเป็น Express Workflow เพราะเหมาะกับงานสั้นปริมาณสูง และคิดตาม execution, duration และ memory",
-        "เปลี่ยนเป็น Activity task เพื่อให้ worker ภายนอกประมวลผลแทน Step Functions ซึ่งทำให้ไม่ถูกคิดตาม transition"
+        "Keep the Standard Workflow and consolidate the 8 states into fewer states by using a Parallel state to reduce the number of transitions per execution.",
+        "Keep the Standard Workflow and add Wait states between steps to spread the execution start rate below the quota.",
+        "Change to an Express Workflow, because it suits high-volume short-running work and is billed by execution, duration, and memory.",
+        "Change to an Activity task so that external workers process the work instead of Step Functions, which avoids transition charges."
       ],
       "answerIndex": 2,
-      "explanation": "Express Workflow รองรับอัตราสูงมากและคิดตาม execution/duration/memory ซึ่งประหยัดกว่าสำหรับงานสั้นไม่เกิน 5 นาทีที่มีปริมาณมหาศาล และเมื่อไม่ต้องการ visual history ก็ไม่เสียอะไร · Parallel state ยังนับ transition ของทุก state ภายใน branch และไม่แก้ปัญหาอัตราการเริ่ม execution · Wait state เพิ่มระยะเวลาต่อ execution และ transition โดยไม่ได้ลดจำนวน execution ที่ต้องเริ่ม · Activity task ยังเป็น state ใน Standard Workflow จึงยังถูกคิดตาม transition และเพิ่มภาระ worker ที่ต้อง poll เอง"
+      "explanation": "Express Workflow supports a very high rate and is billed by execution/duration/memory, which is cheaper for huge volumes of short executions of up to 5 minutes, and since a visual history is not needed, nothing is lost · A Parallel state still counts transitions for every state in its branches and does not solve the execution start rate problem · Wait states increase the duration and transitions of each execution without reducing the number of executions that must start · An Activity task is still a state in a Standard Workflow, so it is still billed per transition and adds the burden of workers that must poll"
     }
   ]
 };

@@ -156,13 +156,18 @@ const topic: Topic = {
         },
         {
           "type": "subCard",
-          "title": "Lambda Non-Proxy (Custom) Integration",
-          "desc": "ต้องตั้งค่า **integration request/response mapping templates (VTL)** เพื่อแปลง request ก่อนส่งเข้า Lambda และแปลง response ก่อนส่งกลับ client — ควบคุมรูปแบบข้อมูลได้ละเอียด"
+          "title": "Lambda custom integration (`AWS`)",
+          "desc": "ต้องตั้งค่า **integration request/response mapping templates (VTL)** เพื่อแปลง request ก่อนส่งเข้า Lambda และแปลง response ก่อนส่งกลับ client — ควบคุมรูปแบบข้อมูลได้ละเอียด (เดิมเรียก Lambda Non-Proxy)"
         },
         {
           "type": "subCard",
-          "title": "HTTP Integration",
-          "desc": "ส่งต่อไปยัง **HTTP backend** เช่น internal HTTP API, on-premises, ALB ใช้ได้ทั้งแบบ proxy และ custom (mapping template)"
+          "title": "HTTP Proxy (`HTTP_PROXY`)",
+          "desc": "ส่งต่อ request ไปยัง HTTP backend (เช่น ALB) โดยไม่มี mapping template และ API Gateway ส่ง response กลับตามเดิม เพิ่ม HTTP header ได้ เช่น API key ที่ backend ได้รับ แต่ client ไม่เห็น"
+        },
+        {
+          "type": "subCard",
+          "title": "HTTP custom integration (`HTTP`)",
+          "desc": "ส่งต่อไปยัง **HTTP backend** เช่น internal HTTP API, on-premises, ALB และใช้ **mapping template** แปลง request/response ได้ เช่น JSON↔XML สำหรับ SOAP"
         },
         {
           "type": "subCard",
@@ -1452,400 +1457,400 @@ const topic: Topic = {
   ],
   "examQuestions": [
     {
-      "q": "บริษัทเกมมือถือมี REST API แบบ Regional ใน us-east-1 ที่หน้าบ้านเป็น Lambda และ DynamoDB ผู้เล่นกระจายอยู่ทั่วโลก ทีม monitoring พบว่าผู้ใช้ในเอเชียและยุโรปมี Latency สูงกว่าผู้ใช้ในอเมริกาอย่างชัดเจน ทีมไม่ต้องการเพิ่ม infrastructure ใหม่ที่ต้องดูแล และต้องการเก็บ API ไว้ใน Region เดียว ควรทำอย่างไรเพื่อลด latency ให้ผู้ใช้ทั่วโลกโดย **operational overhead น้อยที่สุด**?",
+      "q": "A mobile gaming company runs a Regional REST API in us-east-1 that is fronted by Lambda and DynamoDB. Players are located around the world. The monitoring team finds that users in Asia and Europe experience noticeably higher latency than users in North America. The team does not want to add new infrastructure that it must maintain, and it wants to keep the API in a single Region. Which solution will reduce latency for global users with the **LEAST operational overhead**?",
       "options": [
-        "เปลี่ยน endpoint type ของ REST API ให้เป็นแบบที่รับ request ผ่าน CloudFront edge ที่ AWS จัดการให้",
-        "deploy API ชุดเดียวกันซ้ำอีกหลาย Region แล้วใช้ Route 53 latency-based routing ชี้ไปหา Region ที่ใกล้ที่สุด",
-        "สร้าง CloudFront distribution ของทีมเองครอบหน้า Regional endpoint แล้วตั้ง origin และ cache behavior เอง",
-        "เปิด API cache ขนาด 0.5 GB ที่ stage ของ API เพื่อให้ response ถูกเก็บไว้ใกล้ผู้ใช้มากขึ้น"
+        "Change the REST API endpoint type to the one that routes requests through the CloudFront edge network that AWS manages.",
+        "Deploy the same API to several additional Regions and use Route 53 latency-based routing to send users to the closest Region.",
+        "Create the team's own CloudFront distribution in front of the Regional endpoint and configure the origin and cache behavior manually.",
+        "Enable a 0.5 GB API cache on the API stage so that responses are stored closer to users."
       ],
       "answerIndex": 0,
-      "explanation": "Edge-optimized endpoint ให้ request เข้าผ่าน CloudFront edge location ที่ AWS จัดการให้เอง เปลี่ยนแค่ endpoint type ก็ได้ผลโดย API ยังอยู่ Region เดียว · deploy หลาย Region + Route 53 ได้ผลแต่ต้องดูแลหลายชุด ทั้ง deployment, data replication และ routing จึงมี overhead สูงสุด · CloudFront ของทีมเองใช้ได้และคุมได้ละเอียดกว่า แต่ต้องสร้างและดูแล distribution เอง ซึ่งขัดกับเงื่อนไข overhead น้อยที่สุด · API cache เก็บอยู่ใน Region ของ API ไม่ได้กระจายไปใกล้ผู้ใช้ จึงไม่ช่วยเรื่อง latency ข้ามทวีป"
+      "explanation": "An edge-optimized endpoint routes requests through CloudFront edge locations that AWS manages, so changing only the endpoint type improves latency while the API stays in one Region · Deploying to multiple Regions with Route 53 works, but it requires maintaining several copies, including deployment, data replication, and routing, so it has the highest overhead · A team-managed CloudFront distribution works and offers finer control, but the team must create and maintain the distribution, which conflicts with the least-overhead requirement · The API cache is stored in the API's own Region and is not distributed close to users, so it does not help with cross-continent latency"
     },
     {
-      "q": "แผนกการเงินของบริษัทสร้าง Private REST API ที่ให้ EC2 ใน VPC เรียกใช้ภายใน และสร้าง Interface VPC Endpoint ของ `execute-api` พร้อม Private DNS แล้ว security group ของ endpoint เปิดพอร์ต 443 จาก subnet ของ EC2 ส่วน endpoint policy ยังเป็นค่า default (full access) แต่เมื่อ EC2 เรียก API กลับได้ `403 Forbidden` ทุกครั้ง ต้องการแก้ปัญหาโดย API **ยังเข้าถึงได้เฉพาะจากภายใน VPC** ควรทำอย่างไร?",
+      "q": "A company's finance department builds a Private REST API that EC2 instances inside a VPC call internally. The team creates an interface VPC endpoint for `execute-api` with private DNS enabled. The endpoint's security group allows port 443 from the EC2 subnet, and the endpoint policy is still the default (full access). However, every call from EC2 to the API returns `403 Forbidden`. The team needs to fix the problem while the API **remains accessible only from inside the VPC**. What should the team do?",
       "options": [
-        "เพิ่ม inbound rule ใน security group ของ VPC endpoint ให้ครอบคลุม CIDR ของ VPC ทั้งหมดอีกครั้ง",
-        "แนบ resource policy ให้ API ที่อนุญาต `execute-api:Invoke` จาก VPC endpoint ตัวนั้น",
-        "แก้ endpoint policy ของ VPC endpoint ให้ระบุ `execute-api:Invoke` สำหรับ API ID นี้โดยเฉพาะ",
-        "เปลี่ยน endpoint type ของ API เป็น Regional แล้วจำกัดการเข้าถึงด้วย WAF IP set ของ NAT gateway"
+        "Add an inbound rule to the VPC endpoint's security group that again covers the entire VPC CIDR.",
+        "Attach a resource policy to the API that allows `execute-api:Invoke` from that VPC endpoint.",
+        "Edit the VPC endpoint policy to specify `execute-api:Invoke` for this API ID only.",
+        "Change the API endpoint type to Regional and restrict access with a WAF IP set that contains the NAT gateway address."
       ],
       "answerIndex": 1,
-      "explanation": "Private API ปฏิเสธ request ด้วย 403 จนกว่าจะมี resource policy ที่ allow การเรียกจาก VPC หรือ VPC endpoint นั้น แม้ network จะต่อถึงแล้ว · security group ที่ผิดจะทำให้ connection timeout ไม่ใช่ 403 และโจทย์บอกว่าเปิด 443 แล้ว · endpoint policy เป็น full access อยู่แล้วจึงไม่ใช่สาเหตุ ต่อให้แก้ก็ไม่ทดแทน resource policy ของ API · Regional + WAF ทำให้ API ถูก expose ออก public internet ซึ่งขัดกับเงื่อนไขหลัก"
+      "explanation": "A Private API rejects requests with 403 until a resource policy allows calls from that VPC or VPC endpoint, even when network connectivity is in place · A faulty security group would cause a connection timeout rather than a 403, and the scenario states that port 443 is already open · The endpoint policy is already full access, so it is not the cause, and changing it would not replace the API's resource policy · Regional plus WAF exposes the API to the public internet, which violates the main requirement"
     },
     {
-      "q": "ทีมพัฒนา e-commerce แก้ integration ของ method `GET /orders` ใน REST API ผ่าน console ให้ชี้ไปยัง Lambda function ตัวใหม่ จากนั้นทดสอบโดยเรียก invoke URL ของ stage `prod` ด้วย curl แต่ยังได้ผลลัพธ์จาก Lambda ตัวเดิมอยู่ ทีมตรวจแล้วว่า stage นี้ไม่ได้เปิด cache และ client เรียกตรงโดยไม่ผ่านพร็อกซีใด ๆ สาเหตุที่ถูกต้องและวิธีแก้คืออะไร?",
+      "q": "A development team for an e-commerce company edits the integration of the `GET /orders` method in a REST API in the console so that it points to a new Lambda function. The team then tests by calling the invoke URL of the `prod` stage with curl, but the response still comes from the old Lambda function. The team has verified that caching is not enabled on this stage and that the client calls the API directly without any proxy. What is the cause, and how should the team fix it?",
       "options": [
-        "CloudFront ของ edge location ยังเก็บ config เดิมไว้ ต้องรอ propagation ราว 15-20 นาทีหลังบันทึก",
-        "Lambda ตัวใหม่ยังไม่มี resource-based policy ให้ API Gateway invoke ต้องเพิ่ม permission แล้ว request จะถูกส่งไปตัวใหม่",
-        "การแก้ไขใน console ยังเป็นเพียง working copy ต้องสร้าง deployment ไปยัง stage `prod` จึงจะมีผล",
-        "ต้องสร้าง stage variable ใหม่ที่ชี้ไป Lambda ตัวใหม่ก่อน stage `prod` จึงจะรับ integration ที่เปลี่ยน"
+        "The CloudFront edge location still holds the old configuration. The team must wait about 15-20 minutes after saving for propagation.",
+        "The new Lambda function has no resource-based policy that lets API Gateway invoke it. The team must add the permission, and requests will then reach the new function.",
+        "The console edit changes only the working copy of the API. The team must create a deployment to the `prod` stage for the change to take effect.",
+        "The team must first create a new stage variable that points to the new Lambda function before the `prod` stage will pick up the changed integration."
       ],
       "answerIndex": 2,
-      "explanation": "การแก้ API ใน console เป็นการแก้ working copy ของ API ต้อง deploy ไปยัง stage จึงจะถูกใช้กับ invoke URL ของ stage นั้น · การรอ CloudFront propagation ไม่เกี่ยว เพราะการเปลี่ยน config ของ stage ไม่ขึ้นกับ edge cache และ client ก็เรียกตรง · ถ้าขาด resource-based policy อาการคือ error 500 จาก integration ไม่ใช่ได้ผลจากฟังก์ชันเก่า · stage variable เป็นทางเลือกเสริมสำหรับเปลี่ยนค่าตาม stage ไม่ใช่เงื่อนไขที่จำเป็นให้ integration ใหม่ทำงาน"
+      "explanation": "Editing an API in the console changes the API's working copy, and the change must be deployed to a stage before the stage's invoke URL uses it · Waiting for CloudFront propagation is irrelevant because a stage configuration change does not depend on an edge cache, and the client calls the API directly · A missing resource-based policy would produce a 500 error from the integration, not a response from the old function · A stage variable is an optional way to vary values per stage, not a requirement for the new integration to work"
     },
     {
-      "q": "ทีมปล่อยเวอร์ชันใหม่ของ REST API ไปยัง stage `prod` ซึ่งมี custom domain และลูกค้าจำนวนมากเรียกอยู่ หลัง deploy พบว่า mapping template ใหม่ทำให้ response ผิดรูปแบบและลูกค้าเริ่มร้องเรียน ทีมต้องการกลับไปใช้ API configuration ของรอบก่อน **เร็วที่สุด** โดย client ไม่ต้องเปลี่ยน URL และไม่ต้องแก้ resource หรือ method ทีละตัวด้วยมือ ควรทำอย่างไร?",
+      "q": "A team releases a new version of a REST API to the `prod` stage, which has a custom domain and is used by many customers. After the deployment, a new mapping template produces malformed responses, and customers start complaining. The team needs to return to the previous API configuration **as quickly as possible**, without clients changing the URL and without manually editing each resource or method. What should the team do?",
       "options": [
-        "แก้ mapping template กลับเป็นแบบเดิมใน console แล้วสร้าง deployment ใหม่ไปที่ stage `prod`",
-        "import ไฟล์ OpenAPI ของเวอร์ชันก่อนหน้าทับ API ปัจจุบันแล้วสร้าง deployment ใหม่ไปที่ stage `prod`",
-        "สร้าง stage ใหม่จาก deployment ก่อนหน้าแล้วให้ลูกค้าเปลี่ยนไปเรียก invoke URL ของ stage ใหม่นั้น",
-        "เปลี่ยน deployment ที่ stage `prod` ชี้อยู่ให้เป็น deployment ก่อนหน้าจาก deployment history"
+        "Revert the mapping template to its original form in the console and create a new deployment to the `prod` stage.",
+        "Import the previous version's OpenAPI file over the current API and create a new deployment to the `prod` stage.",
+        "Create a new stage from the previous deployment and ask customers to switch to the invoke URL of the new stage.",
+        "Change the deployment that the `prod` stage points to back to the previous deployment from the deployment history."
       ],
       "answerIndex": 3,
-      "explanation": "แต่ละ deployment เก็บ snapshot ของ API ไว้ จึง rollback ได้ทันทีโดยเปลี่ยน deployment ที่ stage ชี้อยู่ โดย URL เดิมไม่เปลี่ยนและไม่ต้องแก้ resource · การแก้ template ย้อนกลับเองต้องรู้ว่าแก้อะไรไปบ้างและเสี่ยงพลาด ไม่เร็วที่สุด · import OpenAPI เก่าทับเสี่ยงเขียนทับ config อื่นที่เปลี่ยนไปแล้วและต้องมี spec ที่ตรงกับรอบก่อนเป๊ะ · สร้าง stage ใหม่ทำให้ invoke URL เปลี่ยน ซึ่งขัดกับเงื่อนไขว่า client ต้องไม่ต้องเปลี่ยน"
+      "explanation": "Each deployment stores a snapshot of the API, so the team can roll back immediately by changing the deployment the stage points to, with the same URL and no resource edits · Manually reverting the template requires knowing everything that changed and is error-prone, so it is not the fastest option · Importing an old OpenAPI file over the API risks overwriting other configuration that has since changed and requires a spec that matches the previous release exactly · Creating a new stage changes the invoke URL, which violates the requirement that clients must not change"
     },
     {
-      "q": "ทีมมี REST API เดียวที่มี stage `dev` และ `prod` ส่วน Lambda function `orders-fn` มี alias `dev` และ `prod` ชี้คนละ version ตอนนี้ integration ฝัง ARN ของ alias `prod` ไว้ ทำให้ stage `dev` เรียก production code ไปด้วย ทีมต้องการให้แต่ละ stage เรียก alias ที่ตรงกับชื่อ stage **โดยไม่สร้าง API เพิ่มต่อ environment** และไม่ต้องแก้ integration ทุกครั้งที่ deploy ควรทำอย่างไร?",
+      "q": "A team has a single REST API with `dev` and `prod` stages. The Lambda function `orders-fn` has aliases `dev` and `prod` that point to different versions. The integration currently has the ARN of the `prod` alias hard-coded, so the `dev` stage invokes production code. The team wants each stage to invoke the alias that matches its stage name, **without creating an additional API per environment** and without editing the integration on every deployment. What should the team do?",
       "options": [
-        "ใช้ตัวแปรของ stage ในส่วน alias ของ integration ARN แล้วกำหนดค่าตัวแปรนั้นแยกต่อ stage",
-        "สร้าง REST API แยกอีกตัวสำหรับ `dev` แล้วชี้ integration ของแต่ละตัวไปยัง alias ของตัวเอง",
-        "สร้าง resource `/dev/orders` และ `/prod/orders` ใน stage เดียว แล้วชี้แต่ละ resource ไปยัง alias คนละตัว",
-        "ตั้ง canary บน stage `prod` ให้ส่ง 100% ของ traffic ไปยัง alias ที่ต้องการแล้ว promote เมื่อเสร็จ"
+        "Use a stage variable for the alias portion of the integration ARN and set that variable's value separately for each stage.",
+        "Create a separate REST API for `dev` and point each API's integration to its own alias.",
+        "Create `/dev/orders` and `/prod/orders` resources in a single stage and point each resource to a different alias.",
+        "Configure a canary on the `prod` stage to send 100% of traffic to the desired alias, and promote it when finished."
       ],
       "answerIndex": 0,
-      "explanation": "Stage variable (เช่น `${stageVariables.lambdaAlias}` ใน integration ARN) ทำให้ API เดียวกันเลือก alias ตาม stage ได้โดยไม่ต้องแก้ integration · API แยกตัวทำงานได้แต่ขัดเงื่อนไขไม่สร้าง API เพิ่มต่อ environment · แยก resource path ใน stage เดียวทำให้ URL และ contract ของ client เปลี่ยน และไม่ได้ผูกกับชื่อ stage · canary ใช้แบ่ง traffic ของ release ใหม่ภายใน stage เดียว ไม่ได้ map stage ไปยัง alias ที่ตรงกัน"
+      "explanation": "A stage variable (for example `${stageVariables.lambdaAlias}` in the integration ARN) lets the same API select the alias per stage without editing the integration · Separate APIs work but violate the requirement not to create an additional API per environment · Separate resource paths within one stage change the URLs and the client contract and are not tied to the stage name · A canary splits traffic for a new release within a single stage and does not map each stage to a matching alias"
     },
     {
-      "q": "บริษัทขนส่งปล่อย REST API เวอร์ชันใหม่ที่เปลี่ยนทั้ง mapping template และ integration ที่ stage `prod` ซึ่งมีลูกค้าใช้งานจริงอยู่ ทีมต้องการให้ traffic จริงราว 10% ไปที่การตั้งค่า API ชุดใหม่ก่อน เพื่อเปรียบเทียบ log และ metric ของชุดใหม่แยกจากชุดเดิม แล้วค่อยเปลี่ยนทั้งหมดเมื่อมั่นใจ โดย **ไม่ต้องให้ลูกค้าเปลี่ยน URL** ควรใช้วิธีใด?",
+      "q": "A logistics company releases a new version of a REST API that changes both the mapping template and the integration on the `prod` stage, which has live customers. The team wants about 10% of real traffic to go to the new API configuration first so that it can compare logs and metrics of the new configuration separately from the old one, and then switch everything over when it is confident. Customers **must not have to change the URL**. Which approach should the team use?",
       "options": [
-        "สร้าง stage ใหม่ชื่อ `prod-v2` แล้วแจ้งลูกค้าบางส่วนให้เรียก invoke URL ของ stage ใหม่",
-        "ตั้งการแบ่ง traffic 10% ในระดับ stage `prod` แล้วโปรโมตเป็นเวอร์ชันหลักเมื่อผลเป็นที่พอใจ",
-        "ตั้ง weighted alias ของ Lambda ให้ส่ง 10% ไปยัง function version ใหม่ แล้วค่อยเปลี่ยนน้ำหนักเป็น 100%",
-        "สร้าง API ตัวใหม่อีกชุดแล้วใช้ Route 53 weighted record แบ่ง traffic ระหว่างสอง API ที่ custom domain เดิม"
+        "Create a new stage named `prod-v2` and ask some customers to call the invoke URL of the new stage.",
+        "Configure a 10% traffic split at the `prod` stage level, and promote the new version when the results are satisfactory.",
+        "Configure a Lambda weighted alias to send 10% of traffic to the new function version, and then change the weight to 100%.",
+        "Create a second API and use Route 53 weighted records to split traffic between the two APIs on the existing custom domain."
       ],
       "answerIndex": 1,
-      "explanation": "canary ของ stage แบ่ง % traffic ไปยัง deployment ใหม่ภายใต้ URL เดิม แยก log/metric ของ canary ได้ และ promote เมื่อพร้อม · stage ใหม่ทำให้ URL เปลี่ยนซึ่งขัดเงื่อนไข · weighted alias ของ Lambda แบ่งได้เฉพาะ version ของฟังก์ชัน ไม่ครอบคลุมการเปลี่ยน mapping template และ integration ของ API และไม่แยก metric ระดับ API · Route 53 weighted สองชุด API ทำได้แต่ต้องสร้างและดูแล API เพิ่มทั้งชุด จึงมี overhead สูงและยุ่งเรื่อง custom domain"
+      "explanation": "A stage canary sends a percentage of traffic to the new deployment under the same URL, keeps canary logs and metrics separate, and can be promoted when ready · A new stage changes the URL, which violates the requirement · A Lambda weighted alias splits traffic only between function versions, does not cover changes to the API's mapping template and integration, and does not separate metrics at the API level · Route 53 weighted records across two APIs work but require creating and maintaining an entire second API, which adds overhead and complicates the custom domain"
     },
     {
-      "q": "ระบบ IoT ของโรงงานส่ง event จากอุปกรณ์หลายพันตัวเข้า REST API ปัจจุบัน API Gateway เรียก Lambda function ซึ่งเรียก `SendMessage` ไปยัง SQS queue เพื่อให้ worker ประมวลผลภายหลัง function นี้ไม่มี business logic อื่นเลย นอกจากส่งต่อ body ทีมต้องการ **ลดค่าใช้จ่ายและจุดที่อาจล้มเหลว** ให้มากที่สุดโดยไม่เปลี่ยนรูปแบบ request ที่อุปกรณ์ส่ง ควรปรับสถาปัตยกรรมอย่างไร?",
+      "q": "A factory's IoT system sends events from thousands of devices to a REST API. Currently, API Gateway invokes a Lambda function that calls `SendMessage` on an SQS queue so that workers can process the events later. The function has no other business logic and only forwards the body. The team wants to **minimize cost and points of failure** without changing the request format that the devices send. How should the team change the architecture?",
       "options": [
-        "เปลี่ยนเป็น HTTP API และคง Lambda proxy integration เดิมไว้เพื่อให้ค่า request ต่อเดือนถูกลง",
-        "เปิด reserved concurrency และตั้ง dead-letter queue ให้ Lambda เดิมเพื่อลดโอกาส request ล้มเหลว",
-        "ให้ API เรียก SQS โดยตรงด้วย IAM role ของ API Gateway และใช้ mapping template สร้าง request ของ `SendMessage`",
-        "ตั้ง HTTP proxy integration ชี้ไปที่ queue URL ของ SQS แล้วให้อุปกรณ์ส่ง request ที่ลงนามด้วย Signature v4 เอง"
+        "Switch to an HTTP API and keep the existing Lambda proxy integration to lower the monthly request cost.",
+        "Enable reserved concurrency and configure a dead-letter queue on the existing Lambda function to reduce the chance of failed requests.",
+        "Have the API call SQS directly by using the API Gateway IAM role, with a mapping template that builds the `SendMessage` request.",
+        "Configure an HTTP proxy integration to the SQS queue URL and have each device send requests that it signs with Signature Version 4."
       ],
       "answerIndex": 2,
-      "explanation": "AWS service integration ให้ API Gateway เรียก SQS ได้โดยตรงตัดทั้งค่า Lambda และจุด failure ของฟังก์ชัน ส่วน mapping template แปลง body เป็น action `SendMessage` · HTTP API ยังมี Lambda อยู่ ลดแค่ราคา API ไม่ลดจุด failure · reserved concurrency กับ DLQ ทำให้ Lambda ทนทานขึ้นแต่ยังคงค่า compute และ hop เพิ่ม · HTTP proxy ไป queue URL ไม่ได้ทำให้ได้ action ที่ถูกต้องและบังคับให้อุปกรณ์ทุกตัวเซ็น SigV4 เอง ซึ่งเปลี่ยนรูปแบบ request ที่ต้องคงไว้"
+      "explanation": "An AWS service integration lets API Gateway call SQS directly, which removes both the Lambda cost and the function as a point of failure, and a mapping template converts the body into the `SendMessage` action · An HTTP API still has Lambda in the path, so it lowers only the API price and does not reduce points of failure · Reserved concurrency and a DLQ make Lambda more resilient but keep the compute cost and the extra hop · An HTTP proxy to the queue URL does not produce the correct action and forces every device to sign with SigV4, which changes the request format that must be preserved"
     },
     {
-      "q": "ธนาคารแห่งหนึ่งมีระบบ legacy เป็น SOAP web service ที่รับและตอบเฉพาะ XML ผ่าน HTTPS ส่วน mobile app ตัวใหม่ส่งเฉพาะ JSON และมี parser ฝั่ง client ที่อ่านผลตอบกลับเป็น XML ได้อยู่แล้ว ทีมต้องการเปิด endpoint ที่รับ JSON ไปแปลงเป็น XML ก่อนส่งให้ระบบ legacy และส่งต่อผลตอบกลับ XML ให้แอปรับไปจัดการต่อได้ โดย **ไม่เขียนโค้ดและไม่เพิ่ม compute** ใด ๆ ควรตั้งค่าอย่างไร?",
+      "q": "A bank has a legacy SOAP web service that accepts and returns only XML over HTTPS. A new mobile app sends only JSON, and the client already has a parser that can read XML responses. The team wants to expose an endpoint that accepts JSON, converts it to XML before sending it to the legacy system, and passes the XML response back for the app to handle, **without writing any code and without adding any compute**. How should the team configure this?",
       "options": [
-        "HTTP API ที่ใช้ HTTP proxy integration แล้วตั้ง parameter mapping เพื่อแปลง body เป็น XML",
-        "REST API ที่ใช้ HTTP proxy integration และตั้ง header `Content-Type: application/xml` ให้ request ที่ส่งต่อ",
-        "REST API ที่ใช้ Lambda proxy integration โดยให้ function แปลง JSON และ XML ด้วย library แล้วเรียกระบบ legacy",
-        "REST API ที่ใช้ integration แบบ custom ไปยัง HTTP endpoint พร้อม mapping template (VTL) ที่ฝั่ง request"
+        "An HTTP API that uses an HTTP proxy integration, with parameter mapping configured to convert the body to XML.",
+        "A REST API that uses an HTTP proxy integration and sets the `Content-Type: application/xml` header on the forwarded request.",
+        "A REST API that uses a Lambda proxy integration, where the function converts between JSON and XML by using a library and then calls the legacy system.",
+        "A REST API that uses a custom (non-proxy) integration to the HTTP endpoint, with a mapping template (VTL) on the request side."
       ],
       "answerIndex": 3,
-      "explanation": "REST API แบบ non-proxy (custom) HTTP integration ใช้ VTL mapping template แปลง request body จาก JSON เป็น XML ได้โดยไม่ต้องมีโค้ด · HTTP API มี parameter mapping แค่ปรับ header/path/query ไม่มี mapping template แปลง body JSON เป็น XML · HTTP proxy ส่งต่อ payload ตามเดิม แค่เปลี่ยน header ไม่แปลง JSON ให้เป็น XML จริง · Lambda proxy ทำได้แต่ต้องเขียนโค้ดและมี compute ซึ่งขัดเงื่อนไข"
+      "explanation": "A REST API with a non-proxy (custom) HTTP integration can use a VTL mapping template to convert the request body from JSON to XML without any code · An HTTP API has parameter mapping that only adjusts headers, path, and query strings, and it has no mapping template to convert a JSON body to XML · An HTTP proxy forwards the payload unchanged and only changes a header, so it does not actually convert JSON to XML · A Lambda proxy would work but requires code and compute, which violates the requirements"
     },
     {
-      "q": "นักพัฒนาตั้ง mapping template ใน Integration Request ของ method `POST /users` เพื่อเปลี่ยนชื่อ field ก่อนส่งให้ Lambda ใน console method นี้เป็น Lambda function integration แบบที่ไม่ได้เลือก Lambda proxy integration และ deploy ไปยัง stage แล้ว client ส่ง body JSON พร้อม header `Content-Type: application/json` แต่ Lambda ได้รับ body เดิมโดยไม่ถูกแปลง ทั้งที่บันทึก template สำเร็จ สาเหตุที่น่าจะเป็นมากที่สุดคืออะไร?",
+      "q": "A developer configures a mapping template in the Integration Request of the `POST /users` method to rename fields before the request is sent to Lambda in the console. The method uses a Lambda function integration without Lambda proxy integration selected, and the API has been deployed to a stage. A client sends a JSON body with the header `Content-Type: application/json`, but Lambda receives the original body untransformed, even though the template was saved successfully. What is the MOST likely cause?",
       "options": [
-        "template ถูกกำหนดไว้ใต้ content type อื่น ไม่ตรงกับ application/json ของ request จึงถูกข้ามไป",
-        "ต้องเปิด binary media types สำหรับ application/json ใน API ก่อน mapping template จึงจะประมวลผล body ของ request",
-        "method ยังไม่มี request model (JSON Schema) ผูกกับ body ซึ่ง VTL ต้องใช้อ้างอิง field ก่อนจึงจะ map ได้",
-        "Lambda function ยังไม่ได้รับ permission จาก API Gateway จึงรับเฉพาะ payload ดิบที่ไม่ผ่านการแปลง"
+        "The template is defined under a different content type that does not match the request's application/json, so it is skipped.",
+        "Binary media types must be enabled for application/json on the API before the mapping template will process the request body.",
+        "The method has no request model (JSON Schema) attached to the body, which VTL needs to reference fields before it can map them.",
+        "The Lambda function has not been granted permission by API Gateway, so it receives only the raw payload without transformation."
       ],
       "answerIndex": 0,
-      "explanation": "mapping template ถูกเลือกตาม Content-Type ของ request ถ้า template ถูกตั้งไว้ใต้ content type อื่น และ passthrough behavior อนุญาต body เดิมจะผ่านไปโดยไม่แปลง · binary media types ใช้กับ payload แบบ binary ไม่ใช่เงื่อนไขให้ template ของ JSON ทำงาน · request model ใช้ทำ validation ไม่ใช่เงื่อนไขของ VTL mapping · ถ้าขาด permission ของ Lambda จะเป็น error 500 ไม่ใช่การทำงานโดยไม่แปลง"
+      "explanation": "A mapping template is selected by the request's Content-Type. If the template is defined under a different content type and the passthrough behavior allows it, the original body passes through untransformed · Binary media types apply to binary payloads and are not a precondition for a JSON template to run · A request model is used for validation and is not a prerequisite for VTL mapping · A missing Lambda permission would cause a 500 error rather than untransformed execution"
     },
     {
-      "q": "ทีม frontend ต้องเริ่มพัฒนาหน้า profile ที่เรียก `GET /profile` ตั้งแต่สัปดาห์นี้ แต่ทีม backend ยังไม่ได้ออกแบบฐานข้อมูลหรือบริการจริง ทีมต้องการให้ endpoint คืน JSON ตัวอย่างที่คงที่เพื่อใช้เป็น contract โดยไม่ต้องมี resource อื่นให้ดูแลเพิ่มและมี **ค่าใช้จ่ายน้อยที่สุด** ควรกำหนด integration ของ method นี้อย่างไร?",
+      "q": "A frontend team must start building a profile page that calls `GET /profile` this week, but the backend team has not yet designed the database or the actual service. The team wants the endpoint to return fixed sample JSON to serve as a contract, without adding any other resources to maintain and at the **LOWEST cost**. How should the team configure the integration for this method?",
       "options": [
-        "Lambda proxy integration ที่ชี้ไปยังฟังก์ชันสั้น ๆ ซึ่ง return JSON ตัวอย่างแบบ hard-code",
-        "ให้ API Gateway ตอบเองด้วย integration ที่ตั้ง response ตัวอย่างไว้ในการตั้งค่า โดยไม่เรียก backend ใด ๆ",
-        "HTTP integration ที่ชี้ไปยังไฟล์ JSON ตัวอย่างบน S3 static website endpoint",
-        "AWS service integration ที่อ่าน item ตัวอย่างจาก DynamoDB table โดยตรงด้วย mapping template"
+        "A Lambda proxy integration that points to a short function that returns hard-coded sample JSON.",
+        "Have API Gateway respond by itself with an integration that has a sample response configured, without calling any backend.",
+        "An HTTP integration that points to a sample JSON file on an S3 static website endpoint.",
+        "An AWS service integration that reads a sample item directly from a DynamoDB table by using a mapping template."
       ],
       "answerIndex": 1,
-      "explanation": "Mock integration ให้ API Gateway ตอบ response ที่กำหนดไว้เองโดยไม่ต้องเรียก backend จึงไม่มี resource เพิ่มและไม่มีค่า compute · Lambda ต้องสร้างฟังก์ชันและมีค่า invocation เพิ่ม · S3 website ต้องสร้าง bucket และไฟล์ เพิ่ม resource ให้ดูแล · DynamoDB integration ต้องสร้างตารางและ IAM role เพิ่มเช่นกัน ทั้งสามแบบเป็น backend จริงที่ขัดเงื่อนไขว่าไม่ต้องมี resource อื่น"
+      "explanation": "A mock integration lets API Gateway return a configured response without calling a backend, so there are no additional resources and no compute charges · Lambda requires creating a function and adds invocation charges · An S3 website requires creating a bucket and a file, which adds resources to maintain · A DynamoDB integration also requires creating a table and an IAM role, and all three alternatives are real backends that violate the requirement of no other resources"
     },
     {
-      "q": "ทีมจัดเก็บนิยาม REST API ไว้ในไฟล์ OpenAPI 3.0 และ deploy ผ่าน SAM โดยใช้ `DefinitionBody` ปัจจุบัน request ที่ขาด header `x-tenant-id` หรือ body ไม่ตรงโครงสร้างยังหลุดไปถึง Lambda ทำให้เสียค่า invocation ทีมต้องการให้ API Gateway ปฏิเสธ request เหล่านี้ก่อนถึง backend โดยกำหนด **ไว้ในไฟล์ spec เดียวกัน** ควรเพิ่มอะไร?",
+      "q": "A team stores its REST API definition in an OpenAPI 3.0 file and deploys it through SAM by using `DefinitionBody`. Currently, requests that lack the `x-tenant-id` header or have a body with the wrong structure still reach Lambda, which incurs invocation charges. The team wants API Gateway to reject these requests before they reach the backend, defined **in the same spec file**. What should the team add?",
       "options": [
-        "กำหนด schema ของ body ไว้ใน `components/schemas` ของ OpenAPI เพียงอย่างเดียวโดยไม่เพิ่มส่วนขยายของ API Gateway",
-        "เพิ่ม `x-amazon-apigateway-gateway-responses` เพื่อกำหนด response 400 แบบกำหนดเองสำหรับ request ที่ผิด",
-        "ส่วนขยาย `x-amazon-apigateway-request-validators` พร้อมผูก validator กับ method และ schema ของ body",
-        "เพิ่ม Lambda authorizer แบบ REQUEST ที่ตรวจ header และ body แล้ว deny ก่อนเรียก backend"
+        "Define the body schema in `components/schemas` of the OpenAPI file only, without adding any API Gateway extension.",
+        "Add `x-amazon-apigateway-gateway-responses` to define a custom 400 response for invalid requests.",
+        "The `x-amazon-apigateway-request-validators` extension, with a validator attached to the method and a schema for the body.",
+        "Add a REQUEST-type Lambda authorizer that inspects the headers and body and denies the request before the backend is called."
       ],
       "answerIndex": 2,
-      "explanation": "`x-amazon-apigateway-request-validators` (และ `x-amazon-apigateway-request-validator` ที่ระดับ API/method) ให้ API Gateway ตรวจ required parameter และ body ตาม model ก่อนส่งไป backend โดยอยู่ใน spec เดียวกัน · แค่มี schema ใน components ไม่ทำให้เกิดการ validate เพราะ API Gateway ใช้เป็น model เท่านั้นเมื่อมี validator กำกับ · gateway-responses แค่กำหนดหน้าตา response ของ error ไม่ได้ทำให้เกิดการตรวจ · Lambda authorizer ไม่เห็น request body และยังเพิ่มค่า invocation ของ authorizer"
+      "explanation": "`x-amazon-apigateway-request-validators` (together with `x-amazon-apigateway-request-validator` at the API or method level) makes API Gateway check required parameters and the body against a model before forwarding to the backend, all within the same spec · A schema in components alone does not trigger validation, because API Gateway uses it as a model only when a validator is attached · gateway-responses only defines the shape of error responses and does not cause any validation · A Lambda authorizer cannot see the request body and also adds authorizer invocation charges"
     },
     {
-      "q": "API `GET /catalog` ของร้านค้าออนไลน์บน REST API ถูกเรียกหลายพันครั้งต่อนาที และทุกครั้งเรียก Lambda ที่ query DynamoDB ข้อมูล catalog ถูกอัปเดตเพียงชั่วโมงละหนึ่งครั้ง และฝ่ายธุรกิจยอมรับข้อมูลเก่าได้ไม่เกิน 1 ชั่วโมง ทีมต้องการ **ลดจำนวน Lambda invocation ให้มากที่สุด** โดยใช้ความสามารถของ API Gateway เอง ควรตั้งค่าอย่างไร?",
+      "q": "The `GET /catalog` API of an online store on a REST API is called thousands of times per minute, and each call invokes a Lambda function that queries DynamoDB. The catalog data is updated only once an hour, and the business accepts data that is up to 1 hour stale. The team wants to **minimize the number of Lambda invocations** by using API Gateway's own capabilities. How should the team configure this?",
       "options": [
-        "เปิด stage cache ที่ stage ของ API และใช้ TTL ค่า default 300 วินาที",
-        "ย้ายเป็น HTTP API แล้วเปิด response caching ที่ route `GET /catalog` ตั้ง TTL เป็น 3600 วินาที",
-        "ติดตั้ง DynamoDB Accelerator (DAX) หน้าตาราง แล้วคง Lambda เรียก DAX endpoint แทนตารางโดยตรง",
-        "เปิด stage cache ที่ stage ของ API และตั้ง TTL เป็น 3600 วินาที ซึ่งเป็นค่าสูงสุดที่ตั้งได้"
+        "Enable the stage cache on the API stage and use the default TTL of 300 seconds.",
+        "Switch to an HTTP API and enable response caching on the `GET /catalog` route with a TTL of 3600 seconds.",
+        "Place DynamoDB Accelerator (DAX) in front of the table and keep Lambda calling the DAX endpoint instead of the table directly.",
+        "Enable the stage cache on the API stage and set the TTL to 3600 seconds, which is the maximum value allowed."
       ],
       "answerIndex": 3,
-      "explanation": "stage cache ของ REST API ตั้ง TTL ได้สูงสุด 3600 วินาที ซึ่งตรงกับความเก่าสูงสุดที่ยอมรับได้ จึงลด invocation ได้มากที่สุดภายในเงื่อนไข · TTL 300 ได้ผลเช่นกันแต่ฟังก์ชันถูกเรียกบ่อยกว่าประมาณ 12 เท่า จึงไม่ใช่ทางที่ลดได้มากที่สุด · HTTP API ไม่มี caching ในตัว · DAX ลดภาระของ DynamoDB แต่ Lambda ยังถูก invoke ทุก request จึงไม่ลดจำนวน invocation"
+      "explanation": "The REST API stage cache supports a TTL of up to 3600 seconds, which matches the maximum acceptable staleness and therefore reduces invocations the most within the constraint · A 300-second TTL also works, but the function would be invoked about 12 times more often, so it does not minimize invocations · HTTP APIs have no built-in caching · DAX reduces the load on DynamoDB, but Lambda is still invoked on every request, so it does not reduce the number of invocations"
     },
     {
-      "q": "หลังเปิด stage cache บน REST API ของร้านขายรองเท้า ทีมพบว่า request `GET /products?category=shoes` และ `GET /products?category=bags` ได้ response เดียวกันจาก cache แม้ Lambda จะคืนข้อมูลต่างกันเมื่อไม่ผ่าน cache ทีมต้องการให้แต่ละ category ได้ผลที่ถูกต้องและ **ยังคงได้ประโยชน์จาก cache** โดยไม่เปลี่ยน URL ที่ client ใช้อยู่ ควรแก้อย่างไร?",
+      "q": "After enabling the stage cache on a shoe store's REST API, the team finds that the requests `GET /products?category=shoes` and `GET /products?category=bags` return the same cached response, even though Lambda returns different data when the cache is bypassed. The team wants each category to return the correct result while **still benefiting from the cache**, without changing the URLs that clients use. How should the team fix this?",
       "options": [
-        "กำหนดให้ query string `category` เป็นส่วนหนึ่งของ cache key ของ method ที่เกี่ยวข้อง",
-        "ตั้ง TTL ของ method `GET /products` เป็น 0 วินาที เพื่อให้ทุก request ได้ข้อมูลล่าสุดจาก backend",
-        "ตั้ง integration request parameter mapping ให้ส่ง `category` ต่อไปยัง Lambda ในทุกครั้งที่ cache miss",
-        "เปลี่ยนรูปแบบ URL เป็น path เช่น `/products/shoes` แล้วให้ client ทุกตัวเรียกแบบใหม่"
+        "Make the `category` query string part of the cache key for the relevant method.",
+        "Set the TTL for the `GET /products` method to 0 seconds so that every request gets the latest data from the backend.",
+        "Configure an integration request parameter mapping to pass `category` to Lambda on every cache miss.",
+        "Change the URL format to a path such as `/products/shoes` and have all clients use the new form."
       ],
       "answerIndex": 0,
-      "explanation": "cache key ของ API Gateway จะรวมเฉพาะ parameter ที่ถูกกำหนดเป็น cache key parameter การเพิ่ม `category` ทำให้แต่ละค่าเก็บคนละ entry และยังคงใช้ cache ต่อไป · TTL 0 ปิด cache ของ method ทำให้เสียประโยชน์ที่ต้องการรักษา · parameter mapping ส่งค่าให้ backend แต่ไม่เปลี่ยน cache key จึง miss/hit ผิดเหมือนเดิม · เปลี่ยนเป็น path ทำให้ได้ cache key ต่างกันก็จริง แต่ต้องแก้ client ทุกตัวซึ่งขัดเงื่อนไขไม่เปลี่ยน URL"
+      "explanation": "The API Gateway cache key includes only the parameters that are defined as cache key parameters. Adding `category` stores each value as a separate entry and keeps the cache in use · A TTL of 0 disables caching for the method, which loses the benefit the team wants to keep · Parameter mapping passes values to the backend but does not change the cache key, so hits and misses remain incorrect · Moving to a path would produce distinct cache keys, but every client would have to change, which violates the requirement to keep the URLs"
     },
     {
-      "q": "REST API ของบริษัทมีการเปิด stage cache อยู่ ทีมสังเกตว่า client ภายนอกบางรายส่ง header `Cache-Control: max-age=0` มากับทุก request ทำให้ cache ถูก invalidate ตลอดและ backend รับโหลดหนักผิดปกติ ทีมต้องการหยุดพฤติกรรมนี้ แต่ **เฉพาะ admin role ภายในองค์กร** ยังต้อง invalidate cache ได้เมื่อจำเป็น ควรทำอย่างไร?",
+      "q": "A company's REST API has a stage cache enabled. The team notices that some external clients send the header `Cache-Control: max-age=0` with every request, which causes the cache to be invalidated constantly and puts abnormally heavy load on the backend. The team wants to stop this behavior, but **only internal admin roles** must still be able to invalidate the cache when necessary. What should the team do?",
       "options": [
-        "ใช้ AWS WAF ที่ stage บล็อกทุก request ที่มี header `Cache-Control` ก่อนเข้าถึง API",
-        "ตั้งให้การ invalidate cache ต้องผ่าน authorization และอนุญาต `execute-api:InvalidateCache` เฉพาะ admin role",
-        "ตั้ง usage plan ให้ client ภายนอกกลุ่มนั้นมี rate และ burst ต่ำลงเพื่อลดผลกระทบจากการ flush",
-        "ปิด stage cache แล้วให้ Lambda เก็บผลลัพธ์ไว้ในตัวแปรนอก handler เพื่อ reuse ข้าม invocation"
+        "Use AWS WAF on the stage to block every request that has a `Cache-Control` header before it reaches the API.",
+        "Require authorization for cache invalidation and allow `execute-api:InvalidateCache` only for the admin role.",
+        "Configure a usage plan that gives that group of external clients a lower rate and burst to reduce the impact of the flushes.",
+        "Disable the stage cache and have Lambda keep results in a variable outside the handler for reuse across invocations."
       ],
       "answerIndex": 1,
-      "explanation": "การเปิดบังคับ authorization สำหรับ cache invalidation และ allow `execute-api:InvalidateCache` เฉพาะ admin ทำให้ header ของ client ทั่วไปไม่สามารถ flush ได้ แต่ admin ยังทำได้ตามต้องการ · WAF บล็อก header ทั้งหมดจะตัด admin ไปด้วยและยังกระทบ client ที่ใช้ header นี้ชอบธรรม · usage plan ลด rate แต่ client ยัง flush ได้ทุก request จึงไม่แก้สาเหตุ · ปิด cache แล้วพึ่ง memory ของ Lambda เสียประโยชน์ของ cache กลางและไม่ใช่การควบคุมการ invalidate"
+      "explanation": "Requiring authorization for cache invalidation and allowing `execute-api:InvalidateCache` only for admins means a general client's header cannot flush the cache, while admins can still do so as needed · Blocking all such headers with WAF would also block admins and affect legitimate clients that use the header · A usage plan lowers the rate, but clients could still flush on every request, so the cause is not addressed · Disabling the cache and relying on Lambda memory loses the benefit of a shared cache and does not control invalidation"
     },
     {
-      "q": "บริษัท SaaS ขายบริการ API ให้ลูกค้าสองแพ็กเกจ Basic ได้ 1,000 request ต่อวัน และ Premium ได้ 50,000 request ต่อวัน โดยแต่ละแพ็กเกจมี rate limit ต่างกัน ลูกค้าแต่ละรายต้องถูกนับโควต้าแยกกัน ทีมใช้ REST API อยู่แล้วและต้องการ **ไม่เขียนโค้ดนับจำนวน request เอง** รวมทั้งไม่ต้องดูแลฐานข้อมูลเก็บตัวนับ ควรใช้วิธีใด?",
+      "q": "A SaaS company sells API access to customers in two packages: Basic allows 1,000 requests per day, and Premium allows 50,000 requests per day, with a different rate limit for each package. Each customer must be metered separately. The team already uses a REST API and wants to **avoid writing its own request-counting code** and to avoid maintaining a database for the counters. Which approach should the team use?",
       "options": [
-        "ตั้ง throttling ระดับ stage ของ API ให้เท่ากับขีดจำกัดของแพ็กเกจ Premium แล้วใช้ร่วมกันทุกลูกค้า",
-        "ใช้ Lambda authorizer ที่นับ request ต่อลูกค้าลง DynamoDB แล้ว deny เมื่อเกินโควต้าของแพ็กเกจ",
-        "สร้าง usage plan สองแผนที่ตั้ง quota และ throttle แล้วออก API key ให้ลูกค้าแต่ละรายผูกกับแผนที่ซื้อ",
-        "ย้ายเป็น HTTP API ที่ใช้ JWT authorizer แล้วแยก route ตามแพ็กเกจของลูกค้าแต่ละกลุ่ม"
+        "Set the stage-level throttling of the API to the Premium package's limit and share it across all customers.",
+        "Use a Lambda authorizer that counts requests per customer in DynamoDB and denies requests when the package quota is exceeded.",
+        "Create two usage plans that define the quota and throttle, and issue each customer an API key associated with the plan they purchased.",
+        "Move to an HTTP API that uses a JWT authorizer and separate the routes by each customer group's package."
       ],
       "answerIndex": 2,
-      "explanation": "Usage plan บน REST API กำหนด quota (ต่อวัน/สัปดาห์/เดือน) และ throttle ผูกกับ API key ของลูกค้าแต่ละราย โดย API Gateway นับให้เอง ไม่ต้องมีโค้ดหรือฐานข้อมูล · stage-level throttling เป็นเพดานรวมของ stage ไม่แยกต่อลูกค้า และไม่มี quota รายวัน · Lambda authorizer + DynamoDB ทำได้แต่ต้องเขียนและดูแลเอง ซึ่งขัดเงื่อนไข · HTTP API ไม่มี API key และ usage plan และการแยก route ไม่ได้บังคับโควต้าต่อลูกค้า"
+      "explanation": "A REST API usage plan defines a quota (per day, week, or month) and throttle that are tied to each customer's API key, and API Gateway does the counting, so no code or database is needed · Stage-level throttling is a shared ceiling for the stage, is not per customer, and has no daily quota · A Lambda authorizer with DynamoDB works but requires the team to write and maintain it, which violates the requirement · HTTP APIs have no API keys or usage plans, and separating routes does not enforce a per-customer quota"
     },
     {
-      "q": "บริษัทเปิด REST API ให้พาร์ตเนอร์ภายนอกหลายรายเรียกใช้ พาร์ตเนอร์แต่ละรายใช้ OAuth 2.0 identity provider ของตัวเอง ไม่มี AWS account ของเรา และไม่ได้ใช้ Amazon Cognito ทีมต้องการทั้ง **ยืนยันตัวตนของพาร์ตเนอร์ให้ได้จริง** และจำกัดโควต้ารายเดือนแยกต่อพาร์ตเนอร์ โดยใช้ฟีเจอร์ของ API Gateway เป็นหลัก ควรออกแบบอย่างไร?",
+      "q": "A company exposes a REST API to several external partners. Each partner uses its own OAuth 2.0 identity provider, has no AWS account in our organization, and does not use Amazon Cognito. The team needs to both **reliably authenticate each partner** and limit each partner's monthly quota, using mainly API Gateway features. How should the team design this?",
       "options": [
-        "ออก API key ให้พาร์ตเนอร์ทุกรายและผูกกับ usage plan โดยไม่ต้องเพิ่ม authorizer ใด ๆ",
-        "ใช้ Cognito User Pools authorizer โดยตั้ง issuer ชี้ไปที่ IdP ของพาร์ตเนอร์แต่ละราย",
-        "ใช้ IAM authorization (Signature v4) และสร้าง IAM user ให้พาร์ตเนอร์แต่ละรายเซ็น request ด้วย access key",
-        "ใช้ Lambda authorizer ตรวจ token กับ IdP ของพาร์ตเนอร์ และใช้ usage plan ผูกกับ API key เพื่อคุมโควต้า"
+        "Issue API keys to every partner and associate them with a usage plan without adding any authorizer.",
+        "Use a Cognito User Pools authorizer with the issuer set to each partner's IdP.",
+        "Use IAM authorization (Signature Version 4) and create an IAM user for each partner who signs requests with an access key.",
+        "Use a Lambda authorizer to validate the token against each partner's IdP, and use a usage plan with API keys to control quotas."
       ],
       "answerIndex": 3,
-      "explanation": "Lambda authorizer ตรวจ OAuth token กับ IdP ใดก็ได้ ส่วน API key + usage plan คุมโควต้าต่อพาร์ตเนอร์ จึงครบทั้งการยืนยันตัวตนและ quota (หมายเหตุ: REST API ปัจจุบันมี JWT authorizer แล้ว แต่ Lambda authorizer ยังรองรับ IdP ใดก็ได้ตามโจทย์) · API key อย่างเดียวใช้ identify/throttle ไม่ใช่ authentication จริง · Cognito User Pools authorizer ตรวจเฉพาะ token ที่ออกโดย User Pool ของเรา ไม่รับ IdP ภายนอกแบบตรง ๆ · IAM + SigV4 ต้องสร้างและจัดการ IAM user พร้อม access key ให้พาร์ตเนอร์ซึ่งไม่ตรงกับการใช้ OAuth ของพวกเขา"
+      "explanation": "A Lambda authorizer can validate an OAuth token against any IdP, and API keys with a usage plan control each partner's quota, which covers both authentication and quota (note: REST APIs now also offer a JWT authorizer, but a Lambda authorizer still supports any IdP as the scenario requires) · An API key alone identifies and throttles but is not real authentication · A Cognito User Pools authorizer validates only tokens issued by our own user pool and does not accept an external IdP directly · IAM with SigV4 requires creating and managing IAM users with access keys for partners, which does not fit their use of OAuth"
     },
     {
-      "q": "บัญชี AWS หนึ่งมี REST API หลายตัวใน Region เดียวกัน API `reports` ถูก batch job ของลูกค้ารายหนึ่งเรียกพร้อมกันจำนวนมากในช่วงสิ้นเดือน ทำให้ API `checkout` ที่สำคัญกว่าเริ่มได้รับ `429 Too Many Requests` แม้ checkout เองมี traffic ปกติ ทีมต้องการ **ป้องกันไม่ให้ API reports กระทบ API อื่นในบัญชี** ควรทำอย่างไร?",
+      "q": "An AWS account has several REST APIs in the same Region. The `reports` API is called by one customer's batch job with a large number of concurrent requests at the end of each month, which causes the more critical `checkout` API to start receiving `429 Too Many Requests` even though checkout's own traffic is normal. The team wants to **prevent the reports API from affecting the other APIs in the account**. What should the team do?",
       "options": [
-        "กำหนด throttling limit ระดับ stage หรือ method ให้ API `reports` ให้ต่ำกว่าเพดานของทั้งบัญชี",
-        "ขอเพิ่ม account-level throttle quota ของ Region นี้ผ่าน Service Quotas ให้สูงขึ้นเท่าตัว",
-        "เปิด stage cache ที่ API `checkout` เพื่อให้จำนวน request ที่ถึง API Gateway ลดลง",
-        "ให้ client ของ `checkout` ใช้ exponential backoff และ retry เมื่อได้ 429"
+        "Set a stage-level or method-level throttling limit on the `reports` API that is lower than the account-wide ceiling.",
+        "Request a higher account-level throttle quota for this Region through Service Quotas, doubling the current value.",
+        "Enable the stage cache on the `checkout` API to reduce the number of requests that reach API Gateway.",
+        "Have `checkout` clients use exponential backoff and retry when they receive a 429."
       ],
       "answerIndex": 0,
-      "explanation": "account-level throttle เป็นโควต้าที่ API ทุกตัวใน Region แบ่งกัน การตั้ง throttle ระดับ stage/method ให้ `reports` ทำให้มันไม่กินเพดานของบัญชีทั้งหมด · ขอเพิ่ม quota แค่ยืดเพดานแต่ batch job ยังกินได้หมดอีก · stage cache ของ checkout ลดโหลดของ backend แต่ cache ของ checkout ไม่ได้ป้องกัน checkout จากการที่ reports ใช้โควตา account-level จนหมด ไม่แก้ที่ต้นเหตุ · backoff retry ช่วยฝั่ง client แต่ไม่ป้องกัน reports จากการกินโควต้า"
+      "explanation": "The account-level throttle is a quota that all APIs in a Region share. Setting a stage or method throttle on `reports` stops it from consuming the whole account ceiling · Requesting a higher quota only raises the ceiling, and the batch job could still consume all of it · A stage cache on checkout reduces backend load, but it does not protect checkout from reports exhausting the account-level quota, so it does not address the root cause · Backoff and retry helps on the client side but does not stop reports from consuming the quota"
     },
     {
-      "q": "ทีม security ต้องการเก็บข้อมูลทุก request ที่เรียก REST API ได้แก่ requestId, source IP, status และ latency ในรูปแบบ JSON ที่กำหนดเอง แล้วส่งต่อแบบ near real-time ไปยัง S3 เพื่อวิเคราะห์ภายหลัง ทีมไม่มีทรัพยากรดูแลโค้ดเพิ่ม และต้องการ **ไม่เขียน Lambda ส่งต่อ log เอง** ควรตั้งค่าอย่างไร?",
+      "q": "A security team needs to record every request to a REST API, including the requestId, source IP, status, and latency, in a custom JSON format, and deliver the records in near real time to S3 for later analysis. The team has no capacity to maintain additional code and wants to **avoid writing its own Lambda function to forward logs**. How should the team configure this?",
       "options": [
-        "เปิด execution logging ระดับ INFO แล้วสร้าง subscription filter ที่ส่ง log group ไปยัง Lambda เพื่อเขียนลง S3",
-        "เปิด access logging ที่ stage โดยกำหนด log format เองและเลือก delivery stream ของ Amazon Data Firehose เป็นปลายทาง",
-        "เปิด access logging ไปยัง CloudWatch Logs แล้วสร้าง export task ทุกคืนเพื่อส่ง log เข้า S3",
-        "เปิด CloudTrail data events เพื่อบันทึกทุกครั้งที่ client เรียก API แล้วส่ง trail ไปยัง S3"
+        "Enable execution logging at the INFO level and create a subscription filter that sends the log group to a Lambda function that writes to S3.",
+        "Enable access logging on the stage with a custom log format and choose an Amazon Data Firehose delivery stream as the destination.",
+        "Enable access logging to CloudWatch Logs and create a nightly export task to send the logs to S3.",
+        "Enable CloudTrail data events to record every client call to the API and deliver the trail to S3."
       ],
       "answerIndex": 1,
-      "explanation": "Access logging ของ REST API กำหนด format เองได้และส่งตรงไป Firehose ซึ่งส่งต่อเข้า S3 ได้โดยไม่ต้องมีโค้ด · execution logging เป็น log สำหรับ debug การทำงานภายในและ subscription filter ไป Lambda ขัดเงื่อนไขไม่เขียน Lambda · CloudWatch Logs export task เป็นงาน batch ไม่ใช่ near real-time · CloudTrail บันทึก API call ของการจัดการ API ไม่ใช่การเรียกใช้ API ของ client"
+      "explanation": "REST API access logging supports a custom format and can deliver directly to Firehose, which delivers to S3 without any code · Execution logging is for debugging internal behavior, and a subscription filter to Lambda violates the requirement not to write a Lambda function · A CloudWatch Logs export task is a batch job and is not near real time · CloudTrail records API calls that manage the API, not clients' invocations of the API"
     },
     {
-      "q": "นักพัฒนาเปิด execution logging ระดับ ERROR ที่ stage `prod` ของ REST API ใน AWS account ที่เพิ่งสร้างใหม่ จากนั้นยิง request ที่ทำให้เกิด error หลายครั้ง แต่ไม่พบ log group `API-Gateway-Execution-Logs_{api-id}/prod` ใน CloudWatch Logs เลย ทั้งที่ Lambda backend ของ API เขียน log ได้ปกติ ควรแก้อย่างไร?",
+      "q": "A developer enables execution logging at the ERROR level on the `prod` stage of a REST API in a newly created AWS account. The developer then sends several requests that cause errors, but the log group `API-Gateway-Execution-Logs_{api-id}/prod` does not appear in CloudWatch Logs at all, even though the API's Lambda backend writes logs normally. How should the developer fix this?",
       "options": [
-        "สร้าง log group ชื่อ `API-Gateway-Execution-Logs_{api-id}/prod` ล่วงหน้าด้วยตนเองแล้วเปิด logging ใหม่",
-        "เปิด detailed CloudWatch metrics ที่ stage `prod` เพราะ execution logs ต้องการ metric ระดับ method ก่อน",
-        "ตั้ง IAM role ที่ API Gateway ใช้เขียน CloudWatch Logs ในการตั้งค่า account ของ API Gateway",
-        "เพิ่ม `logs:CreateLogGroup` ให้ execution role ของ Lambda backend เพื่อให้ฟังก์ชันสร้าง log group ของ API"
+        "Manually create the log group named `API-Gateway-Execution-Logs_{api-id}/prod` in advance and then re-enable logging.",
+        "Enable detailed CloudWatch metrics on the `prod` stage, because execution logs require method-level metrics first.",
+        "Set the IAM role that API Gateway uses to write to CloudWatch Logs in the API Gateway account settings.",
+        "Add `logs:CreateLogGroup` to the execution role of the Lambda backend so that the function can create the API's log group."
       ],
       "answerIndex": 2,
-      "explanation": "API Gateway ต้องมี IAM role (CloudWatch Logs role ARN) ที่ตั้งในระดับ account ก่อน จึงจะสร้าง log group และเขียน execution log ได้ · การสร้าง log group เองไม่ช่วยเพราะ API Gateway ยังไม่มีสิทธิ์เขียนเข้าไป · detailed metrics เป็นฟีเจอร์ของ metric ไม่เกี่ยวกับ log · สิทธิ์ของ execution role ของ Lambda ใช้กับ log ของ Lambda เท่านั้น ไม่ใช่ log ของ API Gateway"
+      "explanation": "API Gateway must have an IAM role (the CloudWatch Logs role ARN) configured at the account level before it can create the log group and write execution logs · Creating the log group manually does not help because API Gateway still lacks permission to write to it · Detailed metrics are a metrics feature and are unrelated to logs · The Lambda execution role's permissions apply only to Lambda's own logs, not to API Gateway's logs"
     },
     {
-      "q": "ผู้ใช้ร้องเรียนว่า REST API ตอบช้า ทีมเปิดดู CloudWatch metrics ของ API ในช่วงเดียวกันพบว่า `Latency` เฉลี่ยประมาณ 2,100 ms ส่วน `IntegrationLatency` เฉลี่ยประมาณ 2,050 ms API ไม่มี `4XXError` หรือ `5XXError` ผิดปกติ และ Count คงที่ ทีมต้องการแก้ปัญหาที่ **ต้นเหตุจริง** ของความช้า ข้อสรุปและการแก้ข้อใดถูกต้องที่สุด?",
+      "q": "Users complain that a REST API is responding slowly. The team looks at the API's CloudWatch metrics for the same period and finds an average `Latency` of about 2,100 ms and an average `IntegrationLatency` of about 2,050 ms. The API shows no abnormal `4XXError` or `5XXError`, and Count is steady. The team wants to fix the **actual root cause** of the slowness. Which conclusion and fix is MOST correct?",
       "options": [
-        "overhead ของ API Gateway สูง จึงควรย้ายไปใช้ HTTP API ซึ่งมี latency ของตัวกลางต่ำกว่า",
-        "ผู้ใช้อยู่ไกลจาก Region ของ API จึงควรเปลี่ยน endpoint ให้ใช้ edge location ใกล้ผู้ใช้",
-        "API ถูก throttle ในบัญชี จึงควรขอเพิ่ม throttle quota ระดับ Region ผ่าน Service Quotas",
-        "เวลาเกือบทั้งหมดหมดไปที่ backend จึงควรตรวจและปรับปรุง Lambda หรือ integration ที่อยู่ด้านหลัง"
+        "API Gateway overhead is high, so the team should move to an HTTP API, which has lower proxy latency.",
+        "Users are far from the API's Region, so the team should change the endpoint to use an edge location close to users.",
+        "The API is being throttled in the account, so the team should request a higher Region-level throttle quota through Service Quotas.",
+        "Almost all of the time is spent in the backend, so the team should investigate and optimize the Lambda function or the integration behind the API."
       ],
       "answerIndex": 3,
-      "explanation": "Latency ลบ IntegrationLatency ประมาณ 50 ms แสดงว่าเวลาเกือบทั้งหมดอยู่ที่การรอ backend จึงต้องแก้ที่ backend · overhead ของ API Gateway มีเพียงราว 50 ms ย้าย HTTP API ลดได้นิดเดียว ไม่ใช่ต้นเหตุ · การย้ายไป edge ลดเวลาเครือข่ายจากผู้ใช้ แต่ IntegrationLatency ที่สูงอยู่ฝั่ง backend ไม่เปลี่ยน · การ throttle ให้ผลเป็น 429 ทันที ไม่ทำให้ request ช้า และ metric ก็ไม่แสดง 4XX"
+      "explanation": "Latency minus IntegrationLatency is about 50 ms, which shows that almost all of the time is spent waiting for the backend, so the fix belongs in the backend · API Gateway's own overhead is only about 50 ms, so moving to an HTTP API would save very little and is not the cause · Moving to an edge endpoint reduces network time from users, but the high IntegrationLatency on the backend side would not change · Throttling returns a 429 immediately rather than slowing requests, and the metrics show no 4XX errors"
     },
     {
-      "q": "ทีม SRE ของระบบสั่งซื้อต้องการตั้ง CloudWatch alarm เมื่อ `5XXError` ของ method `POST /orders` สูงผิดปกติเท่านั้น โดยไม่นับ error ของ method อื่นใน REST API เดียวกัน เพราะ method อื่นมี error จากการ deploy บ่อย ทีมต้องการวิธีที่มี **operational overhead น้อยที่สุด** และไม่ต้องเขียนโค้ด ควรทำอย่างไร?",
+      "q": "An SRE team for an ordering system wants to create a CloudWatch alarm when `5XXError` for the `POST /orders` method is abnormally high, without counting errors from other methods in the same REST API, because the other methods frequently have errors from deployments. The team wants the approach with the **LEAST operational overhead** that requires no code. What should the team do?",
       "options": [
-        "เปิด detailed metrics ที่ stage เพื่อให้มี metric ระดับ method แล้วตั้ง alarm บน `5XXError` ของ method นั้น",
-        "ตั้ง alarm บน `5XXError` ระดับ API หรือ stage ที่มีอยู่ตั้งแต่ default แล้วใช้ metric math หักลบ error ของ method อื่น",
-        "เปิด access logging ไปยัง CloudWatch Logs แล้วสร้าง metric filter ที่นับเฉพาะ `POST /orders` ที่ status เป็น 5xx",
-        "เปิด X-Ray tracing ที่ stage แล้วตั้ง alarm จาก service map ของ method `POST /orders`"
+        "Enable detailed metrics on the stage so that method-level metrics are available, and then create an alarm on `5XXError` for that method.",
+        "Create an alarm on the default API-level or stage-level `5XXError` and use metric math to subtract the errors of the other methods.",
+        "Enable access logging to CloudWatch Logs and create a metric filter that counts only `POST /orders` requests with a 5xx status.",
+        "Enable X-Ray tracing on the stage and create an alarm from the service map for the `POST /orders` method."
       ],
       "answerIndex": 0,
-      "explanation": "Detailed metrics ทำให้ API Gateway ส่ง metric ระดับ method/resource เข้า CloudWatch จึงตั้ง alarm เฉพาะ method ได้ทันทีด้วยการตั้งค่าเดียว · metric ระดับ API/stage ไม่แยก method และไม่มีข้อมูล error ของ method อื่นให้หักลบ · access log + metric filter ได้ผลแต่ต้องออกแบบ log format และ filter pattern เพิ่ม overhead มากกว่า · X-Ray service map ไม่ใช้ตั้ง CloudWatch alarm โดยตรง"
+      "explanation": "Detailed metrics make API Gateway publish method-level and resource-level metrics to CloudWatch, so an alarm for a single method can be created right away with one setting · API-level and stage-level metrics do not break out methods, and there are no other-method error metrics to subtract · Access logs with a metric filter work but require designing a log format and a filter pattern, which adds more overhead · An X-Ray service map cannot be used directly to create a CloudWatch alarm"
     },
     {
-      "q": "ทีมกำลังเลือกประเภท API สำหรับ backend ตัวใหม่ที่เป็น Lambda ข้อกำหนดของ platform team คือต้องเห็น trace ตั้งแต่ API Gateway ไปจนถึง Lambda และ DynamoDB ใน AWS X-Ray service map และต้องมี execution logs สำหรับ debug request ภายใน ส่วนราคาของ API เป็นเรื่องรอง ควรเลือกและตั้งค่าแบบใด?",
+      "q": "A team is choosing an API type for a new Lambda backend. The platform team requires that traces be visible from API Gateway through Lambda and DynamoDB in an AWS X-Ray service map, and that execution logs be available for debugging requests internally. API pricing is a secondary concern. Which choice and configuration should the team use?",
       "options": [
-        "HTTP API แล้วเปิด X-Ray tracing และ execution logging ที่ stage",
-        "REST API แล้วเปิด X-Ray tracing และ execution logging ที่ stage",
-        "HTTP API แล้วเปิด active tracing ที่ Lambda และใช้ access logs ไป CloudWatch Logs สำหรับ debug",
-        "WebSocket API แล้วเปิด execution logging ที่ stage และใช้ access logs ไป CloudWatch Logs"
+        "An HTTP API with X-Ray tracing and execution logging enabled on the stage.",
+        "A REST API with X-Ray tracing and execution logging enabled on the stage.",
+        "An HTTP API with active tracing enabled on Lambda and access logs sent to CloudWatch Logs for debugging.",
+        "A WebSocket API with execution logging enabled on the stage and access logs sent to CloudWatch Logs."
       ],
       "answerIndex": 1,
-      "explanation": "REST API รองรับทั้ง X-Ray tracing ต่อ stage (เห็น API Gateway เป็นโหนดใน service map) และ execution logging · HTTP API ไม่รองรับ X-Ray tracing และไม่มี execution logs ตัวเลือกที่ตั้งทั้งสองบน HTTP API จึงทำไม่ได้ · active tracing ที่ Lambda ทำให้ trace เริ่มจาก Lambda ไม่มี segment ของ API Gateway และ access logs ไม่ใช่ execution logs · WebSocket API ใช้กับงาน real-time two-way ไม่ตรงกับ backend แบบ request/response และไม่ให้ service map ครบตามที่ต้องการ"
+      "explanation": "A REST API supports both per-stage X-Ray tracing (API Gateway appears as a node in the service map) and execution logging · An HTTP API supports neither X-Ray tracing nor execution logs, so configuring both on an HTTP API is not possible · Active tracing on Lambda starts the trace at Lambda with no API Gateway segment, and access logs are not execution logs · A WebSocket API is for real-time two-way communication, does not fit a request/response backend, and does not provide the full service map that is required"
     },
     {
-      "q": "เว็บ React ที่ host บน S3 + CloudFront (คนละ domain กับ API) เรียก REST API ที่ใช้ Lambda proxy integration ทีมกด Enable CORS ใน console แล้ว deploy ผลคือ preflight `OPTIONS` สำเร็จ แต่ request `GET` จริงยังขึ้น CORS error ใน browser เพราะไม่มี header `Access-Control-Allow-Origin` ใน response ควรแก้ที่ใด **โดยไม่เปลี่ยน integration type**?",
+      "q": "A React web app hosted on S3 and CloudFront (on a different domain from the API) calls a REST API that uses a Lambda proxy integration. The team chooses Enable CORS in the console and deploys. As a result, the preflight `OPTIONS` request succeeds, but the actual `GET` request still shows a CORS error in the browser because the response has no `Access-Control-Allow-Origin` header. Where should the team fix this **without changing the integration type**?",
       "options": [
-        "เพิ่ม `Access-Control-Allow-Origin` ใน Gateway Responses ของ `DEFAULT_4XX` และ `DEFAULT_5XX`",
-        "เพิ่ม mapping template ใน integration response ของ method `GET` เพื่อใส่ header CORS ให้ response จริง",
-        "แก้โค้ด Lambda ให้ใส่ header `Access-Control-Allow-Origin` ใน response ที่ส่งกลับตามรูปแบบ proxy",
-        "กด Enable CORS ใน console ซ้ำอีกครั้งโดยเลือกทุก method แล้ว deploy ไปยัง stage เดิม"
+        "Add `Access-Control-Allow-Origin` to the Gateway Responses for `DEFAULT_4XX` and `DEFAULT_5XX`.",
+        "Add a mapping template to the integration response of the `GET` method to add the CORS header to the actual response.",
+        "Change the Lambda code to include the `Access-Control-Allow-Origin` header in the response it returns in the proxy format.",
+        "Choose Enable CORS in the console again, select all methods, and deploy to the same stage."
       ],
       "answerIndex": 2,
-      "explanation": "ใน Lambda proxy integration API Gateway ไม่แก้ response ของ Lambda ดังนั้น header CORS ของ response จริงต้องมาจากโค้ดของ Lambda เอง ส่วน preflight ถูกจัดการให้ด้วย Enable CORS · Gateway Responses ใช้กับ error ที่ API Gateway สร้างเองก่อนถึง backend ไม่ใช่ response ปกติของ Lambda · integration response mapping template ไม่ทำงานกับ proxy integration · การกด Enable CORS ซ้ำสร้างแค่ method `OPTIONS` และ header ฝั่ง preflight ซึ่งผ่านอยู่แล้ว"
+      "explanation": "In a Lambda proxy integration, API Gateway does not modify the Lambda response, so the CORS header on the actual response must come from the Lambda code itself, while Enable CORS handles the preflight · Gateway Responses apply to errors that API Gateway generates before reaching the backend, not to Lambda's normal response · An integration response mapping template does not work with a proxy integration · Choosing Enable CORS again only creates the `OPTIONS` method and the preflight headers, which already succeed"
     },
     {
-      "q": "SPA เรียก REST API ที่ใช้ Cognito User Pools authorizer และ Lambda proxy integration โดยโค้ด Lambda ใส่ `Access-Control-Allow-Origin` ใน response ปกติครบแล้ว แต่เมื่อ token หมดอายุ browser แสดงเพียง CORS error แทนที่จะเห็น `401` ทำให้ frontend ไม่รู้ว่าต้อง refresh token ทีมต้องการให้ frontend อ่าน status ของ error ได้ ควรแก้อย่างไร?",
+      "q": "A SPA calls a REST API that uses a Cognito User Pools authorizer and a Lambda proxy integration. The Lambda code already adds `Access-Control-Allow-Origin` to its normal responses. However, when the token expires, the browser shows only a CORS error instead of a `401`, so the frontend does not know it must refresh the token. The team wants the frontend to be able to read the error status. What should the team do?",
       "options": [
-        "แก้โค้ด Lambda ให้คืน header CORS ทั้งใน response ปกติและ response ที่เป็น error ทุกกรณี",
-        "เพิ่ม Mock integration ที่ method `OPTIONS` ให้คืน header CORS ครบทั้ง `Allow-Origin`, `Allow-Methods`, `Allow-Headers`",
-        "เปลี่ยนไปใช้ Lambda authorizer ที่ตรวจ JWT เองและคืน header CORS ใน policy ตอนที่ deny",
-        "เพิ่ม `Access-Control-Allow-Origin` ใน Gateway Response ประเภท `UNAUTHORIZED` หรือ `DEFAULT_4XX`"
+        "Change the Lambda code to return the CORS headers in both normal responses and every error response.",
+        "Add a Mock integration on the `OPTIONS` method that returns all the CORS headers: `Allow-Origin`, `Allow-Methods`, and `Allow-Headers`.",
+        "Switch to a Lambda authorizer that validates the JWT itself and returns the CORS headers in the policy when it denies.",
+        "Add `Access-Control-Allow-Origin` to the Gateway Response of type `UNAUTHORIZED` or `DEFAULT_4XX`."
       ],
       "answerIndex": 3,
-      "explanation": "response 401 เกิดจาก authorizer ใน API Gateway ก่อนถึง backend จึงไม่มี CORS header ที่ Lambda ใส่ได้ ต้องกำหนดใน Gateway Responses ของ `UNAUTHORIZED`/`DEFAULT_4XX` · แก้โค้ด Lambda ไม่ช่วยเพราะ request ไม่ถึง Lambda · `OPTIONS` mock ช่วยแค่ preflight ซึ่งผ่านอยู่แล้ว · Lambda authorizer คืนแค่ IAM policy ไม่สามารถกำหนด response header ของ error ได้"
+      "explanation": "The 401 response is generated by the authorizer in API Gateway before the request reaches the backend, so Lambda has no opportunity to add a CORS header, and the header must be defined in the Gateway Responses for `UNAUTHORIZED` or `DEFAULT_4XX` · Changing the Lambda code does not help because the request never reaches Lambda · An `OPTIONS` mock only helps the preflight, which already succeeds · A Lambda authorizer returns only an IAM policy and cannot define the response headers of an error"
     },
     {
-      "q": "REST API `POST /orders` ได้รับ request ผิดรูปแบบจำนวนมาก เช่น ขาด field `customerId` หรือส่ง `quantity` เป็น string ทุก request ทำให้ Lambda ถูก invoke เต็มรอบเพื่อคืน `400` เอง ซึ่งเสียทั้งค่า invocation และเวลา ทีมต้องการ **ลดค่า Lambda invocation** จาก request เหล่านี้โดยไม่ต้องแก้ client ควรทำอย่างไร?",
+      "q": "The REST API `POST /orders` receives many malformed requests, such as a missing `customerId` field or a `quantity` sent as a string. Each request causes Lambda to be fully invoked just to return a `400` itself, which wastes both invocation charges and time. The team wants to **reduce Lambda invocation charges** from these requests without changing the clients. What should the team do?",
       "options": [
-        "ผูก request model แบบ JSON Schema กับ body ของ method และเปิด request validator ให้ตรวจ body",
-        "เพิ่มโค้ดตรวจ schema ไว้ต้น handler ของ Lambda เพื่อคืน 400 ให้เร็วที่สุดเท่าที่ทำได้",
-        "ตั้ง mapping template ใน integration request ให้ลบหรือแก้ field ที่ไม่ถูกต้องก่อนส่งให้ Lambda",
-        "ตั้ง AWS WAF rule ที่ตรวจชนิดข้อมูลและ field ที่ต้องมีใน body ของ request แล้ว block ที่ stage"
+        "Attach a JSON Schema request model to the method's body and enable a request validator to validate the body.",
+        "Add schema-checking code at the top of the Lambda handler to return a 400 as early as possible.",
+        "Configure a mapping template in the integration request to remove or fix invalid fields before sending to Lambda.",
+        "Configure an AWS WAF rule that checks the data types and required fields in the request body and blocks at the stage."
       ],
       "answerIndex": 0,
-      "explanation": "request validator ตรวจ body ตาม model และ required parameter ที่ API Gateway จึงตอบ 400 ก่อนเรียก Lambda ทำให้ไม่มี invocation สำหรับ request ที่ผิด · ตรวจใน handler ยังต้อง invoke ฟังก์ชันและเสียค่าเรียกเหมือนเดิม · mapping template แก้ข้อมูลแล้วยังส่งเข้า Lambda ต่อ ไม่ลด invocation · WAF ตรวจด้วย rule แบบ string/regex/size ไม่ validate JSON Schema ของ body"
+      "explanation": "A request validator checks the body against the model and required parameters in API Gateway, so it returns a 400 before Lambda is called and there is no invocation for invalid requests · Checking inside the handler still invokes the function and incurs the same invocation cost · A mapping template modifies the data but still passes it to Lambda, so it does not reduce invocations · WAF inspects with string, regex, and size rules and does not validate the JSON Schema of a body"
     },
     {
-      "q": "แอปมือถือให้ผู้ใช้ sign-in ผ่าน Amazon Cognito User Pool แล้วส่ง ID token ใน header `Authorization` ไปยัง REST API ของบริษัท ทีมต้องการให้ API ตรวจความถูกต้องและอายุของ token ก่อนเรียก backend และอนุญาตเฉพาะผู้ใช้ที่มี token ที่ออกจาก user pool นี้ โดย **ไม่ต้องเขียนโค้ดตรวจ token เอง** ควรใช้อะไร?",
+      "q": "A mobile app lets users sign in through an Amazon Cognito user pool and then sends the ID token in the `Authorization` header to a company's REST API. The team wants the API to verify the token's validity and expiration before calling the backend and to allow only users who hold a token issued by this user pool, **without writing its own token-validation code**. What should the team use?",
       "options": [
-        "Lambda authorizer แบบ TOKEN ที่ใช้ library ตรวจ JWT ของ Cognito ภายในฟังก์ชัน",
-        "authorizer ชนิด Cognito User Pools ที่ผูกกับ user pool นั้นที่ method ของ API",
-        "ตั้ง Cognito identity pool เป็น authorizer ของ API Gateway แล้วส่ง ID token ในการเรียก",
-        "IAM authorization (Signature v4) โดยแอปแลก token กับ identity pool เป็น credential ชั่วคราวมาเซ็น request"
+        "A TOKEN-type Lambda authorizer that uses a library inside the function to validate the Cognito JWT.",
+        "A Cognito User Pools authorizer that is associated with that user pool on the API's method.",
+        "Configure a Cognito identity pool as the API Gateway authorizer and send the ID token with the call.",
+        "IAM authorization (Signature Version 4), where the app exchanges the token with an identity pool for temporary credentials to sign requests."
       ],
       "answerIndex": 1,
-      "explanation": "Cognito User Pools authorizer ตรวจ JWT ที่ออกโดย user pool ให้อัตโนมัติ ไม่ต้องเขียนโค้ด (หมายเหตุ: REST API ปัจจุบันมี JWT authorizer แล้ว แต่โจทย์นี้ใช้ user pool ซึ่ง Cognito authorizer ตรงที่สุด) · Lambda authorizer แบบ TOKEN ต้องเขียนและดูแลโค้ดตรวจ JWT เอง · identity pool ใช้เป็น authorizer ของ API Gateway โดยตรงไม่ได้ · IAM + SigV4 ผ่าน identity pool ทำได้แต่เป็นอีกรูปแบบหนึ่ง ต้องให้แอปเซ็น request และจัดการ IAM role ซึ่งไม่ตรงกับการส่ง ID token ใน header ตามโจทย์"
+      "explanation": "A Cognito User Pools authorizer validates JWTs issued by the user pool automatically with no code (note: REST APIs now also offer a JWT authorizer, but this scenario uses a user pool, for which the Cognito authorizer is the most direct fit) · A TOKEN-type Lambda authorizer requires writing and maintaining its own JWT validation code · An identity pool cannot be used directly as an API Gateway authorizer · IAM with SigV4 through an identity pool works but is a different pattern that requires the app to sign requests and manage IAM roles, which does not match sending an ID token in a header as the scenario describes"
     },
     {
-      "q": "ระบบ multi-tenant ต้องตัดสินใจ allow หรือ deny request โดยพิจารณา header `X-Tenant-Id` ร่วมกับ query string `region` และค่า stage variable ของ stage ที่ถูกเรียก จากนั้นต้องคืน IAM policy ตามผลการตัดสินใจ ทีมต้องการให้ API Gateway ส่งข้อมูลทั้งหมดนี้ให้ฟังก์ชันตรวจสิทธิ์โดย **ไม่ต้องรวมไว้ใน token เดียว** ควรเลือก authorizer แบบใด?",
+      "q": "A multi-tenant system must decide whether to allow or deny a request by considering the `X-Tenant-Id` header together with the `region` query string and the stage variable value of the stage being called, and then it must return an IAM policy based on the decision. The team wants API Gateway to pass all of this information to the authorization function **without bundling it into a single token**. Which type of authorizer should the team choose?",
       "options": [
-        "Lambda authorizer แบบ TOKEN ที่รับค่าทั้งหมดผ่าน bearer token ใน header `Authorization`",
-        "Cognito User Pools authorizer ที่ใช้ custom attribute ของผู้ใช้แทนค่าจาก header และ query string",
-        "Lambda authorizer แบบ REQUEST ที่ระบุ header, query string และ stage variable เป็น identity source",
-        "resource policy ที่ใช้ condition key ตรวจ header `X-Tenant-Id` และ query string `region` ตอน invoke"
+        "A TOKEN-type Lambda authorizer that receives all values through a bearer token in the `Authorization` header.",
+        "A Cognito User Pools authorizer that uses the user's custom attributes in place of the header and query string values.",
+        "A REQUEST-type Lambda authorizer with the header, query string, and stage variable specified as identity sources.",
+        "A resource policy that uses condition keys to check the `X-Tenant-Id` header and the `region` query string at invocation time."
       ],
       "answerIndex": 2,
-      "explanation": "Lambda authorizer แบบ REQUEST รับ header, query string, stage variable และ context ได้หลายค่า แล้วคืน IAM policy จึงตรงกับเงื่อนไข · แบบ TOKEN รับ token เดียวจาก header ที่ระบุ ไม่รองรับหลายแหล่งข้อมูลตามต้องการ · Cognito authorizer ตัดสินจาก claim ใน JWT ไม่ดู header/query/stage variable ของ request · resource policy ใช้ condition เช่น IP, VPC, principal ได้ แต่ไม่รองรับ condition บน header ที่กำหนดเอง (เช่น X-Tenant-Id) และ query string (มีเฉพาะ aws:Referer, aws:UserAgent)"
+      "explanation": "A REQUEST-type Lambda authorizer can receive multiple headers, query strings, stage variables, and context values and return an IAM policy, which matches the requirement · A TOKEN-type authorizer receives a single token from a specified header and does not support multiple data sources as needed · A Cognito authorizer decides from claims in the JWT and does not look at the request's headers, query strings, or stage variables · A resource policy can use conditions such as IP, VPC, and principal, but it does not support conditions on custom headers (such as X-Tenant-Id) or query strings (only aws:Referer and aws:UserAgent are available)"
     },
     {
-      "q": "Lambda authorizer ของ REST API ถูก invoke ในทุก request ทำให้ค่าใช้จ่ายสูง ทั้งที่ client แต่ละรายใช้ token เดิมซ้ำหลายพันครั้งต่อชั่วโมง และ logic การตรวจสิทธิ์ของแต่ละ token ไม่เปลี่ยนในช่วงนั้น ทีมต้องการ **ลดจำนวนครั้งที่ authorizer function ถูกเรียก** โดยยังใช้ logic เดิมและยัง deny token ที่ไม่ถูกต้องได้ ควรทำอย่างไร?",
+      "q": "A REST API's Lambda authorizer is invoked on every request, which makes the cost high, even though each client reuses the same token thousands of times per hour and the authorization logic for each token does not change during that period. The team wants to **reduce the number of times the authorizer function is called**, while still using the existing logic and still being able to deny invalid tokens. What should the team do?",
       "options": [
-        "เปิด provisioned concurrency ให้ authorizer function เพื่อให้ตอบเร็วและลดต้นทุนต่อ invocation",
-        "เปิด stage cache ของ API Gateway เพื่อให้เก็บผลลัพธ์ที่ authorizer ตัดสินไว้ใช้ซ้ำ",
-        "ย้าย logic ตรวจสิทธิ์ไปไว้ใน Lambda backend แล้วตั้ง method ให้ไม่ใช้ authorizer",
-        "ตั้งค่า authorizer result caching ด้วย TTL (เช่น 300 วินาที) ให้ใช้ policy เดิมซ้ำสำหรับ token เดียวกัน"
+        "Enable provisioned concurrency on the authorizer function so that it responds faster and lowers the cost per invocation.",
+        "Enable the API Gateway stage cache so that the authorization decisions made by the authorizer are stored and reused.",
+        "Move the authorization logic into the Lambda backend and configure the method to use no authorizer.",
+        "Configure authorizer result caching with a TTL (for example 300 seconds) so that the same policy is reused for the same token."
       ],
       "answerIndex": 3,
-      "explanation": "Authorizer caching เก็บ policy ที่ authorizer คืนไว้ตาม identity source ตาม TTL (default 300 สูงสุด 3600) จึงไม่เรียกฟังก์ชันซ้ำสำหรับ token เดิม · provisioned concurrency ลด cold start แต่ฟังก์ชันยังถูก invoke ทุก request และมีค่าใช้จ่ายเพิ่ม · stage cache เก็บ response ของ integration ไม่ใช่ผลของ authorizer · ย้าย logic ไป backend ทำให้ request ที่ไม่ถูกต้องเข้าถึง backend และเปลี่ยนสถาปัตยกรรมแทนที่จะลดการเรียก"
+      "explanation": "Authorizer caching stores the policy that the authorizer returns, keyed by identity source, for the TTL (default 300, maximum 3600), so the function is not called again for the same token · Provisioned concurrency reduces cold starts, but the function is still invoked on every request and adds cost · The stage cache stores integration responses, not authorizer results · Moving the logic to the backend lets invalid requests reach the backend and changes the architecture instead of reducing calls"
     },
     {
-      "q": "แอปพลิเคชันใน AWS account B ต้องเรียก REST API ที่อยู่ใน account A โดยใช้ IAM role ของตัวเองใน account B ทีมของ account A ต้องการควบคุมการเข้าถึงด้วย IAM และอนุญาตเฉพาะ principal จาก account B เท่านั้น ไม่ต้องการแจกข้อมูลลับให้ผู้ใช้ภายนอกองค์กร และ **ไม่ต้องการเขียนโค้ดตรวจสิทธิ์** ควรตั้งค่าอย่างไร?",
+      "q": "An application in AWS account B must call a REST API in account A by using its own IAM role in account B. Account A's team wants to control access with IAM and allow only principals from account B, does not want to distribute secrets to users outside the organization, and **does not want to write authorization code**. How should the team configure this?",
       "options": [
-        "ตั้ง method เป็น IAM authorization (Signature v4) และแนบ resource policy ให้ allow principal ของ account B",
-        "ใช้ Cognito User Pools authorizer แล้วสร้างผู้ใช้ใน user pool ให้แอปของ account B ล็อกอินก่อนเรียก",
-        "ออก API key ให้ account B ผูกกับ usage plan แล้วถือว่ามีเฉพาะ key นั้นที่เรียก API ได้",
-        "ใช้ Lambda authorizer ที่ตรวจ account ID จาก header ที่ฝั่ง account B ส่งมากับ request"
+        "Set the method to IAM authorization (Signature Version 4) and attach a resource policy that allows the principal from account B.",
+        "Use a Cognito User Pools authorizer and create a user in the user pool for the account B app to sign in before calling.",
+        "Issue an API key to account B and associate it with a usage plan, treating that key as the only way to call the API.",
+        "Use a Lambda authorizer that checks the account ID from a header that account B sends with the request."
       ],
       "answerIndex": 0,
-      "explanation": "IAM authorization ใช้ Signature v4 กับ IAM role ของ account B และ resource policy ที่ allow principal นั้น (ฝั่ง B ต้องมี identity policy ให้ `execute-api:Invoke`) ครบทั้ง cross-account และไม่ต้องเขียนโค้ด · Cognito ใช้กับ end user ไม่ใช่ role ของแอป · API key ไม่ใช่ authentication และไม่ผูกกับ IAM · Lambda authorizer ที่ดู header ปลอมได้ง่ายและต้องเขียนโค้ดเอง ขัดเงื่อนไข"
+      "explanation": "IAM authorization uses Signature Version 4 with account B's IAM role plus a resource policy that allows that principal (account B must also have an identity policy granting `execute-api:Invoke`), which covers cross-account access with no code · Cognito is for end users, not an application's role · An API key is not authentication and is not tied to IAM · A Lambda authorizer that reads a header is easy to spoof and requires custom code, which violates the requirements"
     },
     {
-      "q": "ทีมสร้าง custom domain `api.example.com` ให้ Edge-optimized REST API ซึ่ง deploy อยู่ใน ap-southeast-1 ทีมขอ public certificate จาก ACM ใน ap-southeast-1 ซึ่ง validate ผ่านแล้ว แต่ไม่พบ certificate นั้นในรายการให้เลือกตอนสร้าง custom domain ทีมต้องการแก้ปัญหานี้โดยยังคงเป็น Edge-optimized ควรทำอย่างไร?",
+      "q": "A team creates the custom domain `api.example.com` for an edge-optimized REST API that is deployed in ap-southeast-1. The team requests a public certificate from ACM in ap-southeast-1, which validates successfully, but the certificate does not appear in the list of options when creating the custom domain. The team wants to solve this while keeping the API edge-optimized. What should the team do?",
       "options": [
-        "import certificate จากผู้ออกภายนอกเข้า ACM ใน ap-southeast-1 แทนการขอ public certificate",
-        "ขอหรือ import certificate ใน ACM ที่ us-east-1 แล้วเลือกใช้กับ custom domain",
-        "ขอ wildcard certificate `*.example.com` ใน ap-southeast-1 เพื่อให้ domain ทุกชื่อใช้ได้",
-        "เปลี่ยนวิธี validate certificate เป็น DNS validation ผ่าน Route 53 แล้วรอให้สถานะเป็น Issued อีกครั้ง"
+        "Import a certificate from an external issuer into ACM in ap-southeast-1 instead of requesting a public certificate.",
+        "Request or import a certificate in ACM in us-east-1 and select it for the custom domain.",
+        "Request a wildcard certificate `*.example.com` in ap-southeast-1 so that every domain name can use it.",
+        "Change the certificate validation method to DNS validation through Route 53 and wait for the status to become Issued again."
       ],
       "answerIndex": 1,
-      "explanation": "Edge-optimized custom domain ใช้ CloudFront เบื้องหลัง จึงต้องใช้ certificate ที่อยู่ใน us-east-1 เท่านั้น ไม่ว่า API จะอยู่ Region ใด · import ใน ap-southeast-1 ก็ยังอยู่ผิด Region · wildcard ครอบคลุมชื่อโดเมนมากขึ้นแต่ไม่เปลี่ยน Region ของ certificate · วิธี validate ไม่เกี่ยว เพราะ certificate ของโจทย์ผ่านและอยู่ในสถานะใช้งานได้แล้ว"
+      "explanation": "An edge-optimized custom domain uses CloudFront behind the scenes, so it must use a certificate in us-east-1, regardless of the API's Region · Importing in ap-southeast-1 is still the wrong Region · A wildcard covers more domain names but does not change the certificate's Region · The validation method is irrelevant because the scenario's certificate has already validated and is in a usable state"
     },
     {
-      "q": "แอปแชทใช้ API Gateway WebSocket API เมื่อผู้ใช้คนหนึ่งส่งข้อความเข้าห้อง Lambda ที่ผูกกับ route `sendMessage` ต้องส่งข้อความนั้นไปให้ผู้ใช้คนอื่นที่เชื่อมต่ออยู่ในห้องเดียวกันทันที โดย client แต่ละคนเชื่อมต่อค้างไว้อยู่แล้ว ทีมเก็บ connection ของผู้ใช้ไว้ใน DynamoDB ตอนเริ่มเชื่อมต่อ ควรให้ Lambda ส่งข้อความไปยังผู้ใช้อื่นอย่างไร?",
+      "q": "A chat app uses an API Gateway WebSocket API. When one user sends a message to a room, the Lambda function attached to the `sendMessage` route must immediately deliver that message to the other users connected to the same room, where each client keeps a persistent connection. The team stored each user's connection in DynamoDB when the connection was established. How should Lambda send the message to the other users?",
       "options": [
-        "เรียก GET ที่ connection URL ของผู้ใช้แต่ละคน เพื่อส่งข้อความเข้าไปยัง connection นั้น",
-        "ส่งข้อความกลับเป็น integration response ของ route `sendMessage` เพื่อให้ API Gateway กระจายให้ทุก connection ในห้อง",
-        "ใช้ connection ID ของผู้ใช้แต่ละคนที่เก็บไว้ แล้วเรียก POST ไปที่ connection URL ของ API ผ่านเส้นทาง `@connections`",
-        "ส่งข้อความเข้า SNS topic ของห้อง แล้วให้ client ทุกตัว subscribe topic นั้นผ่าน WebSocket ที่เชื่อมอยู่"
+        "Send a GET to each user's connection URL to push the message into that connection.",
+        "Return the message as the integration response of the `sendMessage` route so that API Gateway distributes it to every connection in the room.",
+        "Use the stored connection ID of each user and send a POST to the API's connection URL through the `@connections` path.",
+        "Publish the message to an SNS topic for the room and have every client subscribe to that topic through its WebSocket connection."
       ],
       "answerIndex": 2,
-      "explanation": "เมื่อ client เชื่อมต่อ API Gateway จะให้ connection ID ซึ่ง backend ใช้ POST ไปยัง `@connections/{connectionId}` เพื่อ push ข้อความหา client นั้น จึงวนส่งให้ทุกคนในห้องได้ · GET ใช้ดูสถานะ connection ไม่ใช่ส่งข้อความ · integration response ของ route จะตอบกลับเฉพาะผู้ส่งเท่านั้น ไม่ broadcast · client ที่เชื่อม WebSocket ของ API Gateway ไม่สามารถ subscribe SNS topic โดยตรงผ่านการเชื่อมต่อนั้น"
+      "explanation": "When a client connects, API Gateway provides a connection ID, which the backend uses to POST to `@connections/{connectionId}` to push a message to that client, so the function can loop over everyone in the room · GET is used to read connection status, not to send messages · A route's integration response replies only to the sender and does not broadcast · A client connected to an API Gateway WebSocket cannot subscribe to an SNS topic directly through that connection"
     },
     {
-      "q": "WebSocket API ของแอปแชทใช้ route selection expression `$request.body.action` และมี route `sendMessage` กับ `joinRoom` ตอนนี้ client เวอร์ชันเก่าบางตัวส่ง action ที่ไม่มี route รองรับ ทำให้ข้อความถูกทิ้งไปโดยไม่มีใครรู้ ทีมต้องการให้ฟังก์ชันหนึ่งรับและจัดการข้อความทุกอันที่ **ไม่ตรงกับ route ใดเลย** รวมทั้งบันทึกไว้ตรวจสอบ ควรเพิ่มอะไร?",
+      "q": "A chat app's WebSocket API uses the route selection expression `$request.body.action` and has the routes `sendMessage` and `joinRoom`. Some older clients send an action that has no matching route, so their messages are silently dropped and no one is aware. The team wants one function to receive and handle every message that **does not match any route**, and to log it for auditing. What should the team add?",
       "options": [
-        "เพิ่ม route `$connect` ที่ integrate กับ Lambda เพื่อตรวจค่า action ของทุกข้อความที่เข้ามา",
-        "เพิ่ม route `$disconnect` ที่เก็บข้อความที่ไม่ตรง route ไว้ก่อนตัดการเชื่อมต่อของ client",
-        "เปลี่ยน route selection expression เป็น `$request.body.message` แล้วสร้าง route ตามค่าใน field นั้น",
-        "เพิ่ม route `$default` ที่ integrate กับ Lambda เพื่อรับข้อความที่ไม่ตรง route อื่น"
+        "Add a `$connect` route that integrates with Lambda to inspect the action value of every incoming message.",
+        "Add a `$disconnect` route that stores messages that do not match a route before the client's connection is closed.",
+        "Change the route selection expression to `$request.body.message` and create routes based on the values in that field.",
+        "Add a `$default` route that integrates with Lambda to receive messages that do not match any other route."
       ],
       "answerIndex": 3,
-      "explanation": "`$default` เป็น route พิเศษที่รับข้อความเมื่อ route selection expression ไม่ตรงกับ route ใดเลย จึงเหมาะกับการ log หรือตอบ client เวอร์ชันเก่า · `$connect` ทำงานตอนเริ่มเชื่อมต่อครั้งเดียว ไม่ถูกเรียกต่อข้อความ · `$disconnect` ทำงานตอนตัดการเชื่อมต่อ ไม่ได้รับข้อความที่ไม่ตรง route · เปลี่ยน expression ไปใช้ field อื่นไม่แก้ปัญหา เพราะค่าที่ไม่รองรับยังไม่มี route จัดการอยู่ดี"
+      "explanation": "`$default` is a special route that receives messages when the route selection expression matches no route, so it suits logging or replying to older clients · `$connect` runs once when the connection is established and is not invoked per message · `$disconnect` runs when the connection closes and does not receive messages that fail to match a route · Changing the expression to a different field does not solve the problem, because unsupported values would still have no route to handle them"
     },
     {
-      "q": "บริษัทใช้ Edge-optimized REST API หน้า Lambda ที่สร้างรายงาน PDF ขนาดใหญ่ ซึ่งใช้เวลาประมาณ 2-3 นาทีต่อรายงาน ตอนนี้ client ได้รับ `504 Gateway Timeout` ทุกครั้งที่ขอรายงาน ทั้งที่ Lambda ทำงานสำเร็จในที่สุด ทีมต้องการให้ผู้ใช้ได้รายงานครบ **โดยไม่เปลี่ยน endpoint type** ของ API ควรออกแบบอย่างไร?",
+      "q": "A company uses an edge-optimized REST API in front of a Lambda function that generates large PDF reports, each taking about 2-3 minutes. Clients currently receive a `504 Gateway Timeout` every time they request a report, even though Lambda eventually completes successfully. The team wants users to receive the complete report **without changing the API's endpoint type**. How should the team design the solution?",
       "options": [
-        "ตอบ 202 ทันที ส่งงานเข้า queue ให้ worker สร้างรายงานเบื้องหลัง แล้วให้ client poll หรือรับแจ้งผลภายหลัง",
-        "ขอเพิ่ม integration timeout ผ่าน Service Quotas ให้ API นี้เป็น 5 นาที ตามเวลาที่รายงานต้องใช้ในแต่ละครั้ง",
-        "เพิ่ม timeout ของ Lambda เป็น 15 นาที เพื่อให้ฟังก์ชันทำงานจนเสร็จก่อนที่จะตอบกลับไปยัง client ของผู้ใช้",
-        "ย้ายไปใช้ HTTP API ซึ่งมี integration timeout ยาวกว่าและขอเพิ่มเกินค่าสูงสุดได้ตามต้องการ"
+        "Return 202 immediately, queue the job for a worker to generate the report in the background, and let the client poll or be notified of the result later.",
+        "Request an integration timeout increase for this API to 5 minutes through Service Quotas to match the time each report needs.",
+        "Increase the Lambda timeout to 15 minutes so that the function runs to completion before responding to the user's client.",
+        "Move to an HTTP API, which has a longer integration timeout that can be raised beyond the maximum as needed."
       ],
       "answerIndex": 0,
-      "explanation": "Edge-optimized REST API มี integration timeout สูงสุด 29 วินาทีและขอเพิ่มไม่ได้ ทางออกมาตรฐานคือ async pattern: ตอบ 202 ทันที ให้ worker ทำงานเบื้องหลัง แล้วแจ้งผล · ขอเพิ่ม quota ใช้ได้เฉพาะ Regional/Private REST API ไม่ใช่ Edge-optimized · เพิ่ม Lambda timeout ไม่ช่วยเพราะ API Gateway ตัดการรอที่ 29 วินาทีอยู่ดี · HTTP API จำกัดที่ 30 วินาทีและขอเพิ่มไม่ได้"
+      "explanation": "An edge-optimized REST API has a maximum integration timeout of 29 seconds that cannot be increased, so the standard solution is an asynchronous pattern: return 202 immediately, let a worker process in the background, and then deliver the result · A quota increase is available only for Regional and Private REST APIs, not edge-optimized · Raising the Lambda timeout does not help because API Gateway stops waiting at 29 seconds anyway · An HTTP API is limited to 30 seconds and cannot be increased"
     },
     {
-      "q": "ทีมมี Regional REST API หน้า Lambda ที่เรียกโมเดล generative AI ภายนอกและต้องรอผลประมาณ 50 วินาที ตอนนี้ client ได้รับ `504` เพราะ API Gateway ตัดการรอ ทีมตัดสินใจ **คง pattern แบบ synchronous request/response** ไว้เพราะ client ที่มีอยู่รอผลในการเรียกเดียว และยอมลดโควต้าบางอย่างของบัญชีได้ ควรทำอย่างไร?",
+      "q": "A team has a Regional REST API in front of Lambda that calls an external generative AI model and must wait about 50 seconds for the result. Clients currently receive a `504` because API Gateway stops waiting. The team decides to **keep the synchronous request/response pattern** because existing clients wait for the result in a single call, and it is willing to accept a reduction in some account quotas. What should the team do?",
       "options": [
-        "ย้ายไปใช้ HTTP API แล้วขอเพิ่ม integration timeout เป็น 60 วินาทีผ่าน Service Quotas",
-        "ขอเพิ่ม integration timeout เกิน 29 วินาทีผ่าน Service Quotas โดยยอมรับว่า throttle quota ระดับ Region อาจลดลง",
-        "เปลี่ยน endpoint ของ API เป็นแบบ Edge-optimized แล้วขอเพิ่ม integration timeout เกิน 29 วินาที",
-        "เพิ่ม timeout ของ Lambda เป็น 120 วินาทีเพื่อให้ API Gateway รอจนได้คำตอบจากฟังก์ชัน"
+        "Move to an HTTP API and request an integration timeout increase to 60 seconds through Service Quotas.",
+        "Request an integration timeout greater than 29 seconds through Service Quotas, accepting that the Region-level throttle quota may be reduced.",
+        "Change the API's endpoint to edge-optimized and request an integration timeout greater than 29 seconds.",
+        "Increase the Lambda timeout to 120 seconds so that API Gateway waits until the function returns an answer."
       ],
       "answerIndex": 1,
-      "explanation": "ตั้งแต่ มิ.ย. 2024 Regional และ Private REST API ขอเพิ่ม integration timeout เกิน 29 วินาทีได้ โดยอาจแลกกับการลด throttle quota ระดับ Region ซึ่งตรงกับเงื่อนไขของทีม · HTTP API จำกัดที่ 30 วินาทีและขอเพิ่มไม่ได้ · Edge-optimized REST API ยังจำกัดที่ 29 วินาที ขอเพิ่มไม่ได้ · เพิ่ม Lambda timeout อย่างเดียวไม่ช่วย เพราะ API Gateway ตัดการรอก่อนแล้วคืน 504"
+      "explanation": "Since June 2024, Regional and Private REST APIs can request an integration timeout greater than 29 seconds, possibly at the cost of a lower Region-level throttle quota, which matches the team's constraints · An HTTP API is limited to 30 seconds and cannot be increased · An edge-optimized REST API is still limited to 29 seconds and cannot be increased · Raising only the Lambda timeout does not help because API Gateway stops waiting first and returns a 504"
     },
     {
-      "q": "หลัง refactor โค้ด Lambda ที่อยู่หลัง REST API แบบ Lambda proxy integration ทีมพบว่า client ได้รับ `502 Bad Gateway` ทุก request ทั้งที่ CloudWatch Logs ของ Lambda แสดงว่าฟังก์ชันทำงานจบภายใน 200 ms โดยไม่มี error และ return ข้อมูลสินค้าที่ถูกต้องออกมาเป็น JSON object ตรง ๆ เหมือนที่เคยทำกับ integration แบบเก่า สาเหตุที่เป็นไปได้มากที่สุดคืออะไร?",
+      "q": "After refactoring the Lambda code behind a REST API that uses a Lambda proxy integration, a team finds that clients receive a `502 Bad Gateway` on every request, even though the Lambda CloudWatch Logs show that the function finishes within 200 ms without errors and returns the correct product data directly as a JSON object, as it did with the old integration style. What is the MOST likely cause?",
       "options": [
-        "integration timeout ของ API เกิน 29 วินาที ทำให้ API Gateway ตัดการรอ backend แล้วคืน error กลับไปที่ client",
-        "resource-based policy ของ Lambda ไม่อนุญาตให้ API Gateway invoke function ตัวนี้หลัง refactor",
-        "Lambda คืนค่าไม่ตรงรูปแบบที่ proxy integration ต้องการ ซึ่งต้องมี statusCode และ body เป็น string",
-        "stage cache ยังเก็บ response ที่ผิดจากเวอร์ชันก่อน refactor และคืนให้ client ซ้ำ"
+        "The API's integration timeout exceeds 29 seconds, so API Gateway stops waiting for the backend and returns an error to the client.",
+        "The Lambda resource-based policy no longer allows API Gateway to invoke this function after the refactor.",
+        "Lambda returns a value that does not match the format the proxy integration requires, which must include a statusCode and a string body.",
+        "The stage cache still holds an incorrect response from the version before the refactor and keeps returning it to clients."
       ],
       "answerIndex": 2,
-      "explanation": "ใน Lambda proxy integration ฟังก์ชันต้องคืน object ที่มี `statusCode` และ `body` (เป็น string) และอาจมี `headers` ถ้ารูปแบบผิด API Gateway จะตอบ 502 แม้ฟังก์ชันจะสำเร็จ · timeout เกิน 29 วินาทีให้ผลเป็น 504 และ log แสดงว่าฟังก์ชันจบใน 200 ms · ขาด resource-based policy ทำให้ invoke ไม่ได้และ log ของ Lambda จะไม่ปรากฏเลย · cache ที่ค้างจะคืน response ตามที่เคยเก็บไว้ ไม่ใช่ 502 และโจทย์ไม่ได้เปิด cache"
+      "explanation": "In a Lambda proxy integration, the function must return an object with `statusCode` and `body` (as a string), and optionally `headers`. If the format is wrong, API Gateway returns a 502 even when the function succeeds · A timeout beyond 29 seconds produces a 504, and the logs show the function finished in 200 ms · A missing resource-based policy would prevent invocation, and no Lambda logs would appear at all · A stale cache would return the response it previously stored, not a 502, and the scenario does not enable caching"
     },
     {
-      "q": "สตาร์ตอัปสร้าง backend ใหม่ด้วย Lambda ที่ถูกเรียกผ่านหลาย route ผู้ใช้ล็อกอินกับ OIDC identity provider ภายนอกและส่ง JWT มา ทีมไม่ต้องการ API keys, usage plans, caching หรือ mapping template และไม่มีข้อกำหนด edge-optimized ทีมต้องการ API ที่มี **ค่าใช้จ่ายต่ำที่สุดและ latency ต่ำ** โดยตรวจ JWT ได้โดยไม่เขียนโค้ดเอง ควรเลือกแบบใด?",
+      "q": "A startup builds a new backend with Lambda that is invoked through several routes. Users sign in with an external OIDC identity provider and send a JWT. The team does not need API keys, usage plans, caching, or mapping templates, and has no edge-optimized requirement. The team wants an API with the **LOWEST cost and low latency** that can validate the JWT without writing its own code. Which option should the team choose?",
       "options": [
-        "HTTP API ที่ใช้ Lambda authorizer เขียนโค้ดตรวจ JWT ของ OIDC provider เองในฟังก์ชัน",
-        "REST API แบบ Regional ที่ใช้ Lambda authorizer เขียนโค้ดตรวจ JWT ของ OIDC provider เอง",
-        "REST API แบบ Edge-optimized ที่ใช้ Cognito User Pools authorizer ตั้งค่าให้ใช้ IdP ภายนอก",
-        "HTTP API ที่ใช้ JWT authorizer ชี้ไปยัง OIDC issuer และใช้ Lambda proxy integration"
+        "An HTTP API that uses a Lambda authorizer with code written to validate the OIDC provider's JWT inside the function.",
+        "A Regional REST API that uses a Lambda authorizer with code written to validate the OIDC provider's JWT.",
+        "An edge-optimized REST API that uses a Cognito User Pools authorizer configured to use an external IdP.",
+        "An HTTP API that uses a JWT authorizer pointing to the OIDC issuer and a Lambda proxy integration."
       ],
       "answerIndex": 3,
-      "explanation": "HTTP API ราคาถูกกว่า REST API และมี JWT authorizer ในตัวที่ตรวจ token กับ OIDC issuer ได้โดยไม่ต้องเขียนโค้ด (REST API ปัจจุบันมี JWT authorizer แล้วเช่นกัน แต่แพงกว่า) ตรงกับเงื่อนไขต้นทุนต่ำและ latency ต่ำ · HTTP API + Lambda authorizer ต้องเขียนและดูแลโค้ดตรวจ JWT เอง เพิ่มทั้ง overhead และค่า invocation · REST API Regional + Lambda authorizer แพงกว่าและต้องเขียนโค้ดเองเช่นกัน · Edge-optimized + Cognito authorizer ตรวจเฉพาะ token ของ user pool และเป็นประเภทที่แพงกว่า ไม่ตรงกับ OIDC provider ภายนอก"
+      "explanation": "An HTTP API is cheaper than a REST API and has a built-in JWT authorizer that validates tokens against an OIDC issuer with no code (REST APIs now also have a JWT authorizer, but they cost more), which fits the low-cost and low-latency requirements · An HTTP API with a Lambda authorizer requires writing and maintaining JWT validation code, which adds overhead and invocation charges · A Regional REST API with a Lambda authorizer costs more and also requires custom code · Edge-optimized with a Cognito authorizer validates only tokens from a user pool and is a more expensive type that does not fit an external OIDC provider"
     }
   ]
 };

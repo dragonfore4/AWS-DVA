@@ -1732,323 +1732,323 @@ const topic: Topic = {
   ],
   "examQuestions": [
     {
-      "q": "บริษัทฟินเทครันแอป Java บน EC2 หลายสิบเครื่องใน Auto Scaling group และต้องการตั้ง alarm เมื่อการใช้ memory เกิน 80% แต่เมื่อเปิด namespace `AWS/EC2` ใน CloudWatch กลับไม่พบ metric memory เลย แม้เปิด detailed monitoring แล้ว ทีมต้องการ **เก็บ memory และ disk usage โดยจัดการ config ส่วนกลางโดยไม่ต้อง SSH ไปแก้ทีละเครื่อง** ควรทำอย่างไร?",
+      "q": "A fintech company runs a Java app on dozens of EC2 instances in an Auto Scaling group and wants to set an alarm when memory usage exceeds 80%. However, when the team opens the `AWS/EC2` namespace in CloudWatch, there is no memory metric at all, even with detailed monitoring enabled. The team wants to **collect memory and disk usage and manage the configuration centrally, without SSHing into each instance to edit it**. What should they do?",
       "options": [
-        "เปิด EC2 detailed monitoring เพื่อให้ hypervisor ส่ง memory metric ทุก 1 นาที",
-        "ติดตั้ง CloudWatch Logs Agent รุ่นเก่าและตั้งไฟล์ `awslogs.conf` บนทุกเครื่อง",
-        "เปิด CloudTrail data events เพื่อเก็บ API call ที่เกี่ยวกับ memory ของ instance",
-        "ติดตั้ง CloudWatch Unified Agent และเก็บ config ไว้ใน SSM Parameter Store"
+        "Enable EC2 detailed monitoring so the hypervisor sends the memory metric every 1 minute",
+        "Install the legacy CloudWatch Logs Agent and set up an `awslogs.conf` file on every instance",
+        "Enable CloudTrail data events to capture API calls related to the instance's memory",
+        "Install the CloudWatch Unified Agent and store its configuration in SSM Parameter Store"
       ],
       "answerIndex": 3,
-      "explanation": "metric ระดับ OS (memory, disk) ไม่ถูกส่งจาก hypervisor ต้องใช้ CloudWatch agent (unified agent) และเก็บ config ไว้ใน SSM Parameter Store เพื่อดึงไปใช้ทุกเครื่องจากส่วนกลาง · detailed monitoring เปลี่ยนความละเอียดของ metric ที่มีอยู่ (CPU, network, disk I/O) เป็น 1 นาที แต่ไม่เพิ่ม memory · Logs Agent รุ่นเก่าเก็บเฉพาะ log ไม่เก็บ metric memory และต้องตั้ง config ทีละเครื่อง · CloudTrail บันทึก API call ไม่ใช่ metric ของระบบปฏิบัติการ"
+      "explanation": "OS-level metrics (memory, disk) are not sent by the hypervisor. You need the CloudWatch agent (unified agent), with its configuration stored in SSM Parameter Store so every instance can pull it centrally · Detailed monitoring only changes the resolution of existing metrics (CPU, network, disk I/O) to 1 minute and does not add memory · The legacy Logs Agent collects only logs, not memory metrics, and must be configured per instance · CloudTrail records API calls, not operating system metrics"
     },
     {
-      "q": "บริษัทชำระเงินต้องการเก็บ custom metric เวลาตอบสนองของ payment API ที่ความละเอียด 1 วินาที เพื่อตั้ง alarm ที่ตรวจทุก 10 วินาที ข้อมูลส่งผ่าน AWS CLI คำสั่ง `put-metric-data` จากเครื่อง gateway และทีมต้องการ **high-resolution metric** ที่ alarm ตอบสนองเร็ว ควรตั้งค่าอย่างไร?",
+      "q": "A payment company wants to collect a custom metric for its payment API's response time at 1-second resolution so it can set an alarm that evaluates every 10 seconds. The data is sent with the AWS CLI command `put-metric-data` from a gateway machine, and the team wants a **high-resolution metric** so the alarm reacts quickly. How should it configure this?",
       "options": [
-        "ส่ง PutMetricData พร้อมระบุ `--storage-resolution 1` แล้วสร้าง high-resolution alarm",
-        "เปิด detailed monitoring ของ EC2 ที่ส่ง gateway เพื่อให้ metric ละเอียดระดับ 1 วินาที",
-        "ส่ง PutMetricData แบบ standard resolution แล้วตั้ง alarm period เป็น 10 วินาที",
-        "ส่ง PutMetricData ด้วย `--storage-resolution 5` เพื่อให้ได้ความละเอียดระดับ 5 วินาที"
+        "Send PutMetricData with `--storage-resolution 1` and create a high-resolution alarm",
+        "Enable detailed monitoring on the EC2 instance sending from the gateway to get 1-second metric resolution",
+        "Send PutMetricData at standard resolution and set the alarm period to 10 seconds",
+        "Send PutMetricData with `--storage-resolution 5` to get 5-second resolution"
       ],
       "answerIndex": 0,
-      "explanation": "high-resolution custom metric ตั้ง StorageResolution เป็น 1 ได้ และ alarm ที่ใช้ metric นี้ตั้ง period 10 หรือ 30 วินาทีได้ · detailed monitoring ของ EC2 ละเอียดสุด 1 นาที และใช้กับ metric ของ EC2 ไม่ใช่ custom metric · standard resolution ละเอียดสุด 1 นาที ตั้ง alarm period 10 วินาทีกับ metric นี้ไม่ได้ · StorageResolution รับเพียง 1 (high) หรือ 60 (standard) ไม่มีค่า 5"
+      "explanation": "A high-resolution custom metric can set StorageResolution to 1, and an alarm using this metric can use a period of 10 or 30 seconds · EC2 detailed monitoring has a finest resolution of 1 minute and applies to EC2 metrics, not custom metrics · Standard resolution is at best 1 minute, and a 10-second alarm period cannot be used with this metric · StorageResolution accepts only 1 (high) or 60 (standard); there is no value of 5"
     },
     {
-      "q": "แอปของบริษัทอีคอมเมิร์ซเขียน log ลง CloudWatch Logs และทีม SRE ต้องการ **แจ้งเตือนเมื่อพบคำว่า `ERROR` เกิน 10 ครั้งใน 5 นาที** ทางอีเมล โดยไม่แก้โค้ดแอป ไม่ต้องรัน query เอง และไม่ต้องดูแลโครงสร้างพื้นฐานเพิ่ม ควรตั้งค่าอย่างไร?",
+      "q": "An e-commerce company's app writes logs to CloudWatch Logs, and the SRE team wants an **email alert when the word `ERROR` appears more than 10 times in 5 minutes**, without changing the app code, running queries manually, or maintaining additional infrastructure. How should they configure this?",
       "options": [
-        "รัน Logs Insights query ทุก 5 นาทีด้วย EventBridge schedule และ Lambda แล้วส่งผลให้ SNS",
-        "สร้าง Metric Filter นับ ERROR เป็น metric แล้วตั้ง CloudWatch Alarm ส่ง SNS",
-        "สร้าง Subscription Filter ส่ง log ไป Firehose แล้วนับ ERROR ใน S3 ด้วย Athena",
-        "เปิด CloudWatch Logs Live Tail บน log group แล้วให้ทีมเฝ้าดูคำว่า ERROR เอง"
+        "Run a Logs Insights query every 5 minutes with an EventBridge schedule and Lambda, and send the result to SNS",
+        "Create a Metric Filter that counts ERROR as a metric and set a CloudWatch Alarm that sends to SNS",
+        "Create a Subscription Filter that sends logs to Firehose and count ERROR in S3 with Athena",
+        "Enable CloudWatch Logs Live Tail on the log group and have the team watch for the word ERROR"
       ],
       "answerIndex": 1,
-      "explanation": "Metric Filter แปลงการ match pattern ใน log เป็น CloudWatch metric แล้ว alarm ตรวจ threshold และส่ง SNS ได้ ไม่ต้องดูแลเพิ่ม · Logs Insights ตามตาราง ต้องมี Lambda/EventBridge ที่ต้องเขียนและดูแล · Firehose + S3 + Athena เป็นสถาปัตยกรรมใหญ่เกินจำเป็นและไม่ใช่ real-time alarm · Live Tail ใช้ดู log สดด้วยตาคน ไม่ใช่การแจ้งเตือนอัตโนมัติ"
+      "explanation": "A Metric Filter turns pattern matches in logs into a CloudWatch metric, and an alarm checks the threshold and sends to SNS, with nothing extra to maintain · Scheduled Logs Insights needs a Lambda function and EventBridge schedule that you must write and maintain · Firehose with S3 and Athena is an architecture that is larger than needed and is not a real-time alarm · Live Tail is for people to watch logs live and is not automated alerting"
     },
     {
-      "q": "ทีมสร้าง Metric Filter นับ `Exception` ใน log group ที่มี log เก่าสะสมมาหลายเดือน หลังสร้างพบว่า metric ไม่มีข้อมูลก่อนเวลาสร้าง filter และมีช่วงที่ metric ขาดหาย (no data) เมื่อไม่มี Exception เลย ทำให้ alarm แสดง INSUFFICIENT_DATA ทีมต้องการ **ให้ metric มีค่า 0 เมื่อไม่มี match** โดยไม่ต้องใช้ dimension ควรทำอย่างไร?",
+      "q": "A team created a Metric Filter that counts `Exception` in a log group that has accumulated months of old logs. After creating it, they find that the metric has no data from before the filter was created, and that the metric has gaps (no data) when there are no Exceptions, causing the alarm to show INSUFFICIENT_DATA. The team wants **the metric to be 0 when there is no match**, without using a dimension. What should they do?",
       "options": [
-        "รัน filter ซ้ำกับ log เก่าด้วยตัวเลือกสร้าง metric ย้อนหลัง",
-        "เพิ่ม dimension ให้ metric แล้วตั้ง default value เป็น 0 ในคราวเดียวกัน",
-        "ตั้ง default value เป็น 0 ใน metric transformation ของ filter",
-        "เปลี่ยน log group เป็น Infrequent Access class เพื่อให้ metric ต่อเนื่อง"
+        "Re-run the filter against old logs using an option to create the metric retroactively",
+        "Add a dimension to the metric and set the default value to 0 at the same time",
+        "Set the default value to 0 in the filter's metric transformation",
+        "Change the log group to the Infrequent Access class so the metric is continuous"
       ],
       "answerIndex": 2,
-      "explanation": "default value ใน metric transformation ทำให้ filter ส่งค่า (เช่น 0) ทุก period ที่ไม่มี match จึงไม่มีช่วงว่าง · Metric Filter ประมวลผลเฉพาะ log ที่เข้ามาหลังสร้าง ไม่มีฟีเจอร์ backfill ย้อนหลัง (ใช้ Logs Insights สำหรับ log เก่า) · ถ้ากำหนด dimension ให้ metric จะตั้ง default value ไม่ได้ · Infrequent Access class เป็นเรื่องค่าเก็บ/ฟีเจอร์ของ log group ไม่เกี่ยวกับความต่อเนื่องของ metric"
+      "explanation": "A default value in the metric transformation makes the filter emit a value (such as 0) every period with no match, so there are no gaps · A Metric Filter processes only logs ingested after it is created and has no backfill feature (use Logs Insights for old logs) · If a dimension is defined for the metric, a default value cannot be set · The Infrequent Access class is about storage cost and log group features and has nothing to do with metric continuity"
     },
     {
-      "q": "ทีมแพลตฟอร์มต้องการส่ง application log ไปยัง Amazon OpenSearch Service เพื่อให้ค้นหาได้ภายในไม่กี่วินาทีหลัง log เกิดขึ้น ที่ผ่านมาใช้ `CreateExportTask` ไป S3 แล้วโหลดต่อ แต่ล่าช้าเป็นชั่วโมง ทีมต้องการ **near-real-time โดยไม่เขียนโค้ดเอง** และไม่ต้องดูแล consumer ควรทำอย่างไร?",
+      "q": "A platform team wants to send application logs to Amazon OpenSearch Service so they are searchable within seconds of being generated. They have been using `CreateExportTask` to S3 and then loading the data onward, but it lags by hours. The team wants **near-real-time delivery without writing its own code** and without managing a consumer. What should they do?",
       "options": [
-        "ตั้ง schedule ให้ CreateExportTask รันทุก 1 นาทีแล้วโหลดไฟล์จาก S3 เข้า OpenSearch เป็นรอบ ๆ",
-        "ตั้ง Metric Filter ที่ส่งทุกบรรทัด log ไป OpenSearch ผ่าน CloudWatch alarm action",
-        "ใช้ Logs Insights query ทุก 1 นาทีแล้ว export ผลลัพธ์ด้วย Lambda ไป OpenSearch",
-        "ตั้ง Subscription Filter บน log group ส่งไป Amazon Data Firehose ปลายทาง OpenSearch"
+        "Schedule CreateExportTask to run every minute and load the files from S3 into OpenSearch in batches",
+        "Set a Metric Filter that sends every log line to OpenSearch through a CloudWatch alarm action",
+        "Run a Logs Insights query every minute and export the results to OpenSearch with Lambda",
+        "Set a Subscription Filter on the log group that sends to Amazon Data Firehose with an OpenSearch destination"
       ],
       "answerIndex": 3,
-      "explanation": "Subscription Filter สตรีม log event แบบ near-real-time ไปยัง Kinesis/Firehose/Lambda ได้ และ Firehose ส่งเข้า OpenSearch ได้โดยไม่ต้องเขียนโค้ด · export task เป็น batch (log อาจใช้เวลาถึง 12 ชั่วโมงกว่าจะ export ได้และมี quota 1 task ต่อ account ที่รันพร้อมกัน) ไม่เหมาะกับทุกนาที · Metric Filter สร้าง metric ตัวเลข ไม่ได้ส่งเนื้อหา log · Logs Insights ต้องเขียน Lambda และผลเป็น snapshot ไม่ใช่ stream"
+      "explanation": "A Subscription Filter streams log events in near real time to Kinesis, Firehose or Lambda, and Firehose can deliver into OpenSearch without any code · An export task is batch (logs can take up to 12 hours to become exportable, and only 1 task per account can run at a time), so it does not suit every minute · A Metric Filter creates a numeric metric and does not send log content · Logs Insights needs a Lambda function and the result is a snapshot, not a stream"
     },
     {
-      "q": "ฟังก์ชัน Lambda ของบริษัทค้าปลีกประมวลผลคำสั่งซื้อและต้องส่ง custom metric (latency, จำนวน order) หลายตัวพร้อม dimension ทุก invocation ทีมกังวลว่าการเรียก `PutMetricData` แบบ synchronous จะเพิ่ม latency และโดน throttle ทีมต้องการ **ไม่เพิ่ม latency และไม่เรียก CloudWatch API ในโค้ด** ควรทำอย่างไร?",
+      "q": "A retail company's Lambda function processes orders and must send several custom metrics (latency, number of orders) with dimensions on every invocation. The team is concerned that synchronous `PutMetricData` calls would add latency and be throttled. The team wants to **add no latency and make no CloudWatch API calls in the code**. What should they do?",
       "options": [
-        "พิมพ์ log แบบ JSON ในรูปแบบ Embedded Metric Format ให้ CloudWatch extract เป็น metric",
-        "สร้าง Metric Filter ต่อ metric แต่ละตัวบน log group เพื่อดึงค่าตัวเลขจาก log",
-        "เรียก PutMetricData แบบ async ด้วย SDK ที่ตั้ง retry สูงสุดไว้ใน Lambda",
-        "ใช้ X-Ray annotations ส่งค่า latency แล้วให้ X-Ray แปลงเป็น CloudWatch metric"
+        "Print JSON logs in Embedded Metric Format and let CloudWatch extract them as metrics",
+        "Create a Metric Filter for each metric on the log group to extract numeric values from the logs",
+        "Call PutMetricData asynchronously with an SDK configured with the maximum retries inside Lambda",
+        "Use X-Ray annotations to send the latency value and let X-Ray convert it to a CloudWatch metric"
       ],
       "answerIndex": 0,
-      "explanation": "Embedded Metric Format (EMF) ให้เขียน log JSON ที่มี `_aws` metadata แล้ว CloudWatch สร้าง custom metric พร้อม dimension ให้เองโดยไม่เรียก API ในเส้นทางของ request · Metric Filter ทำได้แต่ต้องสร้างทีละ metric และ dimension จำกัด/จัดการยาก · async PutMetricData ยังเป็น API call ที่อาจ throttle และกิน เวลา/สัญญาณเครือข่ายของ function · X-Ray annotation ไว้ค้นหา trace ไม่ได้สร้าง CloudWatch metric โดยตรง"
+      "explanation": "Embedded Metric Format (EMF) lets you write JSON logs containing `_aws` metadata, and CloudWatch creates custom metrics with dimensions for you without any API call in the request path · Metric Filters work but must be created one metric at a time, and dimensions are limited and hard to manage · Async PutMetricData is still an API call that can be throttled and consumes the function's time and network · X-Ray annotations are for searching traces and do not directly create CloudWatch metrics"
     },
     {
-      "q": "หลังเกิด incident ทีมต้องหา request ที่ error ล่าสุด 20 รายการจาก log หลาย log group พร้อมกัน (ของ microservices 4 ตัว) โดยกรองเฉพาะบรรทัดที่มี `ERROR` และจัดเรียงตามเวลา ทีมต้องการ **query แบบ interactive โดยไม่ย้าย log ไปที่อื่นและไม่ต้องตั้งโครงสร้างก่อน** ควรใช้อะไร?",
+      "q": "After an incident, a team must find the 20 most recent failing requests across several log groups at once (for 4 microservices), filtering only the lines containing `ERROR` and sorting by time. The team wants an **interactive query without moving the logs elsewhere and without setting up any structure first**. What should they use?",
       "options": [
-        "CreateExportTask ส่ง log ไป S3 แล้วค้นด้วย Athena",
-        "CloudWatch Logs Insights query ด้วย `filter`, `sort` และ `limit`",
-        "Metric Filter นับ ERROR แล้วดูกราฟใน CloudWatch dashboard",
-        "Subscription Filter ส่ง log ไป Kinesis แล้ว query ด้วย Managed Service for Apache Flink"
+        "CreateExportTask to send the logs to S3 and then search with Athena",
+        "A CloudWatch Logs Insights query using `filter`, `sort` and `limit`",
+        "A Metric Filter that counts ERROR and viewing the graph on a CloudWatch dashboard",
+        "A Subscription Filter that sends logs to Kinesis and then querying with Managed Service for Apache Flink"
       ],
       "answerIndex": 1,
-      "explanation": "Logs Insights ให้ query หลาย log group ด้วยภาษาเฉพาะ (filter/sort/limit/stats) ทันทีบน log ที่อยู่ใน CloudWatch · export ไป S3 + Athena ต้องย้ายข้อมูลและรอ export · Metric Filter ให้ตัวเลขนับ ไม่ได้คืนเนื้อหา request ที่ error · Subscription Filter + Flink เป็นการประมวลผลสตรีมที่ต้องสร้างโครงสร้างเกินความจำเป็น"
+      "explanation": "Logs Insights lets you query multiple log groups with a purpose-built query language (filter, sort, limit, stats) immediately on logs already in CloudWatch · Exporting to S3 and using Athena requires moving data and waiting for the export · A Metric Filter provides a count and does not return the content of failing requests · A Subscription Filter with Flink is stream processing that requires building more structure than needed"
     },
     {
-      "q": "วิศวกร on-call กำลัง debug incident จริงและต้องเห็น log event ที่เพิ่ง ingest จาก 3 log groups ของ microservices แบบสด ๆ เฉพาะบรรทัดที่มี `Timeout` พร้อมไฮไลต์คำที่สนใจ และ **ไม่ต้องรอหรือรัน query ซ้ำทุกครั้ง** ควรใช้ฟีเจอร์ใด?",
+      "q": "An on-call engineer is debugging a live incident and needs to see log events that were just ingested from 3 microservice log groups in real time, only lines containing `Timeout`, with the keywords of interest highlighted, and **without waiting or re-running a query each time**. Which feature should they use?",
       "options": [
-        "Logs Insights query ที่ตั้งช่วงเวลา 5 นาทีล่าสุดและกด run ซ้ำทุก 5 วินาที",
-        "Export log ทั้ง 3 group ไป S3 ทุกชั่วโมงแล้วค้นด้วย Athena ระหว่าง incident",
-        "CloudWatch Logs Live Tail ที่เลือก log group ทั้ง 3 และใส่ filter pattern",
-        "Metric Filter สำหรับคำว่า Timeout แล้วเปิด dashboard ของ metric ดูแทน log"
+        "A Logs Insights query over the last 5 minutes, re-run every 5 seconds",
+        "Exporting all 3 log groups to S3 every hour and searching with Athena during the incident",
+        "CloudWatch Logs Live Tail, selecting all 3 log groups and adding a filter pattern",
+        "A Metric Filter for the word Timeout, then opening the metric dashboard instead of the logs"
       ],
       "answerIndex": 2,
-      "explanation": "Live Tail สตรีม log event แบบ real-time ในหน้า console/CLI รองรับหลาย log group, filter pattern และไฮไลต์ keyword · Logs Insights เป็น query ที่รันแล้วได้ผล ณ จุดเวลา ต้องรันซ้ำเอง ไม่ใช่การสตรีมสด · export + Athena ช้าเป็นชั่วโมง · Metric Filter/dashboard แสดงตัวเลขรวม ไม่ใช่บรรทัด log ที่ต้อง debug"
+      "explanation": "Live Tail streams log events in real time in the console or CLI, supporting multiple log groups, filter patterns and keyword highlighting · Logs Insights is a query that returns results at a point in time and must be re-run manually; it is not a live stream · Export plus Athena lags by hours · A Metric Filter or dashboard shows aggregate numbers, not the log lines that need debugging"
     },
     {
-      "q": "ทีมความปลอดภัยสั่งให้ log group ของระบบ production ที่มีอยู่แล้วต้องเข้ารหัสด้วย KMS customer managed key ทีมพยายามเปิดผ่านหน้า Console ของ log group เดิมแต่ไม่พบตัวเลือกให้เลือก key และไม่ต้องการสร้าง log group ใหม่เพราะมี subscription filter และ metric filter ผูกอยู่ ทีมต้องการ **เข้ารหัส log group เดิมโดยไม่สร้างใหม่** ควรทำอย่างไร?",
+      "q": "A security team requires an existing production log group to be encrypted with a KMS customer managed key. The team tried to enable it from the console page of the existing log group but found no option to choose a key, and does not want to create a new log group because subscription filters and metric filters are attached to it. The team wants to **encrypt the existing log group without recreating it**. What should they do?",
       "options": [
-        "สร้าง log group ใหม่ด้วย `create-log-group --kms-key-id` แล้วย้าย log เก่าเข้าไป",
-        "ตั้ง retention policy เป็น never expire เพื่อให้ log ถูกเข้ารหัสตามนโยบาย",
-        "ใช้ S3 export พร้อม SSE-KMS แล้วลบ log group เดิมเพื่อให้ข้อมูลทั้งหมดถูกเข้ารหัส",
-        "ใช้ `aws logs associate-kms-key` กับ log group เดิมและให้สิทธิ์ CloudWatch Logs ใน key policy"
+        "Create a new log group with `create-log-group --kms-key-id` and move the old logs into it",
+        "Set the retention policy to never expire so the logs are encrypted according to policy",
+        "Use an S3 export with SSE-KMS and then delete the existing log group so all the data is encrypted",
+        "Use `aws logs associate-kms-key` on the existing log group and grant CloudWatch Logs access in the key policy"
       ],
       "answerIndex": 3,
-      "explanation": "log group ที่มีอยู่แล้วเชื่อม KMS key ได้ด้วย `associate-kms-key` (และสร้างใหม่ใช้ `--kms-key-id`) โดยต้องให้ service principal ของ CloudWatch Logs ใช้ key ได้ · สร้างใหม่แล้วย้ายทำได้แต่ขัดกับข้อกำหนดและเสียการตั้งค่าที่ผูกอยู่ · retention กำหนดอายุ log ไม่เกี่ยวกับการเข้ารหัส · export ไป S3 เป็นสำเนาข้อมูล ไม่เข้ารหัส log group และการลบทำให้สูญเสียการตั้งค่า"
+      "explanation": "An existing log group can be associated with a KMS key using `associate-kms-key` (and a new one uses `--kms-key-id` at creation), and the CloudWatch Logs service principal must be allowed to use the key · Creating a new group and moving data works but violates the requirement and loses the attached configuration · Retention sets how long logs are kept and has nothing to do with encryption · Exporting to S3 makes a copy of the data and does not encrypt the log group, and deleting it loses the configuration"
     },
     {
-      "q": "EC2 instance เดี่ยวที่รันระบบ legacy ของบริษัทผลิตล้มเหลว system status check (`StatusCheckFailed_System`) เป็นครั้งคราวเพราะปัญหา hardware ของ host ระบบนี้ใช้ EBS volume และมี Elastic IP ผูกอยู่ ไม่อยู่ใน Auto Scaling group ทีมต้องการให้ instance **กลับมาทำงานเองโดยคง instance ID, private IP และ Elastic IP เดิม** ควรตั้งค่าอย่างไร?",
+      "q": "A single EC2 instance running a manufacturing company's legacy system occasionally fails its system status check (`StatusCheckFailed_System`) because of hardware problems on the host. The system uses an EBS volume, has an Elastic IP attached, and is not in an Auto Scaling group. The team wants the instance to **recover automatically while keeping the same instance ID, private IP and Elastic IP**. How should they configure this?",
       "options": [
-        "ตั้ง CloudWatch alarm บน `StatusCheckFailed_System` ด้วย EC2 recover action",
-        "ตั้ง alarm เดียวกันแต่ใช้ action terminate เพื่อให้ Auto Scaling สร้าง instance ใหม่แทน",
-        "ตั้ง alarm บน `CPUUtilization` ให้ trigger Auto Scaling action เพิ่ม capacity",
-        "ตั้ง alarm บน `StatusCheckFailed_Instance` ด้วย action reboot เพื่อให้ย้ายไป host ใหม่"
+        "Set a CloudWatch alarm on `StatusCheckFailed_System` with the EC2 recover action",
+        "Set the same alarm with the terminate action so Auto Scaling creates a new instance instead",
+        "Set an alarm on `CPUUtilization` that triggers an Auto Scaling action to add capacity",
+        "Set an alarm on `StatusCheckFailed_Instance` with a reboot action so it moves to a new host"
       ],
       "answerIndex": 0,
-      "explanation": "recover action ย้าย instance ไป host ใหม่โดยคง instance ID, private IP, Elastic IP และ metadata ตามเดิม · terminate ทำลาย instance และได้ ID/IP ใหม่ (และ instance นี้ไม่อยู่ใน ASG) · CPUUtilization ไม่ได้บอกปัญหา hardware และ scaling ไม่ซ่อม instance เดี่ยว · `StatusCheckFailed_Instance` เกี่ยวกับ OS/ซอฟต์แวร์ของ instance และ reboot ไม่ย้าย host"
+      "explanation": "The recover action moves the instance to a new host while keeping the instance ID, private IP, Elastic IP and metadata unchanged · Terminate destroys the instance and results in a new ID and IP (and this instance is not in an ASG) · CPUUtilization does not indicate a hardware problem, and scaling does not repair a single instance · `StatusCheckFailed_Instance` relates to the instance's OS and software, and a reboot does not move it to another host"
     },
     {
-      "q": "ทีม SRE ของบริษัทสตรีมมิงมี alarm แยก 2 ตัวคือ CPU สูงและ network out สูง ซึ่งแต่ละตัวเข้า ALARM บ่อยจากงาน batch ปกติทำให้ถูกแจ้งเตือนเกินจำเป็น ทีมต้องการ **แจ้งเตือนเฉพาะเมื่อทั้งสองเงื่อนไขเกิดพร้อมกัน** โดยไม่เขียนโค้ดและไม่ต้องรวม metric ใหม่ ควรใช้อะไร?",
+      "q": "An SRE team at a streaming company has 2 separate alarms, high CPU and high network out. Each frequently goes into ALARM because of normal batch jobs, causing excessive notifications. The team wants to **be alerted only when both conditions occur at the same time**, without writing code and without combining the metrics into a new one. What should they use?",
       "options": [
-        "สร้าง alarm ที่ใช้ metric math หาค่าเฉลี่ยของ CPU และ network แล้วตั้ง threshold เดียว",
-        "สร้าง Composite Alarm ที่รวมสอง alarm ด้วยตรรกะ AND",
-        "ตั้งทั้งสอง alarm ให้ส่ง SNS ไปยัง Lambda เดียวกันที่ตัดสินใจว่าจะแจ้งเตือนหรือไม่",
-        "เพิ่ม datapoints to alarm ของแต่ละ alarm เป็น 5 ใน 5 เพื่อให้เข้า ALARM ยากขึ้น"
+        "Create an alarm that uses metric math to average CPU and network and set a single threshold",
+        "Create a Composite Alarm that combines the two alarms with AND logic",
+        "Set both alarms to send to SNS and a single Lambda function that decides whether to alert",
+        "Increase datapoints to alarm on each alarm to 5 out of 5 so they go into ALARM less easily"
       ],
       "answerIndex": 1,
-      "explanation": "Composite Alarm ประเมินสถานะของ alarm อื่นด้วย AND/OR/NOT จึงแจ้งเตือนเมื่อทั้งสองอยู่ ALARM พร้อมกัน ลด noise โดยไม่ต้องเขียนโค้ด · metric math เฉลี่ยค่าต่างหน่วย (CPU % กับ bytes) ไม่มีความหมายและไม่ใช่เงื่อนไข AND · Lambda ตัดสินใจเองต้องเขียน/ดูแลโค้ดและจัดการสถานะ · เพิ่ม datapoints ทำให้แต่ละ alarm ช้าลง แต่ไม่ได้บังคับให้สองเงื่อนไขเกิดพร้อมกัน"
+      "explanation": "A Composite Alarm evaluates the states of other alarms with AND/OR/NOT, so it alerts only when both are in ALARM at the same time, reducing noise without code · Averaging values with different units (CPU % and bytes) with metric math is meaningless and is not an AND condition · A Lambda that decides on its own requires writing and maintaining code and managing state · Increasing datapoints makes each alarm slower, but it does not force the two conditions to occur together"
     },
     {
-      "q": "ทีม QA ของบริษัทอีคอมเมิร์ซต้องการตรวจว่า checkout flow (login → เพิ่มสินค้า → จ่ายเงิน) ของเว็บใช้งานได้ทุก 5 นาที แม้ไม่มีผู้ใช้จริงเข้ามาช่วงตี 3 และต้องเก็บ screenshot และ log เมื่อขั้นตอนใดพัง ทีมไม่ต้องการดูแลเครื่อง server ที่รัน script ทีมต้องการ **ตรวจก่อนลูกค้าเจอปัญหา** ควรใช้อะไร?",
+      "q": "An e-commerce company's QA team wants to verify that the website's checkout flow (log in, add an item, pay) works every 5 minutes, even at 3 a.m. when no real users are visiting, and to capture screenshots and logs when any step fails. The team does not want to manage servers to run the script, and wants to **detect problems before customers do**. What should they use?",
       "options": [
-        "Route 53 health check ที่ตรวจ endpoint ของหน้า checkout ทุก 30 วินาที",
-        "X-Ray tracing บนเว็บเพื่อดูว่า request ของผู้ใช้จริงล้มเหลวที่ขั้นตอนใด",
-        "CloudWatch Synthetics canary ที่รันตาม schedule",
-        "CloudWatch alarm บน metric `5XXError` ของ load balancer หน้าเว็บ"
+        "A Route 53 health check that checks the checkout page endpoint every 30 seconds",
+        "X-Ray tracing on the website to see where real users' requests fail",
+        "A CloudWatch Synthetics canary that runs on a schedule",
+        "A CloudWatch alarm on the load balancer's `5XXError` metric for the website"
       ],
       "answerIndex": 2,
-      "explanation": "Synthetics canary เป็น script (Node.js/Python, Puppeteer/Selenium) ที่รันตาม schedule จำลองผู้ใช้ผ่าน flow หลายขั้นตอน เก็บ screenshot/HAR/log เป็น managed ไม่ต้องมี server · Route 53 health check ตรวจ endpoint เดี่ยว (HTTP/TCP) ไม่ทำ flow หลายขั้นและไม่มี screenshot · X-Ray ใช้ได้เมื่อมี request จริง ซึ่งตี 3 ไม่มี · alarm 5XX ก็ขึ้นกับ traffic จริงและไม่เห็น error ฝั่ง logic ที่ไม่คืน 5XX"
+      "explanation": "A Synthetics canary is a script (Node.js or Python with Puppeteer or Selenium) that runs on a schedule, simulating a user through a multi-step flow and capturing screenshots, HAR files and logs, fully managed with no servers · A Route 53 health check checks a single endpoint (HTTP or TCP), does not run multi-step flows and takes no screenshots · X-Ray works only when real requests exist, and there are none at 3 a.m. · A 5XX alarm also depends on real traffic and does not see logic errors that do not return 5XX"
     },
     {
-      "q": "ทีมข้อมูลมี Lambda ที่ต้องรันทุกวันเวลา 02:00 UTC เพื่อสรุปรายงาน ไม่ต้องการดูแล server ใด ๆ งานรันไม่เกิน 3 นาทีและเกิดวันละครั้ง ทีมต้องการ **ค่าใช้จ่ายและงานดูแลน้อยที่สุด** ควรตั้งค่าอย่างไร?",
+      "q": "A data team has a Lambda function that must run every day at 02:00 UTC to summarize a report, and does not want to manage any servers. The job runs for at most 3 minutes and occurs once a day. The team wants the **lowest cost and operational effort**. How should it configure this?",
       "options": [
-        "ตั้ง cron job บน EC2 t3.micro ที่ใช้ AWS CLI เรียก Lambda ตามเวลา",
-        "สร้าง Step Functions state machine ที่ loop รอ 24 ชั่วโมงแล้วเรียก Lambda",
-        "สร้าง EventBridge rule แบบ rate(1 day) เรียก Lambda ซึ่งจะรันตรงเวลา 02:00 UTC ทุกวันเสมอ",
-        "สร้าง EventBridge schedule rule แบบ cron เรียก Lambda เป็น target"
+        "Set up a cron job on an EC2 t3.micro that uses the AWS CLI to invoke Lambda on schedule",
+        "Create a Step Functions state machine that loops and waits 24 hours before invoking Lambda",
+        "Create an EventBridge rule with rate(1 day) that invokes Lambda, which will always run at exactly 02:00 UTC every day",
+        "Create an EventBridge schedule rule with a cron expression that invokes Lambda as the target"
       ],
       "answerIndex": 3,
-      "explanation": "EventBridge scheduled rule (cron/rate) เรียก Lambda ได้โดยตรง ไม่ต้องมีเครื่องและแทบไม่มีค่าใช้จ่ายเพิ่ม · EC2 ต้องดูแลเครื่องและจ่ายตลอดเวลา · Step Functions loop รอ 24 ชั่วโมงเสียค่า state transition/ความซับซ้อน และ Standard workflow รันได้ถึง 1 ปีแต่ไม่เหมาะ · rate(1 day) นับรอบจากเวลาที่สร้าง rule ไม่ได้กำหนดเวลานาฬิกา 02:00 UTC (ต้องใช้ cron)"
+      "explanation": "An EventBridge scheduled rule (cron or rate) can invoke Lambda directly with no machine and almost no extra cost · EC2 requires maintaining a machine and paying for it all the time · A Step Functions loop that waits 24 hours incurs state transition costs and complexity, and although Standard workflows can run for up to 1 year, it is not appropriate · rate(1 day) counts from the time the rule is created and does not set a wall-clock time of 02:00 UTC (you need cron for that)"
     },
     {
-      "q": "บริษัทมี 25 AWS accounts ใน Organizations และต้องการรวม event จากทุก account (เช่น EC2 state change) มาไว้ที่ security account เดียวเพื่อประมวลผลด้วย rule ชุดเดียว ทีมต้องการ **ไม่เปิดสิทธิ์ให้ account ภายนอก organization ส่งเข้ามา** และใช้ managed feature ของ EventBridge ควรตั้งค่าอย่างไร?",
+      "q": "A company has 25 AWS accounts in Organizations and wants to consolidate events from all accounts (for example, EC2 state changes) into a single security account to process with one set of rules. The team wants to **avoid giving accounts outside the organization permission to send events in** and to use a managed EventBridge feature. How should it configure this?",
       "options": [
-        "ตั้ง resource policy ของ event bus ปลายทางให้ organization ID แล้วให้แต่ละ account ตั้ง rule ส่งไป bus นั้น",
-        "ตั้ง resource policy ของ event bus ให้ Principal เป็น `*` แล้วให้แต่ละ account ส่ง event มาเอง",
-        "สร้าง IAM user ใน security account ให้แต่ละ account เรียก PutEvents ข้าม account ด้วย access key",
-        "ตั้ง CloudTrail organization trail แล้วให้ security account อ่านไฟล์จาก S3 เพื่อ trigger rule"
+        "Set the destination event bus's resource policy to the organization ID and have each account set a rule that sends to that bus",
+        "Set the event bus resource policy Principal to `*` and have each account send events by itself",
+        "Create an IAM user in the security account and have each account call PutEvents cross-account with an access key",
+        "Set up a CloudTrail organization trail and have the security account read files from S3 to trigger rules"
       ],
       "answerIndex": 0,
-      "explanation": "resource policy ของ event bus อนุญาตด้วยเงื่อนไข `aws:PrincipalOrgID` ให้ทุก account ใน organization ส่ง event ได้ และแต่ละ account ใช้ rule ที่ target เป็น bus ข้าม account จึงจำกัดเฉพาะ org · Principal `*` เปิดให้ทุก account ใน AWS ส่งได้ ขัดข้อกำหนด · IAM user + access key เป็น credential ระยะยาวที่จัดการยากและไม่จำเป็น · CloudTrail + S3 ไม่ใช่ event แบบ real-time และไม่ได้ trigger rule โดยตรง"
+      "explanation": "The event bus resource policy allows every account in the organization to send events with the `aws:PrincipalOrgID` condition, and each account uses a rule whose target is the cross-account bus, so access is limited to the org · A Principal of `*` lets every account in AWS send, which violates the requirement · An IAM user with an access key is a long-term credential that is hard to manage and unnecessary · CloudTrail with S3 is not real-time and does not trigger rules directly"
     },
     {
-      "q": "ทีมมี custom event bus ของแอป order และเปิดการเก็บ event ย้อนหลังของ bus นี้ไว้ตั้งแต่ก่อนเกิดปัญหา หลังแก้ bug ใน Lambda target ทีมต้องการ **ส่ง event ของเมื่อวานกลับเข้าไปประมวลผลใหม่** บน bus เดิม โดยไม่ต้องให้ producer ส่งซ้ำ ควรใช้ฟีเจอร์ใด?",
+      "q": "A team has a custom event bus for an order app and enabled an archive for this bus before the problem occurred. After fixing a bug in the Lambda target, the team wants to **send yesterday's events back for reprocessing** on the same bus without having the producer resend them. Which feature should it use?",
       "options": [
-        "ใช้ Schema Registry ดึง event เก่ากลับมาจาก schema ที่บันทึกไว้",
-        "ใช้ EventBridge Replay เลือกช่วงเวลาของเมื่อวานจาก archive บน bus",
-        "ตั้ง DLQ บน rule target แล้ว redrive event เก่าทั้งหมดจาก DLQ กลับมา",
-        "ใช้ CloudWatch Logs Insights query event เก่าแล้วส่งซ้ำด้วย PutEvents"
+        "Use Schema Registry to retrieve old events from the saved schemas",
+        "Use EventBridge Replay, selecting yesterday's time range from the bus's archive",
+        "Set a DLQ on the rule target and redrive all the old events from the DLQ",
+        "Use a CloudWatch Logs Insights query for the old events and resend them with PutEvents"
       ],
       "answerIndex": 1,
-      "explanation": "Archive ที่เปิดไว้เก็บ event ตาม filter/retention ที่ตั้งไว้ และ Replay ส่ง event ในช่วงเวลาที่เลือกกลับเข้า bus ได้ · Schema Registry เก็บโครงสร้าง (schema) ไม่ได้เก็บ event จริง · DLQ เก็บเฉพาะ event ที่ส่งถึง target ไม่สำเร็จ ไม่ใช่ event ที่ประมวลผลผิดแต่ส่งสำเร็จ · Logs Insights ต้องมี event อยู่ใน log ซึ่งไม่เป็นเช่นนั้นโดยปริยาย และต้องเขียนโค้ดส่งซ้ำเอง"
+      "explanation": "An enabled archive stores events according to the configured filter and retention, and Replay sends events from a selected time range back to the bus · Schema Registry stores the structure (schemas), not the actual events · A DLQ stores only events that failed to be delivered to the target, not events that were delivered but processed incorrectly · Logs Insights requires the events to be in a log, which is not the case by default, and you would have to write code to resend them yourself"
     },
     {
-      "q": "ทีมของบริษัท SaaS ใช้ X-Ray กับแอป microservices และต้องการหา trace ของลูกค้ารายหนึ่ง (`customerId = C-1042`) ที่รายงานว่าช้า ทีมต้องการ **ค้นหา trace ตาม customerId ใน X-Ray console หรือ filter expression** และ index ค่านี้ให้ค้นหาได้ ควรบันทึกค่านี้อย่างไรใน segment?",
+      "q": "A SaaS company's team uses X-Ray with a microservices app and wants to find the traces for one customer (`customerId = C-1042`) who reported slowness. The team wants to **search for traces by customerId in the X-Ray console or with a filter expression**, with this value indexed for searching. How should this value be recorded in the segment?",
       "options": [
-        "เพิ่มเป็น metadata ด้วย key `customerId` ใน namespace ของแอป",
-        "ใส่ใน HTTP header `X-Amzn-Trace-Id` โดยให้ค่าเป็น customerId โดยตรง",
-        "เพิ่มเป็น annotation ด้วย key `customerId`",
-        "เพิ่มเป็น subsegment ชื่อ `customerId` พร้อมค่าใน field `name`"
+        "Add it as metadata with the key `customerId` in the app's namespace",
+        "Put it in the `X-Amzn-Trace-Id` HTTP header, using the customerId as the value directly",
+        "Add it as an annotation with the key `customerId`",
+        "Add it as a subsegment named `customerId` with the value in the `name` field"
       ],
       "answerIndex": 2,
-      "explanation": "annotation เป็น key-value ที่ X-Ray index ไว้ ใช้ filter expression/ค้นหา trace ได้ (สูงสุด 50 ต่อ trace) · metadata เก็บข้อมูลเพิ่มแต่ไม่ถูก index จึงค้นหาไม่ได้ · header `X-Amzn-Trace-Id` เก็บ trace ID, parent, sampling decision ไม่ใช่ค่าธุรกิจ · subsegment ชื่อไม่ถูก index เป็น filter ของ customerId และทำให้ trace มีโครงสร้างผิดความหมาย"
+      "explanation": "An annotation is a key-value pair that X-Ray indexes, so you can use filter expressions to search traces (up to 50 per trace) · Metadata stores additional data but is not indexed, so it cannot be searched · The `X-Amzn-Trace-Id` header carries the trace ID, parent and sampling decision, not business values · A subsegment name is not indexed as a customerId filter and gives the trace a structure that does not match its meaning"
     },
     {
-      "q": "API ของบริษัทบน API Gateway (เปิด X-Ray tracing) ที่เรียก Lambda สร้าง trace จำนวนมาก ทีมต้องการ **ลดสัดส่วน trace ที่เก็บ** เหลือประมาณ 1% สำหรับ endpoint `/health` ที่ถูกเรียกถี่ ในขณะที่ endpoint อื่นใช้ค่า default ต่อไป และ **ไม่ต้องแก้โค้ดหรือ redeploy** ควรทำอย่างไร?",
+      "q": "A company's API on API Gateway (with X-Ray tracing enabled) that invokes Lambda generates a large number of traces. The team wants to **reduce the share of traces recorded** to about 1% for the frequently called `/health` endpoint, while other endpoints continue to use the default, and **without changing code or redeploying**. What should it do?",
       "options": [
-        "ตั้งค่า sampling rate ในโค้ดของ Lambda ด้วย X-Ray SDK แล้ว deploy เวอร์ชันใหม่",
-        "แก้ default sampling rule เป็น 1 request ต่อวินาทีและ 0.01 rate สำหรับทุก endpoint",
-        "ปิด active tracing ของ Lambda แล้วเปิดใหม่เมื่อต้องการ trace ของ endpoint อื่น",
-        "สร้าง sampling rule ใน X-Ray ที่ match URL path `/health` และตั้ง fixed rate 0.01"
+        "Set the sampling rate in the Lambda code using the X-Ray SDK and deploy a new version",
+        "Change the default sampling rule to 1 request per second and a 0.01 rate for every endpoint",
+        "Turn off Lambda active tracing and turn it back on when traces for other endpoints are needed",
+        "Create an X-Ray sampling rule that matches the URL path `/health` and set a fixed rate of 0.01"
       ],
       "answerIndex": 3,
-      "explanation": "X-Ray sampling rules (กำหนดใน console/API) ตั้งเงื่อนไข URL path, reservoir และ fixed rate ได้โดยไม่ต้องแก้หรือ deploy โค้ด จึงลด trace เฉพาะ `/health` · การตั้งในโค้ด Lambda ต้อง deploy ใหม่ ขัดข้อกำหนด · แก้ default rule กระทบทุก endpoint ซึ่งขัดข้อกำหนดที่ให้ endpoint อื่นคงเดิม · ปิดแล้วเปิด tracing เป็นการ on/off ทั้ง function ไม่ใช่การ sample ตาม endpoint"
+      "explanation": "X-Ray sampling rules (defined in the console or API) can set conditions on URL path, reservoir and fixed rate without changing or deploying code, so they reduce traces for `/health` only · Setting it in the Lambda code requires a new deployment, which violates the requirement · Changing the default rule affects every endpoint, which violates the requirement to leave other endpoints unchanged · Turning tracing off and on is an on/off switch for the whole function, not per-endpoint sampling"
     },
     {
-      "q": "ทีมของบริษัทลอจิสติกส์รัน container บน ECS Fargate และเปิด X-Ray SDK ในแอปแล้ว แต่ไม่พบ trace ใน X-Ray เลย ทีมตรวจพบว่าแอป instrument ถูกต้อง และ task role มีสิทธิ์พื้นฐานของแอปอยู่แล้ว ทีมต้องการ **ให้ trace ส่งถึง X-Ray** บน Fargate ควรทำอย่างไร?",
+      "q": "A logistics company's team runs containers on ECS Fargate and has enabled the X-Ray SDK in the app, but no traces appear in X-Ray at all. The team has verified that the app is instrumented correctly and that the task role already has the app's basic permissions. The team wants **traces to reach X-Ray** on Fargate. What should it do?",
       "options": [
-        "เพิ่ม X-Ray daemon เป็น sidecar container (UDP 2000) และให้ task role มี AWSXRayDaemonWriteAccess",
-        "ติดตั้ง X-Ray daemon บน host ของ Fargate แล้วให้ execution role มีสิทธิ์เขียน trace",
-        "เปิด Active Tracing ใน task definition ของ Fargate ให้ AWS จัดการ daemon แทน",
-        "เปิด port 443 ใน security group ของ task เพื่อให้ SDK ส่ง trace ตรงไป X-Ray API"
+        "Add the X-Ray daemon as a sidecar container (UDP 2000) and give the task role AWSXRayDaemonWriteAccess",
+        "Install the X-Ray daemon on the Fargate host and give the execution role permission to write traces",
+        "Enable Active Tracing in the Fargate task definition so AWS manages the daemon",
+        "Open port 443 in the task's security group so the SDK sends traces directly to the X-Ray API"
       ],
       "answerIndex": 0,
-      "explanation": "X-Ray SDK ส่ง segment ผ่าน UDP ไปที่ daemon (พอร์ต 2000) แล้ว daemon ส่งต่อให้ X-Ray ดังนั้นใน Fargate ต้องรัน daemon เป็น sidecar และ task role ต้องมีสิทธิ์ `PutTraceSegments` ผ่าน AWSXRayDaemonWriteAccess · Fargate เข้าถึง host ไม่ได้ · Active Tracing เป็นฟีเจอร์ของ Lambda/API Gateway ไม่ใช่ ECS · SDK ไม่ส่งตรงไป API ผ่าน 443 การเปิดพอร์ตจึงไม่แก้ปัญหา"
+      "explanation": "The X-Ray SDK sends segments over UDP to the daemon (port 2000), and the daemon forwards them to X-Ray, so on Fargate you must run the daemon as a sidecar, and the task role needs `PutTraceSegments` permission through AWSXRayDaemonWriteAccess · Fargate does not give access to the host · Active Tracing is a Lambda and API Gateway feature, not an ECS one · The SDK does not send directly to the API over 443, so opening the port does not fix the problem"
     },
     {
-      "q": "ทีมเปิด Active tracing ของ Lambda แล้วแต่ trace ไม่ปรากฏใน X-Ray ตรวจพบว่า execution role ของ function ไม่มีสิทธิ์เกี่ยวกับ X-Ray เลย บริษัทมีนโยบาย least privilege ที่ห้ามใช้ wildcard บน action ทีมต้องการ **ให้ function ส่ง trace ได้ตาม least privilege** ควรเพิ่มสิทธิ์ใด?",
+      "q": "A team enabled Active tracing on Lambda, but traces do not appear in X-Ray. They found that the function's execution role has no X-Ray permissions at all. The company has a least privilege policy that forbids wildcards on actions. The team wants **the function to be able to send traces under least privilege**. Which permissions should it add?",
       "options": [
-        "แนบ AWSXrayReadOnlyAccess ที่ execution role เพื่อให้อ่าน trace ที่ส่งเข้ามา",
-        "แนบ AWSXRayDaemonWriteAccess ที่ execution role (PutTraceSegments, PutTelemetryRecords)",
-        "เพิ่ม `xray:*` บน Resource `*` ให้ execution role เพื่อให้ใช้ได้ทุก action",
-        "เพิ่มสิทธิ์ `xray:GetTraceSummaries` และ `xray:BatchGetTraces` ให้ execution role"
+        "Attach AWSXrayReadOnlyAccess to the execution role so it can read the traces sent in",
+        "Attach AWSXRayDaemonWriteAccess to the execution role (PutTraceSegments, PutTelemetryRecords)",
+        "Add `xray:*` on Resource `*` to the execution role so it can use every action",
+        "Add the `xray:GetTraceSummaries` and `xray:BatchGetTraces` permissions to the execution role"
       ],
       "answerIndex": 1,
-      "explanation": "การส่ง trace ใช้ `xray:PutTraceSegments` และ `xray:PutTelemetryRecords` ซึ่งอยู่ใน AWSXRayDaemonWriteAccess จึงเป็นสิทธิ์ขั้นต่ำที่ถูกต้อง · AWSXrayReadOnlyAccess เป็นสิทธิ์อ่าน ไม่ได้ให้เขียน trace · `xray:*` เป็น wildcard ที่ขัดนโยบายและให้สิทธิ์เกินจำเป็น · GetTraceSummaries/BatchGetTraces เป็นสิทธิ์อ่าน trace ไม่ใช่ส่ง"
+      "explanation": "Sending traces uses `xray:PutTraceSegments` and `xray:PutTelemetryRecords`, which are in AWSXRayDaemonWriteAccess, making it the correct minimum permission · AWSXrayReadOnlyAccess grants read access and does not allow writing traces · `xray:*` is a wildcard that violates the policy and grants more than needed · GetTraceSummaries and BatchGetTraces are permissions for reading traces, not sending them"
     },
     {
-      "q": "แอปของบริษัทบน Elastic Beanstalk (Linux platform) ถูก instrument ด้วย X-Ray SDK แล้ว แต่ยังไม่มี trace ใน X-Ray ทีมมี environment ที่ scale เข้าออกบ่อยและไม่ต้องการแก้ AMI หรือ user data เอง ทีมต้องการเปิด daemon บน environment **ด้วยการตั้งค่าใน configuration** ควรทำอย่างไร?",
+      "q": "A company's app on Elastic Beanstalk (Linux platform) is instrumented with the X-Ray SDK, but there are still no traces in X-Ray. The team has an environment that scales in and out frequently and does not want to modify the AMI or user data itself. The team wants to enable the daemon on the environment **through configuration settings**. What should it do?",
       "options": [
-        "ใช้ user data script ติดตั้ง X-Ray daemon บน instance ทุกครั้งที่ environment scale",
-        "เปิด Active Tracing ใน Beanstalk environment เหมือนการตั้งค่าของ Lambda",
-        "เปิด X-Ray daemon ใน Software configuration หรือตั้ง `XRayEnabled: true` ใน `.ebextensions`",
-        "ตั้ง `AWS_XRAY_CONTEXT_MISSING` เป็น `LOG_ERROR` เพื่อให้ Beanstalk ส่ง trace อัตโนมัติ"
+        "Use a user data script to install the X-Ray daemon on every instance each time the environment scales",
+        "Enable Active Tracing in the Beanstalk environment like the Lambda setting",
+        "Enable the X-Ray daemon in the Software configuration or set `XRayEnabled: true` in `.ebextensions`",
+        "Set `AWS_XRAY_CONTEXT_MISSING` to `LOG_ERROR` so Beanstalk sends traces automatically"
       ],
       "answerIndex": 2,
-      "explanation": "Beanstalk มีตัวเลือก X-Ray daemon ใน console หรือ option `XRayEnabled` (namespace `aws:elasticbeanstalk:xray`) ใน `.ebextensions` ที่ติดตั้ง/รัน daemon ให้ทุก instance · user data script ทำได้แต่ต้องดูแลเองและไม่ใช่การตั้งค่า configuration ตามที่ขอ · Active Tracing ไม่ใช่ตัวเลือกของ Beanstalk · `AWS_XRAY_CONTEXT_MISSING` ควบคุมพฤติกรรมเมื่อ SDK ไม่มี context ไม่ได้เปิดการส่ง trace"
+      "explanation": "Beanstalk has an X-Ray daemon option in the console, or the `XRayEnabled` option (namespace `aws:elasticbeanstalk:xray`) in `.ebextensions`, which installs and runs the daemon on every instance · A user data script works but you must maintain it yourself and it is not a configuration setting as requested · Active Tracing is not a Beanstalk option · `AWS_XRAY_CONTEXT_MISSING` controls behavior when the SDK has no context and does not enable sending traces"
     },
     {
-      "q": "บริษัท SaaS ต้องการ instrument แอปด้วยมาตรฐานเปิด และส่ง trace ไปทั้ง AWS X-Ray และ Datadog **พร้อมกันจาก instrumentation ชุดเดียว** โดยไม่ผูกกับ vendor เดียวและไม่ต้องใส่ SDK ของแต่ละ vendor ในโค้ด ควรเลือกอะไร?",
+      "q": "A SaaS company wants to instrument its app using an open standard and send traces to both AWS X-Ray and Datadog **at the same time from a single instrumentation**, without being tied to one vendor and without putting each vendor's SDK in the code. What should it choose?",
       "options": [
-        "X-Ray SDK ร่วมกับ X-Ray daemon บนทุก instance",
-        "CloudWatch Embedded Metric Format ใน log ของแอปพลิเคชัน",
-        "CloudWatch ServiceLens ที่รวม trace, metric และ log ใน console เดียว",
+        "The X-Ray SDK together with the X-Ray daemon on every instance",
+        "CloudWatch Embedded Metric Format in the application's logs",
+        "CloudWatch ServiceLens, which combines traces, metrics and logs in a single console",
         "AWS Distro for OpenTelemetry (ADOT)"
       ],
       "answerIndex": 3,
-      "explanation": "ADOT เป็น distribution ของ OpenTelemetry ที่ instrument ครั้งเดียวแล้วส่งออกไปหลายปลายทาง (X-Ray, Datadog, ฯลฯ) ด้วย collector · X-Ray SDK/daemon ส่งเฉพาะไป X-Ray และผูกกับ API ของ AWS · EMF เป็นรูปแบบ log สำหรับสร้าง metric ไม่ใช่ trace · ServiceLens เป็นหน้าจอแสดงผลที่ดึงข้อมูลจาก X-Ray/CloudWatch ไม่ใช่ instrumentation และไม่ส่งไป Datadog"
+      "explanation": "ADOT is a distribution of OpenTelemetry that you instrument once and then export to multiple destinations (X-Ray, Datadog and others) through a collector · The X-Ray SDK and daemon send only to X-Ray and are tied to AWS APIs · EMF is a log format for creating metrics, not traces · ServiceLens is a visualization console that draws on X-Ray and CloudWatch data; it is not instrumentation and does not send to Datadog"
     },
     {
-      "q": "ทีมต้องสืบหาสาเหตุที่ S3 bucket สำคัญถูกลบเมื่อสัปดาห์ที่แล้ว ว่า **ใครเป็นคนเรียก `DeleteBucket` และมาจาก IP ใด** ทีมไม่เคยสร้าง trail ไว้ก่อนหน้า และ account นี้ใช้ค่าตั้งต้นของ CloudTrail เท่านั้น ควรทำอย่างไร?",
+      "q": "A team must investigate why an important S3 bucket was deleted last week, specifically **who called `DeleteBucket` and from which IP address**. The team never created a trail beforehand, and the account uses only CloudTrail's defaults. What should it do?",
       "options": [
-        "ค้นหา event `DeleteBucket` ใน CloudTrail event history ของ account",
-        "รัน CloudWatch Logs Insights กับ log group ของ S3 เพื่อหา request ที่ลบ bucket",
-        "เปิด X-Ray tracing บน S3 แล้วค้น trace ย้อนหลังที่เกี่ยวกับการลบ bucket",
-        "ใช้ AWS Config timeline ของ bucket เพื่อดูว่า IP ใดเรียกลบ bucket"
+        "Search for the `DeleteBucket` event in the account's CloudTrail event history",
+        "Run CloudWatch Logs Insights on S3's log group to find the request that deleted the bucket",
+        "Enable X-Ray tracing on S3 and search for past traces related to the bucket deletion",
+        "Use the AWS Config timeline of the bucket to see which IP called the deletion"
       ],
       "answerIndex": 0,
-      "explanation": "CloudTrail event history เก็บ management event ของ 90 วันล่าสุดให้โดยอัตโนมัติ (มี userIdentity และ sourceIPAddress) แม้ไม่ได้สร้าง trail · S3 ไม่มี log group ของ CloudWatch ให้โดยปริยาย · X-Ray ไม่ได้ trace S3 API ภายใน account · AWS Config บันทึกการเปลี่ยน configuration ของ resource แต่ไม่ระบุ IP/ผู้เรียก API ในรายละเอียดแบบ CloudTrail"
+      "explanation": "CloudTrail event history automatically keeps the last 90 days of management events (including userIdentity and sourceIPAddress) even if no trail was created · S3 has no CloudWatch log group by default · X-Ray does not trace S3 API calls within an account · AWS Config records changes to a resource's configuration but does not give the IP or API caller in the way CloudTrail does"
     },
     {
-      "q": "ฝ่าย compliance ของบริษัทกฎหมายต้องการบันทึกว่าใครเรียก `GetObject` กับไฟล์ใน S3 bucket ที่เก็บเอกสารลูกค้า ทีมเปิด trail ของ CloudTrail ไว้แล้วแบบ multi-region แต่ค้นไม่เจอ event การอ่านไฟล์เลย ทีมต้องการ **บันทึกการเข้าถึง object ระดับไฟล์** ควรทำอย่างไร?",
+      "q": "The compliance department of a law firm wants to record who calls `GetObject` on files in an S3 bucket that stores client documents. The team has enabled a multi-region CloudTrail trail but cannot find any file read events. The team wants to **record object-level access**. What should it do?",
       "options": [
-        "เปิด CloudTrail Insights เพื่อให้บันทึกการเข้าถึง object ที่ผิดปกติเพิ่มเติม",
-        "ตั้ง trail ให้บันทึก S3 data events ของ bucket นั้น",
-        "เปลี่ยน trail เป็นแบบ management events ชนิด Read/Write ทั้งหมด",
-        "เปิด log file integrity validation เพื่อให้บันทึกการเข้าถึง object ครบถ้วน"
+        "Enable CloudTrail Insights so it additionally records unusual object access",
+        "Configure the trail to record S3 data events for that bucket",
+        "Change the trail to record all Read/Write management events",
+        "Enable log file integrity validation so that object access is recorded completely"
       ],
       "answerIndex": 1,
-      "explanation": "`GetObject` เป็น data event (data plane) ซึ่งไม่ถูกบันทึกโดยปริยาย ต้องเปิด data events สำหรับ S3 bucket/prefix ที่ต้องการ (มีค่าใช้จ่ายเพิ่ม) · Insights วิเคราะห์ pattern ผิดปกติของ management event/API rate ไม่ได้เพิ่ม data event · management events แบบ Read/Write ไม่รวม object-level API · integrity validation ตรวจความถูกต้องของไฟล์ log ไม่ได้เพิ่มชนิด event"
+      "explanation": "`GetObject` is a data event (data plane) that is not recorded by default, so you must enable data events for the S3 bucket or prefix you need (at extra cost) · Insights analyzes unusual patterns in management events and API rates and does not add data events · Read/Write management events do not include object-level APIs · Integrity validation checks the correctness of log files and does not add event types"
     },
     {
-      "q": "ทีมความปลอดภัยของบริษัทธนาคารต้องการได้รับแจ้งเตือนทาง SNS **แบบ near-real-time (ภายในไม่กี่นาที)** เมื่อมีผู้ใช้เรียก `StopInstances` กับ EC2 ใน production ทีมมี trail ที่ส่งไฟล์ log ไป S3 อยู่แล้ว และ **ไม่ต้องการรอไฟล์ log ที่ส่งไป S3** ควรทำอย่างไร?",
+      "q": "A bank's security team wants to be alerted through SNS **in near real time (within a few minutes)** when a user calls `StopInstances` on production EC2 instances. The team already has a trail that delivers log files to S3, and **does not want to wait for log files to be delivered to S3**. What should it do?",
       "options": [
-        "ตั้ง Athena query บนไฟล์ CloudTrail ใน S3 ทุก 1 นาทีแล้วส่งผลไป SNS",
-        "ตั้ง CloudWatch alarm บน metric `StatusCheckFailed` ของ EC2 ให้ส่งไป SNS",
-        "สร้าง EventBridge rule จับ event `AWS API Call via CloudTrail` ที่ eventName เป็น StopInstances ส่งไป SNS",
-        "เปิด CloudTrail Insights แล้วให้ Insights ส่งแจ้งเตือนเองเมื่อพบ event StopInstances ทุกครั้ง"
+        "Run an Athena query on the CloudTrail files in S3 every minute and send the results to SNS",
+        "Set a CloudWatch alarm on the EC2 `StatusCheckFailed` metric that sends to SNS",
+        "Create an EventBridge rule that matches `AWS API Call via CloudTrail` events with eventName StopInstances and sends them to SNS",
+        "Enable CloudTrail Insights and have Insights send an alert itself on every StopInstances event"
       ],
       "answerIndex": 2,
-      "explanation": "EventBridge รับ management event จาก CloudTrail แบบ near-real-time (near-real-time โดยปกติไม่กี่นาที) และ rule จับ eventName แล้วส่ง SNS ได้ · Athena + S3 ต้องรอไฟล์ถูกส่งก่อน (ประมาณ 5 นาที) และต้องมี scheduler/โค้ดเพิ่ม · StatusCheckFailed เป็น metric สุขภาพ ไม่ใช่การหยุด instance โดยผู้ใช้ · Insights ตรวจ activity ผิดปกติเชิงสถิติ ไม่ได้แจ้งทุก StopInstances"
+      "explanation": "EventBridge receives management events from CloudTrail in near real time (usually within a few minutes), and a rule can match the eventName and send to SNS · Athena with S3 must wait for the files to be delivered (about 5 minutes) and needs an extra scheduler or code · StatusCheckFailed is a health metric and does not represent a user stopping an instance · Insights detects statistically unusual activity and does not alert on every StopInstances"
     },
     {
-      "q": "ผู้ตรวจสอบภายนอกของบริษัทประกันต้องการหลักฐานว่าไฟล์ log ของ CloudTrail ที่เก็บใน S3 **ไม่ถูกแก้ไขหรือลบ** หลังถูกเขียนลงไป โดยต้องสามารถตรวจสอบเชิงเทคนิคได้ว่าไฟล์ไม่ถูกเปลี่ยน (ไม่ใช่แค่ป้องกัน) ทีมต้องการเปิดฟีเจอร์ที่ **พิสูจน์ความถูกต้องของไฟล์ log** ควรตั้งค่าอย่างไร?",
+      "q": "An external auditor for an insurance company wants evidence that the CloudTrail log files stored in S3 **have not been modified or deleted** since they were written, and it must be technically verifiable that the files have not changed (not merely prevented). The team wants to enable the feature that **proves the integrity of the log files**. How should it configure this?",
       "options": [
-        "เปิด CloudTrail Insights บน trail เพื่อให้ตรวจจับการแก้ไขไฟล์ log ที่เก็บใน S3 ได้อัตโนมัติ",
-        "เปิด S3 Object Lock แบบ compliance บน bucket ที่เก็บ log เพื่อใช้เป็นหลักฐานว่าไฟล์ไม่ถูกแก้",
-        "เข้ารหัสไฟล์ log ด้วย SSE-KMS ด้วย customer managed key แล้วใช้ key policy เป็นหลักฐานยืนยัน",
-        "เปิด log file integrity validation บน trail แล้วใช้ `aws cloudtrail validate-logs`"
+        "Enable CloudTrail Insights on the trail so it automatically detects modifications to log files stored in S3",
+        "Enable S3 Object Lock in compliance mode on the bucket that stores the logs as evidence the files were not modified",
+        "Encrypt the log files with SSE-KMS using a customer managed key and use the key policy as proof",
+        "Enable log file integrity validation on the trail and use `aws cloudtrail validate-logs`"
       ],
       "answerIndex": 3,
-      "explanation": "log file integrity validation สร้างไฟล์ digest ที่เซ็นด้วย SHA-256 + RSA และใช้ `validate-logs` พิสูจน์ว่าไฟล์ไม่ถูกแก้/ลบ · Insights ตรวจ API activity ผิดปกติ ไม่ได้ตรวจไฟล์ log · Object Lock ป้องกันการลบ/เขียนทับแต่ไม่ได้เป็นหลักฐานเชิงเทคนิคของการไม่ถูกแก้ตามที่ผู้ตรวจต้องการ · SSE-KMS เข้ารหัสข้อมูลที่เก็บ ไม่ได้พิสูจน์ความไม่เปลี่ยนแปลง"
+      "explanation": "Log file integrity validation creates digest files signed with SHA-256 and RSA, and `validate-logs` proves the files were not modified or deleted · Insights detects unusual API activity and does not check log files · Object Lock prevents deletion and overwrites but is not technical evidence of non-modification as the auditor requires · SSE-KMS encrypts stored data and does not prove immutability"
     },
     {
-      "q": "บริษัทต้องเก็บ audit log การเรียก API ของ **ทุก account ใน AWS Organizations ทุก Region** ไว้ 7 ปีเพื่อ compliance และต้อง query ย้อนหลังได้ด้วย SQL ทีมต้องการ **ตั้งค่าจากจุดเดียวที่ management account** และไม่ต้องสร้าง trail ในแต่ละ account ควรทำอย่างไร?",
+      "q": "A company must keep an audit log of API calls for **every account in AWS Organizations in every Region** for 7 years for compliance, and must be able to query it later with SQL. The team wants to **set this up from a single point in the management account** without creating a trail in each account. What should it do?",
       "options": [
-        "สร้าง organization trail แบบ multi-region ส่งไป S3 พร้อม lifecycle 7 ปี แล้ว query ด้วย Athena",
-        "ใช้ CloudTrail event history ของแต่ละ account ซึ่งเก็บได้ 7 ปีโดยปริยาย",
-        "สร้าง trail แยกในแต่ละ account แล้วส่ง log เข้า CloudWatch Logs ที่ตั้ง retention เป็น 7 ปี",
-        "เปิด CloudTrail Insights ในทุก account เพื่อเก็บ event ที่สำคัญไว้นานถึง 7 ปีเต็ม"
+        "Create a multi-region organization trail that delivers to S3 with a 7-year lifecycle, and query it with Athena",
+        "Use each account's CloudTrail event history, which keeps 7 years by default",
+        "Create a separate trail in each account and send the logs to CloudWatch Logs with a 7-year retention",
+        "Enable CloudTrail Insights in every account to keep the important events for a full 7 years"
       ],
       "answerIndex": 0,
-      "explanation": "organization trail ที่สร้างจาก management account ครอบคลุมทุก member account และ multi-region ส่งไป S3 กลาง เก็บตาม lifecycle 7 ปี และ Athena query ได้ · event history เก็บเพียง 90 วันและดูแยกต่อ account · trail แยกต่อ account ขัดกับ \"จุดเดียว\" และ CloudWatch Logs query แบบ SQL ไม่ได้ · Insights ไม่ได้เก็บ event ระยะยาวแต่ตรวจ activity ผิดปกติ"
+      "explanation": "An organization trail created from the management account covers all member accounts and, being multi-region, delivers to a central S3 bucket kept under a 7-year lifecycle, and Athena can query it · Event history keeps only 90 days and is viewed per account · A separate trail per account conflicts with the \"single point\" requirement, and CloudWatch Logs cannot be queried with SQL · Insights does not store events long term; it detects unusual activity"
     },
     {
-      "q": "ผู้ใช้ร้องเรียนว่าเว็บ e-commerce ของบริษัทช้ามากเป็นบางครั้ง ระบบประกอบด้วย API Gateway, Lambda 4 ตัว, DynamoDB และ SQS ทีมไม่รู้ว่าคอขวดอยู่ที่ service ใด และต้องการ **จุดคอขวดของ request ที่ผ่านหลาย service พร้อมแผนภาพความสัมพันธ์ของ service** ที่เกิดจาก request จริง ควรใช้อะไร?",
+      "q": "Users complain that an e-commerce company's website is very slow at times. The system consists of API Gateway, 4 Lambda functions, DynamoDB and SQS. The team does not know which service is the bottleneck and wants to **find the bottleneck for requests that pass through multiple services, along with a diagram of the services' relationships** built from real requests. What should it use?",
       "options": [
-        "CloudTrail ดู API call ของแต่ละ service เพื่อหา request ที่ช้า",
-        "AWS X-Ray ดู service map และ trace ของ request",
-        "CloudWatch Logs Insights query log ของ Lambda แต่ละตัวทีละ log group",
-        "CloudWatch Synthetics canary เพื่อวัดเวลาตอบสนองของ API จากภายนอก"
+        "CloudTrail, viewing each service's API calls to find slow requests",
+        "AWS X-Ray, viewing the service map and the traces of requests",
+        "CloudWatch Logs Insights, querying each Lambda function's log group one at a time",
+        "A CloudWatch Synthetics canary to measure the API's response time from outside"
       ],
       "answerIndex": 1,
-      "explanation": "X-Ray ติดตาม request แบบ end-to-end เห็น latency ต่อ segment/subsegment และสร้าง service map ที่ชี้จุดช้าและ error · CloudTrail บันทึกว่าใครเรียก API อะไร ไม่ใช่ latency ของ request ผู้ใช้ · Logs Insights ต้องหาและเชื่อม log ข้าม service เอง ไม่มีแผนภาพ · Synthetics วัดภาพรวมจากภายนอก ไม่ได้บอกว่า service ใดภายในช้า"
+      "explanation": "X-Ray traces requests end to end, shows latency per segment and subsegment, and builds a service map that pinpoints slow spots and errors · CloudTrail records who called which API, not the latency of user requests · Logs Insights requires you to find and correlate logs across services yourself and gives no diagram · Synthetics measures the overall experience from outside and does not say which internal service is slow"
     },
     {
-      "q": "ทีม platform ต้อง query รายละเอียดของ trace ใน X-Ray ผ่านโค้ด โดยกรองตาม annotation `customerId` ในช่วง 1 ชั่วโมงที่ผ่านมา แล้วดึง **segment เต็มของ trace ที่ตรงเงื่อนไข** ไปวิเคราะห์ต่อ ทีมควรเรียก API ใดตามลำดับ?",
+      "q": "A platform team must query X-Ray trace details through code, filtering by the `customerId` annotation over the past 1 hour, and then retrieve the **full segments of the matching traces** for further analysis. Which APIs should the team call, and in what order?",
       "options": [
-        "เรียก GetTraceSummaries แล้วเรียก GetTraceGraph เพื่อดึง segment เต็มของ trace เหล่านั้น",
-        "เรียก GetServiceGraph พร้อม filter expression แล้วเรียก BatchGetTraces ตาม trace ID ที่ได้",
-        "เรียก GetTraceSummaries พร้อม filter expression แล้วเรียก BatchGetTraces",
-        "เรียก BatchGetTraces พร้อม filter expression ตาม annotation โดยตรงเพียงครั้งเดียว"
+        "Call GetTraceSummaries, then call GetTraceGraph to retrieve the full segments of those traces",
+        "Call GetServiceGraph with a filter expression, then call BatchGetTraces with the resulting trace IDs",
+        "Call GetTraceSummaries with a filter expression, then call BatchGetTraces",
+        "Call BatchGetTraces directly with a filter expression on the annotation, just once"
       ],
       "answerIndex": 2,
-      "explanation": "GetTraceSummaries คืน trace ID และสรุปตาม filter expression/ช่วงเวลา แล้ว BatchGetTraces ดึง segment เต็มตาม trace ID เหล่านั้น · GetTraceGraph คืนกราฟของ service ที่ trace ผ่าน ไม่ใช่ segment เต็ม · GetServiceGraph คืนกราฟของ service ไม่ได้คืน trace ID ให้ส่งต่อ · BatchGetTraces รับเฉพาะ trace ID ไม่รับ filter expression"
+      "explanation": "GetTraceSummaries returns trace IDs and summaries based on a filter expression and time range, then BatchGetTraces retrieves the full segments for those trace IDs · GetTraceGraph returns the graph of services a trace passed through, not the full segments · GetServiceGraph returns a graph of services and does not return trace IDs to pass on · BatchGetTraces accepts only trace IDs and does not accept filter expressions"
     },
     {
-      "q": "ทีม DevOps กำลังตั้ง CloudWatch alarm ใหม่ที่ส่งแจ้งเตือนไปยัง SNS (ส่งต่อไป Slack และ PagerDuty) และต้องการ **ทดสอบทันทีว่า action ทำงานจริง** โดยไม่ต้องรอให้ metric เกิน threshold และไม่แก้ค่า threshold หรือ metric ของ production ทีมต้องการให้ state กลับตามเดิมเมื่อประเมินรอบถัดไป ควรทำอย่างไร?",
+      "q": "A DevOps team is setting up a new CloudWatch alarm that sends notifications to SNS (forwarded to Slack and PagerDuty) and wants to **test immediately that the action really works**, without waiting for the metric to exceed the threshold and without changing the production threshold or metric. The team wants the state to return to normal on the next evaluation. What should it do?",
       "options": [
-        "รัน `aws cloudwatch put-metric-data` ส่งค่าสูงเข้า metric เดียวกันเพื่อให้เกิน threshold",
-        "ลดค่า threshold ของ alarm ให้ต่ำจน metric ปัจจุบันเข้า ALARM แล้วค่อยปรับกลับ",
-        "ตั้ง composite alarm ที่ใช้ alarm นี้แล้วบังคับให้ rule เป็น true เพื่อทดสอบ",
-        "รัน `aws cloudwatch set-alarm-state --state-value ALARM` กับ alarm นั้น"
+        "Run `aws cloudwatch put-metric-data` to send a high value into the same metric so it exceeds the threshold",
+        "Lower the alarm's threshold until the current metric goes into ALARM, then change it back",
+        "Create a composite alarm that uses this alarm and force the rule to true to test it",
+        "Run `aws cloudwatch set-alarm-state --state-value ALARM` on that alarm"
       ],
       "answerIndex": 3,
-      "explanation": "`set-alarm-state` เปลี่ยน state ชั่วคราวเพื่อทดสอบ action ของ alarm (SNS ฯลฯ) และเมื่อ alarm ประเมินรอบถัดไป state จะกลับตามข้อมูลจริง ไม่กระทบ metric หรือ threshold · put-metric-data เขียนข้อมูลปลอมเข้า metric จริง ทำให้ข้อมูล production ปนเปื้อน · การเปลี่ยน threshold แก้การตั้งค่า alarm ซึ่งเสี่ยงลืมกู้ค่า · composite alarm ไม่มีการ \"บังคับ rule\" เป็น true และเป็นการเพิ่ม resource ที่ไม่ได้ทดสอบ alarm เดิม"
+      "explanation": "`set-alarm-state` temporarily changes the state to test the alarm's actions (SNS and others), and on the alarm's next evaluation the state returns to reflect the real data, without affecting the metric or threshold · put-metric-data writes fake data into the real metric, contaminating production data · Changing the threshold edits the alarm's configuration, with a risk of forgetting to restore it · A composite alarm has no way to \"force a rule\" to true, and it adds a resource that does not test the original alarm"
     }
   ]
 };

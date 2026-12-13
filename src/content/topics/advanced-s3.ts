@@ -707,213 +707,213 @@ const topic: Topic = {
   ],
   "examQuestions": [
     {
-      "q": "บริษัทอีคอมเมิร์ซเก็บ access log ของ load balancer ไว้ใน bucket `lb-logs` ภายใต้ prefix `logs/` ทีม FinOps ต้องการให้ log ย้ายไป Standard-IA เมื่ออายุ 60 วัน ไป Glacier Flexible Retrieval เมื่ออายุ 180 วัน และถูกลบเมื่อครบ 365 วัน โดยทีมมีวิศวกรน้อยและต้องการ **ตั้งค่าครั้งเดียวโดยไม่ต้องดูแลโค้ดหรือ pipeline เพิ่ม** ควรใช้อะไร?",
+      "q": "An e-commerce company stores load balancer access logs in the `lb-logs` bucket under the `logs/` prefix. The FinOps team wants logs to move to Standard-IA at 60 days, move to S3 Glacier Flexible Retrieval at 180 days, and be deleted at 365 days. The team has few engineers and wants a solution that is **configured once, with no additional code or pipelines to maintain**. Which solution should the team use?",
       "options": [
-        "S3 Lifecycle rule ที่กรองด้วย prefix `logs/` และกำหนดทั้ง transition และ expiration action",
-        "S3 Event Notifications ไปยัง Lambda ที่ตรวจอายุไฟล์ แล้วเรียก `CopyObject` เปลี่ยน class และลบไฟล์ที่ครบกำหนด",
-        "S3 Intelligent-Tiering พร้อมเปิด Archive Access tiers ซึ่งจะย้ายและลบ object ตามช่วงอายุที่กำหนดให้เอง",
-        "S3 Storage Class Analysis ที่กำหนด filter เป็น `logs/` เพื่อให้ S3 ย้ายและลบ object ตามผลวิเคราะห์โดยอัตโนมัติ"
+        "An S3 Lifecycle rule filtered by the `logs/` prefix that defines both transition and expiration actions",
+        "S3 Event Notifications to a Lambda function that checks object age, calls `CopyObject` to change the storage class, and deletes objects that have expired",
+        "S3 Intelligent-Tiering with the Archive Access tiers enabled, which moves and deletes objects automatically according to the specified ages",
+        "S3 Storage Class Analysis with the filter set to `logs/` so that S3 moves and deletes objects automatically based on the analysis results"
       ],
       "answerIndex": 0,
-      "explanation": "**Lifecycle rule** รองรับทั้ง **transition** (ตามอายุ) และ **expiration** กรองด้วย prefix/tag ได้ และไม่ต้องมีโค้ด · Event Notifications + Lambda ทำได้แต่ต้องเขียนและดูแลโค้ดเอง ซึ่งขัดกับเงื่อนไข · Intelligent-Tiering ย้าย tier ตามพฤติกรรมการเข้าถึง ไม่ใช่ตามอายุที่กำหนด และไม่ลบ object · Storage Class Analysis เป็นรายงานคำแนะนำ ไม่ได้ย้ายหรือลบ object ให้"
+      "explanation": "A **Lifecycle rule** supports both **transition** (by age) and **expiration**, can filter by prefix or tag, and requires no code · Event Notifications with Lambda can work but require you to write and maintain code, which violates the requirement · Intelligent-Tiering moves tiers based on access behavior rather than specified ages, and it does not delete objects · Storage Class Analysis is a recommendation report and does not move or delete objects"
     },
     {
-      "q": "แอปเอกสารสัญญาออนไลน์เปิด versioning บน bucket `contracts` และผู้ใช้แก้ไขไฟล์เดิมซ้ำบ่อย ทำให้ noncurrent version สะสมจนค่า storage พุ่งขึ้นทุกเดือน ฝ่ายกฎหมายยืนยันว่าต้องเก็บ version ล่าสุดไว้เสมอ แต่ version ที่ถูกแทนที่แล้วเกิน 30 วันไม่ต้องเก็บ ทีมต้องการลดค่า storage **โดยไม่กระทบไฟล์ปัจจุบัน** ควรทำอย่างไร?",
+      "q": "An online contract application enables versioning on the `contracts` bucket. Users edit the same files repeatedly, and noncurrent versions accumulate, so storage costs rise every month. The legal department confirms that the latest version must always be kept, but versions that were replaced more than 30 days ago do not need to be kept. The team wants to reduce storage costs **without affecting the current files**. What should the team do?",
       "options": [
-        "ตั้ง lifecycle rule ที่ใช้ expiration action กับ current version ของ object หลังอายุ 30 วัน",
-        "ตั้ง lifecycle rule ที่ใช้ noncurrent version expiration หลังจาก version นั้นไม่เป็น current ครบ 30 วัน",
-        "suspend versioning ของ bucket เพื่อให้ S3 ลบ version เก่าที่เกิน 30 วันออกให้เองในรอบประมวลผล",
-        "เปิด S3 Storage Class Analysis บน bucket เพื่อให้ลบ noncurrent version ที่ไม่ถูกเข้าถึงเกิน 30 วัน"
+        "Configure a lifecycle rule that applies an expiration action to the current version of objects after 30 days",
+        "Configure a lifecycle rule that uses noncurrent version expiration 30 days after the version becomes noncurrent",
+        "Suspend versioning on the bucket so that S3 deletes versions older than 30 days automatically during its processing cycle",
+        "Enable S3 Storage Class Analysis on the bucket to delete noncurrent versions that have not been accessed for more than 30 days"
       ],
       "answerIndex": 1,
-      "explanation": "Lifecycle มี action แยกสำหรับ **noncurrent versions** (นับอายุจากตอนที่ version นั้นถูกแทนที่) ซึ่งไม่กระทบ current version · expiration ของ current version จะสร้าง delete marker ให้ไฟล์ปัจจุบัน ขัดกับข้อกำหนดเก็บไฟล์ล่าสุด · **suspend versioning ไม่ลบ version เดิม** ค่า storage จึงไม่ลด · Storage Class Analysis เป็นเพียงรายงานคำแนะนำ ไม่ลบ object"
+      "explanation": "Lifecycle has separate actions for **noncurrent versions** (age is counted from the time the version was replaced) that do not affect the current version · Expiring the current version creates a delete marker for the current file, which violates the requirement to keep the latest file · **Suspending versioning does not delete existing versions**, so storage costs do not decrease · Storage Class Analysis is only a recommendation report and does not delete objects"
     },
     {
-      "q": "ทีมแอปสตรีมวิดีโออัปโหลดไฟล์ขนาดใหญ่เข้า bucket `raw-video` ผ่านมือถือซึ่งสัญญาณขาดบ่อยกลางการอัปโหลด ปลายเดือนทีมพบว่าบิล S3 สูงกว่าที่คาด ทั้งที่ Storage Lens และ list object แสดงขนาดรวมของ object ที่เห็นน้อยมาก และไม่มี versioning ใน bucket นี้ สาเหตุที่น่าจะเป็นที่สุด และวิธีแก้ที่ถูกต้องคืออะไร?",
+      "q": "A video streaming team uploads large files to the `raw-video` bucket from mobile devices whose connections often drop in the middle of an upload. At the end of the month, the team finds that the S3 bill is higher than expected, even though Storage Lens and object listings show a very small total size for the visible objects, and the bucket does not use versioning. What is the MOST likely cause, and what is the correct fix?",
       "options": [
-        "มี noncurrent version สะสมจากการอัปโหลดซ้ำ จึงตั้ง lifecycle ให้ลบ noncurrent version หลังจากเกินจำนวนวัน",
-        "มี delete marker ค้างจำนวนมากใน bucket จึงตั้ง lifecycle ให้ลบ expired object delete marker ทิ้งทั้งหมด",
-        "มี part ของ multipart upload ที่ไม่สมบูรณ์ค้างอยู่ จึงตั้ง lifecycle ให้ลบ incomplete multipart upload เมื่อเกินจำนวนวัน",
-        "มี object ที่ transition ไป Glacier ก่อนครบ minimum duration จึงยกเลิก lifecycle transition ทั้งหมดของ bucket เพื่อเลี่ยงค่า early deletion"
+        "Noncurrent versions have accumulated from repeated uploads, so configure a lifecycle rule to delete noncurrent versions after a number of days",
+        "A large number of delete markers remain in the bucket, so configure a lifecycle rule to remove all expired object delete markers",
+        "Parts of incomplete multipart uploads remain, so configure a lifecycle rule to delete incomplete multipart uploads after a number of days",
+        "Objects were transitioned to Glacier before the minimum storage duration, so cancel all lifecycle transitions on the bucket to avoid early deletion charges"
       ],
       "answerIndex": 2,
-      "explanation": "Part ของ **incomplete multipart upload** ยังคิดค่า storage แต่ไม่ปรากฏในรายการ object ปกติ แก้ด้วย lifecycle action **AbortIncompleteMultipartUpload** (ระบุจำนวนวัน) · bucket ไม่เปิด versioning จึงไม่มี noncurrent version หรือ delete marker สะสม · ค่าธรรมเนียม early deletion ของ Glacier เกิดกับ object ที่มีอยู่ ไม่ได้ทำให้ขนาดที่มองเห็นน้อยผิดปกติ"
+      "explanation": "Parts of an **incomplete multipart upload** still incur storage charges but do not appear in normal object listings. Fix this with the lifecycle action **AbortIncompleteMultipartUpload** (specify the number of days) · The bucket does not use versioning, so noncurrent versions and delete markers cannot accumulate · Glacier early deletion fees apply to existing objects and would not cause the visible size to be unusually small"
     },
     {
-      "q": "บริษัทสื่อมีรูปข่าวหลายล้านไฟล์ใน S3 Standard ทีมวิศวกรรมสงสัยว่าควรกำหนด lifecycle transition ไป Standard-IA เมื่อใดจึงจะประหยัดจริง แต่ไม่ต้องการย้าย object โดยไม่มีข้อมูล และต้องการให้เป็นฝ่ายตัดสินใจเองเมื่ออ่านรายงานแล้ว โดยกรองเฉพาะ prefix `archive/` ควรใช้เครื่องมือใด?",
+      "q": "A media company has millions of news photos in S3 Standard. The engineering team wonders when to configure a lifecycle transition to Standard-IA to realize real savings. The team does not want to move objects without data and wants to make the decision itself after reading a report, filtering only the `archive/` prefix. Which tool should the team use?",
       "options": [
-        "ตั้ง lifecycle transition ไป Standard-IA ทันทีที่ prefix `archive/` แล้วค่อยดู cost เปรียบเทียบหลังสิ้นเดือน",
-        "เปิด S3 Event Notifications ประเภท `s3:ObjectAccessed` เพื่อนับจำนวนการเข้าถึงของแต่ละ object ส่งเข้า Lambda",
-        "ย้าย object ทั้งหมดใน `archive/` ไป S3 Intelligent-Tiering แล้วอ่านรายงานจาก tier ที่ S3 เลือกให้แต่ละ object",
-        "เปิด S3 Storage Class Analysis บน prefix `archive/` เพื่อดูรายงาน access pattern ก่อนกำหนด lifecycle"
+        "Configure a lifecycle transition to Standard-IA on the `archive/` prefix immediately and compare costs at the end of the month",
+        "Enable S3 Event Notifications of type `s3:ObjectAccessed` to count accesses to each object and send them to Lambda",
+        "Move all objects in `archive/` to S3 Intelligent-Tiering and read the report from the tier that S3 selects for each object",
+        "Enable S3 Storage Class Analysis on the `archive/` prefix and review the access pattern report before defining the lifecycle rule"
       ],
       "answerIndex": 3,
-      "explanation": "**Storage Class Analysis** วิเคราะห์ access pattern และแนะนำเวลาที่เหมาะในการ transition ระหว่าง **Standard กับ Standard-IA** (กรองด้วย prefix/tag ได้ รายงานเป็น CSV รายวัน ใช้เวลาราว 24-48 ชม. กว่าจะเริ่มเห็นผล) · ย้ายก่อนแล้วดูทีหลังไม่ใช่การตัดสินใจจากข้อมูล และมี retrieval fee · ไม่มี event type ที่แจ้งการอ่าน object แบบนับความถี่ · Intelligent-Tiering ย้ายให้เองซึ่งขัดกับความต้องการเป็นผู้ตัดสินใจ"
+      "explanation": "**Storage Class Analysis** analyzes access patterns and recommends when to transition between **Standard and Standard-IA** (it can filter by prefix or tag, produces a daily CSV report, and takes about 24-48 hours to start showing results) · Moving first and checking later is not a data-driven decision and incurs retrieval fees · There is no event type that reports object reads for counting frequency · Intelligent-Tiering moves objects automatically, which conflicts with the requirement to make the decision itself"
     },
     {
-      "q": "ทีมแอปแชร์รูปต้องการให้ Lambda สร้าง thumbnail ทันทีที่มีรูป `.jpg` ใหม่ถูกอัปโหลดเข้า prefix `uploads/` เท่านั้น (ไฟล์ `.png` และ prefix อื่นต้องไม่ trigger) ปัจจุบัน Lambda และ bucket อยู่ใน account และ Region เดียวกัน ทีมต้องการ **ตั้งค่าน้อยที่สุดโดยไม่ต้องเขียนโค้ดคัดกรอง event เอง** ควรทำอย่างไร?",
+      "q": "A photo-sharing team wants a Lambda function to create a thumbnail as soon as a new `.jpg` image is uploaded to the `uploads/` prefix only (`.png` files and other prefixes must not trigger it). The Lambda function and the bucket are in the same account and Region. The team wants the **LEAST configuration without writing its own event-filtering code**. What should the team do?",
       "options": [
-        "ตั้ง S3 Event Notification ชนิด `s3:ObjectCreated:*` พร้อม prefix `uploads/` และ suffix `.jpg` ส่งตรงไป Lambda",
-        "ตั้ง lifecycle rule บน prefix `uploads/` ให้เรียก Lambda เมื่อ object มีอายุครบ 1 วันหลังถูกสร้างขึ้น",
-        "ตั้ง S3 Replication ไปยัง bucket ชั่วคราวแล้วให้ bucket นั้นเรียก Lambda ผ่าน event ของ replication",
-        "ส่งทุก event ของ bucket ไป SQS แล้วให้ Lambda poll คิวและกรองนามสกุลไฟล์ในโค้ดก่อนสร้าง thumbnail"
+        "Configure an S3 Event Notification of type `s3:ObjectCreated:*` with the prefix `uploads/` and the suffix `.jpg`, sent directly to Lambda",
+        "Configure a lifecycle rule on the `uploads/` prefix to invoke Lambda when an object reaches 1 day of age after creation",
+        "Configure S3 Replication to a temporary bucket and have that bucket invoke Lambda through a replication event",
+        "Send all bucket events to SQS and have Lambda poll the queue and filter by file extension in code before creating the thumbnail"
       ],
       "answerIndex": 0,
-      "explanation": "**Event Notifications** ส่ง event `s3:ObjectCreated:*` ตรงไป Lambda และกรอง prefix/suffix ได้ในตัวโดยไม่ต้องมีโค้ดกรอง · Lifecycle ไม่ใช่ event-driven (ประมวลผลแบบ batch) และไม่ trigger Lambda · Replication ย้ายสำเนาไป bucket อื่นและเป็นเส้นทางอ้อมเกินจำเป็น · ส่งเข้า SQS แล้วกรองในโค้ดเพิ่ม component และโค้ดที่ไม่จำเป็น เพราะ filter ทำได้ที่ S3"
+      "explanation": "**Event Notifications** send `s3:ObjectCreated:*` events directly to Lambda and can filter by prefix and suffix natively, with no filtering code · Lifecycle is not event-driven (it runs as a batch process) and does not trigger Lambda · Replication copies objects to another bucket and is an unnecessary indirect path · Sending events to SQS and filtering in code adds components and code that are not needed, because the filter can be applied in S3"
     },
     {
-      "q": "ทีมตั้ง S3 Event Notification ให้ส่ง event `s3:ObjectCreated:*` จาก bucket `orders-in` ไปยัง SQS queue `orders-queue` ซึ่งอยู่ใน account และ Region เดียวกัน การบันทึก notification configuration ถูกปฏิเสธด้วยข้อความว่า S3 ไม่สามารถ validate destination ได้ แม้ว่าผู้ตั้งค่ามี IAM permission เต็มรูปแบบทั้งใน S3 และ SQS สิ่งที่ขาดคืออะไร?",
+      "q": "A team configures an S3 Event Notification to send `s3:ObjectCreated:*` events from the `orders-in` bucket to the SQS queue `orders-queue` in the same account and Region. Saving the notification configuration is rejected with a message that S3 cannot validate the destination, even though the person configuring it has full IAM permissions in both S3 and SQS. What is missing?",
       "options": [
-        "IAM role ที่ผูกกับ bucket `orders-in` ซึ่งให้สิทธิ์ `sqs:SendMessage` แก่ S3 เพื่อเขียนลงคิว",
-        "SQS access policy ที่อนุญาต service principal `s3.amazonaws.com` ให้ `sqs:SendMessage` โดยมี condition ของ source bucket",
-        "การเปิด SSE-KMS บน queue ด้วย key ที่ให้สิทธิ์ผู้ตั้งค่า เพื่อให้ S3 ตรวจสอบ destination ได้",
-        "การเปิด versioning บน bucket `orders-in` ก่อน เพราะ event notification ต้องอ้างอิง version id ของ object"
+        "An IAM role attached to the `orders-in` bucket that grants `sqs:SendMessage` to S3 so that it can write to the queue",
+        "An SQS access policy that allows the service principal `s3.amazonaws.com` to perform `sqs:SendMessage`, with a condition on the source bucket",
+        "SSE-KMS enabled on the queue with a key that grants permissions to the person configuring it so that S3 can validate the destination",
+        "Versioning enabled on the `orders-in` bucket first, because event notifications must reference the version ID of the object"
       ],
       "answerIndex": 1,
-      "explanation": "Destination ต้องมี **resource-based policy** ที่ให้ S3 service principal เรียกได้ เช่น **SQS access policy** (`sqs:SendMessage`) ซึ่งควรใส่ `aws:SourceArn`/`aws:SourceAccount` เพื่อ least privilege (SNS ใช้ topic policy, Lambda ใช้ resource policy) · S3 notification ไม่ใช้ IAM role ที่ผูกกับ bucket · KMS เป็นเรื่องการเข้ารหัสของ queue ไม่ใช่สาเหตุของข้อผิดพลาดนี้ · versioning ไม่ใช่เงื่อนไขของ notification"
+      "explanation": "The destination needs a **resource-based policy** that lets the S3 service principal call it, such as an **SQS access policy** (`sqs:SendMessage`), which should include `aws:SourceArn` or `aws:SourceAccount` for least privilege (SNS uses a topic policy, and Lambda uses a resource policy) · S3 notifications do not use an IAM role attached to the bucket · KMS concerns queue encryption and is not the cause of this error · Versioning is not a requirement for notifications"
     },
     {
-      "q": "ทีมบัญชีของบริษัทค้าปลีกต้องการให้ event `s3:ObjectCreated:*` ของ bucket `ledger-in` ถูกส่งเข้า SQS FIFO queue เพื่อให้ worker ประมวลผลเรียงตามกลุ่มเอกสารและไม่ซ้ำ ทีมลองตั้ง S3 Event Notification ชี้ไปที่ FIFO queue ตรง ๆ แต่ตั้งค่าไม่ได้ ควรทำอย่างไร **โดยไม่ต้องเขียนโค้ดหรือดูแล Lambda เพิ่ม**?",
+      "q": "A retail company's accounting team wants `s3:ObjectCreated:*` events from the `ledger-in` bucket to be delivered to an SQS FIFO queue so that workers process them in order by document group without duplicates. The team tries to configure an S3 Event Notification that targets the FIFO queue directly, but the configuration fails. What should the team do **without writing code or maintaining additional Lambda functions**?",
       "options": [
-        "ตั้ง S3 Event Notification ไป SNS FIFO topic แล้วให้ SQS FIFO queue subscribe เพื่อรักษาลำดับของ message",
-        "ตั้ง S3 Event Notification ไป Lambda ที่เรียก SendMessage ลง FIFO queue พร้อมกำหนด MessageGroupId ให้แต่ละ event",
-        "เปิดการส่ง event ไป EventBridge ที่ bucket แล้วสร้าง rule ส่งไป SQS FIFO queue พร้อมกำหนด message group ID",
-        "ตั้ง S3 Event Notification ไป SNS standard topic แล้วให้ SQS FIFO queue subscribe เพื่อให้ event เรียงตามกลุ่ม"
+        "Configure an S3 Event Notification to an SNS FIFO topic and subscribe the SQS FIFO queue to it to preserve message order",
+        "Configure an S3 Event Notification to a Lambda function that calls SendMessage on the FIFO queue with a MessageGroupId for each event",
+        "Enable event delivery to EventBridge on the bucket and create a rule that targets the SQS FIFO queue with a message group ID",
+        "Configure an S3 Event Notification to an SNS standard topic and subscribe the SQS FIFO queue to it so that events are ordered by group"
       ],
       "answerIndex": 2,
-      "explanation": "S3 ส่ง event เข้า SQS FIFO ตรง ๆ ไม่ได้ แต่ **EventBridge** ใช้ SQS FIFO เป็น target ได้ (กำหนด message group ID ใน target) โดยไม่ต้องมีโค้ด · SNS FIFO topic ไม่ใช่ปลายทางที่ S3 Event Notification รองรับ (รองรับเฉพาะ standard topic) · Lambda ทำได้แต่ต้องเขียนและดูแลโค้ด ขัดกับเงื่อนไข · SNS standard topic ส่งให้ SQS FIFO queue เป็น subscriber ไม่ได้"
+      "explanation": "S3 cannot send events directly to an SQS FIFO queue, but **EventBridge** can use an SQS FIFO queue as a target (set the message group ID on the target) without any code · An SNS FIFO topic is not a supported S3 Event Notification destination (only standard topics are supported) · Lambda works but requires writing and maintaining code, which violates the requirement · An SNS standard topic cannot deliver to an SQS FIFO queue subscriber"
     },
     {
-      "q": "บริษัทฟินเทคต้องการ event เมื่อไฟล์ถูกสร้างใน bucket โดยกรองจากเงื่อนไขละเอียดกว่า prefix/suffix เช่นขนาด object ที่เกิน 10 MB ส่งต่อไปยังทั้ง Step Functions และ Kinesis Data Firehose พร้อมกัน และต้อง archive event ไว้เพื่อ replay ย้อนหลังเมื่อเกิดข้อผิดพลาดใน consumer ทีมไม่ต้องการเขียนโค้ดกระจาย event เอง ควรใช้อะไร?",
+      "q": "A fintech company wants an event when a file is created in a bucket, filtered by conditions more detailed than prefix and suffix, such as an object size over 10 MB. The event must be sent to both Step Functions and Amazon Data Firehose at the same time, and it must be archived so that it can be replayed later if a consumer makes an error. The team does not want to write its own event fan-out code. What should the team use?",
       "options": [
-        "S3 Event Notifications ไป SNS topic แล้ว subscribe Step Functions และ Firehose พร้อม filter policy ตามขนาดไฟล์",
-        "S3 Event Notifications ไป Lambda ที่คัดกรองขนาดไฟล์แล้วเรียก Step Functions และ Firehose ต่อ พร้อมเก็บ event ลง DynamoDB",
-        "S3 Event Notifications ไป SQS แล้วกำหนด redrive policy ไป DLQ เพื่อให้ replay message ที่ล้มเหลวกลับเข้าคิวหลัก",
-        "เปิดการส่ง event จาก bucket เข้า Amazon EventBridge แล้วสร้าง rule กรองตาม object size พร้อม archive และ replay"
+        "S3 Event Notifications to an SNS topic, with Step Functions and Firehose subscribed using a filter policy based on file size",
+        "S3 Event Notifications to a Lambda function that filters by file size, then calls Step Functions and Firehose and stores the events in DynamoDB",
+        "S3 Event Notifications to SQS with a redrive policy to a DLQ so that failed messages can be replayed back to the main queue",
+        "Enable event delivery from the bucket to Amazon EventBridge and create rules that filter by object size, with archive and replay"
       ],
       "answerIndex": 3,
-      "explanation": "**EventBridge** กรองด้วย JSON rule ละเอียด (เช่น `size`), ส่งไปหลาย target จาก event เดียว และมี **archive/replay** ในตัว · SNS ไม่มี protocol ส่งตรงเข้า Step Functions และ archive/replay มีเฉพาะ FIFO topic (ซึ่ง S3 ส่ง event เข้าไม่ได้) จึงไม่ตอบโจทย์ · Lambda + DynamoDB ได้ผลแต่ต้องเขียนและดูแลโค้ดเอง ขัดกับเงื่อนไข · DLQ/redrive ของ SQS ช่วยกับ message ที่ประมวลผลไม่สำเร็จ ไม่ใช่การ replay event ของ S3 ตามต้องการ"
+      "explanation": "**EventBridge** filters with detailed JSON rules (such as `size`), sends a single event to multiple targets, and has built-in **archive and replay** · SNS has no protocol that delivers directly to Step Functions, and archive and replay exist only for FIFO topics (which S3 cannot send events to), so it does not meet the need · Lambda with DynamoDB works but requires writing and maintaining code, which violates the requirement · An SQS DLQ and redrive handle messages that failed processing and are not a way to replay S3 events as required"
     },
     {
-      "q": "ระบบประมวลผลใบสั่งซื้อรับ S3 Event Notification ผ่าน Lambda ทีมสังเกตว่า event บางครั้งมาถึงช้าเป็นนาที และบางครั้งมาซ้ำสองครั้งสำหรับ object เดียว ซึ่งทำให้เกิดการตัดสต็อกซ้ำ ฝ่ายธุรกิจต้องการความน่าเชื่อถือในการส่งที่สูงขึ้น และต้องสามารถ replay event ของช่วงที่ระบบล่มได้ **โดยไม่ต้องย้าย bucket** ควรปรับอย่างไร?",
+      "q": "An order-processing system receives S3 Event Notifications through Lambda. The team notices that events sometimes arrive minutes late and sometimes arrive twice for a single object, which causes duplicate stock deductions. The business needs more reliable delivery and the ability to replay events from a period when the system was down, **without moving the bucket**. What should the team change?",
       "options": [
-        "เปลี่ยนไปส่ง event ผ่าน EventBridge ที่รองรับ reliable delivery และ archive/replay แล้วทำ consumer ให้ idempotent",
-        "เพิ่ม reserved concurrency ให้ Lambda เพื่อให้ event ถูกประมวลผลเร็วขึ้นและไม่เกิดการส่งซ้ำจาก S3 ในช่วงที่มี traffic สูง",
-        "เปิด S3 Transfer Acceleration ที่ bucket เพื่อให้ event notification ถูกส่งออกจาก S3 ไวและแน่นอนขึ้น",
-        "เปลี่ยน destination จาก Lambda เป็น SQS Standard queue เพราะ SQS รับประกันการส่ง event จาก S3 แบบ exactly-once ได้"
+        "Switch to delivering events through EventBridge, which supports reliable delivery and archive and replay, and make the consumer idempotent",
+        "Add reserved concurrency to Lambda so that events are processed faster and S3 does not send duplicates during high traffic",
+        "Enable S3 Transfer Acceleration on the bucket so that event notifications are sent out of S3 faster and more reliably",
+        "Change the destination from Lambda to an SQS Standard queue, because SQS guarantees exactly-once delivery of events from S3"
       ],
       "answerIndex": 0,
-      "explanation": "S3 Event Notifications ส่ง **อย่างน้อยหนึ่งครั้ง** (ซ้ำได้) และอาจช้าถึงระดับนาที ถ้าต้องการความน่าเชื่อถือ/replay ให้ใช้ **EventBridge** และออกแบบ consumer ให้ **idempotent** · reserved concurrency ปรับการทำงานของ Lambda ไม่ได้ควบคุมการส่งซ้ำจาก S3 · Transfer Acceleration เร่ง upload/download ไม่เกี่ยวกับ notification · SQS Standard เป็น at-least-once ไม่ใช่ exactly-once และไม่ได้แก้ที่ต้นทางการส่ง event"
+      "explanation": "S3 Event Notifications are delivered **at least once** (duplicates are possible) and can be delayed by minutes. For reliability and replay, use **EventBridge** and design the consumer to be **idempotent** · Reserved concurrency adjusts how Lambda runs and does not control duplicate delivery from S3 · Transfer Acceleration speeds up uploads and downloads and is unrelated to notifications · SQS Standard is at-least-once, not exactly-once, and does not fix the source of the event delivery"
     },
     {
-      "q": "แอป ingestion ของบริษัท IoT เขียนไฟล์ขนาดเล็กเข้า bucket เดียวใน prefix เดียว `telemetry/` ด้วยอัตรา 10,000 PUT ต่อวินาที และเริ่มได้รับ HTTP 503 Slow Down เป็นระยะ ทั้งที่ bucket ไม่ได้ใช้ KMS และตั้ง retry แล้ว ทีมต้องการเพิ่ม throughput ให้ได้ตามเป้า **โดยไม่ต้องขอเพิ่ม quota จาก AWS Support** ควรทำอย่างไร?",
+      "q": "An IoT company's ingestion application writes small files to a single bucket under a single prefix, `telemetry/`, at 10,000 PUTs per second, and it intermittently receives HTTP 503 Slow Down errors. The bucket does not use KMS, and retries are already configured. The team wants to reach the target throughput **without requesting a quota increase from AWS Support**. What should the team do?",
       "options": [
-        "เก็บทุก object ใน prefix เดียวแต่ให้ชื่อ key ยาวและสุ่มมากขึ้น เพราะ key ที่ยาวช่วยเพิ่ม request rate ต่อ prefix",
-        "กระจาย object ไปหลาย prefix เพราะแต่ละ prefix รองรับ PUT อย่างน้อย 3,500 requests/s และไม่จำกัดจำนวน prefix",
-        "ย้ายข้อมูลไปไว้ใน S3 Express One Zone directory bucket เพราะ general purpose bucket จำกัด 3,500 PUT/s ต่อ bucket ทั้งใบ",
-        "เปิด Transfer Acceleration ที่ bucket เพื่อเพิ่ม request rate ต่อ prefix ผ่านเครือข่าย edge ของ AWS"
+        "Keep all objects under a single prefix but use longer, more random key names, because longer keys increase the request rate per prefix",
+        "Spread objects across multiple prefixes, because each prefix supports at least 3,500 requests per second and the number of prefixes is unlimited",
+        "Move the data to an S3 Express One Zone directory bucket, because a general purpose bucket is limited to 3,500 PUTs per second for the entire bucket",
+        "Enable Transfer Acceleration on the bucket to increase the request rate per prefix through the AWS edge network"
       ],
       "answerIndex": 1,
-      "explanation": "baseline คือ **3,500 req/s ต่อ prefix** สำหรับ PUT/COPY/POST/DELETE (GET/HEAD คือ 11,000 req/s ต่อ prefix) และ **ไม่จำกัดจำนวน prefix** จึงกระจายหลาย prefix เพื่อเพิ่ม throughput แบบ horizontal ได้ (10,000 ÷ 3,500 ≈ 3 prefix ขึ้นไป) · ความยาวหรือความสุ่มของ key ไม่เพิ่ม limit ต่อ prefix · limit เป็นต่อ prefix ไม่ใช่ต่อ bucket และการย้ายไป S3 Express One Zone เป็นการเปลี่ยน architecture เกินจำเป็น · Transfer Acceleration เพิ่มความเร็วการรับส่งข้ามระยะทาง ไม่ใช่ request rate ต่อ prefix"
+      "explanation": "The baseline is **3,500 requests per second per prefix** for PUT/COPY/POST/DELETE (GET/HEAD is 11,000 requests per second per prefix), and the **number of prefixes is unlimited**, so spreading across multiple prefixes scales throughput horizontally (10,000 ÷ 3,500 ≈ at least 3 prefixes) · Key length or randomness does not raise the per-prefix limit · The limit is per prefix, not per bucket, and moving to S3 Express One Zone is an unnecessary architecture change · Transfer Acceleration improves transfer speed over long distances and not the request rate per prefix"
     },
     {
-      "q": "ทีม analytics ของบริษัทโฆษณาใช้ Spark job อ่าน object ขนาดเล็กจากบริเวณ `events/2026/` ด้วย GET ราว 40,000 ครั้งต่อวินาที และเริ่มเจอ 503 Slow Down ทีมต้องการวางแผนจำนวน prefix ขั้นต่ำเพื่อให้รองรับโหลดนี้ โดยอ้างอิง baseline สำหรับ GET/HEAD ที่ AWS ระบุปัจจุบัน ตัวเลขใดถูกต้อง และต้องแบ่งอย่างน้อยกี่ prefix?",
+      "q": "An advertising company's analytics team runs a Spark job that reads small objects under the `events/2026/` path with about 40,000 GET requests per second and starts receiving 503 Slow Down errors. The team wants to plan the minimum number of prefixes to support this load, based on the baseline for GET/HEAD that AWS currently documents. Which figure is correct, and how many prefixes are needed at a minimum?",
       "options": [
-        "อย่างน้อย 3,500 requests/s ต่อ prefix จึงต้องแบ่งอย่างน้อย 12 prefix",
-        "อย่างน้อย 11,000 requests/s ต่อ bucket จึงต้องแยกข้อมูลไปไว้ในอย่างน้อย 4 bucket",
-        "อย่างน้อย 11,000 requests/s ต่อ prefix จึงต้องแบ่งอย่างน้อย 4 prefix",
-        "อย่างน้อย 5,500 requests/s ต่อ prefix จึงต้องแบ่งอย่างน้อย 8 prefix"
+        "At least 3,500 requests per second per prefix, so at least 12 prefixes are required",
+        "At least 11,000 requests per second per bucket, so the data must be separated into at least 4 buckets",
+        "At least 11,000 requests per second per prefix, so at least 4 prefixes are required",
+        "At least 5,500 requests per second per prefix, so at least 8 prefixes are required"
       ],
       "answerIndex": 2,
-      "explanation": "GET/HEAD = **อย่างน้อย 11,000 req/s ต่อ prefix** (**เดิม 5,500** ข้อสอบเก่าอาจใช้ค่านี้) · 40,000 ÷ 11,000 ≈ 3.6 จึงต้องอย่างน้อย **4 prefix** · 3,500 คือค่าของ PUT/COPY/POST/DELETE ไม่ใช่ GET · ตัวเลขเป็นต่อ prefix ไม่ใช่ต่อ bucket ไม่จำเป็นต้องแยก bucket · 5,500 เป็นค่าเดิมที่ lesson ระบุว่าเปลี่ยนแล้ว (ถ้าใช้ค่านี้จะได้ 8 prefix ซึ่งเป็นการประเมินสูงเกินจริง)"
+      "explanation": "GET/HEAD supports **at least 11,000 requests per second per prefix** (**previously 5,500**, which older exam questions may still use) · 40,000 ÷ 11,000 ≈ 3.6, so at least **4 prefixes** are needed · 3,500 is the value for PUT/COPY/POST/DELETE, not GET · The figure applies per prefix, not per bucket, so separate buckets are not required · 5,500 is the previous value that the lesson notes has changed (using it would give 8 prefixes, which overestimates the need)"
     },
     {
-      "q": "บริษัทประมวลผลภาพทางการแพทย์ใช้ bucket แบบ SSE-KMS ด้วย customer managed key ที่มี object เดิมหลายร้อยล้านชิ้น ทีมเปิด S3 Bucket Key ที่ระดับ bucket เมื่อสัปดาห์ก่อนเพื่อลดค่า KMS request แต่พบว่าการอ่าน object เดิมยังสร้าง KMS request เท่าเดิม ส่วน object ที่อัปโหลดใหม่ลดลงแล้ว ควรทำอย่างไรให้ object เดิมได้ประโยชน์ **โดยยังคงใช้ KMS key เดิมของบริษัท**?",
+      "q": "A medical imaging company uses an SSE-KMS bucket with a customer managed key and hundreds of millions of existing objects. Last week, the team enabled an S3 Bucket Key at the bucket level to reduce KMS request costs, but reads of existing objects still generate the same number of KMS requests, while newly uploaded objects now generate fewer. What should the team do so that existing objects benefit **while continuing to use the company's existing KMS key**?",
       "options": [
-        "บันทึกค่า default encryption ของ bucket ซ้ำอีกครั้งเพื่อให้ S3 เข้ารหัส object เดิมใหม่ด้วย Bucket Key เบื้องหลัง",
-        "รอให้ S3 เผยแพร่การตั้งค่า Bucket Key ไปยัง object ทุกชิ้นซึ่งใช้เวลาประมาณ 24 ชั่วโมงหลังเปิดใช้งาน",
-        "ตั้ง lifecycle rule ย้าย object เดิมไป Standard-IA เพื่อให้ S3 สร้าง data key ใหม่ผ่าน Bucket Key ระหว่างการย้าย",
-        "ใช้ S3 Batch Operations แบบ Copy เขียน object เดิมกลับเข้า bucket เพื่อให้ใช้ Bucket Key ตอนเข้ารหัสใหม่"
+        "Save the bucket's default encryption setting again so that S3 re-encrypts existing objects with the Bucket Key in the background",
+        "Wait for S3 to propagate the Bucket Key setting to every object, which takes about 24 hours after it is enabled",
+        "Configure a lifecycle rule to move existing objects to Standard-IA so that S3 generates new data keys through the Bucket Key during the transition",
+        "Use an S3 Batch Operations Copy job to rewrite the existing objects into the bucket so that they are re-encrypted with the Bucket Key"
       ],
       "answerIndex": 3,
-      "explanation": "Bucket Key มีผลกับ object ที่ **เขียนใหม่** เท่านั้น object ที่มีอยู่แล้วต้องถูกเขียนซ้ำ เช่น `CopyObject` ผ่าน **S3 Batch Operations** (Copy) ให้เข้ารหัสใหม่ด้วย Bucket Key โดยยังใช้ key เดิม · การบันทึก default encryption ซ้ำเปลี่ยนแค่ค่าสำหรับ object ใหม่ ไม่ re-encrypt ของเดิม · ไม่มีการเผยแพร่ย้อนหลังตามเวลา object เดิมจะไม่เปลี่ยนเอง · lifecycle transition ย้าย storage class แต่ไม่เข้ารหัสใหม่"
+      "explanation": "A Bucket Key applies only to **newly written** objects. Existing objects must be rewritten, for example with `CopyObject` through **S3 Batch Operations** (Copy), to be re-encrypted with the Bucket Key while still using the same key · Saving default encryption again changes the setting only for new objects and does not re-encrypt existing ones · There is no retroactive propagation over time, and existing objects do not change on their own · A lifecycle transition changes the storage class but does not re-encrypt"
     },
     {
-      "q": "สำนักงานสาขาในเยอรมนีของบริษัทผลิตสื่อต้องอัปโหลดไฟล์วิดีโอดิบขนาด 20 GB ไปยัง bucket ใน us-east-1 ทุกวัน ปัจจุบันใช้ `PutObject` ผ่าน endpoint ปกติและใช้เวลานานมากจนล้มเหลวกลางทาง ทีมต้องการให้เร็วที่สุดโดยอาศัยทั้งการส่งเป็นชิ้นแบบขนานและลดผลกระทบจากระยะทางระหว่างทวีป โดย **ไม่ย้าย bucket ไป Region อื่น** ควรทำอย่างไร?",
+      "q": "A media company's branch office in Germany must upload 20 GB raw video files to a bucket in us-east-1 every day. The office currently uses `PutObject` through the standard endpoint, which takes so long that uploads fail midway. The team wants the fastest option that uses both parallel part uploads and reduced intercontinental distance effects, **without moving the bucket to another Region**. What should the team do?",
       "options": [
-        "เปิด S3 Transfer Acceleration ที่ bucket แล้วอัปโหลดแบบ multipart ผ่าน accelerate endpoint",
-        "เปิด S3 Transfer Acceleration ที่ bucket แล้วคงใช้ `PutObject` ครั้งเดียวผ่าน accelerate endpoint",
-        "ตั้ง Cross-Region Replication จาก bucket ในเยอรมนีไป us-east-1 แล้วให้สาขาอัปโหลดเข้า bucket ใกล้ตัว",
-        "อัปโหลดแบบ multipart ผ่าน endpoint ปกติ โดยใช้ byte-range fetches กำหนดช่วงของแต่ละ part ที่จะส่ง"
+        "Enable S3 Transfer Acceleration on the bucket and upload using multipart upload through the accelerate endpoint",
+        "Enable S3 Transfer Acceleration on the bucket and keep using a single `PutObject` through the accelerate endpoint",
+        "Configure Cross-Region Replication from a bucket in Germany to us-east-1 and have the branch upload to a nearby bucket",
+        "Upload using multipart upload through the standard endpoint and use byte-range fetches to specify the range of each part to send"
       ],
       "answerIndex": 0,
-      "explanation": "ไฟล์ >5 GB **ต้องใช้ multipart upload** (ส่ง part แบบขนาน) และ **Transfer Acceleration** ส่งผ่าน edge location ใกล้ผู้ส่งแล้ววิ่งบน AWS backbone ใช้ร่วมกันได้ · `PutObject` ครั้งเดียวรองรับไม่เกิน 5 GB ต่อให้ใช้ Acceleration · CRR คัดลอกหลังข้อมูลเข้า bucket ต้นทางแล้ว ไม่ได้เร่งการอัปโหลดข้ามทวีป และต้องมี bucket เพิ่ม · byte-range fetches เป็นเทคนิค **download** ไม่ใช่ upload"
+      "explanation": "Files larger than 5 GB **must use multipart upload** (parts can be sent in parallel), and **Transfer Acceleration** sends data through an edge location near the sender and then over the AWS backbone. The two can be used together · A single `PutObject` supports at most 5 GB, even with Acceleration · CRR copies data after it lands in the source bucket, does not speed up the intercontinental upload, and requires an additional bucket · Byte-range fetches are a **download** technique, not an upload technique"
     },
     {
-      "q": "แอปดาวน์โหลดข้อมูลวิจัยของมหาวิทยาลัยต้องดึงไฟล์ 50 GB จาก S3 ลงเซิร์ฟเวอร์ประมวลผลภายใน Region เดียวกัน ปัจจุบันใช้ GET ครั้งเดียวและมักล้มเหลวกลางทางทำให้ต้องเริ่มใหม่ทั้งหมด ทีมต้องการให้ดึงได้เร็วขึ้นด้วยการดึงหลายช่วงพร้อมกัน และถ้าช่วงใดล้มเหลวให้ retry เฉพาะช่วงนั้นเท่านั้น ควรใช้เทคนิคใด?",
+      "q": "A university's research data download application must pull a 50 GB file from Amazon S3 to a processing server in the same Region. The application currently uses a single GET and often fails midway, forcing it to restart from the beginning. The team wants faster retrieval by fetching multiple ranges at the same time, and if any range fails, only that range should be retried. Which technique should the team use?",
       "options": [
-        "ใช้ multipart upload API ส่งไฟล์ซ้ำเข้า bucket ขนาดเล็กลงเป็น part แล้วดึงแต่ละ part ตามลำดับ",
-        "ใช้ byte-range fetches ด้วย HTTP `Range` header ดึงหลายช่วงขนานกัน",
-        "เปิด S3 Transfer Acceleration ที่ bucket เพื่อให้ S3 แบ่งไฟล์เป็นชิ้นและ retry ชิ้นที่ล้มเหลวเองในฝั่ง service",
-        "ตั้ง lifecycle transition ไป Standard-IA เพื่อให้ S3 ลดภาระการอ่านและเพิ่ม bandwidth ต่อ request"
+        "Use the multipart upload API to re-upload the file to the bucket in smaller parts and then download each part in order",
+        "Use byte-range fetches with the HTTP `Range` header to fetch multiple ranges in parallel",
+        "Enable S3 Transfer Acceleration on the bucket so that S3 splits the file into pieces and retries failed pieces on the service side",
+        "Configure a lifecycle transition to Standard-IA so that S3 reduces read load and increases bandwidth per request"
       ],
       "answerIndex": 1,
-      "explanation": "**Byte-range fetches** ใช้ `Range` header ดึงเฉพาะช่วง byte แบบขนาน และ retry เฉพาะช่วงที่ล้มเหลวได้ · multipart upload เป็นเทคนิคฝั่ง upload และต้องอัปโหลดซ้ำเกินความจำเป็น · Transfer Acceleration เร่งผ่าน edge แต่ไม่ได้แบ่งช่วงให้ client retry รายช่วง (และไม่ช่วยมากเมื่อทำงานใน Region เดียวกัน) · lifecycle เปลี่ยน class ไม่ได้เพิ่ม throughput ของการ download"
+      "explanation": "**Byte-range fetches** use the `Range` header to fetch specific byte ranges in parallel and retry only the ranges that failed · Multipart upload is an upload-side technique and would require an unnecessary re-upload · Transfer Acceleration speeds up transfers through edge locations but does not split ranges for the client to retry individually (and helps little within the same Region) · Lifecycle changes the storage class and does not increase download throughput"
     },
     {
-      "q": "ทีมแพลตฟอร์มข้อมูลต้องแนบคู่ key-value เช่น `project=alpha` และ `team=ml` ให้ object แต่ละตัว เพื่อใช้ (1) กรอง lifecycle rule เฉพาะ object ของ project นั้น และ (2) เขียน IAM/bucket policy ให้ผู้ใช้เข้าถึงได้เฉพาะ object ที่มี tag ตรงกัน และต้องแก้ค่าได้ภายหลังโดยไม่ต้องคัดลอก object ใหม่ ควรใช้อะไร?",
+      "q": "A data platform team needs to attach key-value pairs such as `project=alpha` and `team=ml` to each object so that it can (1) filter lifecycle rules to only the objects of that project, and (2) write IAM or bucket policies that allow users to access only objects with matching tags. The values must also be changeable later without copying the object again. What should the team use?",
       "options": [
-        "User-defined metadata ที่ใช้ header `x-amz-meta-project` ตอน upload แล้วอ้างอิงใน lifecycle และ policy condition",
-        "System-defined metadata เช่น `Content-Type` โดยกำหนดค่าให้แทนชื่อ project แล้วใช้เป็นเงื่อนไขใน policy",
-        "Object tags ซึ่งมีได้สูงสุด 10 tag ต่อ object และเปลี่ยนแก้ได้ตลอด",
-        "Object ACL ที่กำหนด grantee เป็นชื่อ project แล้วให้ lifecycle rule อ่านค่าจาก ACL เพื่อกรอง object"
+        "User-defined metadata using the `x-amz-meta-project` header at upload time, referenced in lifecycle rules and policy conditions",
+        "System-defined metadata such as `Content-Type`, set to the project name and used as a condition in policies",
+        "Object tags, which support up to 10 tags per object and can be changed at any time",
+        "An object ACL with the grantee set to the project name, with lifecycle rules reading the ACL value to filter objects"
       ],
       "answerIndex": 2,
-      "explanation": "**Object tags** (สูงสุด 10 ต่อ object) ใช้กรอง lifecycle, ทำ fine-grained access control ผ่าน tag condition ใน IAM/bucket policy และเปลี่ยนแก้ได้โดยไม่ต้อง copy object · user-defined metadata ใช้ไม่ได้เป็นตัวกรองของ lifecycle/policy และการแก้ค่า metadata ต้อง copy object ใหม่ · system metadata S3 จัดการเอง ไม่เหมาะเก็บข้อมูลธุรกิจ · ACL ใช้ให้สิทธิ์ ไม่ใช่เก็บ key-value สำหรับกรอง"
+      "explanation": "**Object tags** (up to 10 per object) can filter lifecycle rules, support fine-grained access control through tag conditions in IAM and bucket policies, and can be changed without copying the object · User-defined metadata cannot be used as a lifecycle or policy filter, and changing metadata values requires copying the object · System metadata is managed by S3 and is not suitable for storing business data · ACLs are for granting permissions, not for storing key-value pairs for filtering"
     },
     {
-      "q": "นักพัฒนาเขียนโค้ด boto3 อัปโหลดไฟล์พร้อมเก็บรหัสลูกค้าไว้ในรูป user-defined metadata ด้วย `Metadata={'CustomerId': 'ACME-01'}` แล้วอ่านกลับด้วย `head_object` เพื่อเทียบค่า ทีมต้องการทราบว่า header ที่ส่งไปจริงเป็นรูปแบบใด และคีย์ที่อ่านกลับมาจะเป็นอย่างไร เพื่อกำหนดโค้ดเปรียบเทียบค่าให้ถูกต้อง ข้อใดถูกต้อง?",
+      "q": "A developer writes boto3 code that uploads a file and stores a customer ID as user-defined metadata with `Metadata={'CustomerId': 'ACME-01'}`, and then reads it back with `head_object` to compare the value. The team wants to know what header is actually sent and what form the key takes when it is read back, so that the comparison code is correct. Which statement is correct?",
       "options": [
-        "ส่งเป็น header ที่ขึ้นต้นด้วย `x-amz-tagging-` และ S3 คืน key ตามตัวพิมพ์ที่ส่งไป เช่น `CustomerId`",
-        "ส่งเป็น header ที่ขึ้นต้นด้วย `x-amz-meta-` และ S3 คืน key เป็นตัวพิมพ์ใหญ่ทั้งหมด เช่น `CUSTOMERID`",
-        "ส่งเป็นชื่อ header ใดก็ได้ตามต้องการ เพราะ S3 บันทึก header ทุกตัวของ request เป็น metadata ของ object",
-        "ส่งเป็น header ที่ขึ้นต้นด้วย `x-amz-meta-` และ S3 คืน key เป็นตัวพิมพ์เล็ก เช่น `customerid`"
+        "It is sent as a header that begins with `x-amz-tagging-`, and S3 returns the key in the same case that was sent, such as `CustomerId`",
+        "It is sent as a header that begins with `x-amz-meta-`, and S3 returns the key in all uppercase, such as `CUSTOMERID`",
+        "It is sent with any header name you choose, because S3 stores every header of the request as object metadata",
+        "It is sent as a header that begins with `x-amz-meta-`, and S3 returns the key in lowercase, such as `customerid`"
       ],
       "answerIndex": 3,
-      "explanation": "user-defined metadata ต้องขึ้นต้นด้วย **`x-amz-meta-`** และ S3 เก็บ/คืน key เป็น **ตัวพิมพ์เล็ก** (SDK จะเติม prefix ให้) จึงควรเทียบแบบ lowercase · `x-amz-tagging` เป็นของ object tags ไม่ใช่ metadata และ S3 ไม่รักษา case ของ key · S3 ไม่แปลง key เป็นตัวพิมพ์ใหญ่ · header ที่ไม่ได้ใช้ prefix ที่กำหนดจะไม่ถูกเก็บเป็น user-defined metadata"
+      "explanation": "User-defined metadata must begin with **`x-amz-meta-`**, and S3 stores and returns the key in **lowercase** (the SDK adds the prefix), so comparisons should be done in lowercase · `x-amz-tagging` belongs to object tags, not metadata, and S3 does not preserve the case of the key · S3 does not convert keys to uppercase · Headers that do not use the specified prefix are not stored as user-defined metadata"
     },
     {
-      "q": "บริษัทที่ปรึกษามี bucket ขนาดหลายร้อยล้าน object โดยแต่ละไฟล์ถูกอัปโหลดพร้อม user-defined metadata `x-amz-meta-customer=ACME` ทีมบัญชีต้องการรายการ object ทั้งหมดของลูกค้า ACME เพื่อออกรายงานรายเดือน และไม่ต้องการสแกนเนื้อหาไฟล์ทีละตัวด้วยตนเอง ซึ่งช้าและเสียค่า request สูง ควรใช้แนวทางใด?",
+      "q": "A consulting company has a bucket with hundreds of millions of objects, and each file was uploaded with the user-defined metadata `x-amz-meta-customer=ACME`. The accounting team needs a list of all objects belonging to customer ACME for a monthly report and does not want to scan each file individually, which is slow and incurs high request charges. Which approach should the team use?",
       "options": [
-        "เก็บ index ของ metadata ไว้ใน DynamoDB ผ่าน S3 event กับ Lambda หรือเปิด S3 Metadata แล้ว query ด้วย Athena",
-        "เรียก `ListObjectsV2` พร้อม parameter `metadata-filter=customer:ACME` เพื่อให้ S3 กรองตาม metadata ที่ฝั่ง service",
-        "ใช้ S3 Select กับ bucket ทั้งใบด้วยคำสั่ง SQL `WHERE customer='ACME'` เพื่อค้นหาข้ามทุก object ในครั้งเดียว",
-        "เปิด Storage Class Analysis แล้วกรองรายงานด้วยค่า `x-amz-meta-customer` เพื่อให้ได้รายชื่อ object ของ ACME ทั้งหมดในรายงานรายเดือน"
+        "Keep a metadata index in DynamoDB through S3 events and Lambda, or enable S3 Metadata and query it with Athena",
+        "Call `ListObjectsV2` with the parameter `metadata-filter=customer:ACME` so that S3 filters by metadata on the service side",
+        "Use S3 Select on the entire bucket with the SQL statement `WHERE customer='ACME'` to search across all objects at once",
+        "Enable Storage Class Analysis and filter the report by the `x-amz-meta-customer` value to get a list of all ACME objects for the monthly report"
       ],
       "answerIndex": 0,
-      "explanation": "S3 **ไม่รองรับการค้นหา/กรองตาม user-defined metadata โดยตรง** จึงต้องมี index ภายนอก เช่น **DynamoDB** (เขียนตอน upload) หรือเปิด **S3 Metadata** ที่ตารางเก็บ user-defined metadata และ tag ไว้ให้ query ด้วย Athena · `ListObjectsV2` ไม่มี parameter กรองตาม metadata (กรองได้แค่ prefix) · S3 Select ทำงานกับเนื้อหาภายใน object เดียวต่อครั้ง (และปิดรับลูกค้าใหม่แล้ว) · Storage Class Analysis วิเคราะห์ access pattern ไม่เกี่ยวกับค่า metadata (หมายเหตุ: S3 Inventory ไม่มี user-defined metadata ในรายงาน จึงใช้ตัวเดียวกรองตาม `x-amz-meta-customer` ไม่ได้)"
+      "explanation": "S3 **does not support searching or filtering by user-defined metadata directly**, so an external index is needed, such as **DynamoDB** (written at upload time), or enable **S3 Metadata**, which keeps user-defined metadata and tags in a table that you can query with Athena · `ListObjectsV2` has no parameter to filter by metadata (it can filter only by prefix) · S3 Select works on the contents of a single object at a time (and is no longer open to new customers) · Storage Class Analysis analyzes access patterns and is unrelated to metadata values (note: S3 Inventory does not include user-defined metadata in its reports, so it cannot be used alone to filter by `x-amz-meta-customer`)"
     },
     {
-      "q": "ทีมสร้างระบบเก็บเอกสารที่ตั้ง lifecycle ให้ย้ายไฟล์ไป Glacier Flexible Retrieval ทันทีเมื่อครบ 1 วัน และมี workflow ถัดไปที่รอรับสัญญาณเมื่อการย้ายเสร็จเพื่อเริ่มงาน audit ทันที ในทางปฏิบัติ workflow เริ่มช้าไปหลายชั่วโมงถึงวันและไม่คงที่ ทีมสงสัยว่าตั้งค่าผิด ข้อใดอธิบายพฤติกรรมของ lifecycle ได้ถูกต้อง?",
+      "q": "A team builds a document archiving system with a lifecycle rule that moves files to S3 Glacier Flexible Retrieval as soon as they reach 1 day of age. A downstream workflow waits for a signal that the transition has completed so that it can start an audit job immediately. In practice, the workflow starts several hours to a day late, and the delay is inconsistent. The team suspects a misconfiguration. Which statement correctly describes lifecycle behavior?",
       "options": [
-        "Lifecycle ย้ายทันทีที่ object ครบ 1 วัน ดังนั้นความล่าช้าต้องมาจาก Glacier ที่รับ object ช้า",
-        "Lifecycle ไม่ใช่ event-driven ประมวลผลแบบ batch จึงไม่ตรงเวลาและไม่ควรใช้เป็นตัวเริ่มงานที่ต้องการความทันที",
-        "Lifecycle ประมวลผลทันทีที่ object ครบ 1 วันนับจากเวลาอัปโหลดพอดี ถ้าช้าแสดงว่าตั้ง rule ที่ prefix ผิดจากที่ตั้งใจ",
-        "Lifecycle ทำงานทันทีเฉพาะ object ที่ติด tag ตรงกับ rule ส่วน object ทั่วไปจะรอให้ครบรอบเดือนจึงย้าย"
+        "Lifecycle transitions objects the moment they reach 1 day of age, so the delay must come from Glacier being slow to accept objects",
+        "Lifecycle is not event-driven and runs as a batch process, so it is not time-precise and should not be used to start work that needs immediacy",
+        "Lifecycle processes objects exactly when they reach 1 day from the upload time, so a delay means the rule was configured on the wrong prefix",
+        "Lifecycle acts immediately only on objects with a tag that matches the rule, while other objects wait for a monthly cycle before they move"
       ],
       "answerIndex": 1,
-      "explanation": "Lifecycle **ไม่ใช่ event-driven** AWS ประมวลผลแบบ batch จึงไม่ทันทีและอาจเลื่อนไปเป็นวัน หากต้องการ action ทันทีหลังเหตุการณ์ใดให้ใช้ **S3 Event Notifications** ไม่ใช่ lifecycle · ไม่มีการันตีว่าย้ายทันทีที่ครบเวลา และไม่ใช่ปัญหาที่ฝั่ง Glacier · ความล่าช้าแบบไม่คงที่เป็นพฤติกรรมของ lifecycle เอง ไม่ใช่ว่า rule ผิด prefix เพราะ rule ตรงตามที่ตั้งก็ยังมีรอบประมวลผลแบบ batch · rule ใช้ได้กับทั้ง bucket, prefix หรือ tag ไม่ได้เฉพาะ object ที่ติด tag"
+      "explanation": "Lifecycle is **not event-driven**. AWS processes it as a batch, so actions are not immediate and can be delayed by up to a day. If you need an action right after an event, use **S3 Event Notifications** rather than lifecycle · There is no guarantee that objects move the moment the time elapses, and the delay is not a problem on the Glacier side · Inconsistent delay is behavior of lifecycle itself and not a wrong prefix, because even a correct rule runs in batch cycles · Rules can apply to a whole bucket, a prefix, or a tag, not only to tagged objects"
     },
     {
-      "q": "แอปของบริษัทประกันเรียก `PutObject` เขียนทับ key `status/policy-123.json` หลายครั้งในเวลาไล่เลี่ยกันโดยหลาย worker ใน bucket ที่ไม่ได้เปิด versioning ระบบ audit ต้องรับ event ครบทุกการเขียน แต่ทีมพบว่าบางช่วงได้ event น้อยกว่าจำนวนการเขียนจริง โดยที่ notification config ถูกต้อง ไม่มี error จาก destination ควรปรับอย่างไรให้ **ทุกการเขียนสร้าง event**?",
+      "q": "An insurance company's application calls `PutObject` to overwrite the key `status/policy-123.json` many times in quick succession from multiple workers, in a bucket without versioning enabled. The audit system must receive an event for every write, but the team finds that at times it receives fewer events than the actual number of writes. The notification configuration is correct and the destination reports no errors. What should the team change so that **every write generates an event**?",
       "options": [
-        "เปลี่ยน destination เป็น SQS FIFO queue เพื่อให้ S3 ส่ง event ของทุกการเขียนโดยไม่ตกหล่นและเรียงลำดับ",
-        "ตั้ง prefix filter ให้ละเอียดขึ้นเป็นรายนโยบายเพื่อให้ S3 แยกการเขียนเป็น event ย่อยต่อ key",
-        "เปิด versioning บน bucket เพื่อให้ทุกการเขียนเป็น version แยกและสร้าง event ของตัวเอง",
-        "เปิด S3 Transfer Acceleration เพื่อให้ S3 จัดลำดับการเขียนพร้อมกันและส่ง event ของทุกคำขอครบถ้วน"
+        "Change the destination to an SQS FIFO queue so that S3 sends events for every write without loss and in order",
+        "Make the prefix filter more granular for each policy so that S3 splits writes into sub-events for each key",
+        "Enable versioning on the bucket so that every write is a separate version and generates its own event",
+        "Enable S3 Transfer Acceleration so that S3 sequences concurrent writes and sends events for every request"
       ],
       "answerIndex": 2,
-      "explanation": "การเขียน key เดียวกันพร้อมกันบน bucket ที่ **ไม่เปิด versioning** อาจได้ event เพียงครั้งเดียว จึงต้อง **เปิด versioning** เพื่อให้ทุกการเขียนสร้าง event · SQS FIFO เกี่ยวกับการรับ message ฝั่ง destination ไม่เปลี่ยนจำนวน event ที่ S3 สร้าง · prefix filter ใช้ลดชุด event ไม่ใช่เพิ่มจำนวน · Transfer Acceleration เกี่ยวกับความเร็วการรับส่ง ไม่ใช่การสร้าง event"
+      "explanation": "Concurrent writes to the same key in a bucket **without versioning** may produce only a single event, so you must **enable versioning** for every write to generate an event · SQS FIFO affects how the destination receives messages and does not change how many events S3 generates · A prefix filter reduces the set of events and does not increase their number · Transfer Acceleration relates to transfer speed, not event generation"
     }
   ]
 };

@@ -1490,323 +1490,323 @@ const topic: Topic = {
   ],
   "examQuestions": [
     {
-      "q": "บริษัท IoT แห่งหนึ่งเก็บข้อมูล sensor จากโรงงานลง DynamoDB table แบบ provisioned โดยมี gateway หลายตัวเขียนรวมกันเฉลี่ย 50 items ต่อวินาที แต่ละ item ขนาด 2.5 KB ตารางนี้ถูกอ่านโดย dashboard เป็นครั้งคราวเท่านั้น ทีมต้องการตั้งค่า write capacity ให้ **เพียงพอพอดีโดยไม่ถูก throttle** ควร provision กี่ WCU?",
+      "q": "An IoT company stores factory sensor data in a provisioned DynamoDB table. Several gateways write to the table, averaging 50 items per second, and each item is 2.5 KB. A dashboard reads the table only occasionally. The team wants to set the write capacity to **exactly enough to avoid throttling**. How many WCUs should be provisioned?",
       "options": [
-        "ตั้ง 125 WCU",
-        "ตั้ง 150 WCU",
-        "ตั้ง 100 WCU",
-        "ตั้ง 250 WCU"
+        "Set 125 WCUs",
+        "Set 150 WCUs",
+        "Set 100 WCUs",
+        "Set 250 WCUs"
       ],
       "answerIndex": 1,
-      "explanation": "1 WCU เขียน item ขนาดไม่เกิน 1 KB ได้ 1 ครั้ง/วินาที และขนาดจะถูกปัดขึ้นเป็นทวีคูณของ 1 KB ดังนั้น 2.5 KB = 3 WCU ต่อ item × 50 items/วินาที = **150 WCU** · 125 WCU ได้จากการคิด 2.5 KB เป็น 2.5 WCU (ไม่ปัดขึ้น) ซึ่งจะ throttle · 100 WCU ได้จากการปัดเป็น 2 KB ซึ่งน้อยเกินไป · 250 WCU คือการคิดตามจำนวน item × 5 ซึ่งเกินจำเป็นและเสียเงินโดยไม่ได้ประโยชน์"
+      "explanation": "1 WCU writes an item of up to 1 KB once per second, and item sizes are rounded up to the next 1 KB increment. So 2.5 KB = 3 WCUs per item × 50 items/second = **150 WCUs** · 125 WCUs comes from treating 2.5 KB as 2.5 WCUs (no rounding up), which would throttle · 100 WCUs comes from rounding the item up to 2 KB, which is too low · 250 WCUs comes from multiplying 50 items by 5, which is more than needed and wastes money"
     },
     {
-      "q": "ระบบรายงานการเงินของบริษัทอ่าน item ขนาด 9 KB จาก DynamoDB table แบบ provisioned เฉลี่ย 80 ครั้งต่อวินาที ผู้ใช้ต้องเห็นยอดล่าสุดทันทีที่มีการอัปเดตจากระบบอื่นเสมอ จึงอ่านด้วย strongly consistent read ทีมต้องการ provision read capacity ให้ **พอดีกับ pattern นี้** ควรตั้งกี่ RCU?",
+      "q": "A financial reporting system reads a 9 KB item from a provisioned DynamoDB table about 80 times per second. Users must always see the latest balance immediately after updates from other systems, so the reads use strongly consistent reads. The team wants to provision read capacity that **matches this access pattern exactly**. How many RCUs should be set?",
       "options": [
-        "ตั้ง 180 RCU",
-        "ตั้ง 360 RCU",
-        "ตั้ง 240 RCU",
-        "ตั้ง 120 RCU"
+        "Set 180 RCUs",
+        "Set 360 RCUs",
+        "Set 240 RCUs",
+        "Set 120 RCUs"
       ],
       "answerIndex": 2,
-      "explanation": "1 RCU = strongly consistent read ขนาด 4 KB ได้ 1 ครั้ง/วินาที ปัดขึ้นเป็นทวีคูณของ 4 KB ดังนั้น 9 KB = 3 RCU ต่อครั้ง × 80 = **240 RCU** · 180 RCU มาจากการไม่ปัดขึ้น (9/4 = 2.25 × 80) ซึ่งผิดเพราะต้องปัดขึ้นเป็นทวีคูณของ 4 KB · 120 RCU คือค่าของ eventually consistent read (1.5 × 80) ไม่พอสำหรับ strongly consistent และจะ throttle · 360 RCU คิด 4.5 RCU ต่อครั้งซึ่งเกินจำเป็นและไม่ตรงกับกฎการคำนวณ"
+      "explanation": "1 RCU = one strongly consistent read of up to 4 KB per second, and sizes are rounded up to the next 4 KB multiple. So 9 KB = 3 RCUs per read × 80 = **240 RCUs** · 180 RCUs comes from not rounding up (9/4 = 2.25 × 80), which is wrong because sizes must be rounded up to a 4 KB multiple · 120 RCUs is the eventually consistent figure (1.5 × 80), which is not enough for strongly consistent reads and would throttle · 360 RCUs assumes 4.5 RCUs per read, which is more than needed and does not match the calculation rules"
     },
     {
-      "q": "แอป product catalog ของร้านค้าออนไลน์อ่าน item ขนาด 6 KB จาก DynamoDB ประมาณ 100 ครั้งต่อวินาที ข้อมูลสินค้าอัปเดตไม่บ่อยและหน้าเว็บยอมให้เห็นข้อมูลเก่ากว่าเสี้ยววินาทีได้ ใช้ SDK ค่า default ทีมต้องการ provision RCU ให้ **ประหยัดที่สุดโดยไม่ถูก throttle** ควรตั้งกี่ RCU?",
+      "q": "A product catalog app on an online store reads a 6 KB item from DynamoDB about 100 times per second. Product data changes infrequently, and the web pages can show data that is a fraction of a second old. The app uses the default SDK settings. The team wants to provision RCUs for the **lowest cost without throttling**. What should the RCU setting be?",
       "options": [
-        "ตั้งค่า 200 RCU",
-        "ตั้งค่า 150 RCU",
-        "ตั้งค่า 50 RCU",
-        "ตั้งค่า 100 RCU"
+        "Set 200 RCUs",
+        "Set 150 RCUs",
+        "Set 50 RCUs",
+        "Set 100 RCUs"
       ],
       "answerIndex": 3,
-      "explanation": "6 KB ปัดขึ้นเป็น 8 KB = 2 หน่วยของ 4 KB เมื่อเป็น strongly consistent จะใช้ 2 RCU และ eventually consistent (default ของ GetItem/Query) ใช้ครึ่งหนึ่ง = 1 RCU ต่อครั้ง × 100 = **100 RCU** · 200 RCU คือค่าของ strongly consistent ซึ่งจ่ายเกินจำเป็น · 150 RCU เกิดจากการคิด 6 KB เป็น 1.5 หน่วยแบบไม่ปัดขึ้น · 50 RCU คือการคิด 0.5 RCU ต่อครั้งซึ่งไม่ถูกเพราะต้องปัดขนาดก่อน จึงจะ throttle"
+      "explanation": "6 KB rounds up to 8 KB = 2 units of 4 KB. A strongly consistent read uses 2 RCUs, while an eventually consistent read (the default for GetItem and Query) uses half of that, or 1 RCU per read. 1 RCU × 100 = **100 RCUs** · 200 RCUs is the strongly consistent figure, which pays for more than needed · 150 RCUs comes from treating 6 KB as 1.5 units without rounding up · 50 RCUs assumes 0.5 RCUs per read, which is wrong because the size must be rounded up first, and it would throttle"
     },
     {
-      "q": "ระบบโอนเงินของธนาคารเล็ก ๆ ใช้ `TransactWriteItems` เพื่อให้การอัปเดตยอดสำเร็จแบบ all-or-nothing แต่ละ transaction แก้ item เพียง 1 รายการขนาด 1.5 KB ระบบทำประมาณ 20 transactions ต่อวินาที บน table แบบ provisioned ทีมต้องการ provision write capacity ให้ **พอดีกับ transactional write** ควรตั้งกี่ WCU?",
+      "q": "A small bank's money transfer system uses `TransactWriteItems` so that balance updates succeed as all-or-nothing. Each transaction updates a single 1.5 KB item, and the system runs about 20 transactions per second on a provisioned table. The team wants to provision write capacity that **exactly matches the transactional write pattern**. How many WCUs should be set?",
       "options": [
-        "ตั้งค่า 80 WCU",
-        "ตั้งค่า 40 WCU",
-        "ตั้งค่า 60 WCU",
-        "ตั้งค่า 30 WCU"
+        "Set 80 WCUs",
+        "Set 40 WCUs",
+        "Set 60 WCUs",
+        "Set 30 WCUs"
       ],
       "answerIndex": 0,
-      "explanation": "1.5 KB ปัดขึ้นเป็น 2 KB = 2 WCU และ transactional write ใช้ capacity เป็น **2 เท่า** (ขั้น prepare + commit) = 4 WCU ต่อ transaction × 20 = **80 WCU** · 40 WCU คือค่าของ write ปกติ (ไม่คูณ 2) ซึ่งจะ throttle · 60 WCU เกิดจากคูณ 2 กับ 1.5 แบบไม่ปัดขนาดเป็น 2 KB ก่อน แล้วปัดเป็น 3 · 30 WCU คือการคิด 1.5 WCU × 20 โดยไม่ปัดและไม่คูณสอง"
+      "explanation": "1.5 KB rounds up to 2 KB = 2 WCUs, and a transactional write uses **twice** the capacity (prepare and commit phases) = 4 WCUs per transaction × 20 = **80 WCUs** · 40 WCUs is the standard write figure without doubling, which would throttle · 60 WCUs comes from doubling 1.5 without first rounding the size up to 2 KB, then rounding to 3 · 30 WCUs comes from 1.5 WCUs × 20 with neither rounding nor doubling"
     },
     {
-      "q": "บริการจองที่นั่งของสายการบินใช้ `TransactGetItems` อ่านข้อมูลที่นั่งขนาด 8 KB เพื่อให้ได้ snapshot ที่สอดคล้องกัน วินาทีละ 30 ครั้ง (1 item ต่อ transaction) บน table แบบ provisioned ทีมต้องการตั้ง **read capacity ให้พอดีกับ transactional read** ควรตั้งกี่ RCU?",
+      "q": "An airline seat booking service uses `TransactGetItems` to read 8 KB seat records so it gets a consistent snapshot. It performs 30 transactions per second, with 1 item per transaction, on a provisioned table. The team wants to set **read capacity that exactly matches the transactional read pattern**. How many RCUs should be set for this table?",
       "options": [
-        "ตั้ง 60 RCU ให้ table นี้",
-        "ตั้ง 120 RCU ให้ table นี้",
-        "ตั้ง 30 RCU ให้ table นี้",
-        "ตั้ง 240 RCU ให้ table นี้"
+        "Set 60 RCUs for this table",
+        "Set 120 RCUs for this table",
+        "Set 30 RCUs for this table",
+        "Set 240 RCUs for this table"
       ],
       "answerIndex": 1,
-      "explanation": "8 KB = 2 หน่วยของ 4 KB ซึ่ง strongly consistent ใช้ 2 RCU และ transactional read ใช้ **2 เท่า** = 4 RCU ต่อครั้ง × 30 = **120 RCU** · 60 RCU คือค่าของ strongly consistent ปกติ (ไม่คูณสอง) ซึ่งไม่พอ · 30 RCU คือการคิด 1 RCU ต่อครั้งซึ่งน้อยเกินไปมาก · 240 RCU เกิดจากการคูณซ้ำสองรอบจึงจ่ายเกินจำเป็น"
+      "explanation": "8 KB = 2 units of 4 KB. A strongly consistent read uses 2 RCUs, and a transactional read uses **twice** that = 4 RCUs per read × 30 = **120 RCUs** · 60 RCUs is the standard strongly consistent figure without doubling, which is not enough · 30 RCUs assumes 1 RCU per read, which is far too low · 240 RCUs comes from applying the doubling twice, which pays for more than needed"
     },
     {
-      "q": "สตาร์ตอัปเกมกำลังจะเปิดตัวเกมมือถือใหม่ ยังไม่มีข้อมูล traffic ย้อนหลังเลย คาดว่าอาจพุ่งหลายเท่าในชั่วโมงเดียวหลังโฆษณาออกและเงียบเป็นวันหลังจากนั้น ทีมจะเก็บ player profile ใน DynamoDB และมีวิศวกรแค่ 2 คน ต้องการให้ table รับ spike ได้เองโดย **ไม่ต้องกำหนดหรือปรับค่า throughput ล่วงหน้า** ควรเลือกโหมดใด?",
+      "q": "A mobile game studio is about to launch a new game. It has no historical traffic data. It expects traffic to spike several times over within an hour after an ad goes live, and then to stay quiet for days afterward. The team stores player profiles in DynamoDB and has only two engineers. They need the table to absorb the spikes automatically **without having to set or adjust throughput in advance**. Which capacity mode should they choose?",
       "options": [
-        "Provisioned mode พร้อม Auto Scaling ที่ตั้ง max สูงมาก",
-        "Provisioned mode พร้อม reserved capacity ตาม peak ที่คาดไว้",
+        "Provisioned mode with Auto Scaling set to a very high maximum",
+        "Provisioned mode with reserved capacity sized for the expected peak",
         "On-demand capacity mode",
-        "Provisioned mode พร้อม scheduled scaling ช่วงเปิดตัวเกม"
+        "Provisioned mode with scheduled scaling during the launch window"
       ],
       "answerIndex": 2,
-      "explanation": "On-demand รองรับ traffic ที่คาดเดาไม่ได้โดยไม่ต้องกำหนด RCU/WCU และคิดเงินต่อ request ตามที่ใช้จริง · Auto Scaling ของ provisioned ใช้ CloudWatch target tracking ที่ตอบสนองช้ากว่าการพุ่งแบบทันที จึงเสี่ยง throttle และยังต้องตั้ง min/target · reserved capacity เป็นการผูกสัญญา 1-3 ปีสำหรับ workload คงที่ ไม่เหมาะกับ workload ที่ไม่รู้ปริมาณและจ่ายเต็มแม้ไม่ใช้ · scheduled scaling ต้องรู้เวลา peak ล่วงหน้า ซึ่งสถานการณ์นี้ไม่รู้"
+      "explanation": "On-demand supports unpredictable traffic without setting RCUs or WCUs, and it bills per request based on actual use · Provisioned Auto Scaling uses CloudWatch target tracking, which reacts more slowly than an instant spike, so it risks throttling, and you still have to set min and target values · Reserved capacity is a 1-3 year commitment for steady workloads, so it does not suit an unknown workload and you pay for it even when unused · Scheduled scaling requires knowing the peak time in advance, which this scenario does not allow"
     },
     {
-      "q": "table orders ของแพลตฟอร์มอีคอมเมิร์ซมี partition key `CustomerId` และ sort key `OrderDate` (รูปแบบ ISO 8601) ฝ่ายซัพพอร์ตต้องการดึงออเดอร์ทั้งหมดของลูกค้ารายหนึ่งในช่วง 30 วันล่าสุดมาแสดงบนหน้าจอ table มีหลายร้อยล้าน item และถูกอ่านโดยหลายทีม ทีมต้องการ **อ่านเฉพาะ item ที่ตรงเงื่อนไขเพื่อใช้ RCU น้อยที่สุด** ควรใช้ operation ใด?",
+      "q": "The `orders` table of an e-commerce platform has partition key `CustomerId` and sort key `OrderDate` (in ISO 8601 format). Support staff need to pull all of one customer's orders from the last 30 days to display on screen. The table has hundreds of millions of items and is read by several teams. The team wants to **read only the matching items so that it consumes the fewest RCUs**. Which operation should they use?",
       "options": [
-        "Scan ทั้ง table ด้วย FilterExpression บน CustomerId และ OrderDate",
-        "Query ด้วย CustomerId แล้วใช้ FilterExpression บน OrderDate เพื่อกรองช่วงวันที่",
-        "BatchGetItem ด้วยรายการ key ที่เป็นทุกวันที่ในช่วง 30 วันของลูกค้านั้น",
-        "Query ด้วย CustomerId และ sort key condition BETWEEN บน OrderDate"
+        "Scan the whole table with a FilterExpression on CustomerId and OrderDate",
+        "Query with CustomerId, then use a FilterExpression on OrderDate to filter the date range",
+        "BatchGetItem with the keys for every date in that customer's 30-day range",
+        "Query with CustomerId and a BETWEEN sort key condition on OrderDate"
       ],
       "answerIndex": 3,
-      "explanation": "Query ที่ใช้ key condition บน sort key ให้ DynamoDB ไปอ่านเฉพาะช่วงที่ต้องการใน partition เดียว จึงคิด RCU เฉพาะ item ที่อ่าน · Scan อ่านทั้ง table แล้วค่อยกรอง คิด RCU ของทุก item · FilterExpression ทำงานหลังอ่านแล้ว จึงอ่านออเดอร์ทั้งหมดของลูกค้าแล้วค่อยทิ้งส่วนที่ไม่ต้องการ RCU ไม่ลด · BatchGetItem ต้องรู้ primary key เต็มทุกตัว (ต้องรู้ OrderDate แต่ละรายการ) ทำให้ไม่เหมาะกับการค้นหาตามช่วง"
+      "explanation": "A Query with a key condition on the sort key lets DynamoDB read only the required range within a single partition, so RCUs are charged only for the items read · A Scan reads the whole table and then filters, charging RCUs for every item · A FilterExpression is applied after the items are read, so reading all of the customer's orders and then discarding some does not reduce RCUs · BatchGetItem requires the full primary key for every item (you would need to know each OrderDate), so it does not suit range lookups"
     },
     {
-      "q": "ทีม backend ของแพลตฟอร์มโลจิสติกส์ใช้ Query กับ table ขนาดใหญ่โดยกรอง `status = ACTIVE` ผ่าน FilterExpression ผลลัพธ์ที่ส่งกลับมีน้อยมาก แต่ทีมพบว่า RCU ที่ใช้และ latency ไม่ลดลงเลย table มี partition key เป็น `WarehouseId` และมีอยู่แล้วในโปรดักชัน ทีมต้องการ **ลดจำนวน item ที่ต้องอ่านจริง ๆ** ควรทำอย่างไร?",
+      "q": "A logistics platform's backend team runs a Query against a large table and filters with `status = ACTIVE` in a FilterExpression. The result set is very small, but the team found that RCUs consumed and latency have not decreased at all. The table's partition key is `WarehouseId`, and the table is already in production. The team wants to **reduce the number of items actually read**. What should they do?",
       "options": [
-        "สร้าง GSI ที่ใช้ `status` เป็น key แล้ว Query บน index นั้นแทน",
-        "เปลี่ยน FilterExpression เป็น ProjectionExpression เพื่อลดข้อมูลที่ส่งกลับ",
-        "สร้าง LSI ที่ใช้ `status` เป็น sort key ให้ table ที่มีอยู่แล้ว",
-        "ใช้ Parallel Scan หลาย segment แล้วกรองด้วย FilterExpression ฝั่ง server"
+        "Create a GSI that uses `status` as its key and run the Query against that index instead",
+        "Replace the FilterExpression with a ProjectionExpression to reduce the data returned",
+        "Create an LSI that uses `status` as the sort key on the existing table",
+        "Use a parallel Scan with multiple segments and filter on the server side with a FilterExpression"
       ],
       "answerIndex": 0,
-      "explanation": "FilterExpression ถูกใช้หลังอ่าน item แล้ว จึงเสีย RCU เท่าเดิม ต้องให้ status อยู่ใน key ของ index เพื่อให้ Query อ่านเฉพาะ item ที่ตรง ซึ่งทำได้ด้วย GSI ที่เพิ่มกับ table เดิมได้ · ProjectionExpression ลดเฉพาะ attribute ที่ส่งกลับ แต่ RCU คิดจากขนาด item เต็ม · LSI สร้างได้เฉพาะตอนสร้าง table และใช้ partition key เดียวกันกับ table จึงเพิ่มกับ table เดิมไม่ได้ · Parallel Scan ยังอ่านทุก item แค่เร็วขึ้น ไม่ได้ลด RCU"
+      "explanation": "A FilterExpression is applied after items are read, so RCU consumption stays the same. The `status` attribute must be part of an index key so that the Query reads only matching items, which a GSI can do when added to the existing table · A ProjectionExpression reduces only the attributes returned, but RCUs are charged based on the full item size · An LSI can be created only when the table is created and it shares the table's partition key, so it cannot be added to an existing table · A parallel Scan still reads every item, only faster, and does not reduce RCUs"
     },
     {
-      "q": "ทีมข้อมูลของบริษัทค้าปลีกต้องโหลดข้อมูลสินค้าใหม่ 1,000 รายการจากไฟล์ลง DynamoDB ให้เร็วที่สุด ทุกรายการเป็น item ใหม่ ขนาดไม่เกิน 400 KB และไม่ต้องสำเร็จพร้อมกันทั้งหมด ยอมให้บางรายการล้มเหลวแล้ว retry ได้ ทีมใช้ AWS SDK และต้องการลดจำนวน round trip ควรเรียก API อย่างไร?",
+      "q": "A data team at a retail company must load 1,000 new product records from a file into DynamoDB as quickly as possible. Every record is a new item of no more than 400 KB, and they do not all need to succeed together. Some records can fail and be retried. The team uses the AWS SDK and wants to reduce the number of round trips. How should they call the API?",
       "options": [
-        "BatchWriteItem ครั้งละ 100 requests แล้ว retry UnprocessedItems ด้วย exponential backoff",
-        "BatchWriteItem ครั้งละ 25 requests แล้ว retry UnprocessedItems ด้วย exponential backoff",
-        "TransactWriteItems ครั้งละ 100 items แล้ว retry ทั้ง transaction เมื่อเกิด conflict",
-        "PutItem ทีละรายการแบบ multi-thread พร้อมกัน 1,000 request จากแอปเดียว"
+        "Call BatchWriteItem with 100 requests per call and retry UnprocessedItems with exponential backoff",
+        "Call BatchWriteItem with 25 requests per call and retry UnprocessedItems with exponential backoff",
+        "Call TransactWriteItems with 100 items per call and retry the whole transaction when a conflict occurs",
+        "Call PutItem one item at a time from multiple threads, sending 1,000 requests from a single application"
       ],
       "answerIndex": 1,
-      "explanation": "BatchWriteItem รับได้สูงสุด 25 PutRequest/DeleteRequest ต่อ call (รวมไม่เกิน 16 MB) และอาจคืน UnprocessedItems ที่ต้อง retry พร้อม exponential backoff · limit 100 เป็นของ BatchGetItem/TransactWriteItems ไม่ใช่ BatchWriteItem · TransactWriteItems ให้ all-or-nothing ซึ่งไม่จำเป็นและคิด WCU เป็น 2 เท่า · PutItem แบบ multi-thread ทำได้แต่ใช้ 1,000 round trip ซึ่งไม่ตอบข้อกำหนดลด round trip"
+      "explanation": "BatchWriteItem accepts up to 25 PutRequest or DeleteRequest items per call (up to 16 MB in total) and may return UnprocessedItems, which must be retried with exponential backoff · The limit of 100 belongs to BatchGetItem and TransactWriteItems, not BatchWriteItem · TransactWriteItems provides all-or-nothing behavior that the scenario does not need, and it charges twice the WCUs · Multi-threaded PutItem works but needs 1,000 round trips, which does not meet the goal of reducing round trips"
     },
     {
-      "q": "แอป profile ของโซเชียลมีเดียต้องดึง item 150 รายการ (รู้ primary key ครบทุกตัว) จาก table เดียวเพื่อสร้างหน้า feed ทีมต้องการลดจำนวน network round trip และใช้งาน API ให้ถูกต้องตาม limit ของ DynamoDB โดยไม่มีข้อกำหนดเรื่อง transaction ทีมควรออกแบบ request อย่างไร?",
+      "q": "A social media profile app must fetch 150 items (with all primary keys known) from a single table to build a feed page. The team wants to reduce the number of network round trips and use the API correctly within DynamoDB's limits. There is no transaction requirement. How should the team design the requests?",
       "options": [
-        "ส่ง 150 keys ใน BatchGetItem call เดียวเพราะ limit อยู่ที่ขนาดข้อมูล 16 MB",
-        "แบ่งเป็น 6 calls ของ BatchGetItem ละ 25 keys เพราะรับได้สูงสุด 25 items",
-        "แบ่งเป็นอย่างน้อย 2 calls ของ BatchGetItem (≤ 100 items ต่อ call) และ retry UnprocessedKeys",
-        "ส่ง 150 keys ใน TransactGetItems call เดียวเพื่อให้ได้ผลสอดคล้องกัน"
+        "Send all 150 keys in a single BatchGetItem call because the limit is 16 MB of data",
+        "Split the keys into 6 BatchGetItem calls of 25 keys each because the maximum is 25 items",
+        "Split the keys into at least 2 BatchGetItem calls (up to 100 items per call) and retry any UnprocessedKeys",
+        "Send all 150 keys in a single TransactGetItems call to get a consistent result"
       ],
       "answerIndex": 2,
-      "explanation": "BatchGetItem รับได้สูงสุด **100 items หรือ 16 MB** ต่อ call ดังนั้น 150 keys ต้องแบ่งอย่างน้อย 2 calls และต้อง retry UnprocessedKeys เมื่อมี · 16 MB เป็นเพียงหนึ่งในสอง limit ยังติดเพดาน 100 items ด้วย · 25 items เป็น limit ของ BatchWriteItem ซึ่งทำให้ได้ 6 round trip โดยไม่จำเป็น · TransactGetItems รับได้ 100 items ต่อ call และคิด RCU 2 เท่า ทั้งที่ไม่ได้ต้องการ transaction"
+      "explanation": "BatchGetItem accepts up to **100 items or 16 MB** per call, so 150 keys must be split across at least 2 calls, and any UnprocessedKeys must be retried · 16 MB is only one of the two limits; the 100-item limit still applies · 25 items is the limit for BatchWriteItem, and using it here creates 6 round trips for no reason · TransactGetItems accepts 100 items per call and charges 2x RCUs even though the scenario does not need a transaction"
     },
     {
-      "q": "ระบบสมัครสมาชิกของบริษัท fintech ต้องสร้างผู้ใช้ใหม่ใน table Users โดย **ห้ามเขียนทับ** ถ้า `UserId` นั้นมีอยู่แล้ว ผู้ใช้อาจกดสมัครซ้ำจากสองอุปกรณ์พร้อมกัน ทำให้มี request สองตัวเข้ามาใกล้เคียงกันมาก ทีมต้องการให้ DynamoDB ตัดสินเองแบบ atomic โดยไม่มีช่วงเวลาที่สอง request มองไม่เห็นกัน ควรทำอย่างไร?",
+      "q": "The sign-up system of a fintech company must create a new user in the `Users` table and **must not overwrite** an existing record if the `UserId` already exists. A user might register twice from two devices at nearly the same moment, so two requests could arrive very close together. The team wants DynamoDB to decide atomically, with no window in which the two requests cannot see each other. What should they do?",
       "options": [
-        "GetItem ตรวจว่ามี UserId ก่อน แล้วค่อย PutItem ถ้าไม่พบ",
-        "PutItem ปกติพร้อม `ReturnValues=ALL_OLD` แล้วตรวจว่ามีค่าเดิมคืนมาหรือไม่",
-        "เปิด DynamoDB Streams แล้วใช้ Lambda ลบ item ที่ถูกเขียนทับภายหลัง",
-        "PutItem พร้อม ConditionExpression `attribute_not_exists(UserId)`"
+        "GetItem to check whether the UserId exists, then PutItem if it is not found",
+        "A regular PutItem with `ReturnValues=ALL_OLD`, then check whether an old value came back",
+        "Enable DynamoDB Streams and use Lambda to delete items that were overwritten later",
+        "PutItem with the ConditionExpression `attribute_not_exists(UserId)`"
       ],
       "answerIndex": 3,
-      "explanation": "ConditionExpression ถูกประเมินแบบ atomic ฝั่ง DynamoDB ดังนั้นสอง request พร้อมกันจะมีเพียงหนึ่งตัวผ่านเงื่อนไข อีกตัวได้ ConditionalCheckFailedException · GetItem แล้วค่อย PutItem มีช่วง race ระหว่างสอง call ทำให้เขียนทับได้ · `ALL_OLD` คืนค่าเดิมหลังเขียนทับไปแล้ว ไม่ใช่การป้องกัน · Streams + Lambda เป็นการแก้ไขภายหลัง ข้อมูลเดิมสูญไปแล้ว (Streams ไม่เก็บไว้ให้กู้ถ้าไม่ได้เปิด OLD_IMAGE และออกแบบ rollback เอง)"
+      "explanation": "DynamoDB evaluates the ConditionExpression atomically, so of two simultaneous requests only one passes the condition and the other receives a ConditionalCheckFailedException · GetItem followed by PutItem has a race window between the two calls, which allows an overwrite · `ALL_OLD` returns the old value after the overwrite has already happened, so it is not a safeguard · Streams with Lambda is an after-the-fact fix, and the original data is already lost (Streams does not keep it unless OLD_IMAGE is enabled and you design the rollback yourself)"
     },
     {
-      "q": "เว็บไซต์ข่าวมี web server หลายสิบเครื่องที่นับจำนวนการดูหน้า (page views) ลง DynamoDB โดยแต่ละเครื่องเพิ่มค่าหลายร้อยครั้งต่อวินาทีบน item เดียวกัน ตัวเลขห้ามหายเพราะการเขียนทับกัน และทีมไม่ต้องการให้ตัวเลขนี้เป็นค่าที่แม่นยำถึงระดับ exactly-once เมื่อ request ถูก retry แค่ไม่เสียการนับจากการแย่งกันเขียน ควรใช้วิธีใดที่ **เรียบง่ายที่สุด**?",
+      "q": "A news website has dozens of web servers that count page views in DynamoDB. Each server increments the same item hundreds of times per second. No count can be lost due to overwrites, and the team does not need the count to be exactly once when requests are retried. It only needs to avoid losing counts from concurrent writes. Which approach is the **simplest**?",
       "options": [
-        "UpdateItem ด้วย UpdateExpression `SET ViewCount = ViewCount + :inc`",
-        "GetItem อ่านค่าปัจจุบัน แล้ว PutItem เขียนค่าที่บวกแล้วกลับไปทั้ง item",
-        "ใช้ version attribute ทำ optimistic locking และ retry เมื่อเกิด ConditionalCheckFailed",
-        "ใช้ TransactWriteItems ทำ ConditionCheck แล้ว Update ในทุกการดูหน้า"
+        "UpdateItem with the UpdateExpression `SET ViewCount = ViewCount + :inc`",
+        "GetItem to read the current value, then PutItem to write the incremented value back as the whole item",
+        "Use a version attribute for optimistic locking and retry when a ConditionalCheckFailed error occurs",
+        "Use TransactWriteItems with a ConditionCheck and an Update on every page view"
       ],
       "answerIndex": 0,
-      "explanation": "UpdateExpression ที่บวกค่าแบบ atomic (atomic counter) ทำงานฝั่ง DynamoDB โดยไม่ต้องอ่านก่อน จึงไม่มีการเขียนทับกัน และใช้ WCU ต่ำสุด · อ่านแล้วเขียนกลับด้วย PutItem เกิด lost update เมื่อสอง server อ่านค่าเดียวกัน · optimistic locking ทำให้เกิดการ conflict และ retry จำนวนมากเมื่อมี writer หลายร้อยตัว เสียทั้ง RCU/WCU และ latency · TransactWriteItems คิด WCU 2 เท่าและซับซ้อนเกินความจำเป็นสำหรับการนับเลขอย่างเดียว"
+      "explanation": "An UpdateExpression that adds to a value atomically (an atomic counter) runs on the DynamoDB side without a prior read, so writes never overwrite each other and it uses the lowest WCUs · Reading and then writing back with PutItem causes lost updates when two servers read the same value · Optimistic locking causes many conflicts and retries with hundreds of writers, wasting RCUs, WCUs and latency · TransactWriteItems charges 2x WCUs and is more complex than needed for a simple counter"
     },
     {
-      "q": "ระบบหลังบ้านของร้านค้าออนไลน์มีผู้ดูแลสองคนเปิดหน้าแก้ไขข้อมูลสินค้าเดียวกันพร้อมกัน แล้วบันทึกทีละคน ทำให้การแก้ไขของคนแรกถูกเขียนทับโดยไม่รู้ตัว (lost update) ข้อมูลสินค้าถูกเก็บเป็น item เดียวใน DynamoDB และอัปเดตด้วย PutItem ทีมต้องการ **ป้องกันการเขียนทับโดยไม่ต้องจัดการ lock เอง** ควรทำอย่างไร?",
+      "q": "Two administrators of an online store's back office open the edit page for the same product at the same time, and each saves in turn. The first admin's changes are silently overwritten by the second (a lost update). The product data is stored as a single item in DynamoDB and updated with PutItem. The team wants to **prevent overwrites without managing locks themselves**. What should they do?",
       "options": [
-        "เปลี่ยนการเขียนเป็น atomic counter กับ attribute ของสินค้าแต่ละตัวที่ถูกแก้ไข",
-        "เก็บ version attribute แล้วเขียนด้วย ConditionExpression เทียบ version ก่อน SET version + 1",
-        "เปิด strongly consistent read ทุกครั้งที่หน้าแก้ไขโหลดข้อมูลสินค้า",
-        "ใช้ TransactGetItems อ่านข้อมูลสินค้าก่อนเปิดหน้าแก้ไข แล้วใช้ PutItem เขียนกลับตามเดิม"
+        "Change the writes to atomic counters on each attribute of the product that is edited",
+        "Store a version attribute and write with a ConditionExpression that checks the version first, then SET version + 1",
+        "Use strongly consistent reads every time the edit page loads the product data",
+        "Use TransactGetItems to read the product data before opening the edit page, then write it back with PutItem as before"
       ],
       "answerIndex": 1,
-      "explanation": "Optimistic locking: อ่าน version มาพร้อมข้อมูล แล้วเขียนด้วย ConditionExpression ที่ตรวจว่า version ยังเท่าเดิม ถ้ามีคนแก้ก่อนจะได้ ConditionalCheckFailedException และต้องโหลดใหม่ · atomic counter ใช้บวกตัวเลขได้ แต่ไม่ได้ป้องกันการเขียนทับ attribute อื่นของ item · strongly consistent read ทำให้อ่านค่าล่าสุดตอนโหลด แต่ผู้ดูแลคนแรกยังเขียนทับได้หากคนที่สองบันทึกระหว่างที่หน้าเปิดอยู่ · transactional read ก่อนเขียนไม่ผูกกับการเขียนภายหลังจึงไม่กัน lost update"
+      "explanation": "Optimistic locking: read the version along with the data, then write with a ConditionExpression that checks the version has not changed. If someone else saved first, you get a ConditionalCheckFailedException and must reload · Atomic counters can add to numbers, but they do not prevent overwrites of other attributes on the item · Strongly consistent reads return the latest value at load time, but the first admin can still overwrite if the second admin saves while the page is open · A transactional read before editing is not tied to the later write, so it does not prevent lost updates"
     },
     {
-      "q": "ทีมเกมกำลังสร้าง table GameScores ใหม่ (ยังไม่ได้สร้าง) โดยมี partition key `UserId` และ sort key `GameTimestamp` ต้องการ query หา top score ของแต่ละผู้ใช้โดยเรียงตาม `Score` และ **ต้องใช้ strongly consistent read ได้** เพราะหน้า leaderboard ส่วนตัวต้องเห็นคะแนนล่าสุดทันที ควรเลือกอะไร?",
+      "q": "A game team is creating a new `GameScores` table (not yet created) with partition key `UserId` and sort key `GameTimestamp`. They need to query each user's top score sorted by `Score`, and they **must be able to use strongly consistent reads**, because the personal leaderboard page must show the latest score immediately. Which option should they choose?",
       "options": [
-        "สร้าง GSI ที่ใช้ UserId เป็น partition key และ Score เป็น sort key",
-        "สร้าง GSI แล้วตั้ง ConsistentRead เป็น true ตอน Query index",
-        "สร้าง LSI ที่ใช้ UserId เป็น partition key และ Score เป็น sort key ตอนสร้าง table",
-        "สร้าง LSI ที่ใช้ Score เป็น partition key และ UserId เป็น sort key"
+        "Create a GSI that uses UserId as the partition key and Score as the sort key",
+        "Create a GSI, then set ConsistentRead to true when querying the index",
+        "Create an LSI that uses UserId as the partition key and Score as the sort key when the table is created",
+        "Create an LSI that uses Score as the partition key and UserId as the sort key"
       ],
       "answerIndex": 2,
-      "explanation": "LSI ใช้ partition key เดียวกับ table, มี sort key อื่นได้ และรองรับ strongly consistent read แต่ต้องสร้างตอนสร้าง table · GSI รองรับเฉพาะ eventually consistent read ไม่ว่าจะตั้งค่าอะไร · การส่ง ConsistentRead=true กับ GSI จะเกิด error เพราะ GSI ไม่รองรับ · LSI ต้องใช้ partition key เดิมของ table ไม่สามารถใช้ Score เป็น partition key ได้"
+      "explanation": "An LSI uses the same partition key as the table, can have a different sort key, supports strongly consistent reads, and must be created with the table · A GSI supports only eventually consistent reads no matter what is configured · Sending ConsistentRead=true with a GSI causes an error because GSIs do not support it · An LSI must use the table's existing partition key, so Score cannot be the partition key"
     },
     {
-      "q": "ระบบ order management ที่ใช้งานจริงอยู่แล้วมี table orders ที่ partition key `OrderId` ปริมาณหลายร้อยล้าน item ทีมต้องการเพิ่มความสามารถในการ query ออเดอร์ตาม `CustomerId` ซึ่งเป็น key คนละตัวกับ partition key เดิม ระบบรับ write ตลอด 24 ชั่วโมงและห้ามสร้าง table ใหม่หรือหยุดบริการ ควรทำอย่างไร?",
+      "q": "A live order management system has an `orders` table with partition key `OrderId` and hundreds of millions of items. The team needs to add the ability to query orders by `CustomerId`, which is a different key from the existing partition key. The system accepts writes 24 hours a day and the team may not create a new table or stop the service. What should they do?",
       "options": [
-        "เพิ่ม LSI ที่ใช้ CustomerId เป็น sort key กับ table ที่มีอยู่",
-        "เปลี่ยน partition key ของ table เดิมเป็น CustomerId ด้วยคำสั่ง UpdateTable",
-        "เปิด DynamoDB Streams แล้วให้ Lambda เขียนสำเนาลง table ใหม่ที่มี CustomerId เป็น key",
-        "เพิ่ม GSI ที่ใช้ CustomerId เป็น partition key กับ table ที่มีอยู่"
+        "Add an LSI that uses CustomerId as the sort key to the existing table",
+        "Change the existing table's partition key to CustomerId with an UpdateTable command",
+        "Enable DynamoDB Streams and have Lambda write a copy into a new table keyed by CustomerId",
+        "Add a GSI that uses CustomerId as the partition key to the existing table"
       ],
       "answerIndex": 3,
-      "explanation": "GSI เพิ่มกับ table ที่มีอยู่ได้ทุกเมื่อ มี partition key ต่างจาก table ได้ และ DynamoDB จะ backfill ให้เองโดยไม่ต้องหยุดบริการ · LSI สร้างได้เฉพาะตอนสร้าง table และต้องใช้ partition key เดิม · primary key ของ table เปลี่ยนด้วย UpdateTable ไม่ได้ · Streams + Lambda + table ใหม่ใช้งานได้แต่เป็น table ใหม่ที่ต้องดูแล ซ้ำซ้อนและขัดกับข้อกำหนด"
+      "explanation": "A GSI can be added to an existing table at any time, can have a different partition key from the table, and DynamoDB backfills it without stopping the service · An LSI can be created only when the table is created and must use the existing partition key · The primary key of a table cannot be changed with UpdateTable · Streams, Lambda and a new table would work, but it creates a second table to maintain, which is redundant and conflicts with the requirements"
     },
     {
-      "q": "table orders แบบ provisioned มี WCU = 1,000 พบว่า write บางครั้งถูก throttle ทั้งที่ CloudWatch แสดงการใช้ WCU ของ table หลักเพียงประมาณ 40% ทีมตรวจพบว่ามี GSI ที่ provision WCU ไว้เพียง 100 และมี partition key เป็น `Status` ซึ่งมีค่าไม่กี่แบบ ทีมต้องการ **แก้ไขที่ต้นเหตุของ throttle** ควรทำอย่างไร?",
+      "q": "A provisioned `orders` table has WCUs = 1,000. Writes are sometimes throttled, even though CloudWatch shows that the main table is using only about 40% of its WCUs. The team found that a GSI has only 100 WCUs provisioned, and its partition key is `Status`, which has only a few possible values. The team wants to **fix the root cause of the throttling**. What should they do?",
       "options": [
-        "เพิ่ม WCU ของ GSI และเลือก partition key ของ GSI ให้กระจายตัวดีกว่า `Status`",
-        "เพิ่ม WCU ของ table หลักเป็น 2,000 เพื่อให้ write ผ่านได้",
-        "เปลี่ยน GSI เป็น LSI เพราะ LSI ใช้ capacity ของ table หลักร่วมกัน",
-        "เปิด DAX หน้า table เพื่อรับ write แล้วค่อยเขียนลง table หลัก"
+        "Increase the GSI's WCUs and choose a GSI partition key that distributes items better than `Status`",
+        "Increase the main table's WCUs to 2,000 so the writes get through",
+        "Replace the GSI with an LSI because LSIs share the main table's capacity",
+        "Put DAX in front of the table to accept writes, then write to the main table later"
       ],
       "answerIndex": 0,
-      "explanation": "การเขียน table หลักจะถูกเขียนต่อไปยัง GSI ด้วย ถ้า GSI มี WCU ไม่พอ (หรือ partition key กระจายไม่ดีจนเป็น hot partition) การ write ที่ table หลักจะถูก throttle ด้วย ต้องเพิ่ม WCU ของ GSI และเลือก key ที่กระจายดี · เพิ่ม WCU ของ table หลักไม่ช่วยเพราะคอขวดอยู่ที่ GSI · แปลง GSI เป็น LSI ทำไม่ได้กับ index ที่มีอยู่ และ LSI ต้องสร้างตอนสร้าง table · DAX เป็น write-through cache ที่ยังเขียนลง table จริงทันที ไม่ได้ buffer เพื่อลด WCU"
+      "explanation": "Writes to the main table are propagated to its GSIs. If a GSI does not have enough WCUs (or its partition key spreads items poorly, creating a hot partition), writes to the main table are throttled as well. You must increase the GSI's WCUs and choose a well-distributed key · Increasing the main table's WCUs does not help because the bottleneck is the GSI · An existing GSI cannot be converted into an LSI, and LSIs must be created when the table is created · DAX is a write-through cache that still writes to the actual table immediately; it does not buffer writes to reduce WCUs"
     },
     {
-      "q": "เว็บขายตั๋วคอนเสิร์ตมีสินค้ายอดนิยมไม่กี่ item ที่ถูกอ่านซ้ำเป็นแสนครั้งต่อนาทีช่วงเปิดขาย ทำให้เกิด `ProvisionedThroughputExceededException` ที่ partition เดียว ทั้งที่ table ตั้ง RCU สูงแล้ว แอปใช้ AWS SDK เรียก GetItem/Query ตรง ๆ ทีมต้องการลด latency ของการอ่านและดูดซับ hot key **โดยแก้โค้ดน้อยที่สุด** ควรทำอย่างไร?",
+      "q": "An online concert ticket site has a few popular items that are read hundreds of thousands of times per minute during a sale opening. This causes `ProvisionedThroughputExceededException` on a single partition, even though the table has high RCUs. The app calls GetItem and Query directly through the AWS SDK. The team wants to reduce read latency and absorb the hot keys **with the fewest code changes**. What should they do?",
       "options": [
-        "วาง ElastiCache for Redis และเขียน logic cache-aside เองในแอปพลิเคชัน",
-        "วาง DAX cluster หน้า table และเปลี่ยน client ไปใช้ DAX endpoint",
-        "เพิ่ม RCU ของ table ให้สูงกว่าจำนวน read ที่คำนวณได้ของ item ยอดนิยม",
-        "เปลี่ยน table เป็น on-demand mode เพื่อให้ partition รับ read ได้มากขึ้น"
+        "Deploy ElastiCache for Redis and write cache-aside logic in the application yourself",
+        "Place a DAX cluster in front of the table and switch the client to the DAX endpoint",
+        "Increase the table's RCUs above the calculated read demand for the popular items",
+        "Switch the table to on-demand mode so partitions can serve more reads"
       ],
       "answerIndex": 1,
-      "explanation": "DAX เป็น in-memory cache ที่ API-compatible กับ DynamoDB ลด latency ระดับ microsecond และดูดซับ hot read โดยเปลี่ยนแค่ client/endpoint · ElastiCache ต้องเขียน logic cache-aside และ invalidation เองจึงแก้โค้ดมากกว่า · เพิ่ม RCU ไม่ทำให้ latency ระดับ microsecond และแต่ละ partition มี limit ต่อ partition อยู่ดี · on-demand ก็ยังมี limit ต่อ partition (3,000 RCU/วินาที) จึงไม่แก้ hot key และไม่ลด latency"
+      "explanation": "DAX is an in-memory cache that is API-compatible with DynamoDB. It reduces latency to microseconds and absorbs hot reads by changing only the client's endpoint · ElastiCache requires you to write the cache-aside logic and invalidation yourself, so it requires more code changes · Adding RCUs does not bring latency down to microseconds, and each partition still has its own per-partition limit · On-demand still has per-partition limits (3,000 RCUs per second), so it does not fix a hot key or reduce latency"
     },
     {
-      "q": "แอปสมัครสมาชิกของบริษัทค้าปลีกต้องส่งอีเมลต้อนรับทุกครั้งที่มีผู้ใช้ใหม่ถูกเพิ่มลง table Users โดยโค้ดที่เขียน table เป็นของทีมอื่นและห้ามแก้ อีเมลต้องแสดงชื่อและแพ็กเกจของผู้ใช้ที่เพิ่งสร้าง และทีมไม่ต้องการให้ Lambda อ่านกลับไปที่ table เพิ่มอีกครั้ง ควรทำอย่างไร?",
+      "q": "A retail company's sign-up app must send a welcome email every time a new user is added to the `Users` table. The code that writes to the table belongs to another team and cannot be changed. The email must include the name and package of the newly created user, and the team does not want the Lambda function to read back from the table again. What should they do?",
       "options": [
-        "เปิด DynamoDB Streams แบบ KEYS_ONLY แล้วใช้ Lambda event source mapping",
-        "ตั้ง Lambda ตาม EventBridge schedule ทุกนาทีเพื่อ Scan หา item ใหม่",
-        "เปิด DynamoDB Streams แบบ NEW_IMAGE แล้วใช้ Lambda event source mapping",
-        "ตั้ง TTL ที่ item ใหม่แล้วจับ event REMOVE จาก stream เพื่อส่งอีเมล"
+        "Enable DynamoDB Streams with KEYS_ONLY and use a Lambda event source mapping",
+        "Set a Lambda function on an EventBridge schedule every minute to Scan for new items",
+        "Enable DynamoDB Streams with NEW_IMAGE and use a Lambda event source mapping",
+        "Set a TTL on new items and capture REMOVE events from the stream to send the email"
       ],
       "answerIndex": 2,
-      "explanation": "NEW_IMAGE ส่ง item ทั้งชุดหลังเปลี่ยนมาใน stream record ให้ Lambda ใช้ได้ทันทีโดยไม่ต้องแก้โค้ดผู้เขียน · KEYS_ONLY มีเฉพาะ key ทำให้ต้อง GetItem เพิ่ม ซึ่งขัดข้อกำหนด · Scheduled Scan เสีย RCU ทั้ง table และมีความหน่วง · TTL ลบ item ทิ้ง ไม่ใช่การแจ้งผู้ใช้ใหม่ และ REMOVE event เกิดภายหลังเวลาที่ไม่แน่นอน"
+      "explanation": "NEW_IMAGE includes the entire item as it looks after the change in the stream record, so Lambda can use it immediately without changing the writer's code · KEYS_ONLY contains only the keys, which would force an extra GetItem and violates the requirement · A scheduled Scan consumes RCUs across the whole table and adds delay · TTL deletes items rather than notifying anyone, and REMOVE events happen at an unpredictable time after expiry"
     },
     {
-      "q": "ระบบ audit ของบริษัทประกันต้องบันทึกว่า attribute ใดของ policy item เปลี่ยนจากค่าเดิมเป็นค่าใหม่ทุกครั้งที่มีการแก้ไข เพื่อส่งให้ผู้ตรวจสอบเปรียบเทียบ ทีมจะเปิด DynamoDB Streams และใช้ Lambda ประมวลผล และต้องการ **ได้ข้อมูลครบสำหรับเปรียบเทียบจาก stream record เดียว** ควรเลือก StreamViewType ใด?",
+      "q": "An insurance company's audit system must record which attributes of a policy item changed from their old values to new values every time the item is edited, so that auditors can compare them. The team will enable DynamoDB Streams and process them with Lambda, and it needs **all the data required for the comparison from a single stream record**. Which StreamViewType should it choose?",
       "options": [
-        "ตั้ง StreamViewType เป็น NEW_IMAGE แล้วให้ Lambda อ่านค่าเดิมของ item จาก table ด้วย GetItem",
-        "ตั้ง StreamViewType เป็น OLD_IMAGE แล้วให้ Lambda อ่านค่าใหม่ของ item จาก table ด้วย GetItem",
-        "ตั้ง StreamViewType เป็น KEYS_ONLY แล้วให้ Lambda อ่านทั้งค่าเดิมและค่าใหม่จาก table ด้วย GetItem",
-        "ตั้ง StreamViewType เป็น NEW_AND_OLD_IMAGES"
+        "Set StreamViewType to NEW_IMAGE, then have Lambda read the item's old values from the table with GetItem",
+        "Set StreamViewType to OLD_IMAGE, then have Lambda read the item's new values from the table with GetItem",
+        "Set StreamViewType to KEYS_ONLY, then have Lambda read both the old and new values from the table with GetItem",
+        "Set StreamViewType to NEW_AND_OLD_IMAGES"
       ],
       "answerIndex": 3,
-      "explanation": "NEW_AND_OLD_IMAGES ส่งทั้ง item ก่อนและหลังเปลี่ยน จึงเปรียบเทียบ attribute ได้จาก record เดียว · NEW_IMAGE ไม่มีค่าเดิม และการอ่านจาก table ภายหลังได้ค่าที่ถูกเขียนทับไปแล้ว · OLD_IMAGE ไม่มีค่าใหม่ และต้องอ่านเพิ่มจาก table ซึ่งอาจเปลี่ยนไปอีกแล้ว · KEYS_ONLY มีเฉพาะ key ค่าเดิมกู้กลับมาจาก table ไม่ได้ และไม่ตรงเงื่อนไข record เดียว"
+      "explanation": "NEW_AND_OLD_IMAGES includes the item both before and after the change, so attributes can be compared from one record · NEW_IMAGE has no old values, and reading the table later returns the value that has already been overwritten · OLD_IMAGE has no new values and requires an extra read from the table, which may have changed again · KEYS_ONLY includes only the keys, so the old value cannot be recovered from the stream, and it does not meet the single-record requirement"
     },
     {
-      "q": "เว็บไซต์ e-learning เก็บข้อมูล session ผู้ใช้ใน DynamoDB table ที่มีหลายสิบล้าน item แต่ละ session ต้องหมดอายุหลัง 30 นาทีไม่มีการใช้งาน ทีมไม่อยากรัน job ลบเอง และต้องการให้ DynamoDB **ลบ item ที่หมดอายุแล้วโดยไม่เสีย WCU** ควรตั้งค่าอย่างไร?",
+      "q": "An e-learning website stores user session data in a DynamoDB table with tens of millions of items. Each session must expire after 30 minutes of inactivity. The team does not want to run a manual cleanup job, and wants DynamoDB to **delete expired items without consuming WCUs**. How should they configure this?",
       "options": [
-        "เปิด TTL บน attribute แบบ Number ที่เก็บเวลาหมดอายุเป็น Unix epoch วินาที",
-        "เปิด TTL บน attribute แบบ Number ที่เก็บเวลาหมดอายุเป็น epoch มิลลิวินาที",
-        "เปิด TTL บน attribute แบบ String ที่เก็บเวลาหมดอายุในรูปแบบ ISO 8601",
-        "ตั้ง Lambda ตาม EventBridge schedule ทุก 5 นาทีเพื่อ Scan แล้วเรียก DeleteItem"
+        "Enable TTL on a Number attribute that stores the expiry time as Unix epoch seconds",
+        "Enable TTL on a Number attribute that stores the expiry time as epoch milliseconds",
+        "Enable TTL on a String attribute that stores the expiry time in ISO 8601 format",
+        "Set a Lambda function on an EventBridge schedule every 5 minutes to Scan and call DeleteItem"
       ],
       "answerIndex": 0,
-      "explanation": "TTL ต้องเป็น attribute ชนิด Number ที่เก็บเวลาเป็น epoch **วินาที** และการลบด้วย TTL ไม่คิด WCU · ค่า epoch มิลลิวินาทีไม่ตรงหน่วยวินาทีที่ TTL คาดหวัง ทำให้เวลาหมดอายุไม่ตรงตามต้องการ (เป็นเวลาในอนาคตไกลมาก) item จึงไม่ถูกลบตามที่ตั้งใจ · String ISO 8601 ใช้ไม่ได้เพราะ TTL อ่านเฉพาะ Number · Scan + DeleteItem ใช้ได้แต่เสีย RCU/WCU และต้องดูแล Lambda เอง"
+      "explanation": "TTL requires a Number attribute that stores the time as epoch **seconds**, and deletions made by TTL do not consume WCUs · Epoch milliseconds do not match the seconds unit that TTL expects, so the expiry time is interpreted incorrectly (it lands far in the future), and items are not deleted as intended · A String in ISO 8601 format does not work because TTL reads only Number attributes · A Scan with DeleteItem works but consumes RCUs and WCUs and requires you to maintain the Lambda function yourself"
     },
     {
-      "q": "ทีมเปิด TTL บน table sessions ของแอปธนาคารออนไลน์แล้ว session หนึ่งหมดอายุตอน 10:00 แต่ผู้ใช้ยังเห็นข้อมูล session นั้นผ่านการ Query เมื่อเวลา 10:30 ทีมกังวลเรื่องความปลอดภัยและต้องการให้ **หน้าเว็บไม่แสดง session ที่หมดอายุแล้วทันที** แม้ item ยังไม่ถูกลบจริง ควรทำอย่างไร?",
+      "q": "A team enabled TTL on the `sessions` table of an online banking app. A session expired at 10:00, but at 10:30 a user could still see that session's data through a Query. The team is concerned about security and wants the **web page to stop showing expired sessions immediately**, even though the items have not been physically deleted yet. What should they do?",
       "options": [
-        "ให้ Lambda ที่ฟัง REMOVE event ของ stream ลบ session ที่หมดอายุแล้วออกจากผลการ Query",
-        "ใช้ FilterExpression เทียบเวลาหมดอายุกับเวลาปัจจุบันตอนอ่าน",
-        "เพิ่ม WCU ของ table เพื่อให้กระบวนการ TTL ลบ item ได้เร็วขึ้นหลังหมดอายุ",
-        "เปลี่ยนการอ่านเป็น strongly consistent read เพื่อให้ผลไม่รวม item ที่หมดอายุ"
+        "Have a Lambda function that listens for REMOVE events from the stream delete expired sessions from query results",
+        "Use a FilterExpression that compares the expiry time with the current time when reading",
+        "Increase the table's WCUs so the TTL process deletes items faster after they expire",
+        "Switch reads to strongly consistent reads so the results exclude expired items"
       ],
       "answerIndex": 1,
-      "explanation": "TTL ลบ item แบบ background โดยปกติภายในไม่กี่วันหลังหมดอายุ (ไม่รับประกันเวลา) item จึงยังอ่านได้ชั่วคราว ต้องกรองตอนอ่านด้วย FilterExpression ที่เทียบ expiry · REMOVE event เกิดหลังลบจริง จึงไม่ช่วยช่วงรอ · TTL ไม่ใช้ WCU และปรับความเร็วด้วย capacity ไม่ได้ · strongly consistent read รับประกันแค่ความใหม่ของข้อมูล ไม่ได้ซ่อน item ที่หมดอายุ"
+      "explanation": "TTL deletes items in the background, usually within a few days after expiry (no timing is guaranteed), so expired items can still be read temporarily. You must filter at read time with a FilterExpression that compares the expiry attribute · REMOVE events occur only after the item is actually deleted, so they do not help during the waiting period · TTL does not consume WCUs, and its speed cannot be changed by adding capacity · Strongly consistent reads guarantee freshness of the data, but they do not hide items that have expired"
     },
     {
-      "q": "แอปโซเชียลให้ผู้ใช้อัปโหลดรูปโปรไฟล์ขนาดไฟล์ละประมาณ 5 MB แล้วต้องเก็บ metadata ของรูปและให้ค้นหาตาม userId ได้เร็ว ทีมใช้ DynamoDB เป็นฐานข้อมูลหลักอยู่แล้ว และต้องการ **เก็บรูปให้ถูกวิธีและอยู่ใน limit ของ DynamoDB** โดยทำงานเรียบง่ายที่สุด ควรออกแบบอย่างไร?",
+      "q": "A social app lets users upload profile photos of about 5 MB each. The app must store each photo's metadata and allow fast lookups by userId. The team already uses DynamoDB as its primary database. The team wants to **store the photos correctly and stay within DynamoDB's limits** with the simplest possible design. How should they design it?",
       "options": [
-        "แบ่งรูปเป็นหลาย item ขนาด 400 KB ใน table เดียวกันด้วย sort key ลำดับ chunk",
-        "บีบอัดรูปด้วย gzip ในแอปแล้วเก็บเป็น Binary attribute ใน item เดียว",
-        "เก็บรูปใน S3 และเก็บ S3 object key กับ metadata ไว้ใน item ของ DynamoDB",
-        "ขอเพิ่ม limit ขนาด item ของ DynamoDB ผ่าน Service Quotas เป็น 10 MB"
+        "Split each photo into multiple 400 KB items in the same table, using a sort key for the chunk order",
+        "Compress the photo with gzip in the app and store it as a Binary attribute in a single item",
+        "Store the photos in S3 and keep the S3 object key and metadata in a DynamoDB item",
+        "Request a higher item size limit for DynamoDB through Service Quotas, set to 10 MB"
       ],
       "answerIndex": 2,
-      "explanation": "item ใน DynamoDB มีขนาดสูงสุด 400 KB รวม attribute ทั้งหมด รูป 5 MB ต้องเก็บใน S3 และเก็บ key/metadata ใน DynamoDB · แบ่ง chunk ได้ในทางเทคนิคแต่ต้องเขียน/ประกอบเอง ใช้ WCU มากและซับซ้อน · gzip รูปที่บีบอัดมาแล้วแทบไม่เล็กลง ยังเกิน 400 KB · limit ขนาด item เป็น hard limit ขอเพิ่มไม่ได้"
+      "explanation": "An item in DynamoDB can be at most 400 KB, including all attributes. A 5 MB photo must be stored in S3, with the key and metadata kept in DynamoDB · Chunking is technically possible, but you must write and reassemble the chunks yourself, it consumes many WCUs, and it is complex · gzip on an image that is already compressed barely shrinks it, and it still exceeds 400 KB · The item size limit is a hard limit, and it cannot be raised through a quota request"
     },
     {
-      "q": "table เก็บ log ของเกมออนไลน์ใช้ partition key เป็นวันที่ (เช่น `2026-12-12`) และ sort key เป็น timestamp ทุกเซิร์ฟเวอร์เกมเขียน log วันเดียวกันจึงกองที่ partition เดียวและเจอ `ProvisionedThroughputExceededException` ทีมต้องการกระจายการเขียน แต่ยังต้องดึง log ของ **เซิร์ฟเวอร์หนึ่งในวันหนึ่ง** ได้โดยรู้ partition key ที่แน่นอนโดยไม่ต้อง query ทุก shard ควรทำอย่างไร?",
+      "q": "A game's log table uses the date (for example `2026-12-12`) as the partition key and a timestamp as the sort key. Every game server writes logs for the same day, so writes pile up on one partition and cause `ProvisionedThroughputExceededException`. The team wants to spread out the writes, but must still be able to retrieve the logs for **one server on a given day** knowing the exact partition key, without querying every shard. What should they do?",
       "options": [
-        "เติม random suffix 1..N ต่อท้ายวันที่ในทุกการเขียน",
-        "เปลี่ยน table เป็น on-demand mode เพื่อให้ partition เดียวรองรับ write ได้มากขึ้น",
-        "เพิ่ม WCU ของ table เป็นสองเท่าเพื่อให้ partition รองรับ load ได้",
-        "เติม suffix ที่คำนวณจาก serverId (เช่น hash แล้ว mod N) ต่อท้ายวันที่"
+        "Append a random suffix from 1 to N to the date on every write",
+        "Switch the table to on-demand mode so one partition can accept more writes",
+        "Double the table's WCUs so the partition can handle the load",
+        "Append a suffix calculated from serverId (for example, a hash mod N) to the date"
       ],
       "answerIndex": 3,
-      "explanation": "write sharding ด้วย calculated suffix ที่มาจากข้อมูล (เช่น serverId) กระจายการเขียนข้ามหลาย partition และยังคำนวณ key กลับมาอ่านข้อมูลของ server นั้นได้โดยตรง · random suffix กระจายดีแต่การอ่านต้อง query ทุก suffix แล้วรวมผล (scatter-gather) · on-demand ไม่ยกเลิก limit ต่อ partition (1,000 WCU) · เพิ่ม WCU ไม่ช่วยเมื่อคอขวดอยู่ที่ partition เดียว"
+      "explanation": "Write sharding with a calculated suffix derived from the data (such as serverId) spreads writes across multiple partitions, and you can still compute the key to read a given server's data directly · A random suffix distributes well, but reads must query every suffix and merge the results (scatter-gather) · On-demand does not remove the per-partition limit (1,000 WCUs) · Adding WCUs does not help when the bottleneck is a single partition"
     },
     {
-      "q": "หลัง deployment ผิดพลาดเมื่อวานบ่าย โค้ดใหม่เขียนข้อมูลเสียหายลง table orders ของบริษัทอีคอมเมิร์ซจนถึงเวลา 14:35 ทีมต้องการกู้ข้อมูลกลับไปที่เวลา 14:32:10 ซึ่งเป็น **ระดับวินาที** โดยเวลาย้อนหลังที่ต้องการอยู่ภายใน 2 สัปดาห์ (ทีมเปิด PITR ไว้แล้ว) ควรทำอย่างไร และผลของการ restore คืออะไร?",
+      "q": "After a faulty deployment yesterday afternoon, new code wrote corrupted data to an e-commerce company's `orders` table until 14:35. The team wants to recover the data to the state at 14:32:10, which is **accurate to the second**. The target restore time is within the last 2 weeks, and the team has already enabled PITR. What should they do, and what is the result of the restore?",
       "options": [
-        "ใช้ PITR restore ซึ่งสร้าง table ใหม่ที่ข้อมูลตรงกับเวลาที่เลือก",
-        "ใช้ PITR restore ซึ่งเขียนทับข้อมูลใน table เดิมกลับไปที่เวลาที่เลือก",
-        "ใช้ on-demand backup ที่ AWS Backup สร้างทุกคืนแล้ว restore เป็น table ใหม่",
-        "ใช้ DynamoDB Streams replay การเปลี่ยนแปลงย้อนหลังกลับมาที่ table เดิม"
+        "Use a PITR restore, which creates a new table with data matching the chosen time",
+        "Use a PITR restore, which overwrites the data in the existing table with the state at the chosen time",
+        "Use an on-demand backup that AWS Backup creates every night, then restore it as a new table",
+        "Use DynamoDB Streams to replay the changes backward and apply them to the existing table"
       ],
       "answerIndex": 0,
-      "explanation": "PITR restore ได้ทุกวินาทีย้อนหลังได้ 1-35 วัน และผลคือ **table ใหม่** (ไม่ทับ table เดิม) ที่ต้องสลับ endpoint/ตั้ง index ตามเอง · restore แบบเขียนทับ table เดิมไม่มี · backup รายคืนกู้ได้เฉพาะจุดของ backup ไม่ใช่ระดับวินาที · Streams เก็บ change ไว้ 24 ชั่วโมงและไม่ใช่เครื่องมือ restore (ต้องเขียนโค้ด replay เอง)"
+      "explanation": "PITR restores to any second within the last 1-35 days, and the result is a **new table** (it does not overwrite the existing one). You must then switch endpoints and recreate indexes and settings yourself · A PITR restore that overwrites the existing table does not exist · Nightly backups can recover only to the point of a backup, not to the second · Streams keeps change records for 24 hours and is not a restore tool (you would have to write code to replay them yourself)"
     },
     {
-      "q": "ทีม analytics ของบริษัทอีคอมเมิร์ซต้องวิเคราะห์ข้อมูลทั้งหมดของ DynamoDB table ขนาดหลายร้อย GB ด้วย Amazon Athena (ซึ่งอ่านไฟล์ใน S3) เป็นรอบเดือน table ตัวนี้รับ traffic production ตลอดเวลา ทีมต้องการ **ไม่กระทบ performance ของ table และไม่ใช้ RCU** ควรทำอย่างไร?",
+      "q": "The analytics team at an e-commerce company must analyze all the data in a DynamoDB table of several hundred GB with Amazon Athena (which reads files in S3), every month. The table receives production traffic at all times. The team wants to **avoid affecting the table's performance and avoid consuming RCUs**. What should they do?",
       "options": [
-        "ใช้ Parallel Scan ในช่วงกลางคืนแล้วเขียนผลลง S3 ด้วย Lambda",
-        "เปิด PITR แล้วใช้ Export to S3 ของ DynamoDB",
-        "เปิด DynamoDB Streams แล้ว replay การเปลี่ยนแปลงทั้งหมดลง S3 ด้วย Lambda",
-        "ใช้ PartiQL SELECT ดึงข้อมูลทั้ง table แล้ว copy ไป S3 ด้วย AWS CLI"
+        "Run a Parallel Scan at night and write the results to S3 with Lambda",
+        "Enable PITR and use DynamoDB's Export to S3",
+        "Enable DynamoDB Streams and replay all the changes to S3 with Lambda",
+        "Use a PartiQL SELECT to pull all the data from the table and copy it to S3 with the AWS CLI"
       ],
       "answerIndex": 1,
-      "explanation": "Export to S3 ต้องเปิด PITR และอ่านจาก backup ของ table จึงไม่ใช้ RCU และไม่กระทบ traffic · Parallel Scan และ PartiQL SELECT เสีย RCU และแย่ง capacity กับ production · Streams เก็บ change ไว้เพียง 24 ชั่วโมง ไม่มีข้อมูลที่มีอยู่เดิม"
+      "explanation": "Export to S3 requires PITR to be enabled and reads from the table's backup, so it consumes no RCUs and does not affect production traffic · A Parallel Scan and a PartiQL SELECT both consume RCUs and compete with production for capacity · Streams keeps changes for only 24 hours and does not contain the existing data"
     },
     {
-      "q": "ทีม QA ต้องล้างข้อมูลทั้งหมดของ table ทดสอบที่มี 50 ล้าน item ก่อนเริ่มรอบทดสอบประสิทธิภาพรอบใหม่ทุกสัปดาห์ schema, index และ capacity settings ถูกเก็บเป็น infrastructure code อยู่แล้วและสร้างซ้ำได้ใน 1 นาที ทีมต้องการล้าง **ด้วยค่าใช้จ่ายและเวลาน้อยที่สุด** ควรทำอย่างไร?",
+      "q": "A QA team must delete all of the data in a test table that has 50 million items before starting a new performance test cycle every week. The schema, indexes and capacity settings are already stored as infrastructure code and can be recreated in one minute. The team wants to clear the table **with the least cost and time**. What should they do?",
       "options": [
-        "Scan ทั้ง table แล้วเรียก DeleteItem ทีละ item ด้วย Parallel Scan",
-        "Scan ทั้ง table แล้วเรียก BatchWriteItem แบบ DeleteRequest ครั้งละ 25 รายการ",
-        "DeleteTable แล้วสร้าง table ใหม่ด้วย schema เดิม",
-        "ตั้ง TTL ให้ทุก item หมดอายุทันทีแล้วรอ DynamoDB ลบให้ครบ"
+        "Scan the whole table and call DeleteItem for each item using a Parallel Scan",
+        "Scan the whole table and call BatchWriteItem with DeleteRequests, 25 items per call",
+        "Call DeleteTable, then create the table again with the same schema",
+        "Set a TTL on every item so they all expire immediately, then wait for DynamoDB to delete them all"
       ],
       "answerIndex": 2,
-      "explanation": "DeleteTable ไม่คิดค่าต่อ item และเสร็จเร็ว สร้างใหม่จาก IaC ได้ทันที · Scan + DeleteItem ต้องจ่าย RCU สำหรับ Scan และ WCU สำหรับการลบทุก item (50 ล้านรายการ) · BatchWriteItem ลดจำนวน call แต่ยังคิด WCU ต่อ item และต้อง Scan · TTL ไม่รับประกันเวลาลบ (อาจนานหลายวัน) และต้อง update attribute ทุก item ก่อน ซึ่งเสีย WCU"
+      "explanation": "DeleteTable is not charged per item and completes quickly, and the table can be recreated immediately from IaC · Scan plus DeleteItem requires paying RCUs for the Scan and WCUs for deleting every item (50 million items) · BatchWriteItem reduces the number of calls but still consumes WCUs per item and requires a Scan first · TTL does not guarantee when deletion happens (it can take several days), and every item must first be updated to set the attribute, which consumes WCUs"
     },
     {
-      "q": "แอปมือถือของบริษัทสุขภาพให้ผู้ใช้ login ผ่าน Cognito แล้วเข้าถึง DynamoDB โดยตรงด้วย credentials ชั่วคราวจาก identity pool แต่ละผู้ใช้ต้องเข้าถึงได้เฉพาะ item ที่ partition key ตรงกับ identity ของตัวเองเท่านั้น ทีมต้องการบังคับกฎนี้ที่ระดับ IAM ตาม **least privilege** โดยไม่ต้องมี backend เป็นตัวกลาง ควรตั้งค่าอย่างไร?",
+      "q": "A health company's mobile app lets users sign in through Cognito and access DynamoDB directly with temporary credentials from an identity pool. Each user must be able to access only the items whose partition key matches their own identity. The team wants to enforce this rule at the IAM level under **least privilege**, without a backend acting as an intermediary. How should they configure it?",
       "options": [
-        "ให้ role ใช้ `dynamodb:Attributes` เพื่อจำกัดเฉพาะ attribute ที่ผู้ใช้แต่ละคนเข้าถึงได้ในทุกแถว",
-        "สร้าง DynamoDB table แยกต่อผู้ใช้แล้วจำกัดสิทธิ์ด้วย resource ARN ของ table นั้น",
-        "ให้ Cognito user pool group ผูกกับ role ที่เข้าถึงทั้ง table แล้วให้แอปกรองผลเอง",
-        "ให้ role ของ identity pool ใช้ `dynamodb:LeadingKeys` เทียบกับ Cognito identity ID แบบ ForAllValues:StringEquals"
+        "Have the role use `dynamodb:Attributes` to limit each user to the attributes they can access in every row",
+        "Create a separate DynamoDB table for each user and restrict permissions using that table's resource ARN",
+        "Attach a Cognito user pool group to a role that can access the entire table, and let the app filter the results",
+        "Have the identity pool's role use `dynamodb:LeadingKeys` compared with the Cognito identity ID using ForAllValues:StringEquals"
       ],
       "answerIndex": 3,
-      "explanation": "`dynamodb:LeadingKeys` จำกัดระดับแถวตามค่า partition key และผูกกับ policy variable ของ identity ผู้ใช้ได้ จึงเป็น fine-grained access control ที่ least privilege · `dynamodb:Attributes` จำกัดระดับคอลัมน์ ไม่ใช่แถว · table ต่อผู้ใช้ไม่ scalable และไม่ใช่รูปแบบที่ DynamoDB แนะนำ · group role ให้สิทธิ์ทั้ง table เกินจำเป็นและให้ฝั่ง client กรองซึ่งไม่ปลอดภัย"
+      "explanation": "`dynamodb:LeadingKeys` restricts access at the row level based on the partition key value, and it can be tied to the user's identity policy variable. This is fine-grained access control that follows least privilege · `dynamodb:Attributes` restricts access at the column level, not the row level · A table per user does not scale and is not the pattern DynamoDB recommends · A group role grants access to the whole table, which is more than needed, and relying on client-side filtering is not secure"
     },
     {
-      "q": "นักวิเคราะห์ธุรกิจของบริษัทค้าปลีกคุ้นเคยกับ SQL และต้องการค้นหา item ใน DynamoDB table ที่มีอยู่ผ่าน Console และ AWS CLI ด้วย syntax แบบ SELECT ... WHERE โดยไม่ต้องเรียนรู้ API เฉพาะของ DynamoDB ข้อมูลอยู่ใน table (ไม่ใช่ S3) และทีมไม่ต้องการตั้งค่าบริการหรือ connector เพิ่ม ควรใช้อะไร?",
+      "q": "A business analyst at a retail company is familiar with SQL and wants to look up items in an existing DynamoDB table using `SELECT ... WHERE` syntax from the Console and the AWS CLI, without learning the DynamoDB-specific API. The data is in the table (not in S3), and the team does not want to set up any extra service or connector. What should they use?",
       "options": [
-        "PartiQL ผ่าน ExecuteStatement",
-        "Amazon Athena พร้อม DynamoDB connector",
-        "DynamoDB Query API ด้วย KeyConditionExpression",
-        "AWS Glue ETL job ที่แปลง table เป็นไฟล์แล้ว query"
+        "PartiQL through ExecuteStatement",
+        "Amazon Athena with the DynamoDB connector",
+        "The DynamoDB Query API with a KeyConditionExpression",
+        "An AWS Glue ETL job that converts the table into files and then queries them"
       ],
       "answerIndex": 0,
-      "explanation": "PartiQL เป็นภาษา SQL-compatible ที่ DynamoDB รองรับในตัว (Console, CLI `execute-statement`, SDK) · Athena ต้องตั้ง federated connector (Lambda) ซึ่งเป็นการตั้งค่าเพิ่มและไม่ได้ใช้ใน DynamoDB console/CLI · Query API ใช้ expression ของ DynamoDB ไม่ใช่ SQL · Glue ETL ต้องสร้าง job และแปลงข้อมูลออกจาก table"
+      "explanation": "PartiQL is a SQL-compatible language that DynamoDB supports natively (in the Console, with the CLI `execute-statement` command, and in the SDKs) · Athena requires a federated connector (Lambda) to be set up, which is an extra configuration that is not part of the DynamoDB console or CLI · The Query API uses DynamoDB's own expression syntax, not SQL · A Glue ETL job requires creating a job and moves the data out of the table"
     },
     {
-      "q": "ผู้ดูแลระบบรันคำสั่ง `aws dynamodb scan` กับ table ขนาดใหญ่ผ่าน CLI เพื่อ export ข้อมูลทั้งหมด แต่เจอ timeout ระหว่างรัน ทีมต้องการให้ CLI ยังคงดึงข้อมูลครบทุก item ด้วยการแบ่งหน้าให้เองอัตโนมัติ แต่ **ลดปริมาณข้อมูลที่ขอต่อหนึ่ง API call** ลง ควรใช้ option ใด?",
+      "q": "An administrator runs the `aws dynamodb scan` command against a large table from the CLI to export all of its data, but gets a timeout partway through. The team wants the CLI to keep retrieving every item by paginating automatically, but to **reduce the amount of data requested per API call**. Which option should they use?",
       "options": [
-        "`--max-items` เพื่อจำกัดจำนวน item ที่ CLI คืนทั้งหมด",
-        "`--page-size` เพื่อกำหนดจำนวน item ต่อ API call",
-        "`--starting-token` เพื่อเริ่มอ่านจากตำแหน่งของ NextToken ครั้งก่อน",
-        "`--projection-expression` เพื่อเลือกเฉพาะ attribute ที่ต้องการ"
+        "`--max-items` to limit the total number of items the CLI returns",
+        "`--page-size` to set the number of items per API call",
+        "`--starting-token` to start reading from the position of the previous NextToken",
+        "`--projection-expression` to select only the attributes needed"
       ],
       "answerIndex": 1,
-      "explanation": "`--page-size` ลดจำนวน item ต่อ request ที่ CLI ส่งไป ขณะที่ CLI ยังแบ่งหน้าเพื่อดึงครบเอง จึงลด timeout ได้ · `--max-items` จำกัดจำนวน item รวมที่คืนมา ทำให้ข้อมูลไม่ครบ · `--starting-token` ใช้เริ่มต่อจากหน้าที่แล้วเมื่อ max-items ตัดผล ไม่ลดขนาดต่อ call · `--projection-expression` ลดจำนวน attribute แต่ไม่เปลี่ยนจำนวน item ที่อ่านต่อ call"
+      "explanation": "`--page-size` reduces the number of items in each request the CLI sends, while the CLI still paginates to retrieve everything, so it can reduce timeouts · `--max-items` limits the total number of items returned, so the data is incomplete · `--starting-token` is used to continue from the previous page when max-items has cut the output. It does not reduce the size of each call · `--projection-expression` reduces the number of attributes but does not change how many items are read per call"
     }
   ]
 };
