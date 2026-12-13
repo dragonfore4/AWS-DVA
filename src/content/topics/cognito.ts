@@ -956,246 +956,246 @@ const topic: Topic = {
   ],
   "examQuestions": [
     {
-      "q": "สตาร์ทอัพสร้างแอปมือถือสำหรับร้านอาหาร ผู้ใช้หลายแสนคนสมัครและล็อกอินด้วย email และ password ทีมต้องการ user directory ที่จัดการ sign-up/sign-in, password policy และ MFA ให้ในตัว และต้องการให้แอปได้รับ token สำหรับยืนยันตัวตนกับ backend API โดย **ไม่ต้องดูแล server หรือ database ของ user เอง** ควรเลือกอะไร?",
+      "q": "A startup builds a mobile app for restaurants. Hundreds of thousands of users sign up and sign in with an email and password. The team wants a user directory that handles sign-up/sign-in, password policy, and MFA out of the box, and wants the app to receive tokens to authenticate with a backend API, **without managing servers or a user database itself**. What should it choose?",
       "options": [
-        "Cognito User Pool ซึ่งเป็น serverless user directory และออก JWT หลัง authenticate",
-        "Cognito Identity Pool ที่เก็บข้อมูลผู้ใช้และออก ID token ให้แอปหลังจากผู้ใช้ล็อกอินสำเร็จ",
-        "IAM user หนึ่งคนต่อผู้ใช้แอป พร้อมกำหนด account password policy และบังคับ MFA ผ่าน IAM",
-        "AWS Managed Microsoft AD ที่ AWS ดูแล domain controller และให้แอปยืนยันตัวตนผ่าน LDAP"
+        "A Cognito User Pool, a serverless user directory that issues JWTs after authentication.",
+        "A Cognito Identity Pool that stores user data and issues ID tokens to the app after users sign in successfully.",
+        "One IAM user per app user, with an account password policy and MFA enforced through IAM.",
+        "AWS Managed Microsoft AD, with AWS operating the domain controllers and the app authenticating through LDAP."
       ],
       "answerIndex": 0,
-      "explanation": "User Pool เป็น serverless user directory ที่จัดการ sign-up/sign-in, password policy, MFA และออก JWT · Identity Pool ไม่ใช่ user directory และไม่ใช่ตัวออก JWT สำหรับ authenticate ผู้ใช้กับ backend API แต่ใช้แลก identity เป็น AWS credentials · IAM user ออกแบบสำหรับคนในองค์กรจำนวนน้อยและไม่ scale ถึงหลายแสน · Managed Microsoft AD เป็น directory สำหรับ Windows/องค์กร มีค่าใช้จ่ายและ overhead สูง ไม่เหมาะกับแอปมือถือที่ต้องการ JWT"
+      "explanation": "A User Pool is a serverless user directory that handles sign-up/sign-in, password policy, and MFA and issues JWTs · An Identity Pool is not a user directory and is not an issuer of JWTs for authenticating users to a backend API; it exchanges an identity for AWS credentials · IAM users are designed for a small number of people in an organization and do not scale to hundreds of thousands · Managed Microsoft AD is a directory for Windows/enterprise use with high cost and overhead and is not suitable for a mobile app that needs JWTs"
     },
     {
-      "q": "แอปมือถือของบริษัทถ่ายภาพให้ผู้ใช้ที่ล็อกอินแล้วอัปโหลดรูปไปยัง S3 bucket โดยตรงจากเครื่อง ผู้ใช้ล็อกอินผ่าน Cognito User Pool อยู่แล้วและแอปมี ID token จาก User Pool อยู่ในมือ ทีมต้องการให้ client ได้สิทธิ์เข้าถึง S3 แบบชั่วคราว **โดยไม่ฝัง access key ถาวรในแอป** ควรทำอย่างไร?",
+      "q": "A company's photo mobile app lets signed-in users upload photos directly from the device to an S3 bucket. Users already sign in through a Cognito User Pool, and the app holds an ID token from the User Pool. The team wants the client to get temporary access to S3 **without embedding a permanent access key in the app**. What should it do?",
       "options": [
-        "แนบ ID token จาก User Pool ในการเรียก S3 `PutObject` โดยตรง แล้วตั้ง bucket policy ให้เชื่อ token นั้น",
-        "ใช้ Cognito Identity Pool แลก token ของผู้ใช้เป็น temporary AWS credentials ผ่าน STS ตาม IAM role ที่กำหนด",
-        "สร้าง IAM user กลางหนึ่งคนแล้วเก็บ access key ไว้ใน AWS Secrets Manager ให้แอปดึงตอนเริ่มใช้งาน",
-        "ใช้ Cognito Sync เพื่อซิงก์ credentials ไปยังทุกอุปกรณ์ของผู้ใช้ที่ล็อกอินด้วย User Pool เดียวกัน"
+        "Attach the User Pool ID token to S3 `PutObject` calls directly and configure the bucket policy to trust that token.",
+        "Use a Cognito Identity Pool to exchange the user's token for temporary AWS credentials through STS under a designated IAM role.",
+        "Create a single shared IAM user and store its access key in AWS Secrets Manager for the app to retrieve when it starts.",
+        "Use Cognito Sync to synchronize credentials to every device of users who sign in with the same User Pool."
       ],
       "answerIndex": 1,
-      "explanation": "Identity Pool แลก identity (Identity Pool รับ ID token จาก User Pool) เป็น temporary credentials ผ่าน STS จึงเรียก S3 ได้โดยไม่มี key ถาวร · JWT ไม่ใช่ AWS credentials จึงใช้เซ็น/เรียก S3 โดยตรงไม่ได้ · ดึง key ถาวรของ IAM user กลางจาก Secrets Manager ยังเป็น long-term credentials ที่ client ถือ และผู้ใช้ทุกคนใช้สิทธิ์เดียวกัน · Cognito Sync ใช้ซิงก์ข้อมูลผู้ใช้ (ถูก deprecated แล้ว) ไม่ใช่แจก credentials"
+      "explanation": "An Identity Pool exchanges an identity (it accepts the ID token from the User Pool) for temporary credentials through STS, so S3 can be called without a permanent key · A JWT is not AWS credentials, so it cannot be used to sign or call S3 directly · Retrieving the permanent key of a shared IAM user from Secrets Manager is still a long-term credential held by the client, and every user gets the same permissions · Cognito Sync synchronizes user data (and is deprecated) and does not distribute credentials"
     },
     {
-      "q": "นักพัฒนาต้องการให้ผู้ใช้ web app ล็อกอินผ่าน Cognito User Pool แล้วเรียก DynamoDB โดยตรงจากเบราว์เซอร์ด้วย AWS SDK for JavaScript โดยไม่มี backend คั่น ทีมวาง flow ไว้ 4 ขั้นตอน ข้อใดเรียงลำดับ **ถูกต้อง**?",
+      "q": "A developer wants users of a web app to sign in through a Cognito User Pool and then call DynamoDB directly from the browser using the AWS SDK for JavaScript, with no backend in between. The team laid out a flow in 4 steps. Which option has the steps in the **correct order**?",
       "options": [
-        "ล็อกอินกับ Identity Pool ได้ JWT, ส่ง JWT ให้ User Pool, User Pool เรียก STS, ใช้ credentials เรียก DynamoDB",
-        "ล็อกอินกับ User Pool ได้ JWT, ส่ง JWT ให้ DynamoDB ตรง, DynamoDB เรียก STS ให้, ใช้ credentials ที่ได้เรียก API ต่อ",
-        "ล็อกอินกับ User Pool ได้ JWT, ส่ง JWT ให้ Identity Pool, Identity Pool แลก token กับ STS, ใช้ temporary credentials เรียก DynamoDB",
-        "ล็อกอินกับ User Pool ได้ AWS credentials, ส่ง credentials ให้ Identity Pool, Identity Pool ออก JWT, เรียก DynamoDB ด้วย JWT"
+        "Sign in to the Identity Pool and get a JWT, send the JWT to the User Pool, the User Pool calls STS, use the credentials to call DynamoDB.",
+        "Sign in to the User Pool and get a JWT, send the JWT directly to DynamoDB, DynamoDB calls STS, use the resulting credentials to call APIs.",
+        "Sign in to the User Pool and get a JWT, send the JWT to the Identity Pool, the Identity Pool exchanges the token with STS, use the temporary credentials to call DynamoDB.",
+        "Sign in to the User Pool and get AWS credentials, send the credentials to the Identity Pool, the Identity Pool issues a JWT, call DynamoDB with the JWT."
       ],
       "answerIndex": 2,
-      "explanation": "ลำดับที่ถูกต้อง: User Pool (authentication ได้ JWT) → Identity Pool รับ JWT → STS `AssumeRoleWithWebIdentity` ได้ temporary credentials → เรียก AWS resource · Identity Pool ไม่ใช่ตัวออก JWT และ User Pool ไม่เรียก STS ให้ · DynamoDB ไม่รับ JWT ตรงและไม่เรียก STS ให้ client · User Pool ออก JWT ไม่ใช่ AWS credentials และ Identity Pool ไม่ออก JWT"
+      "explanation": "The correct order: User Pool (authentication, yielding a JWT) → the Identity Pool receives the JWT → STS `AssumeRoleWithWebIdentity` returns temporary credentials → call the AWS resource · An Identity Pool does not issue JWTs and a User Pool does not call STS for you · DynamoDB does not accept a JWT directly and does not call STS for the client · A User Pool issues JWTs, not AWS credentials, and an Identity Pool does not issue JWTs"
     },
     {
-      "q": "ทีมพัฒนา web app ให้ผู้ใช้อัปโหลดไฟล์ส่วนตัวไปยัง S3 bucket เดียวกัน โดยแต่ละคนต้องเข้าถึงได้เฉพาะ prefix `my-bucket/<identity-id>/*` ของตน ทีมใช้ Cognito Identity Pool อยู่แล้วและต้องการให้ **ใช้ IAM role เดียวสำหรับผู้ใช้ทุกคน** ไม่สร้าง role หรือ policy ต่อผู้ใช้ ควรทำอย่างไร?",
+      "q": "A team builds a web app where users upload personal files to the same S3 bucket, and each person must access only their own prefix `my-bucket/<identity-id>/*`. The team already uses a Cognito Identity Pool and wants to **use a single IAM role for all users**, without creating a role or policy per user. What should it do?",
       "options": [
-        "ใช้ policy variable `${aws:userid}` ใน Resource ของ role เพราะค่าจะถูกแทนด้วย identity id ของผู้ใช้ Cognito",
-        "ใช้ rules-based role mapping สร้าง role ใหม่ให้ผู้ใช้แต่ละคนที่ล็อกอินโดยอัตโนมัติ แล้วระบุ prefix ใน role นั้น",
-        "เขียน bucket policy หนึ่ง statement ต่อผู้ใช้ โดยระบุ principal เป็น Cognito username และจำกัด prefix ของตนเอง",
-        "ใช้ policy variable `${cognito-identity.amazonaws.com:sub}` ใน Resource ของ role ที่ผูกกับ Identity Pool"
+        "Use the policy variable `${aws:userid}` in the role's Resource, because the value is replaced with the Cognito user's identity ID.",
+        "Use rules-based role mapping to automatically create a new role for each signed-in user and specify the prefix in that role.",
+        "Write one bucket policy statement per user, naming the Cognito username as the principal and restricting the user's own prefix.",
+        "Use the policy variable `${cognito-identity.amazonaws.com:sub}` in the Resource of the role attached to the Identity Pool."
       ],
       "answerIndex": 3,
-      "explanation": "`${cognito-identity.amazonaws.com:sub}` ถูกแทนด้วย identity id ของผู้ใช้ตอน evaluate ทำให้ role เดียวจำกัดสิทธิ์ราย prefix ได้ (สำหรับ DynamoDB ใช้ `dynamodb:LeadingKeys`) · `aws:userid` เป็นค่าของ IAM principal/role session ไม่ใช่ identity id ของ Cognito · role mapping เลือก role ตาม claim ไม่ได้สร้าง role รายคนหรือแบ่ง prefix · bucket policy ต่อผู้ใช้ไม่ scale และ principal ของ Identity Pool คือ role ไม่ใช่ username"
+      "explanation": "`${cognito-identity.amazonaws.com:sub}` is replaced with the user's identity ID at evaluation time, so a single role can restrict access by prefix (for DynamoDB, use `dynamodb:LeadingKeys`) · `aws:userid` is the value for an IAM principal/role session, not the Cognito identity ID · Role mapping selects a role based on a claim and does not create per-user roles or partition prefixes · A bucket policy per user does not scale, and the principal for an Identity Pool is the role, not a username"
     },
     {
-      "q": "แอปข่าวออนไลน์มีเนื้อหาสาธารณะที่ผู้เยี่ยมชมที่ยังไม่ล็อกอินต้องอ่านไฟล์จาก S3 ได้ ส่วนสมาชิกที่ล็อกอินแล้วต้องอัปโหลดความคิดเห็นแนบไฟล์ไป S3 ได้ด้วย ทีมใช้ Cognito อยู่แล้วและต้องการให้ผู้ใช้ทั้งสองกลุ่มได้สิทธิ์ต่างกันตาม **หลัก least privilege** ภายใน **Identity Pool เดียวกัน** ควรตั้งค่าอย่างไร?",
+      "q": "A news app has public content that visitors who are not signed in must be able to read from S3, while signed-in members must also be able to upload comment attachments to S3. The team already uses Cognito and wants both groups of users to receive different permissions following **least privilege** within a **single Identity Pool**. How should it configure this?",
       "options": [
-        "เปิด unauthenticated identities และกำหนด IAM role แยกสำหรับ guest (อ่านอย่างเดียว) กับ authenticated (อ่านและเขียน)",
-        "เปิดเฉพาะ authenticated identities และใช้ IAM role เดียวที่อนุญาตทั้งอ่านและเขียน S3 แล้วควบคุมการเขียนด้วยโค้ดแอป",
-        "สร้าง Identity Pool สองอัน อันแรกสำหรับ guest อันที่สองสำหรับสมาชิก แล้วให้แอปเลือก pool ตามสถานะล็อกอิน",
-        "ให้ผู้เยี่ยมชมเข้าผ่าน User Pool ด้วยบัญชี guest ที่แชร์กัน แล้วเรียก S3 ด้วย JWT ที่ได้โดยตรง"
+        "Enable unauthenticated identities and define separate IAM roles for guests (read-only) and authenticated users (read and write).",
+        "Enable only authenticated identities and use a single IAM role that allows both read and write on S3, controlling writes in the app code.",
+        "Create two Identity Pools, one for guests and one for members, and have the app choose the pool based on sign-in status.",
+        "Have visitors enter through a User Pool with a shared guest account and call S3 directly with the resulting JWT."
       ],
       "answerIndex": 0,
-      "explanation": "Identity Pool รองรับ unauthenticated (guest) identities พร้อม role ที่สิทธิ์จำกัด และ authenticated identities ที่ได้ role สิทธิ์มากกว่าในพูลเดียวกัน · role เดียวที่เขียนได้ทำให้สิทธิ์เกินจำเป็นและอาศัยโค้ดฝั่ง client ซึ่งเชื่อถือไม่ได้ · สอง pool ขัดโจทย์ที่ให้ใช้พูลเดียวและเพิ่มภาระ · JWT เรียก S3 ตรงไม่ได้และบัญชีแชร์ละเมิดหลักความปลอดภัย"
+      "explanation": "An Identity Pool supports unauthenticated (guest) identities with a limited-permission role, and authenticated identities that get a role with more permissions, in the same pool · A single role that can write grants excess permissions and relies on client-side code, which cannot be trusted · Two pools conflict with the requirement for one pool and add overhead · A JWT cannot call S3 directly, and a shared account violates security principles"
     },
     {
-      "q": "บริษัทใช้ Cognito Identity Pool กับผู้ใช้ที่ล็อกอินผ่าน User Pool และต้องการให้ผู้ใช้ได้ IAM role ต่างกันตามค่า claim ใน token เช่น ถ้า email มี `@admin.example.com` ให้ได้ admin role นอกนั้นได้ role ปกติ ทีมต้องการตั้งค่าที่ Identity Pool **โดยไม่เขียนโค้ดเลือก role เอง** ควรใช้อะไร?",
+      "q": "A company uses a Cognito Identity Pool with users who sign in through a User Pool and wants users to receive different IAM roles depending on a claim value in the token. For example, if the email contains `@admin.example.com` the user gets the admin role, and otherwise gets the standard role. The team wants to configure this in the Identity Pool **without writing code to select the role**. What should it use?",
       "options": [
-        "Pre Token Generation Lambda trigger ที่ User Pool เพื่อใส่ role ARN ลงใน claim แล้วให้ Identity Pool ใช้ตาม",
-        "Rules-based role mapping ของ Identity Pool ที่จับคู่ค่า claim กับ IAM role",
-        "Token-based role mapping โดยใช้ claim `cognito:preferred_role` ที่ User Pool ใส่ให้ผู้ใช้ทุกคนอัตโนมัติ",
-        "ตั้ง default authenticated role เป็น admin role แล้วใช้ S3 bucket policy จำกัดผู้ใช้ที่ email ไม่ตรงเงื่อนไข"
+        "A Pre Token Generation Lambda trigger on the User Pool to put a role ARN in a claim for the Identity Pool to use.",
+        "Rules-based role mapping of the Identity Pool, which matches claim values to IAM roles.",
+        "Token-based role mapping using the `cognito:preferred_role` claim, which the User Pool automatically adds for every user.",
+        "Set the default authenticated role to the admin role and use an S3 bucket policy to restrict users whose email does not match the condition."
       ],
       "answerIndex": 1,
-      "explanation": "Rules-based role mapping เลือก IAM role จากค่า claim ได้โดยตรงในการตั้งค่า Identity Pool ไม่ต้องเขียนโค้ด (match type: Equals, NotEqual, StartsWith, Contains เช่น Contains กับโดเมนใน email) · Pre Token Generation ต้องเขียน Lambda และต้องตั้ง token-based mapping ร่วมด้วย ซึ่งไม่ใช่ทางที่ไม่ต้องเขียนโค้ด · token-based mapping อาศัย `cognito:roles`/`cognito:preferred_role` ซึ่ง User Pool ตั้งจาก group ของผู้ใช้ ไม่ได้ตั้งตาม email ให้เอง · default role เป็น admin ให้สิทธิ์เกินจำเป็นกับทุกคนก่อน"
+      "explanation": "Rules-based role mapping selects an IAM role from a claim value directly in the Identity Pool configuration with no code (match types: Equals, NotEqual, StartsWith, Contains, for example Contains with the domain in the email) · Pre Token Generation requires writing a Lambda and also requires token-based mapping, which is not a no-code path · Token-based mapping relies on `cognito:roles`/`cognito:preferred_role`, which the User Pool sets from the user's groups, not from the email automatically · A default admin role gives everyone excessive permissions first"
     },
     {
-      "q": "ทีม SaaS ต้องการเพิ่ม custom claim `department` และ `tenant_id` ลงใน ID token ที่ Cognito User Pool ออกให้ผู้ใช้ทุกครั้งที่ล็อกอิน ข้อมูลของผู้ใช้เก็บอยู่ใน DynamoDB ทีมต้องการทำฝั่ง User Pool เท่านั้น **โดยไม่แก้ client app** และข้อมูลต้องสดทุกครั้งที่ออก token ควรใช้อะไร?",
+      "q": "A SaaS team wants to add the custom claims `department` and `tenant_id` to the ID token that a Cognito User Pool issues to users on every sign-in. The user data is stored in DynamoDB. The team wants to do this on the User Pool side only, **without modifying the client app**, and the data must be fresh each time a token is issued. What should it use?",
       "options": [
-        "Post Authentication Lambda trigger ที่ดึงข้อมูลจาก DynamoDB แล้วเขียนค่าเป็น custom attribute ของผู้ใช้หลังล็อกอินสำเร็จ",
-        "Post Confirmation Lambda trigger ที่ดึงข้อมูลจาก DynamoDB แล้วเขียน claim ลง token หลังผู้ใช้ยืนยันบัญชี",
-        "Pre Token Generation Lambda trigger ที่ดึงข้อมูลจาก DynamoDB แล้วเพิ่ม claim ก่อนออก token",
-        "Pre Sign-up Lambda trigger ที่ดึงข้อมูลจาก DynamoDB มาใส่ในข้อมูลผู้ใช้ตอนสมัคร"
+        "A Post Authentication Lambda trigger that fetches the data from DynamoDB and writes the values as custom attributes of the user after a successful sign-in.",
+        "A Post Confirmation Lambda trigger that fetches the data from DynamoDB and writes the claims into the token after the user confirms the account.",
+        "A Pre Token Generation Lambda trigger that fetches the data from DynamoDB and adds the claims before the token is issued.",
+        "A Pre Sign-up Lambda trigger that fetches the data from DynamoDB and puts it into the user's data at sign-up."
       ],
       "answerIndex": 2,
-      "explanation": "Pre Token Generation ทำงานก่อน Cognito ออก token และเพิ่ม/แก้ claim ได้ จึงให้ข้อมูลสดทุกครั้งโดยไม่แก้ client · Post Authentication ทำงานหลัง token ถูกออกแล้ว แก้ token ของ session นั้นไม่ได้ การเขียน attribute จะมีผลกับ token ครั้งถัดไป ไม่ตรงโจทย์ · Post Confirmation ทำงานครั้งเดียวหลังยืนยันบัญชี · Pre Sign-up ใช้ validate/auto-confirm ตอนสมัครและทำงานก่อนที่ token จะมี"
+      "explanation": "Pre Token Generation runs before Cognito issues the token and can add/modify claims, so the data is fresh each time without modifying the client · Post Authentication runs after the token has already been issued and cannot alter that session's token; writing an attribute affects only the next token, which does not match the requirement · Post Confirmation runs once after account confirmation · Pre Sign-up is used to validate/auto-confirm at sign-up and runs before any token exists"
     },
     {
-      "q": "บริษัทมีฐานผู้ใช้ในระบบ authentication เดิมกว่า 2 ล้านบัญชีและต้องการย้ายมาใช้ Cognito User Pool ทีมไม่ต้องการ import ข้อมูลทั้งหมดล่วงหน้า และกำหนดว่า **ผู้ใช้ห้ามต้อง reset password** ระบบเดิมสามารถตรวจ username/password ได้ผ่าน API ภายใน ควรใช้อะไร?",
+      "q": "A company has more than 2 million user accounts in an existing authentication system and wants to migrate to a Cognito User Pool. The team does not want to import all the data up front and requires that **users must not have to reset their passwords**. The old system can verify username/password through an internal API. What should it use?",
       "options": [
-        "Pre Authentication Lambda trigger ที่เรียก API ระบบเดิมแล้วสร้างผู้ใช้ใน User Pool ผ่าน `AdminCreateUser` พร้อม password เดิม",
-        "User Import Job ด้วย CSV ที่มี password hash จากระบบเดิม แล้วให้ผู้ใช้ล็อกอินต่อโดยไม่ต้องรีเซ็ต",
-        "Post Authentication Lambda trigger ที่คัดลอกข้อมูลผู้ใช้จากระบบเดิมเข้า User Pool หลังล็อกอินผ่านระบบเดิมสำเร็จ",
-        "Migrate User Lambda trigger ที่ตรวจกับระบบเดิมตอนผู้ใช้ล็อกอินครั้งแรก แล้วสร้างผู้ใช้ใน User Pool"
+        "A Pre Authentication Lambda trigger that calls the old system's API and creates the user in the User Pool through `AdminCreateUser` with the original password.",
+        "A CSV User Import Job that includes password hashes from the old system, so that users continue to sign in without resetting.",
+        "A Post Authentication Lambda trigger that copies user data from the old system into the User Pool after the user signs in successfully through the old system.",
+        "A Migrate User Lambda trigger that validates against the old system at the user's first sign-in and then creates the user in the User Pool."
       ],
       "answerIndex": 3,
-      "explanation": "Migrate User trigger ย้ายผู้ใช้แบบ on-the-fly: ตอนล็อกอินครั้งแรก Cognito เรียก Lambda ตรวจกับระบบเดิม แล้วสร้างผู้ใช้พร้อม password โดยไม่ต้อง reset · Pre Authentication ใช้ validate ก่อน login และทำงานเมื่อผู้ใช้อยู่ใน pool แล้ว · CSV import นำ password hash เข้าไม่ได้ ผู้ใช้ต้องตั้งรหัสใหม่ และขัดข้อกำหนดไม่ import ล่วงหน้า · Post Authentication ทำงานหลัง login ของ Cognito สำเร็จ ซึ่งผู้ใช้ยังไม่มีใน pool"
+      "explanation": "The Migrate User trigger migrates users on the fly: at first sign-in Cognito calls the Lambda to verify against the old system and then creates the user with the password, with no reset needed · Pre Authentication is used to validate before sign-in and runs when the user is already in the pool · A CSV import cannot bring in password hashes, so users must set a new password, and it violates the requirement not to import up front · Post Authentication runs after a successful Cognito sign-in, at which point the user does not yet exist in the pool"
     },
     {
-      "q": "ทีมความปลอดภัยของแอปธนาคารต้องการให้ Cognito User Pool ตรวจพบพฤติกรรมล็อกอินที่ผิดปกติ เช่น ล็อกอินจากประเทศไกลจากปกติหรือจาก device ใหม่ แล้วขอ MFA เพิ่มเฉพาะกรณีเสี่ยง ผู้ใช้ปกติไม่ควรถูกถาม MFA ทุกครั้ง และทีม **ไม่ต้องการเขียนโค้ดตรวจเอง** ควรเปิดใช้อะไร?",
+      "q": "A bank app's security team wants a Cognito User Pool to detect unusual sign-in behavior, such as signing in from a country far from the usual one or from a new device, and request additional MFA only in risky cases. Normal users should not be prompted for MFA every time, and the team **does not want to write its own detection code**. What should it enable?",
       "options": [
-        "Adaptive authentication ใน Threat protection ที่ประเมิน risk score แล้วตอบสนองอัตโนมัติ เช่น บังคับ MFA หรือ block",
-        "Pre Authentication Lambda trigger ที่ตรวจ IP และตำแหน่ง แล้วบังคับ MFA โดยเรียก API ของ Cognito เฉพาะกรณีเสี่ยง",
-        "ตั้ง MFA เป็น Required สำหรับทุกผู้ใช้ใน User Pool พร้อม password policy ที่เข้มขึ้นและหมดอายุทุก 30 วัน",
-        "เปิด AWS WAF ที่หน้า User Pool endpoint พร้อม geo-match rule เพื่อบล็อกประเทศที่ไม่คุ้นเคย"
+        "Adaptive authentication in Threat protection, which evaluates a risk score and responds automatically, for example by requiring MFA or blocking.",
+        "A Pre Authentication Lambda trigger that checks IP and location and enforces MFA by calling the Cognito API only in risky cases.",
+        "Set MFA to Required for all users in the User Pool, with a stricter password policy that expires every 30 days.",
+        "Enable AWS WAF in front of the User Pool endpoint with a geo-match rule to block unfamiliar countries."
       ],
       "answerIndex": 0,
-      "explanation": "Adaptive authentication ใน Threat protection (เดิมเรียก Advanced security อยู่ใน Plus feature plan) ประเมิน risk score จาก IP, device และพฤติกรรม แล้วตอบสนองอัตโนมัติ เช่น บังคับ MFA, block หรือแค่บันทึก log โดยไม่ต้องเขียนโค้ด · Pre Authentication ต้องเขียนโค้ดเอง ขัดโจทย์ · MFA Required บังคับทุกคนทุกครั้งกว่าที่ต้องการ และ password policy ไม่ตรวจพฤติกรรมเสี่ยง · WAF geo-match บล็อกตามประเทศแบบตายตัวทั้งหมด ไม่ได้ประเมินความเสี่ยงรายผู้ใช้"
+      "explanation": "Adaptive authentication in Threat protection (formerly called Advanced security, part of the Plus feature plan) evaluates a risk score from IP, device, and behavior and responds automatically, such as requiring MFA, blocking, or just logging, with no code · Pre Authentication requires custom code, which violates the requirement · MFA Required enforces MFA on everyone every time, which is more than needed, and a password policy does not detect risky behavior · WAF geo-match blocks by country in a fixed way and does not assess risk per user"
     },
     {
-      "q": "ทีมมี REST API บน Amazon API Gateway ที่ให้ผู้ใช้ web app เรียกโดยส่ง token ที่ได้จากการล็อกอินผ่าน Cognito User Pool ใน header `Authorization` ทีมต้องการ validate JWT ของ User Pool ก่อนถึง Lambda backend **โดยไม่ต้องเขียนและดูแลโค้ด authorizer** และไม่ต้องใช้ SigV4 ฝั่ง client ควรเลือกอะไร?",
+      "q": "A team has a REST API on Amazon API Gateway that web app users call by sending a token obtained from signing in through a Cognito User Pool in the `Authorization` header. The team wants to validate the User Pool JWT before the request reaches the Lambda backend **without writing and maintaining authorizer code**, and without using SigV4 on the client. What should it choose?",
       "options": [
-        "Lambda authorizer แบบ TOKEN ที่ตรวจลายเซ็น JWT ด้วยโค้ดของทีมโดยดึง JWKS ของ User Pool มา verify",
-        "Cognito User Pools authorizer ที่ติดมากับ API Gateway",
-        "IAM authorization (SigV4) โดยให้ client ได้ credentials ผ่าน Identity Pool แล้วเซ็นทุก request",
-        "API key และ usage plan ที่ออกให้ผู้ใช้แต่ละคนเพื่อระบุตัวตนก่อนถึง Lambda backend"
+        "A TOKEN-type Lambda authorizer that verifies the JWT signature with the team's code by fetching the User Pool's JWKS.",
+        "The Cognito User Pools authorizer that is built into API Gateway.",
+        "IAM authorization (SigV4), with the client obtaining credentials through an Identity Pool and signing every request.",
+        "An API key and usage plan issued to each user to identify them before the request reaches the Lambda backend."
       ],
       "answerIndex": 1,
-      "explanation": "Cognito User Pools authorizer validate JWT จาก User Pool ได้ในตัว ไม่ต้องเขียน Lambda · Lambda authorizer ทำได้แต่ต้องเขียน/ดูแลโค้ดเอง ขัดโจทย์ · IAM (SigV4) ต้องใช้ AWS credentials และเพิ่มขั้นตอนฝั่ง client ซึ่งโจทย์ไม่ต้องการ · API key/usage plan ใช้ควบคุม throttle/quota ไม่ใช่ authentication ของผู้ใช้"
+      "explanation": "The Cognito User Pools authorizer validates User Pool JWTs natively without writing a Lambda · A Lambda authorizer works but requires writing and maintaining code yourself, which violates the requirement · IAM (SigV4) requires AWS credentials and adds steps on the client, which the scenario does not want · API keys/usage plans control throttling/quota and are not user authentication"
     },
     {
-      "q": "ทีมมี web application บน EC2 หลัง Application Load Balancer และมี Cognito User Pool สำหรับผู้ใช้อยู่แล้ว ทีมต้องการให้ผู้ใช้ต้องล็อกอินก่อนเข้าถึง backend โดย **backend ไม่ต้องเขียนโค้ด login เอง** และ ALB เป็นผู้จัดการ redirect ไปหน้า login และต้องการใช้ **action type เฉพาะของ Cognito** ควรตั้งค่า ALB อย่างไร?",
+      "q": "A team has a web application on EC2 behind an Application Load Balancer and already has a Cognito User Pool for its users. The team wants users to have to sign in before reaching the backend, with **no sign-in code in the backend**, with the ALB handling the redirect to the sign-in page, and it wants to use **the Cognito-specific action type**. How should the ALB be configured?",
       "options": [
-        "เพิ่ม action `authenticate-cognito` บน HTTP listener พอร์ต 80 แล้วตามด้วย `forward` และใช้ redirect ของ ALB ไป HTTPS ภายหลัง",
-        "เพิ่ม action `authenticate-oidc` ที่ชี้ไป issuer ของ User Pool โดยตรง แล้วตามด้วย `forward` ไป target group",
-        "เพิ่ม action `authenticate-cognito` บน HTTPS listener rule แล้วตามด้วย action `forward` ไป target group",
-        "เปลี่ยนไปใช้ Network Load Balancer ที่มี TLS listener แล้วเพิ่ม action `authenticate-cognito` ในกฎ listener"
+        "Add an `authenticate-cognito` action to the HTTP listener on port 80, followed by `forward`, and use the ALB's redirect to HTTPS afterward.",
+        "Add an `authenticate-oidc` action that points directly to the User Pool's issuer, followed by `forward` to the target group.",
+        "Add an `authenticate-cognito` action to the HTTPS listener rule, followed by a `forward` action to the target group.",
+        "Switch to a Network Load Balancer with a TLS listener and add an `authenticate-cognito` action to the listener rule."
       ],
       "answerIndex": 2,
-      "explanation": "ALB ทำ authentication ด้วย action `authenticate-cognito` ตามด้วย `forward` และต้องใช้ HTTPS listener · authentication action บน HTTP listener ใช้ไม่ได้ · `authenticate-oidc` ใช้กับ IdP แบบ OIDC ทั่วไป ส่วน User Pool มี action เฉพาะของ Cognito ที่ตั้งค่าง่ายกว่า · NLB ไม่มี authentication action ซึ่งเป็นฟีเจอร์ของ ALB"
+      "explanation": "An ALB performs authentication with the `authenticate-cognito` action followed by `forward`, and it requires an HTTPS listener · Authentication actions cannot be used on an HTTP listener · `authenticate-oidc` is for generic OIDC IdPs, whereas the User Pool has a dedicated Cognito action that is easier to configure · An NLB has no authentication action, which is an ALB feature"
     },
     {
-      "q": "ทีมตั้งค่า ALB listener rule ด้วย action `authenticate-cognito` เรียบร้อยแล้ว แต่ผู้ใช้ล็อกอินที่ Hosted UI สำเร็จแล้ว redirect กลับมายัง ALB ไม่สำเร็จ และขึ้น error เกี่ยวกับ redirect URI ตรวจพบว่า Cognito app client ยังไม่ได้ลงทะเบียน callback URL ของ ALB ทีมต้องแก้ **โดยไม่เปลี่ยน architecture** ควรเพิ่ม callback URL ใดใน app client?",
+      "q": "A team configured an ALB listener rule with the `authenticate-cognito` action, but after users sign in successfully at the Hosted UI, the redirect back to the ALB fails with an error about the redirect URI. The team finds that the Cognito app client has not registered the ALB's callback URL. The team must fix this **without changing the architecture**. Which callback URL should be added to the app client?",
       "options": [
-        "`https://<ALB DNS หรือ CNAME>/callback` ซึ่งเป็น path มาตรฐานสำหรับ authorization code flow",
-        "`https://<User Pool domain>/oauth2/idpresponse` ซึ่งเป็น endpoint ที่ User Pool ใช้รับ response จาก IdP",
-        "`https://<ALB DNS หรือ CNAME>/saml2/idpresponse` ซึ่งเป็น path ที่ใช้รับ response จาก IdP แบบ SAML",
-        "`https://<ALB DNS หรือ CNAME>/oauth2/idpresponse`"
+        "`https://<ALB DNS or CNAME>/callback`, which is the standard path for the authorization code flow",
+        "`https://<User Pool domain>/oauth2/idpresponse`, which is the endpoint the User Pool uses to receive responses from an IdP",
+        "`https://<ALB DNS or CNAME>/saml2/idpresponse`, which is the path used to receive responses from a SAML IdP",
+        "`https://<ALB DNS or CNAME>/oauth2/idpresponse`"
       ],
       "answerIndex": 3,
-      "explanation": "ALB ใช้ callback `https://<ALB DNS หรือ CNAME>/oauth2/idpresponse` (ตัวพิมพ์เล็ก) ต้องลงทะเบียนใน app client · `/callback` ไม่ใช่ path ที่ ALB ใช้ · `<User Pool domain>/oauth2/idpresponse` เป็นปลายทางของ User Pool สำหรับ IdP ภายนอก ไม่ใช่ ALB · `/saml2/idpresponse` เป็น path ของ SAML ไม่ใช่ของ ALB กับ OIDC/Cognito (callback URL ต้องตรงกับที่ลงทะเบียนทุกตัวอักษร)"
+      "explanation": "The ALB uses the callback `https://<ALB DNS or CNAME>/oauth2/idpresponse` (lowercase), which must be registered in the app client · `/callback` is not a path the ALB uses · `<User Pool domain>/oauth2/idpresponse` is the User Pool's endpoint for external IdPs, not the ALB's · `/saml2/idpresponse` is a SAML path, not one used by an ALB with OIDC/Cognito (the callback URL must match the registered value character for character)"
     },
     {
-      "q": "ทีมมี single-page app ที่อยู่หลัง ALB ซึ่งตั้ง `authenticate-cognito` และเรียก API ด้วย AJAX ทุกไม่กี่วินาที เมื่อ session ของ ALB หมดอายุ ALB ตอบ redirect 302 ไปหน้า IdP ทำให้ AJAX ล้มเหลวแบบ CORS ทีมต้องการให้ ALB **ตอบ error ตรง ๆ** เพื่อให้ JavaScript จัดการ re-login เอง ควรตั้ง `OnUnauthenticatedRequest` เป็นอะไร?",
+      "q": "A team has a single-page app behind an ALB configured with `authenticate-cognito`, and the app calls an API with AJAX every few seconds. When the ALB session expires, the ALB responds with a 302 redirect to the IdP page, which makes the AJAX calls fail with a CORS error. The team wants the ALB to **return an error directly** so that the JavaScript can handle re-login itself. What should `OnUnauthenticatedRequest` be set to?",
       "options": [
-        "`deny` ซึ่ง ALB ตอบ HTTP 401 Unauthorized เมื่อผู้ใช้ยังไม่ได้ authenticate",
-        "`authenticate` ซึ่ง redirect ผู้ใช้ไป IdP เพื่อ login ใหม่ทุกครั้งที่ session หมดอายุ",
-        "`allow` ซึ่งส่ง request ต่อไปยัง backend โดยไม่แนบ user claims ให้ backend ตัดสินเอง",
-        "`authenticate` พร้อมเพิ่ม `SessionTimeout` ให้ยาวสูงสุด 7 วัน เพื่อให้ session ไม่หมดอายุระหว่างใช้งาน"
+        "`deny`, which makes the ALB return HTTP 401 Unauthorized when the user is not authenticated.",
+        "`authenticate`, which redirects the user to the IdP to sign in again every time the session expires.",
+        "`allow`, which passes the request to the backend without user claims and lets the backend decide.",
+        "`authenticate` with `SessionTimeout` set to the maximum of 7 days so that the session does not expire during use."
       ],
       "answerIndex": 0,
-      "explanation": "`deny` ทำให้ ALB ตอบ 401 เมื่อยังไม่ authenticate จึงเหมาะกับ AJAX/SPA ที่จัด re-login เอง · `authenticate` (ค่า default) redirect ไป IdP ซึ่งรบกวน XHR · `allow` ปล่อย request ผ่านโดยไม่มี claims เหมาะกับหน้า public/personalized ไม่ใช่การบังคับ login · การขยาย `SessionTimeout` แค่ชะลอการหมดอายุ ไม่ทำให้ ALB หยุด redirect เมื่อหมดอายุ ค่าที่ใช้ได้คือ authenticate, allow, deny"
+      "explanation": "`deny` makes the ALB return 401 when the request is unauthenticated, which suits AJAX/SPAs that manage re-login themselves · `authenticate` (the default) redirects to the IdP, which disrupts XHR · `allow` lets requests through without claims and suits public/personalized pages, not enforcing sign-in · Extending `SessionTimeout` only delays expiry and does not stop the ALB from redirecting when it expires; the valid values are authenticate, allow, and deny"
     },
     {
-      "q": "EC2 backend หลัง ALB ที่ใช้ `authenticate-cognito` ต้องอ่านข้อมูล claims ของผู้ใช้ (เช่น email และ group) เพื่อตัดสินสิทธิ์ในแอป เนื่องจาก backend อยู่ใน VPC เดียวกันแต่ security group อาจถูกตั้งค่าผิดให้เรียกตรงได้ ทีมจึงต้อง **ยืนยันว่า claims ไม่ถูกปลอม** ก่อนนำไปใช้ ควรใช้ header ใดและทำอย่างไร?",
+      "q": "An EC2 backend behind an ALB that uses `authenticate-cognito` must read user claims (such as email and group) to decide permissions in the app. The backend is in the same VPC, but a security group might be misconfigured to allow direct calls, so the team must **verify that the claims have not been forged** before using them. Which header should it use and what should it do?",
       "options": [
-        "อ่าน `x-amzn-oidc-identity` ซึ่ง ALB เซ็นกำกับไว้ จึงเชื่อค่า `sub` ได้ทันทีโดยไม่ต้องตรวจเพิ่ม",
-        "อ่าน `x-amzn-oidc-data` แล้ว verify ลายเซ็น JWT (ES256) และตรวจ signer ให้ตรงกับ ARN ของ ALB",
-        "อ่าน `x-amzn-oidc-accesstoken` เพื่อดึง email และ group แล้ว verify ลายเซ็นด้วย public key ของ User Pool ผ่าน JWKS endpoint",
-        "อ่าน `Authorization` header ซึ่ง ALB แนบ ID token ของ User Pool ที่เซ็นด้วย RS256 ไว้ให้ทุก request"
+        "Read `x-amzn-oidc-identity`, which the ALB signs, so the `sub` value can be trusted immediately without further checks.",
+        "Read `x-amzn-oidc-data`, verify the JWT signature (ES256), and check that the signer matches the ALB's ARN.",
+        "Read `x-amzn-oidc-accesstoken` to get the email and group, and verify the signature with the User Pool's public key through the JWKS endpoint.",
+        "Read the `Authorization` header, in which the ALB attaches the User Pool's ID token signed with RS256 on every request."
       ],
       "answerIndex": 1,
-      "explanation": "`x-amzn-oidc-data` คือ claims ในรูป JWT ที่ ALB เซ็นด้วย ES256 ต้อง verify signature และตรวจ `signer` ให้ตรงกับ ARN ของ ALB (public key ดึงจาก regional endpoint ของ ELB) · `x-amzn-oidc-identity` เป็นค่า plaintext ไม่ได้เซ็น จึงถูกปลอมได้ถ้า request ถึง backend ตรง · ALB เซ็นเฉพาะ `x-amzn-oidc-data` ส่วน `x-amzn-oidc-accesstoken` และ `x-amzn-oidc-identity` เป็น header แบบ plaintext ที่ไม่ได้เซ็น และ access token ไม่มี claim ด้านผู้ใช้ เช่น email ที่โจทย์ต้องการ · ALB ไม่ได้แนบ ID token ใน Authorization header ตามที่อ้าง"
+      "explanation": "`x-amzn-oidc-data` carries the claims as a JWT that the ALB signs with ES256, so the signature must be verified and the `signer` must match the ALB's ARN (the public key is fetched from the regional ELB endpoint) · `x-amzn-oidc-identity` is a plaintext value that is not signed, so it can be forged if a request reaches the backend directly · The ALB signs only `x-amzn-oidc-data`, while `x-amzn-oidc-accesstoken` and `x-amzn-oidc-identity` are unsigned plaintext headers, and an access token has no user claims such as the email that the scenario needs · The ALB does not attach an ID token in the Authorization header as claimed"
     },
     {
-      "q": "ทีมสร้าง single-page application ที่ล็อกอินผ่าน Cognito Hosted UI และกำลังสร้าง app client ใหม่ใน User Pool สำหรับ SPA ซึ่งโค้ด JavaScript ทั้งหมดถูกส่งไปทำงานบนเบราว์เซอร์ของผู้ใช้ ทีมต้องเลือกการตั้งค่า app client ที่ **ปลอดภัยสำหรับ public client** ใช้ authorization code grant พร้อม PKCE ควรทำอย่างไร?",
+      "q": "A team is building a single-page application that signs in through the Cognito Hosted UI and is creating a new app client in the User Pool for the SPA, whose JavaScript runs entirely in the user's browser. The team must choose an app client configuration that is **safe for a public client**, using the authorization code grant with PKCE. What should it do?",
       "options": [
-        "สร้าง client secret แล้วเก็บใน environment variable ของ build pipeline ที่ฝังค่าลง JavaScript bundle ตอน build",
-        "สร้าง client secret แล้วให้ SPA เก็บใน `sessionStorage` ของเบราว์เซอร์เพื่อใช้ตอนขอ token",
-        "ไม่สร้าง client secret สำหรับ app client เพราะ secret ในโค้ดฝั่ง browser ไม่ได้เป็นความลับ",
-        "ใช้ implicit grant แทนเพื่อไม่ต้องมี client secret โดยให้ token ถูกส่งกลับมาใน URL fragment ของเบราว์เซอร์"
+        "Generate a client secret and keep it in an environment variable of the build pipeline that embeds the value in the JavaScript bundle at build time.",
+        "Generate a client secret and have the SPA keep it in the browser's `sessionStorage` to use when requesting tokens.",
+        "Do not generate a client secret for the app client, because a secret in browser-side code is not confidential.",
+        "Use the implicit grant instead to avoid needing a client secret, with tokens returned in the browser's URL fragment."
       ],
       "answerIndex": 2,
-      "explanation": "Client secret ใช้กับ server-side confidential client เท่านั้น ไม่ควรใช้กับ SPA/mobile ซึ่งผู้ใช้ดูโค้ดและดึงค่าไปได้ ใช้ authorization code + PKCE โดยไม่มี secret · ฝังใน bundle ตอน build ยังถูกเปิดเผยในไฟล์ที่ browser ดาวน์โหลด · เก็บใน sessionStorage ถูกอ่านได้ด้วย JavaScript/XSS · implicit grant ไม่ใช้ authorization code + PKCE ตามที่โจทย์กำหนด และ token ถูกเปิดเผยใน URL"
+      "explanation": "A client secret is for server-side confidential clients only and should not be used with SPAs/mobile apps, where users can inspect the code and extract the value; use authorization code + PKCE with no secret · Embedding it in a bundle at build time still exposes it in the file the browser downloads · Storing it in sessionStorage allows it to be read by JavaScript/XSS · The implicit grant is not authorization code + PKCE as the scenario specifies, and the tokens are exposed in the URL"
     },
     {
-      "q": "แอปภายในของบริษัทใช้ Cognito User Pool ซึ่ง ID token และ access token ใช้ค่า default (1 ชั่วโมง) ผู้ใช้ไม่ต้องการล็อกอินใหม่ทุกชั่วโมง ทีมต้องการให้แอปขอ token ใหม่เองเบื้องหลัง และผู้ใช้ไม่ต้องถูกถามรหัสผ่านอีกเป็นเวลาประมาณ 30 วันโดยไม่เปลี่ยนค่าใด ๆ ใน User Pool ควรใช้อะไร?",
+      "q": "An internal company app uses a Cognito User Pool whose ID token and access token use the default validity (1 hour). Users do not want to sign in again every hour. The team wants the app to obtain new tokens in the background and users not to be asked for their password again for about 30 days, **without changing any User Pool settings**. What should it use?",
       "options": [
-        "ใช้ access token เดิมเรียก token endpoint เพื่อขอ ID token ชุดใหม่ เพราะมีสิทธิ์ครอบคลุมกว่า",
-        "ตั้ง ID token validity ให้ยาวเป็น 30 วัน เพราะ ID token ใช้ขอ access token ใหม่ได้",
-        "เก็บ username และ password ใน secure storage ของอุปกรณ์แล้วเรียก `InitiateAuth` ซ้ำทุกชั่วโมงเบื้องหลัง",
-        "ใช้ refresh token (ค่าเริ่มต้นอายุ 30 วัน) เพื่อขอ ID token และ access token ใหม่"
+        "Use the existing access token to call the token endpoint and request a new set of ID tokens, because it has broader permissions.",
+        "Set the ID token validity to 30 days, because an ID token can be used to request a new access token.",
+        "Store the username and password in the device's secure storage and call `InitiateAuth` again in the background every hour.",
+        "Use the refresh token (default validity 30 days) to request a new ID token and access token."
       ],
       "answerIndex": 3,
-      "explanation": "Refresh token มีอายุยาวสุด (ค่าเริ่มต้น 30 วัน ตั้งได้ถึง 10 ปี) ใช้ขอ ID/access token ใหม่โดยไม่ต้อง login ซ้ำ · access token ใช้ authorize การเข้าถึง ไม่ใช่ขอ token ใหม่ · ID token ไม่ใช้ต่ออายุ และการยืด validity ทำให้ token ที่รั่วมีความเสี่ยงนานขึ้น (และไม่ใช่ค่า default ตามโจทย์) · เก็บรหัสผ่านไว้ในเครื่องเป็น anti-pattern ด้านความปลอดภัย"
+      "explanation": "The refresh token has the longest lifetime (default 30 days, configurable up to 10 years) and is used to request new ID/access tokens without signing in again · An access token is used to authorize access, not to request new tokens · An ID token is not used for renewal, and lengthening its validity increases the risk window for a leaked token (and is not the default as the scenario states) · Keeping the password on the device is a security anti-pattern"
     },
     {
-      "q": "บริษัทต้องการให้พนักงานล็อกอินเข้าแอปภายในด้วยบัญชีองค์กรจาก ADFS (SAML 2.0) และมีแผนเพิ่ม IdP แบบ OIDC ของพาร์ตเนอร์ในอนาคต แอป backend ต้องรับ token รูปแบบเดียวกันไม่ว่าผู้ใช้มาจาก IdP ใด และทีม **ไม่ต้องการเขียนโค้ดเชื่อม IdP แต่ละราย** ควรทำอย่างไร?",
+      "q": "A company wants employees to sign in to an internal app with their corporate accounts from ADFS (SAML 2.0), and it plans to add a partner's OIDC IdP in the future. The backend app must accept tokens in the same format regardless of which IdP the user comes from, and the team **does not want to write integration code for each IdP**. What should it do?",
       "options": [
-        "ตั้ง SAML identity provider (และ OIDC ภายหลัง) ใน Cognito User Pool ให้ User Pool เป็น broker ที่ออก JWT มาตรฐานของ Cognito",
-        "ให้แอปรับ SAML assertion จาก ADFS เองแล้วแปลงเป็น JWT ด้วยโค้ดของทีม ส่วน IdP ใหม่ให้เพิ่ม module แยกต่อราย พร้อมดูแลการต่ออายุ certificate ของแต่ละ IdP",
-        "ตั้ง Cognito Identity Pool ให้รับ SAML assertion จาก ADFS แล้วให้แอปใช้ token ที่ Identity Pool ออกให้",
-        "สร้าง IAM SAML provider ใน account แล้วให้พนักงานล็อกอินผ่าน ADFS เพื่อรับ role แล้วส่ง role credentials ให้แอป"
+        "Configure a SAML identity provider (and OIDC later) in a Cognito User Pool so that the User Pool acts as a broker that issues standard Cognito JWTs.",
+        "Have the app receive the SAML assertion from ADFS itself and convert it to a JWT with the team's code, adding a separate module for each new IdP and managing certificate renewal for each IdP.",
+        "Configure a Cognito Identity Pool to accept the SAML assertion from ADFS and have the app use the token that the Identity Pool issues.",
+        "Create an IAM SAML provider in the account so that employees sign in through ADFS to receive a role, and pass the role credentials to the app."
       ],
       "answerIndex": 0,
-      "explanation": "User Pool ทำหน้าที่ identity broker รองรับ Social, OIDC และ SAML 2.0 (เช่น ADFS) แล้วออก JWT มาตรฐานเดียวให้แอป ไม่ต้องเขียนโค้ดต่อ IdP รายตัว · เขียนโค้ดแปลง SAML เองขัดโจทย์ · Identity Pool ออก AWS credentials ไม่ใช่ token สำหรับแอปทั่วไป · IAM SAML provider ให้สิทธิ์เข้า AWS ไม่ใช่การล็อกอินแอปภายในด้วย token แบบเดียวกัน"
+      "explanation": "A User Pool acts as an identity broker that supports social, OIDC, and SAML 2.0 (such as ADFS) and issues a single standard JWT to the app, with no per-IdP code · Writing your own SAML conversion code violates the requirement · An Identity Pool issues AWS credentials, not tokens for a general app · An IAM SAML provider grants access to AWS, not sign-in to an internal app with the same kind of token"
     },
     {
-      "q": "ทีมใช้ Pre Sign-up Lambda trigger ของ Cognito User Pool เพื่อตรวจโดเมนอีเมลของผู้สมัครกับ API ของระบบภายนอก ช่วงที่ API ภายนอกช้า การสมัครบางครั้งล้มเหลวเพราะ Lambda ทำงานนานประมาณ 8 วินาที ทั้งที่ทีมตั้ง Lambda timeout ไว้ 30 วินาทีแล้ว ต้องแก้โดย **ยังคงตรวจสอบก่อนสมัครได้** ควรทำอย่างไร?",
+      "q": "A team uses a Pre Sign-up Lambda trigger of a Cognito User Pool to check applicants' email domains against an external system's API. When the external API is slow, sign-ups sometimes fail because the Lambda runs for about 8 seconds, even though the team set the Lambda timeout to 30 seconds. The fix must **still allow validation before sign-up**. What should it do?",
       "options": [
-        "เพิ่ม Lambda timeout เป็น 15 นาที เพื่อให้ Cognito รอผลจากระบบภายนอกได้นานตามต้องการ",
-        "ปรับให้ฟังก์ชันตอบภายใน 5 วินาที เพราะ trigger เป็น synchronous และเพดานนี้ปรับไม่ได้",
-        "เปิด Provisioned Concurrency ให้ฟังก์ชัน เพื่อให้ Cognito ขยายเวลารอผลของ trigger เป็น 30 วินาที",
-        "เปลี่ยนการเรียก trigger เป็นแบบ asynchronous ผ่านการตั้งค่า invocation type ของ User Pool trigger"
+        "Increase the Lambda timeout to 15 minutes so that Cognito can wait as long as needed for the external system's result.",
+        "Make the function respond within 5 seconds, because the trigger is synchronous and that limit cannot be changed.",
+        "Enable Provisioned Concurrency on the function so that Cognito extends the wait time for the trigger result to 30 seconds.",
+        "Change the trigger invocation to asynchronous through the User Pool's trigger invocation type setting."
       ],
       "answerIndex": 1,
-      "explanation": "Lambda triggers ของ User Pool ถูกเรียกแบบ synchronous และต้องตอบภายใน 5 วินาที (ปรับไม่ได้) จึงต้องทำฟังก์ชันให้เร็ว เช่น cache หรือเรียก API แบบเร็วขึ้น · Lambda timeout ที่ยาวไม่เปลี่ยนเพดานฝั่ง Cognito · Provisioned Concurrency ลด cold start ได้แต่ไม่ขยายเวลารอของ Cognito · trigger ไม่มีโหมด asynchronous ให้เลือก"
+      "explanation": "User Pool Lambda triggers are invoked synchronously and must respond within 5 seconds (not adjustable), so the function must be made faster, for example by caching or making a faster API call · A longer Lambda timeout does not change the Cognito-side limit · Provisioned Concurrency reduces cold starts but does not extend Cognito's wait time · Triggers have no asynchronous mode to choose"
     },
     {
-      "q": "ทีมต้องการให้ผู้ใช้เข้าสู่ระบบผ่านโดเมน `login.example.com` บน Cognito Hosted UI แทนโดเมน `amazoncognito.com` ของ AWS User Pool ของทีมอยู่ใน region `ap-southeast-1` และทีมมีโดเมนใน Route 53 อยู่แล้ว ต้องเตรียม TLS certificate ให้ถูกต้องก่อนตั้ง custom domain ควรออก certificate อย่างไร?",
+      "q": "A team wants users to sign in through the domain `login.example.com` on the Cognito Hosted UI instead of AWS's `amazoncognito.com` domain. The team's User Pool is in the `ap-southeast-1` Region, and the team already has the domain in Route 53. It must prepare the TLS certificate correctly before setting up the custom domain. How should it obtain the certificate?",
       "options": [
-        "ขอ public certificate จาก ACM ใน `ap-southeast-1` เพราะ User Pool และ Hosted UI อยู่ใน region เดียวกัน",
-        "อัปโหลด certificate ที่ซื้อจาก CA ภายนอกไปยัง IAM server certificate store ใน `ap-southeast-1`",
-        "ขอ public certificate จาก ACM ใน `us-east-1` สำหรับโดเมนนั้น แล้วผูกกับ custom domain ของ User Pool",
-        "ขอ certificate จาก ACM ใน `us-east-1` แล้วติดตั้งบน ALB ที่ทีมสร้างไว้หน้า Hosted UI เพื่อ terminate TLS"
+        "Request a public certificate from ACM in `ap-southeast-1`, because the User Pool and Hosted UI are in the same Region.",
+        "Upload a certificate bought from an external CA to the IAM server certificate store in `ap-southeast-1`.",
+        "Request a public certificate from ACM in `us-east-1` for that domain and associate it with the User Pool's custom domain.",
+        "Request a certificate from ACM in `us-east-1` and install it on an ALB that the team creates in front of the Hosted UI to terminate TLS."
       ],
       "answerIndex": 2,
-      "explanation": "Hosted UI custom domain ใช้ CloudFront ที่ AWS ดูแล จึงต้องใช้ ACM certificate ใน `us-east-1` ไม่ว่า User Pool จะอยู่ region ใด · ACM ใน ap-southeast-1 ใช้กับ custom domain ของ Hosted UI ไม่ได้ · IAM certificate store ไม่ใช่วิธีที่ Cognito ใช้ · Hosted UI ถูก host โดย AWS จึงไม่ผ่าน ALB ของทีม"
+      "explanation": "A Hosted UI custom domain uses a CloudFront distribution that AWS manages, so the ACM certificate must be in `us-east-1` regardless of which Region the User Pool is in · An ACM certificate in ap-southeast-1 cannot be used for a Hosted UI custom domain · The IAM certificate store is not the method Cognito uses · The Hosted UI is hosted by AWS, so it does not pass through the team's ALB"
     },
     {
-      "q": "นักพัฒนาของแอปแชร์ภาพเก็บ IAM access key ถาวรของ account ไว้ในโค้ดแอปมือถือเพื่อให้ผู้ใช้อัปโหลดไป S3 ได้ ทีมความปลอดภัยพบเรื่องนี้ในการ scan และสั่งแก้ให้ปลอดภัยขึ้น โดยต้อง **ให้สิทธิ์ตามผู้ใช้แต่ละคนด้วยสิทธิ์ที่จำกัด** และ credentials ต้องหมดอายุเอง ผู้ใช้ล็อกอินด้วย email ผ่าน Cognito User Pool อยู่แล้ว ควรเปลี่ยนเป็นอะไร?",
+      "q": "A photo-sharing app's developer stored the account's permanent IAM access key in the mobile app code so that users could upload to S3. The security team found this in a scan and ordered a fix that makes it more secure, which must **grant permissions per user with limited permissions** and have credentials that expire on their own. Users already sign in with their email through a Cognito User Pool. What should it change to?",
       "options": [
-        "เก็บ access key ไว้ใน AWS Secrets Manager แล้วให้แอปดึงค่าตอนเริ่มทำงานผ่าน endpoint ที่ตรวจสอบด้วย API key",
-        "เข้ารหัส access key ด้วย KMS แล้วฝังไว้ในแอปให้แอปถอดรหัสเองตอนใช้งาน เพื่อให้ key ไม่อยู่ในรูป plaintext",
-        "ลดสิทธิ์ของ IAM user เจ้าของ key ให้เหลือเฉพาะ `s3:PutObject` บน bucket ของแอป แล้วหมุน key ทุกเดือน",
-        "ให้ผู้ใช้ล็อกอินแล้วรับ temporary credentials ที่จำกัดสิทธิ์จาก Cognito Identity Pool ผ่าน STS"
+        "Store the access key in AWS Secrets Manager and have the app fetch it at startup through an endpoint protected by an API key.",
+        "Encrypt the access key with KMS and embed it in the app, with the app decrypting it itself when used so that the key is not in plaintext.",
+        "Reduce the permissions of the IAM user that owns the key to only `s3:PutObject` on the app's bucket and rotate the key monthly.",
+        "Have users sign in and receive temporary, permission-limited credentials from a Cognito Identity Pool through STS."
       ],
       "answerIndex": 3,
-      "explanation": "Identity Pool ออก temporary credentials ผ่าน STS ตาม IAM role สิทธิ์จำกัด และใช้ policy variable แยกสิทธิ์รายผู้ใช้ได้ ไม่มี key ถาวรในแอป · ดึง key จาก Secrets Manager ยังเป็น long-term key ที่ client ถือและทุกคนใช้ร่วมกัน · เข้ารหัส key ด้วย KMS แต่ฝังในแอป ต้องมีสิทธิ์ถอดรหัสซึ่งแอปก็ต้องถือ จึงไม่แก้ปัญหา · ลดสิทธิ์และหมุนรายเดือนยังเป็น key ถาวรร่วมกันทุกผู้ใช้ ไม่แยกตามผู้ใช้"
+      "explanation": "An Identity Pool issues temporary credentials through STS under a limited-permission IAM role and can use policy variables to separate permissions per user, so no permanent key is in the app · Retrieving the key from Secrets Manager is still a long-term key that the client holds and everyone shares · Encrypting the key with KMS but embedding it in the app means decryption permission, which the app must also hold, so it does not solve the problem · Reducing permissions and rotating monthly is still a permanent key shared by all users and is not per user"
     },
     {
-      "q": "ทีมมี custom login server ของตัวเองที่ยืนยันตัวตนผู้ใช้อยู่แล้ว และต้องการให้ผู้ใช้เหล่านี้ได้ AWS temporary credentials ผ่าน Cognito เพื่อเข้าถึง S3 โดยตรง ทีม **ไม่ต้องการย้ายผู้ใช้เข้า User Pool** และระบบนี้ไม่ใช่ social IdP, OIDC หรือ SAML ที่ Cognito รองรับโดยตรง ควรใช้แนวทางใด?",
+      "q": "A team has its own custom login server that already authenticates users, and it wants these users to obtain AWS temporary credentials through Cognito to access S3 directly. The team **does not want to migrate users into a User Pool**, and this system is not a social IdP, OIDC, or SAML provider that Cognito supports directly. What approach should it use?",
       "options": [
-        "Developer authenticated identities ใน Identity Pool ที่ให้ backend ของทีมขอ token จาก Cognito สำหรับผู้ใช้ที่ยืนยันตัวตนแล้ว",
-        "Unauthenticated identities ใน Identity Pool แล้วให้ login server ส่ง role ARN มาแนบกับ request ของผู้ใช้เพื่อเลือก role",
-        "สร้าง SAML provider ใน IAM ที่ชี้ไปยัง login server ของทีม แล้วให้ผู้ใช้เรียก `AssumeRoleWithSAML` จากแอป",
-        "ใช้ Cognito Sync ซิงก์ session ของ login server เข้า Identity Pool ให้ผู้ใช้ได้ credentials อัตโนมัติ"
+        "Developer authenticated identities in an Identity Pool, where the team's backend requests a token from Cognito for users who have already been authenticated.",
+        "Unauthenticated identities in an Identity Pool, with the login server passing a role ARN along with the user's request to select the role.",
+        "Create a SAML provider in IAM pointing to the team's login server and have users call `AssumeRoleWithSAML` from the app.",
+        "Use Cognito Sync to synchronize the login server's sessions into the Identity Pool so that users automatically receive credentials."
       ],
       "answerIndex": 0,
-      "explanation": "Developer authenticated identities ให้ Identity Pool ใช้ระบบ login ของทีมเป็น provider: backend ที่ยืนยันตัวตนแล้วขอ token จาก Cognito ให้ผู้ใช้แล้วแลกเป็น temporary credentials โดยไม่ย้ายผู้ใช้ · unauthenticated identity ได้เฉพาะ guest role ไม่แยกตามผู้ใช้และไม่รับ role ARN จาก client · `AssumeRoleWithSAML` ต้องมี SAML 2.0 IdP ซึ่ง login server นี้ไม่ใช่ · Cognito Sync ใช้ซิงก์ข้อมูล ไม่ใช่ federation"
+      "explanation": "Developer authenticated identities let an Identity Pool use the team's own login system as a provider: the backend that has authenticated the user requests a token from Cognito for the user and exchanges it for temporary credentials, with no user migration · An unauthenticated identity gets only the guest role, is not separated per user, and does not accept a role ARN from the client · `AssumeRoleWithSAML` requires a SAML 2.0 IdP, which this login server is not · Cognito Sync synchronizes data and is not federation"
     },
     {
-      "q": "ทีมสร้าง IAM role ให้ Cognito Identity Pool ใช้กับผู้ใช้ที่ authenticate แล้ว แต่เมื่อผู้ใช้เรียกใช้งาน กลับถูกปฏิเสธตอนแลก credentials เพราะ trust policy ของ role ยังไม่ได้ตั้งค่า ทีมต้องการกำหนด trust policy ให้ **จำกัดเฉพาะ Identity Pool นี้** และเฉพาะ identity ที่ authenticated เท่านั้น ควรเขียนอย่างไร?",
+      "q": "A team created an IAM role for a Cognito Identity Pool to use with authenticated users, but when users try to use it they are denied when exchanging credentials because the role's trust policy has not been configured. The team wants to define the trust policy to **restrict it to this Identity Pool only** and only to authenticated identities. How should it be written?",
       "options": [
-        "Principal เป็น `cognito-idp.amazonaws.com`, action `sts:AssumeRoleWithWebIdentity`, เงื่อนไข `aud` เท่ากับ user pool ID ของแอป",
-        "Federated principal `cognito-identity.amazonaws.com` กับ `sts:AssumeRoleWithWebIdentity` เงื่อนไข `aud` = identity pool ID และ `amr` = authenticated",
-        "Principal เป็น root ของ account เดียวกัน, action `sts:AssumeRole` และเงื่อนไข `aws:SourceArn` เท่ากับ ARN ของ identity pool",
-        "Principal เป็น `cognito-identity.amazonaws.com`, action `sts:AssumeRoleWithWebIdentity` และไม่ระบุเงื่อนไขเพิ่มเติมเพื่อให้ใช้ได้กับทุก pool"
+        "A principal of `cognito-idp.amazonaws.com`, the action `sts:AssumeRoleWithWebIdentity`, and a condition that `aud` equals the app's user pool ID.",
+        "A federated principal `cognito-identity.amazonaws.com` with `sts:AssumeRoleWithWebIdentity`, with the condition `aud` = the identity pool ID and `amr` = authenticated.",
+        "A principal of the same account's root, the action `sts:AssumeRole`, and a condition that `aws:SourceArn` equals the identity pool's ARN.",
+        "A principal of `cognito-identity.amazonaws.com`, the action `sts:AssumeRoleWithWebIdentity`, and no additional conditions so that it works with every pool."
       ],
       "answerIndex": 1,
-      "explanation": "trust policy ต้องให้ `cognito-identity.amazonaws.com` assume ผ่าน `sts:AssumeRoleWithWebIdentity` พร้อมเงื่อนไข `cognito-identity.amazonaws.com:aud` = identity pool ID และ `amr` = authenticated (หรือ unauthenticated ตามบทบาท) · `cognito-idp` คือ User Pool ซึ่งไม่ใช่ผู้ assume role และ user pool ID ไม่ใช่ค่า aud ของ Identity Pool · root principal กับ `AssumeRole` ไม่ใช่เส้นทางของ web identity federation · ไม่ระบุเงื่อนไขทำให้ pool ใดก็ assume role นี้ได้ ไม่จำกัดเฉพาะ pool เดียว"
+      "explanation": "The trust policy must let `cognito-identity.amazonaws.com` assume the role through `sts:AssumeRoleWithWebIdentity` with the conditions `cognito-identity.amazonaws.com:aud` = the identity pool ID and `amr` = authenticated (or unauthenticated, depending on the role's purpose) · `cognito-idp` is the User Pool, which is not what assumes the role, and a user pool ID is not the aud value for an Identity Pool · The root principal with `AssumeRole` is not the web identity federation path · Omitting conditions lets any pool assume this role, so it is not restricted to a single pool"
     }
   ]
 };

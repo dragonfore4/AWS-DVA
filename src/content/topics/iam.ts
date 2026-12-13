@@ -1142,290 +1142,290 @@ const topic: Topic = {
   ],
   "examQuestions": [
     {
-      "q": "บริษัทสตาร์ทอัพเพิ่งเปิดบัญชี AWS ใหม่ ปัจจุบัน developer 6 คนล็อกอินด้วย email และ password ของ root account ที่ส่งต่อกันทาง chat เพื่อสร้าง EC2, S3 และ Lambda ทุกวัน หลังเกิดเหตุ resource ถูกลบโดยไม่ทราบว่าใครทำ CTO สั่งให้ทีม security ปรับวิธีเข้าถึง AWS ให้เป็นไปตาม **AWS best practice** โดยให้ทุกคนยังทำงานเดิมได้ และสืบได้ว่าใครทำอะไร ควรทำอย่างไร?",
+      "q": "A startup has just opened a new AWS account. Six developers currently sign in with the root account email and password, which they pass around in a chat tool, to create EC2, S3, and Lambda resources every day. After a resource was deleted and nobody could tell who did it, the CTO asks the security team to change how people access AWS so that it follows **AWS best practices**, everyone can keep doing the same work, and actions can be traced to individuals. What should the team do?",
       "options": [
-        "สร้าง IAM user ชื่อ developers หนึ่งตัวให้ทุกคนใช้ร่วมกัน แนบ policy ตามหน้าที่ และเปิด MFA บน user นั้นเพื่อความปลอดภัย",
-        "สร้าง IAM user รายบุคคลให้ครบทุกคน แล้วแนบ AdministratorAccess ให้ทุก user โดยตรง เพื่อให้ทำงานได้เหมือนเดิมทุกอย่าง",
-        "สร้าง IAM user รายบุคคล จัดเข้า group ตามหน้าที่ที่แนบ policy เท่าที่จำเป็น เปิด MFA และเลิกใช้ root ในงานประจำวัน",
-        "คงการใช้ root ต่อไป แต่เปิด MFA บน root เก็บรหัสผ่านใน password manager ของทีม และบังคับเปลี่ยนรหัสผ่านทุก 30 วัน"
+        "Create a single IAM user named developers for everyone to share, attach policies by job function, and enable MFA on that user for security.",
+        "Create an individual IAM user for each person and attach AdministratorAccess directly to every user so that everyone can keep working exactly as before.",
+        "Create an individual IAM user for each person, place the users in groups by job function with only the necessary policies attached, enable MFA, and stop using root for daily work.",
+        "Keep using the root user, but enable MFA on root, store the password in the team's password manager, and force a password change every 30 days."
       ],
       "answerIndex": 2,
-      "explanation": "IAM user รายบุคคลใน group ที่แนบ policy ตามหน้าที่ ทำให้ได้ทั้ง accountability ผ่าน CloudTrail และ least privilege และเลิกใช้ root ตาม best practice · user ร่วมกันตัวเดียวแม้เปิด MFA ก็ยังระบุตัวบุคคลจาก CloudTrail ไม่ได้ · user รายบุคคลที่ถือ AdministratorAccess ทุกคนละเมิด least privilege และ blast radius ยังเท่าเดิม · ใช้ root ต่อพร้อม MFA และ rotate password ยังเป็นการแชร์ root ซึ่ง AWS ไม่แนะนำและสืบย้อนรายคนไม่ได้"
+      "explanation": "Individual IAM users in groups with job-based policies provide both accountability through CloudTrail and least privilege, and they end the daily use of root as best practice recommends · A single shared user cannot identify individuals in CloudTrail even with MFA enabled · Individual users who all hold AdministratorAccess violate least privilege and leave the blast radius unchanged · Continuing to use root with MFA and password rotation is still sharing root, which AWS does not recommend and which cannot be traced to individuals"
     },
     {
-      "q": "ทีม platform มีพนักงาน 80 คน แบ่งเป็นทีม Backend และ Frontend โดยทั้งสองทีมต้องได้สิทธิ์พื้นฐานชุดเดียวกัน (เช่น อ่าน log ใน CloudWatch) ส่วนสิทธิ์เฉพาะทางแยกกัน มี developer ประมาณ 10 คนที่ทำทั้งสองฝั่ง ทีมต้องการ **แก้สิทธิ์พื้นฐานที่เดียวแล้วมีผลกับทุกคน** โดยไม่ต้องแนบ policy ซ้ำหลายที่ ข้อใดทำได้จริงใน IAM?",
+      "q": "A platform team has 80 employees split into Backend and Frontend teams. Both teams need the same baseline permissions (for example, reading logs in CloudWatch) and different specialized permissions. About 10 developers work on both sides. The team wants to **change the baseline permissions in one place and have the change apply to everyone** without attaching the policy in multiple places. Which approach is actually possible in IAM?",
       "options": [
-        "สร้าง group Backend และ Frontend แล้วเพิ่มสองกลุ่มนี้เป็นสมาชิกของ group Engineering เพื่อให้สิทธิ์ถ่ายทอดลงมาตามลำดับชั้น",
-        "สร้าง IAM role ชื่อ Engineering แนบสิทธิ์พื้นฐาน แล้วเพิ่ม group ของแต่ละทีมเป็นสมาชิกของ role นั้นเพื่อให้สืบทอดสิทธิ์ร่วมกัน",
-        "แนบสิทธิ์พื้นฐานเป็น permissions boundary ที่ group Engineering แล้วให้ group ทีมย่อยใช้เพดานเดียวกันโดยอัตโนมัติ",
-        "แนบสิทธิ์พื้นฐานที่ group Engineering แล้วเพิ่มสมาชิกเข้า group ทีมของตนด้วย โดย user หนึ่งคนเป็นสมาชิกได้หลาย group พร้อมกัน"
+        "Create Backend and Frontend groups and add both groups as members of the Engineering group so that permissions are inherited down the hierarchy.",
+        "Create an IAM role named Engineering with the baseline permissions and add each team's group as a member of that role so that they inherit the permissions together.",
+        "Attach the baseline permissions as a permissions boundary on the Engineering group so that the team subgroups automatically share the same ceiling.",
+        "Attach the baseline permissions to an Engineering group and add each user to the group for their team as well, because a single user can be a member of multiple groups at the same time."
       ],
       "answerIndex": 3,
-      "explanation": "IAM group บรรจุได้เฉพาะ user และ user อยู่ได้หลาย group พร้อมกัน จึงแนบ policy กลางที่ group หนึ่งแล้วเพิ่มสมาชิกเข้าหลาย group ได้ · การซ้อน group ใน group ทำไม่ได้ใน IAM · role ไม่มีสมาชิกเป็น group เพราะ role ถูก assume โดย principal ไม่ได้ทำหน้าที่เป็นกลุ่ม · permissions boundary ใช้กับ user หรือ role ไม่ใช่ group และเป็นเพียงเพดาน ไม่ได้ให้สิทธิ์"
+      "explanation": "An IAM group can contain only users, and a user can belong to multiple groups at once, so a shared policy can be attached to one group and users can be added to several groups · Nesting a group inside another group is not possible in IAM · A role has no group members because a role is assumed by principals and does not act as a group · A permissions boundary applies to users or roles, not groups, and it is only a ceiling that grants no permissions"
     },
     {
-      "q": "Lambda function ของทีม reporting ต้องอ่านไฟล์ CSV จาก S3 bucket `reports` developer เขียน identity-based policy แนบกับ execution role โดยตั้ง `Action` เป็น `s3:ListBucket` และ `s3:GetObject` และ `Resource` เป็น `arn:aws:s3:::reports` ผลคือ function list รายชื่อไฟล์ได้ แต่เมื่อเรียก GetObject ได้ AccessDenied ทีมต้องแก้ให้ใช้งานได้ **ตามหลัก least privilege** ควรทำอย่างไร?",
+      "q": "A reporting team's Lambda function must read CSV files from the S3 bucket `reports`. A developer attached an identity-based policy to the execution role with `Action` set to `s3:ListBucket` and `s3:GetObject` and `Resource` set to `arn:aws:s3:::reports`. As a result, the function can list the files but receives AccessDenied when it calls GetObject. The team must fix this **following the principle of least privilege**. What should they do?",
       "options": [
-        "คง ARN เดิมไว้ แล้วเพิ่ม `arn:aws:s3:::reports/*` ใน Resource ให้ครอบคลุมระดับ object",
-        "เปลี่ยน Resource ทั้งหมดเป็น `*` เพื่อให้ policy ครอบคลุมทั้ง bucket และ object ของทุก bucket ใน account",
-        "เพิ่ม action `s3:GetObjectVersion` และ `s3:GetBucketLocation` ลงใน policy เดิมโดยคง Resource เป็น ARN ของ bucket",
-        "เปลี่ยน Action เป็น `s3:*` บน ARN `arn:aws:s3:::reports` เดิม เพื่อให้ครอบคลุมทุก operation ของ bucket นี้"
+        "Keep the existing ARN and add `arn:aws:s3:::reports/*` to Resource so that the policy covers objects.",
+        "Change Resource to `*` so that the policy covers the buckets and objects of every bucket in the account.",
+        "Add the actions `s3:GetObjectVersion` and `s3:GetBucketLocation` to the existing policy and keep Resource as the bucket ARN.",
+        "Change Action to `s3:*` on the existing ARN `arn:aws:s3:::reports` so that every operation on this bucket is covered."
       ],
       "answerIndex": 0,
-      "explanation": "ListBucket ทำงานที่ระดับ bucket ARN ส่วน GetObject ทำงานที่ระดับ object ARN ซึ่งต้องลงท้าย `/*` จึงต้องเพิ่ม `arn:aws:s3:::reports/*` · Resource `*` แก้อาการได้แต่เปิดเกินจำเป็นไปทุก bucket ละเมิด least privilege · เพิ่ม action อื่นไม่เปลี่ยนว่า GetObject ยังไม่มี resource ระดับ object ให้จับคู่ · `s3:*` บน bucket ARN ยังไม่ครอบคลุม object ARN จึงยัง deny และให้สิทธิ์เกินจำเป็นด้วย"
+      "explanation": "ListBucket operates on the bucket ARN, whereas GetObject operates on object ARNs, which must end with `/*`, so `arn:aws:s3:::reports/*` must be added · Resource `*` fixes the symptom but opens access to every bucket and violates least privilege · Adding other actions does not change the fact that GetObject has no object-level resource to match · `s3:*` on the bucket ARN still does not cover object ARNs, so the request is still denied, and it also grants more than necessary"
     },
     {
-      "q": "ทีม security รีวิว policy JSON ที่ developer ส่งมาเพื่อแนบกับ IAM role ของแอป พบว่าใน statement มีฟิลด์ `\"Principal\": {\"AWS\": \"arn:aws:iam::111122223333:root\"}` อยู่ด้วย และการสร้าง customer managed policy ล้มเหลวด้วย error ว่า policy มีองค์ประกอบที่ไม่รองรับ ทีมต้องการให้ role ที่แนบ policy นี้ได้ Allow ตามเดิมของ Action และ Resource ควรแก้อย่างไร?",
+      "q": "A security team reviews a policy JSON document that a developer submitted for an application's IAM role. A statement contains the field `\"Principal\": {\"AWS\": \"arn:aws:iam::111122223333:root\"}`, and creating the customer managed policy fails with an error saying that the policy contains an unsupported element. The team wants the role that uses this policy to keep the Allow for the existing Action and Resource. How should the policy be fixed?",
       "options": [
-        "เปลี่ยนค่า Principal เป็น ARN ของ role ที่จะแนบ policy นี้ เพื่อให้ validator รู้ว่า statement มีผลกับใคร",
-        "ลบฟิลด์ Principal ออกจาก statement เพราะ identity-based policy ถือว่า principal คือ identity ที่ถูกแนบอยู่แล้ว",
-        "เปลี่ยน Version ของ policy เป็น `2008-10-17` เพราะภาษา policy รุ่นเก่ายังรองรับฟิลด์ Principal ใน identity-based policy",
-        "ย้าย statement ไปไว้ใน trust policy ของ role โดยคง Principal เดิมไว้ เพื่อให้ role ได้สิทธิ์ตาม Action และ Resource"
+        "Change the Principal value to the ARN of the role that the policy will be attached to so that the validator knows who the statement applies to.",
+        "Remove the Principal field from the statement, because in an identity-based policy the principal is the identity the policy is attached to.",
+        "Change the policy Version to `2008-10-17`, because the older policy language still supports the Principal field in identity-based policies.",
+        "Move the statement into the role's trust policy and keep the original Principal so that the role receives the permissions for the Action and Resource."
       ],
       "answerIndex": 1,
-      "explanation": "Principal ใช้เฉพาะ resource-based policy และ trust policy ส่วน identity-based policy ไม่มี Principal เพราะ identity ที่แนบคือ principal อยู่แล้ว จึงต้องลบออก · ใส่ ARN ของ role ก็ยังเป็นฟิลด์ที่ identity-based policy ไม่รองรับ · Version 2008-10-17 ไม่ได้ทำให้ Principal ใช้ได้ และเป็นรุ่นเก่าที่ไม่รองรับ policy variable · trust policy กำหนดว่าใคร assume role ได้ ไม่ได้ให้สิทธิ์ Action/Resource แก่ role"
+      "explanation": "Principal is used only in resource-based policies and trust policies; an identity-based policy has no Principal because the identity it is attached to is already the principal, so it must be removed · Using the role's ARN is still a field that identity-based policies do not support · Version 2008-10-17 does not make Principal valid and is an old version that does not support policy variables · A trust policy defines who can assume the role and does not grant Action/Resource permissions to the role"
     },
     {
-      "q": "องค์กรมี microservice 15 ตัว แต่ละตัวมี IAM role ของตัวเอง และทุก role ต้องใช้ชุดสิทธิ์ร่วมกัน (อ่าน parameter ใน Parameter Store และเขียน log ไป CloudWatch) ที่ไม่ตรงกับ AWS managed policy ใดเลย ทีมแก้ policy นี้บ่อยและเคยแก้ผิดจนระบบล่ม ต้องการวิธีที่ **แก้ที่เดียวมีผลทุก role และย้อนกลับเป็น version ก่อนหน้าได้** ควรใช้ policy ประเภทใด?",
+      "q": "An organization has 15 microservices, each with its own IAM role. All roles need the same set of permissions (read parameters from Parameter Store and write logs to CloudWatch) that does not match any AWS managed policy. The team edits this policy often and once broke production with a bad change. They need a solution that lets them **change it in one place for every role and roll back to a previous version**. Which type of policy should they use?",
       "options": [
-        "Inline policy ที่มีเนื้อหาเดียวกันฝังในแต่ละ role ทั้ง 15 ตัว โดยเก็บ JSON ต้นฉบับไว้ใน Git เพื่อ rollback เมื่อจำเป็น",
-        "AWS managed policy ที่ใกล้เคียงที่สุด แล้ว clone เป็น policy ใหม่ของทีมและแก้เนื้อหา โดยให้ AWS คง version ให้อัตโนมัติ",
-        "Customer managed policy หนึ่งตัวที่แนบกับ role ทั้ง 15 ตัว และ set version ก่อนหน้าให้เป็น default เมื่อต้อง rollback",
-        "Service control policy (SCP) ที่ผูกกับ OU ของ microservice ทั้งหมด เพื่อให้สิทธิ์ชุดเดียวมีผลกับทุก role"
+        "An inline policy with identical content embedded in each of the 15 roles, keeping the original JSON in Git so that they can roll back when necessary.",
+        "The closest AWS managed policy, cloned into a new team policy and modified, with AWS maintaining the versions automatically.",
+        "A single customer managed policy attached to all 15 roles, setting a previous version as the default when a rollback is needed.",
+        "A service control policy (SCP) attached to the OU of all the microservices so that one set of permissions applies to every role."
       ],
       "answerIndex": 2,
-      "explanation": "Customer managed policy นำกลับมาใช้ซ้ำกับหลาย identity แก้ที่เดียวมีผลทุกที่ และเก็บได้ถึง 5 version เพื่อ set default กลับได้ · inline policy ผูก 1:1 ต้องแก้ 15 ที่และไม่มี version ในตัว การใช้ Git เป็นภาระเพิ่ม · AWS managed policy แก้เองไม่ได้ การ clone คือการสร้าง customer managed ซึ่งไม่ใช่ AWS ดูแล version ให้ · SCP เป็นเพดานสิทธิ์ ไม่ใช่ตัวให้สิทธิ์แก่ role"
+      "explanation": "A customer managed policy is reusable across many identities, a change in one place applies everywhere, and up to 5 versions are kept so the default can be set back · An inline policy is 1:1 with its identity, requires 15 edits, and has no built-in versioning, and relying on Git adds extra work · An AWS managed policy cannot be edited, and a clone is a customer managed policy whose versions AWS does not maintain · An SCP is a permissions ceiling and does not grant permissions to roles"
     },
     {
-      "q": "แอปบน EC2 ต้องเขียนข้อมูลลง DynamoDB table `orders` เพียงตารางเดียว ทีม governance ต้องการให้ permission นี้ **ผูกแน่นกับ role ของแอปนี้ตัวเดียว** ไม่มีใครนำไปแนบกับ identity อื่นโดยไม่ตั้งใจได้ และเมื่อลบ role ของแอปทิ้ง permission ต้องหายไปพร้อมกันโดยไม่มี policy ค้างใน account ควรให้สิทธิ์อย่างไร?",
+      "q": "An application on EC2 must write to a single DynamoDB table named `orders`. The governance team wants this permission to be **tightly bound to this one application's role**, so that nobody can accidentally attach it to another identity, and so that when the application's role is deleted the permission disappears with it, leaving no orphaned policy in the account. How should the permission be granted?",
       "options": [
-        "สร้าง customer managed policy ที่อนุญาต `dynamodb:PutItem` บน table `orders` แล้วแนบกับ role และตั้งชื่อให้ระบุว่าใช้กับแอปนี้เท่านั้น",
-        "แนบ AWS managed policy `AmazonDynamoDBFullAccess` กับ role ของแอป แล้วใช้ permissions boundary จำกัดให้เหลือเฉพาะ table `orders`",
-        "สร้าง customer managed policy พร้อม condition `aws:PrincipalArn` ผูกกับ role ของแอป แล้วแนบกับ role นั้น",
-        "ฝัง inline policy ที่อนุญาต `dynamodb:PutItem` บน table `orders` ไว้ใน role ของแอปโดยตรง"
+        "Create a customer managed policy that allows `dynamodb:PutItem` on the `orders` table, attach it to the role, and name it to indicate that it is for this application only.",
+        "Attach the AWS managed policy `AmazonDynamoDBFullAccess` to the application's role and use a permissions boundary to limit it to the `orders` table.",
+        "Create a customer managed policy with an `aws:PrincipalArn` condition tied to the application's role and attach it to that role.",
+        "Embed an inline policy that allows `dynamodb:PutItem` on the `orders` table directly in the application's role."
       ],
       "answerIndex": 3,
-      "explanation": "Inline policy มีความสัมพันธ์ 1:1 กับ identity นำไปแนบที่อื่นไม่ได้ และถูกลบพร้อม role จึงตรงทุกข้อ · customer managed policy แม้ตั้งชื่อหรือติด tag ไว้ก็ยังแนบกับ identity อื่นได้และอยู่ต่อหลังลบ role · FullAccess ให้สิทธิ์เกินและเป็น policy กลางที่ identity อื่นแนบได้ boundary ก็ไม่ได้ทำให้ policy ถูกลบตาม role · condition `aws:PrincipalArn` จำกัดผลการใช้ได้ แต่ policy ยังเป็น managed ที่ยังคงอยู่และแนบกับ identity อื่นได้"
+      "explanation": "An inline policy has a 1:1 relationship with its identity, cannot be attached elsewhere, and is deleted with the role, so it meets every requirement · A customer managed policy can still be attached to other identities and persists after the role is deleted, even if it is named or tagged for the application · FullAccess grants excessive permissions and is a shared policy that other identities can attach, and a boundary does not cause the policy to be deleted with the role · An `aws:PrincipalArn` condition limits where the policy takes effect, but it is still a managed policy that remains and can be attached to other identities"
     },
     {
-      "q": "IAM user `somchai` อยู่ใน group `DataTeam` ที่แนบ policy `Allow s3:*` บนทุก bucket และยังมี inline policy `Deny s3:DeleteObject` บน `arn:aws:s3:::finance/*` ฝั่ง bucket `finance` มี bucket policy ที่ระบุ `Allow s3:DeleteObject` ให้ user `somchai` โดยตรง ทุก policy อยู่ใน account เดียวกัน และไม่มี SCP หรือ permissions boundary เกี่ยวข้อง เมื่อ somchai เรียก DeleteObject บน `finance/report.csv` ผลคืออะไร?",
+      "q": "IAM user `somchai` belongs to the group `DataTeam`, which has a policy attached that allows `s3:*` on all buckets, and the user also has an inline policy with `Deny s3:DeleteObject` on `arn:aws:s3:::finance/*`. The `finance` bucket has a bucket policy that explicitly allows `s3:DeleteObject` for the user `somchai`. All policies are in the same account, and no SCPs or permissions boundaries are involved. What is the result when somchai calls DeleteObject on `finance/report.csv`?",
       "options": [
-        "ถูกปฏิเสธ เพราะมี explicit Deny ที่ตรงกับ request และ Deny ชนะ Allow จากทุกแหล่ง",
-        "ลบได้ เพราะ resource-based policy ของ bucket ระบุ principal เจาะจงและถูกประเมินก่อน identity-based policy",
-        "ลบได้ เพราะมี Allow จากสองแหล่ง (group และ bucket policy) ซึ่งมากกว่า Deny ที่มาจาก inline policy เพียงแหล่งเดียว",
-        "ลบได้ เพราะ policy ที่มาจาก group ถูกให้ลำดับความสำคัญเหนือ inline policy ที่ฝังในตัว user"
+        "The request is denied, because an explicit Deny matches the request and a Deny overrides an Allow from any source.",
+        "The object is deleted, because the bucket's resource-based policy names a specific principal and is evaluated before identity-based policies.",
+        "The object is deleted, because there are Allows from two sources (the group and the bucket policy), which outweigh the single Deny from the inline policy.",
+        "The object is deleted, because the policy from the group takes priority over the inline policy embedded in the user."
       ],
       "answerIndex": 0,
-      "explanation": "หลักประเมิน policy คือ explicit Deny ชนะเสมอ ไม่ว่ามี Allow กี่แหล่งหรือมาจากชนิดใด · resource-based policy ไม่ได้เหนือกว่า identity-based และลำดับการประเมินไม่มีผล · การนับจำนวน Allow มากกว่า Deny ไม่ใช่เกณฑ์ตัดสิน · policy ผ่าน group กับ inline ของ user ไม่มีลำดับเหนือกัน ทั้งหมดถูกรวมประเมินและ Deny ชนะ"
+      "explanation": "Policy evaluation logic says an explicit Deny always wins, regardless of how many Allows there are or where they come from · A resource-based policy does not take precedence over identity-based policies, and evaluation order does not matter · Having more Allows than Denies is not a deciding criterion · Policies from a group and a user's inline policy have no precedence over each other; all are evaluated together and Deny wins"
     },
     {
-      "q": "developer ใน account A ถูกกำหนดให้อ่านไฟล์จาก S3 bucket ของ account B โดยตรงด้วย IAM user เดิม (ไม่ assume role) ทีมของ account B เพิ่ม bucket policy ที่ระบุ `Allow s3:GetObject` ให้ ARN ของ IAM user นั้นแล้ว แต่ developer ยังได้ AccessDenied ทั้งที่ bucket ไม่ได้เข้ารหัสด้วย KMS และไม่มี Deny ใด ๆ ควรแก้ที่ใดจึงจะใช้งานได้ **โดยไม่ต้องสร้าง role เพิ่ม**?",
+      "q": "A developer in account A must read files directly from an S3 bucket in account B using the existing IAM user (without assuming a role). Account B's team added a bucket policy that allows `s3:GetObject` for the ARN of that IAM user, but the developer still gets AccessDenied, even though the bucket is not encrypted with KMS and there is no Deny of any kind. Where should the fix be made so that access works **without creating an additional role**?",
       "options": [
-        "สร้าง IAM role ใน account B แล้วให้ developer assume role นั้นก่อนเรียก GetObject",
-        "เพิ่ม identity-based policy ใน account A ให้ user มี `s3:GetObject` บน bucket ของ account B",
-        "เพิ่ม Principal ระดับ account A (`arn:aws:iam::<A>:root`) ลงใน bucket policy ของ account B อีกหนึ่ง statement",
-        "ปิด S3 Block Public Access ในระดับ account ของ account B เพื่อให้ request จาก account อื่นผ่านได้"
+        "Create an IAM role in account B and have the developer assume that role before calling GetObject.",
+        "Add an identity-based policy in account A that gives the user `s3:GetObject` on the account B bucket.",
+        "Add an account-level principal for account A (`arn:aws:iam::<A>:root`) as an additional statement in account B's bucket policy.",
+        "Turn off S3 Block Public Access at the account level in account B so that requests from other accounts are allowed."
       ],
       "answerIndex": 1,
-      "explanation": "การเข้าถึงข้าม account ต้องได้ Allow ทั้งสองฝั่ง คือ resource policy ของ account B และ identity policy ใน account A ซึ่งยังขาดอยู่ · assume role ในบัญชี B ใช้ได้แต่ขัดโจทย์ว่าไม่สร้าง role · การเพิ่ม account A root ใน bucket policy เป็นการ Allow ฝั่ง B เพิ่ม ไม่ได้แก้ฝั่ง A ที่ยังไม่มี Allow · Block Public Access จัดการสิทธิ์สาธารณะ ไม่เกี่ยวกับ cross-account ที่ระบุ principal ชัดเจน"
+      "explanation": "Cross-account access requires an Allow on both sides, the resource policy in account B and an identity policy in account A, and the latter is still missing · Assuming a role in account B would work but contradicts the requirement not to create a role · Adding account A's root to the bucket policy adds another Allow on the B side and does not fix side A, which still has no Allow · Block Public Access governs public access and has nothing to do with cross-account access that names a specific principal"
     },
     {
-      "q": "แอปของทีม logistics ใช้ IAM user `app-sender` ใน account `111111111111` ส่ง message ไปยัง SQS queue ใน account เดียวกัน user นี้ไม่มี identity-based policy ที่เกี่ยวกับ SQS เลย แต่ queue policy ระบุ `Allow sqs:SendMessage` ให้ ARN ของ `app-sender` โดยตรง ไม่มี Deny, SCP หรือ permissions boundary ที่เกี่ยวข้อง เมื่อ user ส่ง message ผลลัพธ์ของ request คืออะไร?",
+      "q": "A logistics team's application uses the IAM user `app-sender` in account `111111111111` to send messages to an SQS queue in the same account. The user has no identity-based policy related to SQS at all, but the queue policy has `Allow sqs:SendMessage` for the ARN of `app-sender` directly. There is no Deny, SCP, or permissions boundary involved. What is the result when the user sends a message?",
       "options": [
-        "ถูกปฏิเสธ เพราะ IAM user ต้องมี Allow จาก identity-based policy เสมอ แม้ resource policy จะอนุญาตแล้ว",
-        "ถูกปฏิเสธ เพราะ queue policy ใช้อนุญาตได้เฉพาะ principal จาก account อื่นหรือ AWS service เท่านั้น",
-        "ส่งสำเร็จ เพราะใน account เดียวกัน Allow จาก resource-based policy เพียงอย่างเดียวก็เพียงพอ",
-        "ส่งสำเร็จ แต่เฉพาะเมื่อ queue เปิดใช้ server-side encryption ด้วย KMS key ที่ user มีสิทธิ์ใช้งานเท่านั้น"
+        "The request is denied, because an IAM user always needs an Allow from an identity-based policy even when the resource policy already allows the request.",
+        "The request is denied, because a queue policy can grant access only to principals from other accounts or to AWS services.",
+        "The message is sent successfully, because within the same account an Allow from a resource-based policy alone is sufficient.",
+        "The message is sent successfully, but only if the queue uses server-side encryption with a KMS key that the user is allowed to use."
       ],
       "answerIndex": 2,
-      "explanation": "ใน account เดียวกัน AWS ประเมิน identity policy และ resource policy แบบ union มี Allow ฝั่งใดฝั่งหนึ่งโดยไม่มี explicit Deny ก็อนุญาต · การบังคับ Allow ทั้งสองฝั่งใช้เฉพาะ cross-account · queue policy ระบุ principal ใน account เดียวกันได้ปกติ · SSE-KMS เป็นเงื่อนไขของ key ไม่ใช่เงื่อนไขของการ Allow ส่ง message และโจทย์ไม่ได้กำหนดว่ามีการเข้ารหัส"
+      "explanation": "Within the same account, AWS evaluates the identity policy and the resource policy as a union, so an Allow from either side with no explicit Deny permits the request · Requiring an Allow on both sides applies only to cross-account access · A queue policy can name principals in the same account normally · SSE-KMS is a condition of the key, not a condition for allowing SendMessage, and the scenario does not state that encryption is used"
     },
     {
-      "q": "หลังเกิด phishing ที่พนักงานหลายคนถูกขโมยทั้ง password และรหัส TOTP ทีม security ต้องการยกระดับ MFA ของ IAM user ที่มีสิทธิ์สูงให้ **ทนต่อ phishing** ตามที่ AWS แนะนำเป็นอันดับแรก และต้องให้แต่ละคนลงทะเบียนอุปกรณ์สำรองเผื่อกรณีอุปกรณ์หลักหาย ควรเลือกแนวทางใด?",
+      "q": "After a phishing incident in which several employees had both their passwords and TOTP codes stolen, the security team wants to upgrade the MFA for high-privilege IAM users to be **phishing-resistant**, as AWS recommends first, and to have each person register a backup device in case the primary device is lost. Which approach should they choose?",
       "options": [
-        "ใช้ virtual MFA app แบบ TOTP และให้ลงทะเบียนแอปในโทรศัพท์สองเครื่องต่อ user เพื่อใช้เป็นตัวสำรอง",
-        "ใช้ hardware TOTP token ต่อ user หนึ่งอัน และเก็บ token สำรองไว้ในตู้เซฟของทีม security",
-        "ใช้ SMS MFA ที่ส่งรหัสไปยังเบอร์โทรศัพท์ที่ลงทะเบียนไว้ พร้อมกำหนดเบอร์สำรองสองหมายเลข",
-        "ใช้ passkey หรือ FIDO security key และให้แต่ละ user ลงทะเบียนอุปกรณ์ MFA ได้หลายตัว (สูงสุด 8 ตัว)"
+        "Use a TOTP virtual MFA app and have each user register the app on two phones to serve as a backup.",
+        "Use one hardware TOTP token per user and keep a spare token in the security team's safe.",
+        "Use SMS MFA that sends a code to a registered phone number, with two backup numbers designated.",
+        "Use a passkey or FIDO security key, and let each user register multiple MFA devices (up to 8)."
       ],
       "answerIndex": 3,
-      "explanation": "passkey และ FIDO security key ผูกกับโดเมนของ AWS จึงทนต่อ phishing และ IAM user ลงทะเบียน MFA ได้สูงสุด 8 อุปกรณ์ · TOTP จากแอปหรือ hardware token เป็นรหัสที่ผู้ใช้พิมพ์เอง ถูก phishing ขโมยได้เหมือนเดิม · SMS ไม่ใช่ชนิด MFA ที่ IAM รองรับในปัจจุบัน และอ่อนกว่าทุกแบบด้านการถูกดักหรือหลอก"
+      "explanation": "Passkeys and FIDO security keys are bound to the AWS domain and are therefore phishing-resistant, and an IAM user can register up to 8 MFA devices · TOTP codes from an app or hardware token are typed in by the user and can still be phished · SMS is not an MFA type that IAM currently supports and is weaker than all other types against interception or social engineering"
     },
     {
-      "q": "developer ของทีม CI ใช้ YubiKey (FIDO security key) เป็น MFA ของ IAM user เมื่อต้องขอ temporary credentials ที่ผ่าน MFA สำหรับ shell script เขารัน `aws sts get-session-token --serial-number <arn> --token-code <code>` แต่ไม่สามารถหา token code ที่ใช้ได้ และสคริปต์ล้มเหลว ข้อใดอธิบายสาเหตุและให้ทางแก้ที่ถูกต้อง?",
+      "q": "A CI team's developer uses a YubiKey (FIDO security key) as the MFA device for an IAM user. To obtain temporary credentials that satisfy MFA for a shell script, he runs `aws sts get-session-token --serial-number <arn> --token-code <code>`, but he cannot find a valid token code and the script fails. Which option explains the cause and gives the correct fix?",
       "options": [
-        "security key ส่ง token code เข้า STS API ไม่ได้ ให้ใช้ `aws login` หรือลงทะเบียน TOTP เพิ่มสำหรับกรณีนี้",
-        "ต้องผูก YubiKey ในโหมด Hardware TOTP แล้วนำรหัส 6 หลักที่ปุ่มกดสร้างให้ไปใส่ใน `--token-code` ของ STS",
-        "ต้องเรียก `aws sts assume-role` พร้อม `--serial-number` และ `--token-code` เดิมแทน เพราะ GetSessionToken ไม่รองรับ FIDO",
-        "ต้องเปิดใช้ security key ด้วย `aws iam enable-mfa-device` พร้อม `--authentication-code1` และ `--authentication-code2` ก่อน"
+        "A security key cannot supply a token code to the STS API, so use `aws login` or register an additional TOTP device for this use case.",
+        "Bind the YubiKey in Hardware TOTP mode and enter the 6-digit code generated by pressing its button as the `--token-code` for STS.",
+        "Call `aws sts assume-role` with the same `--serial-number` and `--token-code` instead, because GetSessionToken does not support FIDO.",
+        "Enable the security key with `aws iam enable-mfa-device` using `--authentication-code1` and `--authentication-code2` first."
       ],
       "answerIndex": 0,
-      "explanation": "WebAuthn/FIDO ใช้ challenge-response ผ่านเบราว์เซอร์ ไม่ได้ให้รหัสตัวเลขที่ใส่ใน API ของ STS ได้ จึงต้องใช้ `aws login` หรือเพิ่ม MFA แบบ TOTP ไว้ใช้กับ CLI · YubiKey ที่ลงทะเบียนเป็น FIDO ไม่ได้สร้าง TOTP ที่ IAM ยอมรับ · AssumeRole ก็รับ token code แบบเดียวกัน จึงติดข้อจำกัดเดียวกัน · enable-mfa-device ใช้ลงทะเบียน TOTP แบบ virtual/hardware ที่ใช้รหัสสองชุด ไม่ใช่ FIDO"
+      "explanation": "WebAuthn/FIDO uses a challenge-response through the browser and does not produce a numeric code that can be entered into the STS API, so use `aws login` or add a TOTP MFA device for CLI use · A YubiKey registered as FIDO does not generate a TOTP that IAM accepts · AssumeRole accepts the same kind of token code and therefore has the same limitation · enable-mfa-device registers virtual or hardware TOTP devices that use two codes, not FIDO"
     },
     {
-      "q": "แอป Python บน EC2 ของทีม ecommerce อัปโหลดรูปสินค้าไป S3 ผ่าน boto3 ปัจจุบัน developer รัน `aws configure` ใส่ access key ของ IAM user ไว้ในไฟล์บนเครื่อง ทีม security ต้องการกำจัด long-term credentials ออกจาก instance และต้องทำ **โดยไม่แก้โค้ดของแอป** เพราะโค้ดใช้ default credential chain อยู่แล้ว ควรทำอย่างไร?",
+      "q": "A Python application on EC2 for an e-commerce team uploads product images to S3 using boto3. A developer ran `aws configure` and stored an IAM user's access key in a file on the instance. The security team wants to eliminate long-term credentials from the instance **without changing the application code**, since the code already uses the default credential chain. What should they do?",
       "options": [
-        "ย้าย access key ไปไว้ใน environment variables ระดับระบบของ instance แล้วลบไฟล์ `~/.aws/credentials` ออก",
-        "Attach IAM role ผ่าน instance profile ให้ instance แล้วลบไฟล์ credentials ออก เพื่อให้ SDK ดึง credentials ชั่วคราวเอง",
-        "เก็บ access key ไว้ใน Secrets Manager แล้วเพิ่ม user data script ที่ดึงค่ามาเขียนลงไฟล์ credentials ทุกครั้งที่ boot",
-        "สร้าง IAM user ใหม่ที่มีสิทธิ์เฉพาะ `s3:PutObject` แล้วนำ access key ชุดใหม่ใส่แทนชุดเดิมบน instance"
+        "Move the access key to system-level environment variables on the instance and delete the `~/.aws/credentials` file.",
+        "Attach an IAM role to the instance through an instance profile and delete the credentials file so that the SDK retrieves temporary credentials on its own.",
+        "Store the access key in Secrets Manager and add a user data script that retrieves it and writes it to the credentials file on every boot.",
+        "Create a new IAM user with permission only for `s3:PutObject` and put the new access key on the instance in place of the old one."
       ],
       "answerIndex": 1,
-      "explanation": "instance profile ทำให้ SDK ใน default chain ได้ temporary credentials จาก IMDS โดยไม่ต้องแก้โค้ดและไม่มี key ถาวรเหลือบนเครื่อง · environment variable ยังเป็น long-term key บนเครื่อง · ดึง key จาก Secrets Manager มาเขียนไฟล์ยังเป็น long-term key และเพิ่มงานดูแล · user ใหม่ที่สิทธิ์แคบลงยังเป็น access key ถาวรที่ต้องหมุนเอง"
+      "explanation": "An instance profile lets the SDK in the default chain obtain temporary credentials from IMDS without code changes and without leaving a permanent key on the machine · An environment variable is still a long-term key on the machine · Retrieving the key from Secrets Manager and writing it to a file is still a long-term key and adds maintenance work · A new user with narrower permissions is still a permanent access key that the team must rotate themselves"
     },
     {
-      "q": "แอปคิวงานบน EC2 ใช้ IAM role ที่แนบกับ instance profile และกำลังให้บริการ production อยู่ ทีมต้องเพิ่มสิทธิ์ `sqs:ReceiveMessage` สำหรับ queue ใหม่ให้แอปทันที ระหว่างที่ instance กำลังรับงานอยู่ และไม่ต้องการให้เกิด **downtime หรือการ restart ใด ๆ** ควรทำอย่างไร?",
+      "q": "A job queue application on EC2 uses an IAM role attached through an instance profile and is serving production traffic. The team must immediately add the `sqs:ReceiveMessage` permission for a new queue while the instance is processing work, and they want **no downtime or restart of any kind**. What should they do?",
       "options": [
-        "แก้ permissions policy ของ role แล้ว reboot instance เพื่อให้ IMDS ออก credentials ชุดใหม่ที่มีสิทธิ์ล่าสุด",
-        "สร้าง role ใหม่ที่มีสิทธิ์ SQS แล้วใช้ `replace-iam-instance-profile-association` เพื่อสลับ instance profile ของ instance",
-        "แก้ permissions policy ของ role ที่ผูกอยู่ให้เพิ่มสิทธิ์ SQS แล้วสิทธิ์ใหม่จะมีผลกับ instance โดยไม่ต้อง restart",
-        "แก้ trust policy ของ role เพิ่ม `sqs.amazonaws.com` เป็น principal เพื่อให้ role เข้าถึง queue ใหม่ได้"
+        "Edit the role's permissions policy and then reboot the instance so that IMDS issues a new set of credentials with the latest permissions.",
+        "Create a new role with the SQS permission and use `replace-iam-instance-profile-association` to swap the instance's instance profile.",
+        "Edit the permissions policy of the attached role to add the SQS permission, and the new permission takes effect for the instance without a restart.",
+        "Edit the role's trust policy to add `sqs.amazonaws.com` as a principal so that the role can access the new queue."
       ],
       "answerIndex": 2,
-      "explanation": "permissions policy ของ role ถูกประเมินตอนทุก request การแก้ไขมีผลเร็วโดยไม่ต้อง restart หรือเปลี่ยน credentials · reboot ไม่จำเป็นและทำให้ downtime · การสลับ instance profile ทำได้แต่เป็นงานเพิ่มและไม่จำเป็นเมื่อแก้ policy เดิมได้ · trust policy กำหนดว่าใคร assume role ได้ ไม่ได้ให้สิทธิ์เรียก SQS"
+      "explanation": "A role's permissions policy is evaluated on every request, so the change takes effect quickly without a restart or credential change · A reboot is unnecessary and causes downtime · Swapping the instance profile is possible but is extra work and unnecessary when the existing policy can be edited · A trust policy defines who can assume the role and does not grant permission to call SQS"
     },
     {
-      "q": "developer สร้าง IAM role สำหรับ EC2 ด้วย AWS CLI โดยกำหนด trust policy ให้ `ec2.amazonaws.com` assume ได้และแนบ permissions policy ครบ แต่เมื่อ launch instance ผ่าน console กลับไม่เห็น role นี้ในรายการ IAM instance profile ทั้งที่ role ที่เพื่อนร่วมทีมสร้างผ่าน console ปรากฏปกติ ผู้ launch มีสิทธิ์ `iam:ListInstanceProfiles` ครบ ควรแก้อย่างไร?",
+      "q": "A developer created an IAM role for EC2 with the AWS CLI, setting a trust policy that lets `ec2.amazonaws.com` assume it and attaching the full permissions policy. However, when launching an instance in the console, the role does not appear in the IAM instance profile list, although roles that teammates created through the console appear normally. The person launching the instance has all the necessary `iam:ListInstanceProfiles` permissions. How should this be fixed?",
       "options": [
-        "เพิ่มสิทธิ์ `iam:PassRole` บน role นั้นให้ผู้ launch instance แล้วรีเฟรชหน้า console อีกครั้ง",
-        "เพิ่ม `lambda.amazonaws.com` เป็นอีก principal ใน trust policy เพื่อให้ console แสดง role ที่ใช้ได้หลาย service",
-        "แนบ AWS managed policy `AmazonEC2FullAccess` ให้ role เพื่อให้ EC2 มองเห็น role ในรายการ",
-        "สร้าง instance profile ด้วย CLI แล้วเพิ่ม role นั้นเข้าไปใน instance profile"
+        "Grant the launching user `iam:PassRole` on the role and refresh the console page.",
+        "Add `lambda.amazonaws.com` as another principal in the trust policy so that the console shows roles usable by multiple services.",
+        "Attach the AWS managed policy `AmazonEC2FullAccess` to the role so that EC2 can see the role in the list.",
+        "Create an instance profile with the CLI and add the role to that instance profile."
       ],
       "answerIndex": 3,
-      "explanation": "EC2 ผูกกับ instance profile ไม่ได้ผูกกับ role ตรง ๆ console สร้าง instance profile ให้อัตโนมัติ แต่ CLI ต้องสร้างเองด้วย `create-instance-profile` และ `add-role-to-instance-profile` · PassRole ใช้ตอนผูก role กับ resource ไม่ได้ทำให้ role ปรากฏถ้าไม่มี instance profile · เพิ่ม principal ใน trust policy ไม่ใช่เงื่อนไขการแสดงผล · permission ของ role ไม่เกี่ยวกับการมองเห็นใน dropdown"
+      "explanation": "EC2 is associated with an instance profile, not directly with a role; the console creates an instance profile automatically, but the CLI requires creating one yourself with `create-instance-profile` and `add-role-to-instance-profile` · PassRole is used when attaching a role to a resource and does not make a role appear if no instance profile exists · Adding a principal to the trust policy is not a condition for display · The role's permissions have nothing to do with its visibility in the dropdown"
     },
     {
-      "q": "ก่อนการตรวจ audit ภายนอก ทีม security ต้องส่งหลักฐานระดับ account ว่า IAM user ทุกคนเปิด MFA หรือไม่ มี password ที่ไม่ได้ใช้นานแค่ไหน และ access key แต่ละตัวถูกหมุนหรือใช้ล่าสุดเมื่อใด ทีมต้องการเอกสารเดียวที่ **ครอบคลุมทุก user** โดยไม่ต้องเปิดทีละ user และไม่ต้องตั้งค่าบริการเพิ่ม ควรใช้เครื่องมือใด?",
+      "q": "Before an external audit, the security team must provide account-level evidence showing whether every IAM user has MFA enabled, how long passwords have gone unused, and when each access key was last rotated or used. The team wants a single document that **covers all users** without opening each user individually and without setting up any additional service. Which tool should they use?",
       "options": [
-        "IAM credentials report ที่สร้างและดาวน์โหลดเป็นไฟล์ CSV ระดับ account",
-        "IAM Access Advisor ของแต่ละ user แล้วรวบรวมข้อมูลเข้า spreadsheet เอง",
-        "AWS CloudTrail event history โดยกรองเฉพาะ event ของ IAM และ STS ในช่วง 90 วันล่าสุด",
-        "IAM Access Analyzer ที่เปิดใช้งานในระดับ organization เพื่อรวบรวมสถานะ MFA และ access key ของทุก user"
+        "The IAM credentials report, generated and downloaded as an account-level CSV file.",
+        "IAM Access Advisor for each user, compiling the data into a spreadsheet manually.",
+        "AWS CloudTrail event history, filtering for IAM and STS events from the last 90 days.",
+        "IAM Access Analyzer enabled at the organization level to collect the MFA and access key status of all users."
       ],
       "answerIndex": 0,
-      "explanation": "Credentials report เป็น CSV ระดับ account ที่แสดงสถานะ password, MFA และ access key ของ user ทุกคนในไฟล์เดียว · Access Advisor ดูทีละ user/role และแสดง last accessed ของ service ไม่ใช่สถานะ MFA หรือ key · CloudTrail เป็น log ของ event ต้องวิเคราะห์เองและไม่สรุปสถานะ credentials · Access Analyzer หา resource ที่แชร์ออกนอกเขตและสิทธิ์ที่ไม่ได้ใช้ ไม่รายงานสถานะ MFA และต้องเปิดบริการเพิ่ม (unused access analysis เป็นแบบเสียค่าใช้จ่าย)"
+      "explanation": "The credentials report is an account-level CSV that shows the password, MFA, and access key status of every user in one file · Access Advisor is viewed per user or role and shows last-accessed information for services, not MFA or key status · CloudTrail is an event log that must be analyzed manually and does not summarize credential status · Access Analyzer finds resources shared outside the zone of trust and unused permissions, does not report MFA status, and requires enabling an additional service (unused access analysis is a paid feature)"
     },
     {
-      "q": "IAM role ของ data pipeline ถูกแนบ policy ที่ให้สิทธิ์ครอบคลุมถึง 20 service ตั้งแต่ตอน proof of concept เมื่อหลายปีก่อน ตอนนี้ทีมต้องตัดสิทธิ์ที่ไม่เคยถูกใช้ออกตามหลัก least privilege โดยต้องดูจากหลักฐานจริงว่า role นี้เรียก service ใดล่าสุดเมื่อไร และต้องการใช้เครื่องมือในหน้า role ของ IAM console ได้ทันที **ไม่ต้องเขียน query หรือเปิดบริการเพิ่ม** ควรดูจากที่ใด?",
+      "q": "An IAM role for a data pipeline has had a policy attached since a proof of concept years ago that grants access across 20 services. The team must now remove permissions that were never used, following least privilege. They need real evidence of which services the role last called and when, and they want to use a tool available right on the role's page in the IAM console **without writing a query or enabling an additional service**. Where should they look?",
       "options": [
-        "IAM credentials report ของ account ซึ่งระบุการใช้งานล่าสุดของแต่ละ service ที่ role เรียก",
-        "แท็บ Access Advisor ของ role นั้น ซึ่งแสดง service ที่ role ได้รับสิทธิ์และเวลา last accessed",
-        "IAM Access Analyzer external access findings ซึ่งแสดง service ที่ role ไม่เคยเรียกใช้ในช่วงที่ผ่านมา",
-        "CloudTrail event history ซึ่งกรองด้วย role name เพื่อดู API call ที่ role เคยเรียกย้อนหลัง"
+        "The account's IAM credentials report, which lists the last use of each service that the role called.",
+        "The Access Advisor tab of the role, which shows the services the role has permissions for and the last accessed time.",
+        "IAM Access Analyzer external access findings, which show the services the role has never used in the past period.",
+        "CloudTrail event history filtered by role name to view the API calls the role has made in the past."
       ],
       "answerIndex": 1,
-      "explanation": "Access Advisor อยู่ในหน้า user/role และแสดงข้อมูล service last accessed ใช้ตัดสิทธิ์ที่ไม่ได้ใช้ได้ทันที · credentials report ระดับ account เก็บสถานะ password/key ไม่ใช่ service ที่ role เรียก · external access findings ตรวจ resource ที่เปิดให้ภายนอก ไม่ใช่ last accessed ของ role · CloudTrail event history ครอบคลุมจำกัด 90 วันและต้องกรอง วิเคราะห์เอง ซึ่งขัดข้อกำหนดว่าไม่ต้องเขียน query"
+      "explanation": "Access Advisor is on the user/role page and shows last accessed service data that can be used to remove unused permissions immediately · The account-level credentials report holds password/key status, not the services a role called · External access findings check resources exposed externally, not the last accessed information of a role · CloudTrail event history is limited to 90 days and requires filtering and your own analysis, which conflicts with the requirement of not writing a query"
     },
     {
-      "q": "developer ต้องรันคำสั่ง AWS CLI สองสามคำสั่งเพื่อตรวจ resource ใน account จาก laptop ของบริษัทที่นโยบาย **ห้ามติดตั้งโปรแกรมเพิ่มและห้ามเก็บ access key** ไว้ในเครื่อง เขา sign in AWS Management Console ด้วย IAM user อยู่แล้วและต้องการใช้สิทธิ์ของ identity นั้นโดยไม่ตั้งค่า credentials ใด ๆ เพิ่ม ควรใช้อะไร?",
+      "q": "A developer needs to run a few AWS CLI commands to inspect resources in an account from a company laptop where policy **prohibits installing additional software and storing access keys** on the machine. He is already signed in to the AWS Management Console with an IAM user and wants to use that identity's permissions without configuring any additional credentials. What should he use?",
       "options": [
-        "ติดตั้ง AWS CLI v2 แบบ portable zip ใน home directory แล้วสร้าง named profile ที่ใช้ access key ชั่วคราว",
-        "Launch EC2 instance ชั่วคราวที่ผูก instance role แล้วเชื่อมต่อด้วย EC2 Instance Connect เพื่อรัน CLI",
-        "AWS CloudShell จาก Console ซึ่งมี CLI พร้อมใช้และใช้ credentials ของ identity ที่ sign in อยู่",
-        "สร้าง Lambda function ที่รันคำสั่ง CLI ที่ต้องการ แล้วเรียกผ่าน test event ใน console"
+        "Install the portable zip of AWS CLI v2 in the home directory and create a named profile that uses temporary access keys.",
+        "Launch a temporary EC2 instance with an instance role and connect with EC2 Instance Connect to run the CLI.",
+        "AWS CloudShell from the Console, which has the CLI ready to use and uses the credentials of the identity that is signed in.",
+        "Create a Lambda function that runs the required CLI commands and invoke it with a test event in the console."
       ],
       "answerIndex": 2,
-      "explanation": "CloudShell เป็น shell ใน browser ที่มี CLI ติดตั้งแล้ว และใช้ credentials ของ identity ที่ล็อกอิน จึงไม่ต้องติดตั้งหรือเก็บ key · portable CLI ก็ยังคือการติดตั้งโปรแกรมและต้องมี key หรือ session ในเครื่อง · EC2 ชั่วคราวใช้ได้แต่เพิ่มงานและค่าใช้จ่าย ทั้งต้องตั้ง role และ network · Lambda รัน CLI ไม่ได้ตรงตามต้องการและเป็นงานเกินจำเป็น"
+      "explanation": "CloudShell is a browser-based shell with the CLI preinstalled that uses the signed-in identity's credentials, so nothing needs to be installed and no keys need to be stored · A portable CLI is still an installation and requires keys or a session on the machine · A temporary EC2 instance works but adds effort and cost, and requires setting up a role and networking · Lambda cannot run the CLI the way the requirement describes, and it is unnecessary effort"
     },
     {
-      "q": "developer ใช้ AWS CloudShell ใน `us-east-1` เก็บ script ไว้ทั้งใน `$HOME` และ `/tmp` วันรุ่งขึ้นเขาเปิด CloudShell ใน `eu-west-1` เพราะทำงานกับ resource ฝั่งยุโรป แล้วหา script ที่เขียนไว้ไม่เจอ ต้องการให้ script **คงอยู่ใช้ได้ในครั้งถัดไป** โดยไม่ต้องจ่ายค่าเก็บข้อมูลเพิ่ม ควรทำอย่างไร?",
+      "q": "A developer used AWS CloudShell in `us-east-1` and stored scripts in both `$HOME` and `/tmp`. The next day he opened CloudShell in `eu-west-1` to work on resources in Europe and could not find the scripts he wrote. He wants the scripts to **persist for future sessions** without paying extra for storage. What should he do?",
       "options": [
-        "ย้ายไฟล์ทั้งหมดไปไว้ที่ `/tmp` เพราะ `/tmp` ถูกแชร์ระหว่าง CloudShell environment ของทุก region",
-        "สร้าง CloudShell VPC environment เพราะมี persistent storage ใหญ่กว่าและแชร์ข้าม region",
-        "เปิดใช้ multi-session ใน Console เพื่อให้ CloudShell ทุก region ใช้ home directory ร่วมกัน",
-        "กลับไปเปิด CloudShell ใน us-east-1 และเก็บไฟล์ไว้ใต้ `$HOME` เพราะ persistent storage แยกตาม region"
+        "Move all the files to `/tmp`, because `/tmp` is shared across the CloudShell environments of all Regions.",
+        "Create a CloudShell VPC environment, because it has larger persistent storage that is shared across Regions.",
+        "Enable multi-session in the Console so that CloudShell in every Region shares the same home directory.",
+        "Go back to CloudShell in us-east-1 and keep files under `$HOME`, because persistent storage is separate for each Region."
       ],
       "answerIndex": 3,
-      "explanation": "CloudShell ให้ persistent storage 1 GB ต่อ region ใต้ `$HOME` แต่ละ region เป็น environment แยก ไฟล์ใน us-east-1 จึงไม่ปรากฏใน eu-west-1 ต้องกลับไปที่ region เดิม · `/tmp` ไม่ persistent และไม่แชร์ข้าม region · VPC environment ไม่มี persistent storage เลย · multi-session เป็นฟีเจอร์ของ Console สำหรับหลาย identity ไม่เกี่ยวกับ storage ของ CloudShell"
+      "explanation": "CloudShell provides 1 GB of persistent storage per Region under `$HOME`, and each Region is a separate environment, so files in us-east-1 do not appear in eu-west-1 and he must return to the original Region · `/tmp` is not persistent and is not shared across Regions · A VPC environment has no persistent storage at all · Multi-session is a Console feature for multiple identities and has nothing to do with CloudShell storage"
     },
     {
-      "q": "pipeline ของระบบ CI ใช้ IAM user `ci-deployer` ที่มี access key ใช้งานอยู่หนึ่งชุด ทีม security สั่งให้ rotate key ทุกไตรมาส โดยมีเงื่อนไขว่า **pipeline ต้องไม่หยุดทำงานแม้ชั่วขณะ** ระหว่างเปลี่ยน key และทีมต้องการยืนยันได้ว่าไม่มี job ที่ยังใช้ key เก่าอยู่ก่อนลบ ควรทำตามขั้นตอนใด?",
+      "q": "A CI system pipeline uses the IAM user `ci-deployer`, which has one active access key. The security team requires the key to be rotated every quarter, with the condition that **the pipeline must not stop working even briefly** during the change and the team must be able to confirm that no job is still using the old key before deleting it. Which steps should they follow?",
       "options": [
-        "สร้าง key ชุดที่สอง อัปเดต pipeline ให้ใช้ชุดใหม่ ตรวจ last used ของชุดเก่า แล้ว deactivate และลบเมื่อไม่มีการใช้งาน",
-        "deactivate key เดิมก่อน แล้วค่อยสร้างชุดใหม่และอัปเดต pipeline เพื่อให้แน่ใจว่าไม่มี job ใดเหลือใช้ key เก่า",
-        "ลบ key เดิมแล้วสร้างชุดใหม่ เนื่องจาก IAM user มี access key ได้เพียงหนึ่งชุดในเวลาเดียวกัน",
-        "ใช้ `aws iam update-access-key` เพื่อหมุน secret ของ key เดิมโดยคง Access Key ID เดิมไว้ ให้ pipeline ไม่ต้องแก้ค่า"
+        "Create a second key, update the pipeline to use the new one, check the last used information of the old key, then deactivate and delete it once it is no longer in use.",
+        "Deactivate the existing key first, then create a new key and update the pipeline, to make sure no job is left using the old key.",
+        "Delete the existing key and then create a new one, because an IAM user can have only one access key at a time.",
+        "Use `aws iam update-access-key` to rotate the secret of the existing key while keeping the same Access Key ID so that the pipeline needs no changes."
       ],
       "answerIndex": 0,
-      "explanation": "IAM user มี access key ได้ 2 ชุดเพื่อรองรับ rotation แบบไม่หยุดบริการ: สร้างชุดใหม่ สลับ pipeline ตรวจ last used แล้วค่อย deactivate และลบชุดเก่า · deactivate ก่อนสร้างใหม่ทำให้ pipeline ล้มทันที · IAM user มี key ได้สองชุด ข้ออ้างว่าได้ชุดเดียวผิด · `update-access-key` เปลี่ยนได้เฉพาะสถานะ Active/Inactive ไม่สามารถ regenerate secret"
+      "explanation": "An IAM user can have 2 access keys to support zero-downtime rotation: create the new key, switch the pipeline, check last used, then deactivate and delete the old key · Deactivating before creating a new key makes the pipeline fail immediately · An IAM user can have two keys, so the claim that only one is allowed is wrong · `update-access-key` can only change the Active/Inactive status and cannot regenerate the secret"
     },
     {
-      "q": "developer ที่ทำงานกับ AWS CLI ทำไฟล์ที่มี Secret Access Key ของตัวเองหายระหว่างเปลี่ยนเครื่อง เขายังจำ Access Key ID ได้ครบ และมีงาน deploy ที่ต้องรันวันนี้ ทีมต้องการแก้ให้เขากลับมาใช้ CLI ได้เร็วที่สุดแบบ **ปลอดภัย** ไม่ลดมาตรฐาน credentials ควรทำอย่างไร?",
+      "q": "A developer who works with the AWS CLI lost the file containing his Secret Access Key while changing computers. He still remembers his full Access Key ID and has a deployment to run today. The team wants to get him back on the CLI as quickly as possible and **securely**, without lowering credential standards. What should they do?",
       "options": [
-        "ให้ administrator เปิดดู Secret Access Key เดิมจากหน้า IAM console แล้วส่งให้ผ่านช่องทางส่วนตัว",
-        "สร้าง access key ชุดใหม่ให้ user ตั้งค่า CLI ด้วยชุดใหม่ แล้ว deactivate และลบ key ชุดเดิมที่ Secret หายไป",
-        "รัน `aws iam update-access-key --status Active` กับ key เดิม เพื่อให้ IAM แสดง secret เดิมอีกครั้ง",
-        "เรียก `aws iam get-access-key-last-used` กับ Access Key ID เดิมเพื่อดึง Secret Access Key กลับมา"
+        "Have an administrator view the original Secret Access Key in the IAM console and send it to him through a private channel.",
+        "Create a new access key for the user, configure the CLI with the new key, then deactivate and delete the old key whose secret was lost.",
+        "Run `aws iam update-access-key --status Active` on the existing key so that IAM displays the original secret again.",
+        "Call `aws iam get-access-key-last-used` with the existing Access Key ID to retrieve the Secret Access Key."
       ],
       "answerIndex": 1,
-      "explanation": "Secret Access Key แสดงได้ครั้งเดียวตอนสร้างและกู้คืนไม่ได้ ทางที่ถูกคือสร้างชุดใหม่แล้ว deactivate/ลบชุดเดิม · administrator ไม่สามารถเปิดดู secret เดิมจาก console · update-access-key เปลี่ยนแค่สถานะ ไม่คืน secret · get-access-key-last-used คืนข้อมูลเวลาและ service ที่ใช้ล่าสุด ไม่มี secret"
+      "explanation": "A Secret Access Key is shown only once at creation and cannot be recovered, so the correct approach is to create a new key and deactivate or delete the old one · An administrator cannot view the original secret in the console · update-access-key changes only the status and does not return the secret · get-access-key-last-used returns the time and service of last use and contains no secret"
     },
     {
-      "q": "บริษัทตั้ง account password policy แบบ custom ให้ password ของ IAM user หมดอายุทุก 90 วัน หลังครบกำหนด user `nok` ยังไม่เปลี่ยนรหัสผ่านและ Console บังคับให้เปลี่ยนก่อน sign in แต่ script ของ nok ที่ใช้ access key ยังเรียก API ได้ตามปกติ และ root user ก็ไม่ถูกบังคับเปลี่ยนรหัสผ่าน ผู้บริหารถามว่าทำไมจึงเป็นเช่นนี้ ข้อใดอธิบายได้ถูกต้อง?",
+      "q": "A company configured a custom account password policy so that IAM user passwords expire every 90 days. After the deadline, the user `nok` has not changed her password and the Console forces her to change it before signing in, but nok's script that uses an access key can still call APIs as usual, and the root user is not forced to change its password either. An executive asks why this happens. Which option explains it correctly?",
       "options": [
-        "password policy ต้องแนบเป็น IAM policy กับแต่ละ user และ access key จะหมดอายุเมื่อ password หมดอายุร่วมกับ MFA",
-        "access key จะถูกปิดอัตโนมัติเมื่อ user ไม่ได้ sign in Console เกิน 90 วัน แต่ระบบ replicate สถานะช้า จึงยังใช้ได้ชั่วคราว",
-        "password policy ใช้กับ password ของ IAM user เท่านั้น ไม่ครอบคลุม access key และ root user",
-        "password policy ครอบคลุม root user ด้วยเสมอ แต่ root ถูกยกเว้นเมื่อเปิด MFA และ access key ถูกยกเว้นเมื่อเปิด MFA เช่นกัน"
+        "The password policy must be attached as an IAM policy to each user, and access keys expire when the password expires together with MFA.",
+        "Access keys are automatically disabled when a user has not signed in to the Console for over 90 days, but the system replicates the status slowly, so it still works temporarily.",
+        "The password policy applies only to IAM user passwords and does not cover access keys or the root user.",
+        "The password policy always covers the root user too, but root is exempted when MFA is enabled, and access keys are likewise exempted when MFA is enabled."
       ],
       "answerIndex": 2,
-      "explanation": "Account password policy กำหนดกฎของ password ของ IAM user (ความยาว ความซับซ้อน อายุ การใช้ซ้ำ) เท่านั้น ไม่เกี่ยวกับ access key ซึ่งต้อง rotate เองหรือเฝ้าดูด้วย credentials report และ root user ก็ไม่อยู่ใน policy นี้ · password policy ตั้งที่ระดับ account ไม่ต้องแนบกับ user และ key ไม่ผูกกับอายุ password · access key ไม่หมดอายุเองตามการไม่ sign in · root ไม่ใช่ IAM user และการเปิด MFA ไม่ได้ทำให้ policy ยกเว้นตามที่อ้าง"
+      "explanation": "The account password policy sets rules for IAM user passwords only (length, complexity, age, reuse) and has nothing to do with access keys, which must be rotated manually or monitored with the credentials report, and the root user is not covered by this policy either · The password policy is set at the account level and is not attached to users, and keys are not tied to password age · Access keys do not expire on their own because of a lack of sign-ins · Root is not an IAM user, and enabling MFA does not exempt anything from the policy as claimed"
     },
     {
-      "q": "หลัง incident ที่ attacker ใช้ access key ของ IAM user ซึ่งไม่ถูกหมุนมา 2 ปีเข้ามาแก้ข้อมูล ทีมตรวจพบว่ามี IAM role หลายตัวถูกตั้ง `\"Action\": \"*\"` และ `\"Resource\": \"*\"` ผู้บริหารถามว่าตาม **Shared Responsibility Model** ของ IAM ใครต้องรับผิดชอบการหมุน key และการกำหนดเนื้อหา policy ข้อใดถูกต้อง?",
+      "q": "After an incident in which an attacker used an access key belonging to an IAM user, which had not been rotated in 2 years, to modify data, the team found several IAM roles configured with `\"Action\": \"*\"` and `\"Resource\": \"*\"`. An executive asks who is responsible for rotating keys and defining policy content under the IAM **Shared Responsibility Model**. Which statement is correct?",
       "options": [
-        "AWS รับผิดชอบการหมุน access key ของ IAM user ให้อัตโนมัติ เพราะ IAM เป็น managed service ส่วนลูกค้ารับผิดชอบแค่เนื้อหา policy",
-        "AWS รับผิดชอบทั้งสองเรื่อง เพราะ IAM Access Analyzer จะแก้ policy ที่เปิดกว้างเกินไปให้อัตโนมัติโดยไม่ต้องให้ลูกค้าตั้งค่า",
-        "รับผิดชอบร่วมกัน โดย AWS ต้องบล็อกการบันทึก policy ที่ใช้ wildcard ทุกตำแหน่งก่อนที่ลูกค้าจะสร้างได้",
-        "ลูกค้ารับผิดชอบทั้งการหมุน credentials และการกำหนด policy ตาม least privilege ส่วน AWS ดูแลโครงสร้างพื้นฐานของ IAM"
+        "AWS is responsible for automatically rotating IAM user access keys because IAM is a managed service, and the customer is responsible only for policy content.",
+        "AWS is responsible for both, because IAM Access Analyzer automatically fixes overly permissive policies without any customer configuration.",
+        "The responsibility is shared, with AWS required to block any policy that uses a wildcard in any position before the customer can create it.",
+        "The customer is responsible for both rotating credentials and defining policies according to least privilege, while AWS maintains the IAM infrastructure."
       ],
       "answerIndex": 3,
-      "explanation": "ใน IAM ลูกค้าจัดการ user, group, role, policy, MFA, การหมุน key และ least privilege ส่วน AWS รับผิดชอบความปลอดภัยของ infrastructure และบริการ IAM เอง · AWS ไม่หมุน access key ให้ลูกค้า · Access Analyzer สร้าง findings ให้ตรวจสอบ ไม่ได้แก้ policy ให้เอง · AWS ไม่ปฏิเสธ policy ที่ใช้ wildcard การออกแบบ policy เป็นหน้าที่ของลูกค้า"
+      "explanation": "In IAM, the customer manages users, groups, roles, policies, MFA, key rotation, and least privilege, while AWS is responsible for the security of the infrastructure and the IAM service itself · AWS does not rotate access keys for customers · Access Analyzer generates findings for review and does not fix policies itself · AWS does not reject policies that use wildcards; policy design is the customer's responsibility"
     },
     {
-      "q": "แอปบน EC2 ได้ AccessDenied ตอนเขียน S3 ทั้งที่ developer แนบ role ที่มีสิทธิ์ `s3:PutObject` ครบแล้ว สงสัยว่ามี access key ของ user คนเก่าค้างอยู่ใน environment variable ซึ่ง SDK ใช้ก่อน instance role ตาม credential chain ทีมต้องการ **ยืนยันว่า request ถูกเซ็นด้วย identity ใดจริง** โดยใช้คำสั่งเดียวบน instance ที่ใช้ได้กับทั้ง user และ role และไม่ต้องขอสิทธิ์ IAM เพิ่ม ควรรันอะไร?",
+      "q": "An application on EC2 gets AccessDenied when writing to S3, even though the developer attached a role with full `s3:PutObject` permission. The team suspects that a former user's access key is lingering in an environment variable, which the SDK uses before the instance role according to the credential chain. They want to **confirm which identity actually signs the requests** using a single command on the instance that works for both users and roles and requires no additional IAM permissions. What should they run?",
       "options": [
-        "`aws sts get-caller-identity` เพื่อดู account และ ARN ของ identity ที่ CLI/SDK ใช้เรียก API จริง",
-        "`aws iam get-user` เพื่อดูว่า user ใดเป็นเจ้าของ credentials ที่ CLI กำลังใช้อยู่บน instance",
-        "`aws ec2 describe-iam-instance-profile-associations` เพื่อดูว่า instance ใช้ role ใดอยู่ในปัจจุบัน",
-        "`aws iam get-credential-report` เพื่อดูว่า identity ใดเรียก API จาก instance นี้ล่าสุด"
+        "`aws sts get-caller-identity` to see the account and ARN of the identity that the CLI/SDK actually uses to call APIs.",
+        "`aws iam get-user` to see which user owns the credentials that the CLI is currently using on the instance.",
+        "`aws ec2 describe-iam-instance-profile-associations` to see which role the instance is currently using.",
+        "`aws iam get-credential-report` to see which identity most recently called APIs from this instance."
       ],
       "answerIndex": 0,
-      "explanation": "`sts get-caller-identity` คืน Account, UserId และ ARN ของ identity ที่เซ็น request จริง และไม่ต้องมี permission ใด · `iam get-user` ต้องมีสิทธิ์และใช้ไม่ได้กับ role · `describe-iam-instance-profile-associations` บอกว่า role ใดผูกอยู่ ไม่ได้บอกว่า SDK เลือก credentials ตัวใดจาก chain ซึ่งเป็นปัญหาหลัก · credentials report สรุปสถานะ credentials ระดับ account ไม่ระบุการเรียก API จาก instance"
+      "explanation": "`sts get-caller-identity` returns the Account, UserId, and ARN of the identity that actually signs the request, and requires no permissions · `iam get-user` requires permissions and does not work for roles · `describe-iam-instance-profile-associations` shows which role is attached, not which credentials the SDK selected from the chain, which is the core issue · The credentials report summarizes account-level credential status and does not identify API calls from an instance"
     },
     {
-      "q": "developer ทำงานกับ 3 AWS account (dev, staging, prod) จาก laptop เดียวผ่าน CLI ปัจจุบันเขาใช้ default profile ตัวเดียวและแก้ค่าด้วยตัวเองทุกครั้ง จนเคยรัน script ลบข้อมูลใน prod ผิด account ทีมต้องการให้ **แยก credentials ของแต่ละ account** และเลือกได้ว่าคำสั่งหนึ่ง ๆ จะรันกับ account ใด ควรตั้งค่าอย่างไร?",
+      "q": "A developer works with 3 AWS accounts (dev, staging, prod) from a single laptop using the CLI. He currently uses a single default profile and edits its values by hand each time, and he once ran a script that deleted data in the wrong account, prod. The team wants to **separate the credentials of each account** and choose which account a given command runs against. How should they configure this?",
       "options": [
-        "รัน `aws configure` ใหม่ทุกครั้งที่สลับ account เพื่อเขียนทับ default profile ด้วย credentials ของ account ที่ต้องการ",
-        "สร้าง named profile แยกต่อ account ด้วย `aws configure --profile <ชื่อ>` แล้วระบุ `--profile` ตอนรันคำสั่ง",
-        "กำหนด `--region` ให้ต่างกันในแต่ละ account เพื่อให้ CLI แยก credentials ตาม region ที่ตั้งไว้",
-        "เขียนหลายบล็อก `[default]` ซ้ำใน `~/.aws/credentials` แล้วให้ CLI เลือกบล็อกที่ตรงกับ account ปลายทางเอง"
+        "Run `aws configure` again each time he switches accounts to overwrite the default profile with the credentials of the desired account.",
+        "Create a separate named profile for each account with `aws configure --profile <name>` and specify `--profile` when running commands.",
+        "Set a different `--region` for each account so that the CLI separates credentials by the configured Region.",
+        "Write multiple `[default]` blocks in `~/.aws/credentials` and let the CLI pick the block that matches the target account."
       ],
       "answerIndex": 1,
-      "explanation": "Named profile เก็บ credentials และ config แยกชุด เลือกใช้ได้ด้วย `--profile` หรือ `AWS_PROFILE` · เขียนทับ default ทุกครั้งคือสาเหตุเดิมของความผิดพลาด · region ไม่เกี่ยวกับการเลือก account เพราะ credentials ไม่ผูกกับ region · ชื่อ section ซ้ำทำให้ไม่แน่นอนว่าจะอ่านบล็อกใด CLI ไม่เลือกตามปลายทาง"
+      "explanation": "Named profiles store credentials and configuration as separate sets that can be selected with `--profile` or `AWS_PROFILE` · Overwriting the default each time is the original cause of the mistake · Region has nothing to do with selecting an account because credentials are not tied to a Region · Duplicate section names make it unpredictable which block is read, and the CLI does not choose based on the target"
     },
     {
-      "q": "batch job ของทีม data ที่รันบนเซิร์ฟเวอร์ on-premises ใช้ IAM user ของตัวเองเรียก `AssumeRole` ไปยัง role ใน account อีกฝั่งเพื่อประมวลผลไฟล์ใน S3 แต่ละรอบใช้เวลาประมาณ 3 ชั่วโมง และ credentials ที่ได้หมดอายุหลัง 1 ชั่วโมงทุกครั้งทำให้ job ล้ม ทีมต้องการให้ session อยู่ครบตลอด job **โดยไม่ต้อง refresh credentials กลางทาง** ควรทำอย่างไร?",
+      "q": "A data team's batch job runs on an on-premises server and uses its own IAM user to call `AssumeRole` into a role in another account to process files in S3. Each run takes about 3 hours, and the credentials expire after 1 hour every time, causing the job to fail. The team wants the session to last for the whole job **without refreshing credentials midway**. What should they do?",
       "options": [
-        "ตั้ง `--duration-seconds 86400` ตอนเรียก AssumeRole เพื่อขอ session ยาว 24 ชั่วโมง โดยไม่แก้ค่า role",
-        "ให้ job เรียก AssumeRole ต่อกันเป็นลำดับ (role chaining) เพื่อให้ session ใหม่ต่ออายุของ session เดิม",
-        "เพิ่ม maximum session duration ของ role ปลายทางให้ไม่ต่ำกว่า 3 ชั่วโมง แล้วขอ session ด้วย `--duration-seconds`",
-        "เพิ่ม condition เกี่ยวกับ session duration ใน trust policy ของ role เพื่อขยายอายุ session เป็น 3 ชั่วโมง"
+        "Set `--duration-seconds 86400` when calling AssumeRole to request a 24-hour session without changing the role's setting.",
+        "Have the job call AssumeRole in sequence (role chaining) so that each new session extends the previous one.",
+        "Increase the maximum session duration of the target role to at least 3 hours and request the session with `--duration-seconds`.",
+        "Add a session duration condition to the role's trust policy to extend the session lifetime to 3 hours."
       ],
       "answerIndex": 2,
-      "explanation": "อายุ session ของ AssumeRole ตั้งได้ไม่เกิน maximum session duration ของ role (ค่าเริ่มต้น 1 ชั่วโมง ตั้งได้สูงสุด 12 ชั่วโมง) จึงต้องแก้ค่านี้ก่อนแล้วขอด้วย `--duration-seconds` · ขอ 24 ชั่วโมงเกินเพดาน 12 ชั่วโมงและเกินค่า role จึงล้มเหลว · role chaining จำกัด session ที่ 1 ชั่วโมงและไม่ใช่การต่ออายุ · trust policy กำหนดว่าใคร assume ได้ ไม่ได้ควบคุมอายุ session"
+      "explanation": "The session duration of AssumeRole can be set up to the role's maximum session duration (default 1 hour, configurable up to 12 hours), so this value must be changed first and then requested with `--duration-seconds` · Requesting 24 hours exceeds the 12-hour ceiling and the role's setting, so it fails · Role chaining limits the session to 1 hour and is not a way to extend a session · A trust policy defines who can assume the role and does not control session duration"
     },
     {
-      "q": "developer ที่ดูแล account dev และ prod ต้องสลับดู resource ผ่าน AWS Management Console หลายครั้งต่อวัน ปัจจุบันเขา sign out แล้ว sign in ใหม่ หรือเปิด Incognito window เพื่อใช้อีก account ไปพร้อมกัน ต้องการเปิด Console ของ **หลาย identity พร้อมกันใน browser เดียว** ด้วยฟีเจอร์ของ AWS โดยไม่ต้องติดตั้งอะไรเพิ่ม ควรทำอย่างไร?",
+      "q": "A developer who manages dev and prod accounts has to switch between resources in the AWS Management Console many times a day. Currently he signs out and signs in again, or opens an Incognito window to use another account at the same time. He wants to open the Console with **multiple identities at the same time in a single browser** using an AWS feature, without installing anything additional. What should he do?",
       "options": [
-        "ใช้ Switch Role จาก account menu แล้วเปิด Console หลายแท็บ เพื่อให้แต่ละแท็บถือคนละ role พร้อมกัน",
-        "สร้าง IAM user เดียวที่เป็นสมาชิกของทั้งสอง account เพราะ IAM เป็น global service จึงใช้ข้าม account ได้",
-        "ตั้ง named profile สองชุดใน `~/.aws/config` แล้วให้ Console อ่าน profile เพื่อสลับ identity เอง",
-        "เปิด Turn on multi-session ใน account menu แล้ว sign in หลาย identity ได้พร้อมกันสูงสุด 5 identities"
+        "Use Switch Role from the account menu and open multiple Console tabs so that each tab holds a different role at the same time.",
+        "Create a single IAM user that is a member of both accounts, because IAM is a global service and can therefore be used across accounts.",
+        "Set up two named profiles in `~/.aws/config` and have the Console read the profiles to switch identities itself.",
+        "Turn on multi-session in the account menu and sign in to multiple identities at once, up to 5 identities."
       ],
       "answerIndex": 3,
-      "explanation": "Multi-session ต้อง opt-in แล้ว sign in ได้สูงสุด 5 identity พร้อมกันในแท็บแยก ต่าง account ได้ · Switch Role ใน session เดียวสลับ identity ได้ครั้งละหนึ่ง การเปิดแท็บเพิ่มไม่ได้แยก identity · IAM user เป็นของ account เดียว ไม่มี user ที่สังกัดสอง account · named profile เป็นของ CLI/SDK ไม่ใช่ Console"
+      "explanation": "Multi-session requires opt-in and then allows signing in to up to 5 identities at the same time in separate tabs, including different accounts · Switch Role in a single session changes one identity at a time, and opening more tabs does not separate identities · An IAM user belongs to a single account, and no user belongs to two accounts · Named profiles belong to the CLI/SDK, not the Console"
     }
   ]
 };

@@ -1209,290 +1209,290 @@ const topic: Topic = {
   ],
   "examQuestions": [
     {
-      "q": "บริษัทฟินเทคแห่งหนึ่งรัน REST API แบบ container บน EC2 สองเครื่องด้วย `docker run` ทีมมี developer เพียง 3 คน และต้อง patch OS ทุกเดือนพร้อมเฝ้าดูจำนวนเครื่องช่วง peak API ต้องอยู่ใน private subnet เพื่อเชื่อมต่อ RDS และต้องกำหนด CPU/memory ต่อ container ได้ ทีมต้องการย้ายไปใช้ container orchestration บน AWS ที่มี **operational overhead น้อยที่สุด** ควรเลือกแบบใด",
+      "q": "A fintech company runs a containerized REST API on two EC2 instances by using `docker run`. The team has only 3 developers, must patch the operating system every month, and must monitor the number of instances during peak hours. The API must run in a private subnet to connect to Amazon RDS, and the team must be able to set CPU and memory for each container. The team wants to migrate to a container orchestration service on AWS. Which solution will meet these requirements with the **LEAST operational overhead**?",
       "options": [
-        "Amazon ECS ที่ใช้ EC2 launch type พร้อม capacity provider แบบ managed scaling บน ASG ที่ใช้ ECS-optimized AMI",
-        "Amazon ECS ที่ใช้ Fargate launch type โดยกำหนด CPU และ memory ใน task definition",
-        "Amazon EKS ที่ใช้ managed node groups พร้อม Cluster Autoscaler เพื่อปรับจำนวน worker node ตามโหลด",
-        "AWS Elastic Beanstalk แบบ Docker platform ใน VPC ที่เปิด managed platform updates ให้ทำงานรายสัปดาห์"
+        "Amazon ECS with the EC2 launch type and a capacity provider that uses managed scaling on an Auto Scaling group with the ECS-optimized AMI",
+        "Amazon ECS with the Fargate launch type, specifying CPU and memory in the task definition",
+        "Amazon EKS with managed node groups and the Cluster Autoscaler to adjust the number of worker nodes based on load",
+        "AWS Elastic Beanstalk with the Docker platform in a VPC, with managed platform updates enabled to run weekly"
       ],
       "answerIndex": 1,
-      "explanation": "Fargate launch type ไม่มี EC2 instance ให้ทีมดูแล จึงไม่ต้อง patch OS หรือ scale เครื่อง เพียงกำหนด CPU/memory ต่อ task แล้ว AWS จัดการ compute ให้ · ECS บน EC2 แม้มี capacity provider ช่วย scale ASG แต่ยังต้องดูแล AMI และ patch instance เอง · EKS managed node groups ลดงาน node บางส่วนแต่ยังเป็น EC2 ที่ต้องจัดการ และ Kubernetes เองก็เพิ่มความซับซ้อนให้ทีมเล็ก · Elastic Beanstalk ยังรันบน EC2 instance ที่ต้องดูแล capacity และ platform ซึ่ง overhead สูงกว่า Fargate"
+      "explanation": "The Fargate launch type has no EC2 instances for the team to manage, so there is no OS patching or instance scaling. The team only specifies CPU and memory per task and AWS manages the compute · ECS on EC2 with a capacity provider helps scale the Auto Scaling group, but the team must still maintain the AMI and patch the instances · EKS managed node groups reduce some node work, but the nodes are still EC2 instances that must be managed, and Kubernetes adds complexity for a small team · Elastic Beanstalk still runs on EC2 instances whose capacity and platform must be managed, which is more overhead than Fargate"
     },
     {
-      "q": "บริษัทรัน ECS cluster แบบ EC2 launch type ที่มี task จากทีม billing และทีม reporting ปะปนกันบน container instance ชุดเดียวกัน task ของทีม billing ต้องเขียน DynamoDB table `Invoices` ส่วน task ของทีม reporting ต้องอ่านได้เฉพาะ S3 bucket หนึ่งเท่านั้น ทีม security ต้องการให้แต่ละ task ได้สิทธิ์ตามงานของตนเอง และไม่ให้ task หนึ่งใช้สิทธิ์ของอีก task ได้ โดยยึดหลัก **least privilege** ควรทำอย่างไร",
+      "q": "A company runs an Amazon ECS cluster that uses the EC2 launch type. Tasks from the billing team and the reporting team run together on the same container instances. The billing tasks must write to the DynamoDB table `Invoices`. The reporting tasks must be able to read from only one specific Amazon S3 bucket. The security team wants each task to receive only the permissions required for its own job, and no task to be able to use another task's permissions, following the principle of **least privilege**. What should the company do?",
       "options": [
-        "เพิ่ม policy ของทั้งสองทีมเข้า instance profile role ของ container instance เพื่อให้ ECS agent ส่งต่อสิทธิ์ให้ task",
-        "เพิ่ม policy ของทั้งสองทีมเข้า Task Execution Role กลางที่ทุก task ใน cluster ใช้เพื่อ pull image อยู่แล้ว",
-        "สร้าง IAM role แยกให้แต่ละ task definition แล้วระบุใน `taskRoleArn` ของ task นั้น",
-        "สร้าง IAM user ของแต่ละทีมและเก็บ access key ไว้ใน Secrets Manager ให้ task ดึงมาใช้ตอน start"
+        "Add both teams' policies to the instance profile role of the container instances so that the ECS agent passes the permissions to the tasks",
+        "Add both teams' policies to a single shared Task Execution Role that all tasks in the cluster already use to pull images",
+        "Create a separate IAM role for each task definition and specify it in the `taskRoleArn` of that task definition",
+        "Create an IAM user for each team and store the access keys in AWS Secrets Manager for the tasks to retrieve at startup"
       ],
       "answerIndex": 2,
-      "explanation": "`taskRoleArn` ผูก IAM role กับ task definition แต่ละตัว ทำให้ container ได้เฉพาะสิทธิ์ของงานนั้น จึงเป็น least privilege · instance profile role ถูกแชร์ให้ทุก task บน instance เดียวกัน จึงให้สิทธิ์เกินความจำเป็นกับ task ที่ไม่เกี่ยวข้อง · Task Execution Role มีไว้ให้ ECS agent ใช้ pull image และส่ง log ไม่ใช่ role ที่ application ใช้เรียก AWS API และการรวม policy ก็ยิ่งผิดหลัก least privilege · access key ของ IAM user เป็น long-term credentials ที่ต้อง rotate เองและเสี่ยงรั่ว ขณะที่ task role ให้ temporary credentials หมุนอัตโนมัติ"
+      "explanation": "`taskRoleArn` binds an IAM role to each task definition, so each container receives only the permissions for its own job, which is least privilege · The instance profile role is shared by every task on the same instance, so it grants unrelated tasks more permissions than they need · The Task Execution Role is for the ECS agent to pull images and send logs, not for the application to call AWS APIs, and combining the policies further violates least privilege · IAM user access keys are long-term credentials that must be rotated manually and can leak, whereas a task role provides temporary credentials that rotate automatically"
     },
     {
-      "q": "developer deploy task definition revision ใหม่บน Fargate แต่ task หยุดทันทีหลังสถานะ PROVISIONING พร้อมข้อความ stopped reason ว่า `CannotPullContainerError ... is not authorized to perform: ecr:GetAuthorizationToken` ทั้งที่ image มีอยู่ใน private repository ใน account เดียวกัน และ Task Role ของแอปมีสิทธิ์ S3 และ DynamoDB ครบแล้ว ควรแก้ไขที่จุดใด",
+      "q": "A developer deploys a new task definition revision on AWS Fargate. The task stops immediately after the PROVISIONING state, and the stopped reason shows `CannotPullContainerError ... is not authorized to perform: ecr:GetAuthorizationToken`. The image exists in a private repository in the same account, and the application's Task Role already has complete permissions for Amazon S3 and DynamoDB. Where should the developer fix this problem?",
       "options": [
-        "เพิ่ม `ecr:GetAuthorizationToken` และ `ecr:BatchGetImage` ให้ Task Role เพราะเป็น role ที่ container ใช้ระหว่างรัน",
-        "เพิ่ม repository policy ของ ECR ให้ Task Role ใช้ `ecr:BatchGetImage` และ `ecr:GetDownloadUrlForLayer` แทน",
-        "เพิ่ม ECR permission ให้ instance profile role ที่ผูกกับ Fargate host เพราะ host เป็นผู้ pull image ให้ task",
-        "เพิ่มสิทธิ์ ECR ให้ Task Execution Role ผ่าน identity policy เช่น `AmazonECSTaskExecutionRolePolicy`"
+        "Add `ecr:GetAuthorizationToken` and `ecr:BatchGetImage` to the Task Role, because it is the role the container uses while running",
+        "Add an ECR repository policy that allows the Task Role to use `ecr:BatchGetImage` and `ecr:GetDownloadUrlForLayer` instead",
+        "Add the ECR permissions to the instance profile role attached to the Fargate host, because the host pulls the image for the task",
+        "Add the ECR permissions to the Task Execution Role through an identity policy, such as `AmazonECSTaskExecutionRolePolicy`"
       ],
       "answerIndex": 3,
-      "explanation": "การ pull image จาก ECR และการส่ง log ทำโดย ECS agent ก่อน container เริ่ม จึงใช้ Task Execution Role ซึ่งต้องมี `ecr:GetAuthorizationToken` และสิทธิ์อ่าน layer · Task Role เป็นสิทธิ์ที่ application code ใช้หลัง container start แล้ว ไม่เกี่ยวกับการ pull image · repository policy ใช้ให้สิทธิ์ข้าม account เป็นหลัก และ `GetAuthorizationToken` ไม่ใช่ action ที่ผูกกับ resource ใน repository จึงต้องให้ผ่าน identity policy ของ execution role · Fargate ไม่มี instance profile ที่ลูกค้าจัดการ เพราะ host อยู่ในความดูแลของ AWS"
+      "explanation": "Pulling the image from ECR and sending logs are performed by the ECS agent before the container starts, so they use the Task Execution Role, which needs `ecr:GetAuthorizationToken` and permission to read image layers · The Task Role is used by the application code after the container starts and is unrelated to pulling the image · A repository policy is mainly used to grant cross-account access, and `GetAuthorizationToken` is not an action tied to a resource in a repository, so it must be granted through the execution role's identity policy · Fargate has no customer-managed instance profile because the host is managed by AWS"
     },
     {
-      "q": "ทีมรัน ECS บน EC2 launch type และ task definition ใช้ network mode `bridge` เพื่อให้ container ของ service เดียวกันสามตัวรันบน instance เดียวกัน โดยทุกตัว listen ที่ port 80 ภายใน container ปัจจุบัน task ตัวที่สองและสามไม่ถูกวางบน instance นั้นเพราะ port ที่ host ชนกัน ทีมต้องให้ traffic จากภายนอกกระจายไปทุก task ได้ ควรตั้งค่าอย่างไร",
+      "q": "A team runs Amazon ECS with the EC2 launch type. The task definition uses the `bridge` network mode so that three containers of the same service can run on one instance, and each container listens on port 80 inside the container. Currently, the second and third tasks are not placed on that instance because of host port conflicts. The team must distribute external traffic across all of the tasks. How should the team configure the service?",
       "options": [
-        "ตั้ง `hostPort` เป็น 0 ใน port mapping แล้วลงทะเบียน service กับ target group ของ ALB",
-        "ตั้ง `hostPort` เป็น 80 ในทุก task แล้วลงทะเบียน service กับ Classic Load Balancer ที่ port เดียวกัน",
-        "เปลี่ยน network mode เป็น `host` เพื่อให้ทุก container ใช้ port 80 ของ instance ร่วมกันและกระจายโดย load balancer",
-        "ตั้ง `hostPort` เป็น 0 แล้วลงทะเบียน service กับ Classic Load Balancer เพื่อให้ port ที่สุ่มได้ถูก register ให้อัตโนมัติ"
+        "Set `hostPort` to 0 in the port mapping and register the service with an Application Load Balancer target group",
+        "Set `hostPort` to 80 in every task and register the service with a Classic Load Balancer on the same port",
+        "Change the network mode to `host` so that all containers share port 80 on the instance, and distribute traffic by using a load balancer",
+        "Set `hostPort` to 0 and register the service with a Classic Load Balancer so that the randomly assigned ports are registered automatically"
       ],
       "answerIndex": 0,
-      "explanation": "เมื่อ `hostPort` เป็น 0 ECS จะสุ่ม ephemeral port ให้แต่ละ task และ ALB ผ่าน target group รองรับ dynamic port mapping จึงรันหลาย task ที่ container port เดียวกันบน instance เดียวได้ · hostPort 80 ตายตัวทำให้ task ที่สองชนพอร์ตและวางไม่ได้ ไม่ว่าจะใช้ load balancer ชนิดใด · network mode host ผูก container เข้ากับ port ของ instance โดยตรง จึงรันสอง container ที่ port 80 พร้อมกันไม่ได้ · Classic Load Balancer ไม่รองรับ dynamic port mapping เพราะ register instance ด้วย port เดียว จึงใช้ hostPort 0 ร่วมกับ CLB ไม่ได้"
+      "explanation": "When `hostPort` is 0, ECS assigns a random ephemeral port to each task, and an ALB target group supports dynamic port mapping, so multiple tasks that use the same container port can run on one instance · A fixed hostPort of 80 causes the second task to conflict on the port and not be placed, regardless of the load balancer type · The host network mode binds the container directly to the instance's port, so two containers cannot use port 80 at the same time · A Classic Load Balancer does not support dynamic port mapping because it registers an instance on a single port, so hostPort 0 cannot be used with a CLB"
     },
     {
-      "q": "ระบบ microservices ของบริษัทขายตั๋วรัน service `orders` และ `users` บน ECS Fargate โดยต้องการให้ URL เดียวกัน `/orders/*` และ `/users/*` ถูกส่งไปยัง service คนละตัว พร้อม terminate HTTPS ที่ load balancer ทีมโครงสร้างพื้นฐานเดิมใช้ Classic Load Balancer หนึ่งตัวต่อ service และเสนอให้ใช้ต่อ ควรเลือก load balancer แบบใดที่ **ตอบโจทย์ routing ตาม path โดยใช้ load balancer ตัวเดียว**",
+      "q": "A ticketing company runs the `orders` and `users` services of its microservices system on Amazon ECS with Fargate. The company wants the same URL host to route `/orders/*` and `/users/*` to different services, and to terminate HTTPS at the load balancer. The infrastructure team currently uses one Classic Load Balancer per service and proposes to keep using them. Which load balancer should the company choose to **meet the path-based routing requirement by using a single load balancer**?",
       "options": [
-        "Network Load Balancer ที่มี TLS listener และ rule แยกตาม path ไปยัง target group ของแต่ละ service",
-        "Application Load Balancer ที่มี listener rule แยกตาม path ไปยัง target group ของแต่ละ service",
-        "Classic Load Balancer ตัวเดียวที่ตั้ง listener หลาย port แล้วจับคู่แต่ละ port กับ service ที่ต้องการ",
-        "Gateway Load Balancer ที่ส่ง traffic เข้า appliance ก่อนกระจายต่อไปยัง service ตาม path ที่ร้องขอ"
+        "A Network Load Balancer with a TLS listener and rules that route by path to a target group for each service",
+        "An Application Load Balancer with listener rules that route by path to a target group for each service",
+        "A single Classic Load Balancer with multiple listener ports, mapping each port to the required service",
+        "A Gateway Load Balancer that sends traffic through an appliance before distributing it to the services by requested path"
       ],
       "answerIndex": 1,
-      "explanation": "ALB ทำงานที่ Layer 7 รองรับ listener rule ตาม path/host และ route ไปยัง target group หลายชุดจาก load balancer ตัวเดียว ใช้กับ Fargate ได้ผ่าน IP target · NLB ทำงานที่ Layer 4 ไม่มี path-based rule แม้จะ terminate TLS ได้ · Classic Load Balancer ไม่รองรับ path routing และไม่รองรับ target แบบ IP ของ Fargate ตัวเดียวต่อหลาย service จึงต้องแยก port ซึ่งไม่ใช่ URL เดียวกัน · Gateway Load Balancer ออกแบบมาส่ง traffic ผ่าน virtual appliance เช่น firewall ไม่ใช่ routing ของ application"
+      "explanation": "An ALB operates at Layer 7, supports listener rules based on path or host, and routes to multiple target groups from a single load balancer. It works with Fargate through IP targets · An NLB operates at Layer 4 and has no path-based rules, even though it can terminate TLS · A Classic Load Balancer does not support path routing or the IP targets used by Fargate, and a single one for multiple services would require separate ports, which is not the same URL · A Gateway Load Balancer is designed to send traffic through virtual appliances such as firewalls, not for application routing"
     },
     {
-      "q": "แอปประมวลผลคำสั่งซื้อรันบน ECS EC2 launch type และตั้ง Service Auto Scaling แบบ target tracking ที่ CPU 60% ช่วงแคมเปญลดราคา service พยายามเพิ่มจำนวน task แต่ task ใหม่ค้างสถานะ PENDING พร้อม event ว่า `insufficient memory available` ในขณะที่ Auto Scaling Group ของ cluster ยังมี instance เท่าเดิม ทีมต้องการให้จำนวน container instance ปรับตามความต้องการของ task อัตโนมัติ โดยไม่ต้องเขียนโค้ดควบคุมเอง ควรทำอย่างไร",
+      "q": "An order-processing application runs on Amazon ECS with the EC2 launch type and uses Service Auto Scaling with target tracking at 60% CPU. During a sale campaign, the service tries to increase the number of tasks, but the new tasks remain in the PENDING state with the event `insufficient memory available`, while the cluster's Auto Scaling group still has the same number of instances. The team wants the number of container instances to adjust automatically to the tasks' needs without writing custom control code. What should the team do?",
       "options": [
-        "เพิ่ม target tracking policy บน ASG ที่อิง `CPUUtilization` เฉลี่ยของ instance เพื่อเพิ่มเครื่องเมื่อ CPU สูง",
-        "สร้าง Lambda ที่ตั้งเวลาตรวจจำนวน task สถานะ PENDING แล้วเรียก `SetDesiredCapacity` ของ ASG ตามจำนวนที่ขาด",
-        "สร้าง ECS Capacity Provider จาก Auto Scaling Group แล้วเปิด managed scaling และกำหนดเป็น default strategy ของ cluster",
-        "เปลี่ยน placement strategy เป็น `binpack` ตาม memory เพื่ออัด task ให้เต็ม instance ที่มีอยู่ก่อนขอ capacity เพิ่ม"
+        "Add a target tracking policy on the Auto Scaling group based on the average `CPUUtilization` of the instances to add instances when CPU is high",
+        "Create a Lambda function that runs on a schedule, checks the number of PENDING tasks, and calls `SetDesiredCapacity` on the Auto Scaling group for the missing amount",
+        "Create an ECS capacity provider from the Auto Scaling group, enable managed scaling, and set it as the cluster's default capacity provider strategy",
+        "Change the placement strategy to `binpack` on memory to pack tasks onto existing instances before requesting more capacity"
       ],
       "answerIndex": 2,
-      "explanation": "Capacity Provider แบบ managed scaling ทำให้ ECS ส่งสัญญาณ `CapacityProviderReservation` ให้ ASG เพิ่มหรือลด instance ตามความต้องการจริงของ task รวมถึงกรณี task PENDING เพราะ memory ไม่พอ · ASG scale ตาม CPU ของ instance ไม่เห็นว่ามี task รอ จึงอาจไม่ scale ทั้งที่ memory เต็ม · Lambda ตรวจ PENDING ได้ผลแต่ต้องเขียนและดูแลโค้ดเอง ขัดกับเงื่อนไขไม่เขียนโค้ด · binpack ช่วยใช้ที่ว่างให้คุ้ม แต่ไม่เพิ่มจำนวน instance เมื่อ capacity หมดแล้ว"
+      "explanation": "A capacity provider with managed scaling makes ECS publish the `CapacityProviderReservation` metric so that the Auto Scaling group adds or removes instances based on actual task demand, including when tasks are PENDING due to insufficient memory · Scaling the group on instance CPU cannot see the waiting tasks, so it may not scale even when memory is full · A Lambda function that checks PENDING tasks can work but requires writing and maintaining code, which violates the no-code requirement · binpack uses available space efficiently but does not add instances after capacity runs out"
     },
     {
-      "q": "เว็บไซต์ข่าวรันบน ECS service หลัง ALB พบ pattern ที่คาดการณ์ได้ว่า traffic พุ่งขึ้นทันทีทุกวันเวลา 07:00 น. จนทำให้ target tracking ที่ CPU 50% ตอบสนองช้ากว่าที่ผู้ใช้เข้ามา ส่งผลให้ response time สูงใน 10 นาทีแรก ทีมต้องการให้จำนวน task พร้อมก่อน traffic มาถึง และลดลงอัตโนมัติหลังเวลาเลิกงาน ควรใช้การตั้งค่า scaling แบบใดร่วมกับ service",
+      "q": "A news website runs an Amazon ECS service behind an Application Load Balancer. Traffic predictably surges every day at 07:00, so target tracking at 50% CPU reacts more slowly than users arrive, and response times are high for the first 10 minutes. The team wants the number of tasks to be ready **before** the traffic arrives and to decrease automatically after business hours. Which scaling configuration should the team use with the service?",
       "options": [
-        "Target tracking ที่ลดเป้าหมาย CPU เหลือ 30% เพื่อให้ตอบสนองไวขึ้นตั้งแต่เริ่มมี request",
-        "Step scaling จาก CloudWatch alarm ของ `RequestCountPerTarget` บน ALB เพื่อเพิ่ม task เป็นขั้นเมื่อ request สูง",
-        "Scheduled action ของ EC2 Auto Scaling Group ที่เพิ่มจำนวน instance ล่วงหน้าเวลา 06:45 น. ของทุกวัน",
-        "Scheduled scaling ของ Application Auto Scaling ที่ปรับ min/max capacity ของ service ตามเวลา"
+        "Target tracking with the CPU target lowered to 30% so that it responds faster as soon as requests begin",
+        "Step scaling from a CloudWatch alarm on the ALB `RequestCountPerTarget` metric to add tasks in steps when requests are high",
+        "A scheduled action on the EC2 Auto Scaling group that increases the number of instances in advance at 06:45 every day",
+        "Application Auto Scaling scheduled scaling that adjusts the service's minimum and maximum capacity by time"
       ],
       "answerIndex": 3,
-      "explanation": "Scheduled scaling ของ Application Auto Scaling ปรับ min/max capacity ของ ECS service ตามเวลาที่กำหนด จึงมี task พร้อมก่อน traffic มาถึงโดยไม่ต้องรอ metric · ลดเป้าหมาย CPU ของ target tracking ยังคงเป็น reactive ต้องรอให้ metric ขยับก่อน แม้จะไวขึ้นก็ยังช้ากว่า pre-warm · step scaling จาก alarm ก็ต้องรอให้ metric ผ่าน threshold เช่นกัน · scheduled action ของ ASG เพิ่ม instance ได้แต่ไม่ได้เพิ่ม desired count ของ ECS service จึงไม่มี task ใหม่เกิดขึ้น"
+      "explanation": "Application Auto Scaling scheduled scaling adjusts the ECS service's minimum and maximum capacity at specified times, so tasks are ready before the traffic arrives without waiting for a metric · Lowering the CPU target of target tracking is still reactive and must wait for the metric to move; it is faster but still slower than pre-warming · Step scaling from an alarm must also wait for the metric to cross a threshold · A scheduled action on an Auto Scaling group can add instances but does not increase the ECS service's desired count, so no new tasks are created"
     },
     {
-      "q": "ECS service บน Fargate มี `desiredCount` เท่ากับ 4 และอยู่หลัง ALB ทีมต้องปล่อย task definition revision ใหม่แบบ rolling update ข้อกำหนดของ SLA คือ ระหว่าง deploy ต้องมี task ที่ healthy อย่างน้อย 4 ตัวตลอดเวลา และบัญชีมี quota Fargate เพียงพอสำหรับ task เพิ่มชั่วคราว ควรตั้ง `deploymentConfiguration` อย่างไร",
+      "q": "An Amazon ECS service on Fargate has a `desiredCount` of 4 and runs behind an Application Load Balancer. The team must release a new task definition revision by using a rolling update. The SLA requires at least 4 healthy tasks at all times during deployment, and the account has enough Fargate quota for temporary additional tasks. How should the team set the `deploymentConfiguration`?",
       "options": [
-        "`minimumHealthyPercent` = 100 และ `maximumPercent` = 200",
-        "`minimumHealthyPercent` = 100 และ `maximumPercent` = 100 เพื่อควบคุมจำนวน task ไม่ให้เกิน desired count",
-        "`minimumHealthyPercent` = 50 และ `maximumPercent` = 200 เพื่อให้ ECS แทนที่ task เก่าได้เร็วขึ้นระหว่าง deploy",
-        "`minimumHealthyPercent` = 75 และ `maximumPercent` = 150 เพื่อสมดุลระหว่างความเร็วกับ capacity ที่เหลือ"
+        "`minimumHealthyPercent` = 100 and `maximumPercent` = 200",
+        "`minimumHealthyPercent` = 100 and `maximumPercent` = 100 to keep the number of tasks from exceeding the desired count",
+        "`minimumHealthyPercent` = 50 and `maximumPercent` = 200 so that ECS can replace old tasks faster during deployment",
+        "`minimumHealthyPercent` = 75 and `maximumPercent` = 150 to balance speed with remaining capacity"
       ],
       "answerIndex": 0,
-      "explanation": "ต้องมี healthy 4 ตัวตลอดเวลาจึงต้องตั้ง minimum 100% และต้องมีที่ว่างให้ task ใหม่เกิดก่อนหยุด task เก่า จึงต้องตั้ง maximum มากกว่า 100% เช่น 200% · maximum 100% คู่กับ minimum 100% ไม่เหลือ capacity ให้เริ่ม task ใหม่ ECS จึง deploy ต่อไม่ได้ · minimum 50% อนุญาตให้ลดเหลือ 2 task ซึ่งละเมิด SLA · minimum 75% ลดเหลือ 3 task ได้ จึงต่ำกว่าข้อกำหนด 4 ตัวเช่นกัน"
+      "explanation": "Having 4 healthy tasks at all times requires a minimum of 100%, and room for new tasks to start before old ones stop requires a maximum above 100%, such as 200% · A maximum of 100% together with a minimum of 100% leaves no capacity to start new tasks, so ECS cannot continue the deployment · A minimum of 50% allows the count to drop to 2 tasks, which violates the SLA · A minimum of 75% allows the count to drop to 3 tasks, which is also below the required 4"
     },
     {
-      "q": "ทีมแพลตฟอร์มปล่อย ECS service ด้วย rolling update ซึ่งบางครั้ง task ใหม่ crash ตอน start ซ้ำ ๆ ทำให้ deployment ค้างอยู่หลายสิบนาทีและทีมต้องคอยสังเกตแล้ว rollback ด้วยมือ ผู้บริหารต้องการให้ระบบตรวจจับ deployment ที่ล้มเหลวและย้อนกลับไปยัง revision ที่เสถียรล่าสุดโดยอัตโนมัติ โดยใช้ ECS deployment controller เดิมและ **ไม่เพิ่มบริการอื่น** ควรทำอย่างไร",
+      "q": "A platform team releases an Amazon ECS service by using rolling updates. Sometimes the new tasks crash repeatedly at startup, which leaves the deployment stuck for tens of minutes, and the team must watch it and roll back manually. Management wants the system to detect a failed deployment and automatically roll back to the last stable revision, by using the existing ECS deployment controller and **without adding other services**. What should the team do?",
       "options": [
-        "เปลี่ยน deployment controller เป็น `CODE_DEPLOY` แล้วสร้าง application และ deployment group พร้อม alarm สำหรับ rollback",
-        "เปิด deployment circuit breaker ใน deployment configuration พร้อมกำหนด rollback ให้ทำงาน",
-        "สร้าง EventBridge rule จับ task state change ที่ STOPPED แล้วเรียก Lambda เพื่อเรียก `UpdateService` กลับ revision เดิม",
-        "ตั้ง `minimumHealthyPercent` เป็น 100 และเพิ่ม health check grace period เพื่อให้ task ใหม่มีเวลาเริ่มต้นนานขึ้น"
+        "Change the deployment controller to `CODE_DEPLOY` and create an application and deployment group with alarms for rollback",
+        "Enable the deployment circuit breaker in the deployment configuration with rollback turned on",
+        "Create an EventBridge rule that matches task state changes to STOPPED and invokes a Lambda function that calls `UpdateService` to return to the previous revision",
+        "Set `minimumHealthyPercent` to 100 and increase the health check grace period to give new tasks more time to start"
       ],
       "answerIndex": 1,
-      "explanation": "deployment circuit breaker เป็นความสามารถของ ECS rolling update ที่ตรวจว่า task ใหม่ start ไม่สำเร็จซ้ำจนเกิน threshold แล้ว mark deployment เป็น failed และ rollback อัตโนมัติ ไม่ต้องมีบริการเสริม · CodeDeploy controller ใช้ blue/green และต้องตั้งค่าบริการและ deployment group เพิ่ม ขัดกับเงื่อนไขไม่เพิ่มบริการ · EventBridge ร่วมกับ Lambda ทำได้แต่ต้องเขียนและดูแลโค้ดเพิ่ม · minimumHealthyPercent และ grace period ช่วยไม่ให้ task เก่าหายหรือ task ใหม่ถูกฆ่าเร็วเกินไป แต่ไม่ได้ตรวจความล้มเหลวหรือ rollback"
+      "explanation": "The deployment circuit breaker is an ECS rolling update capability that detects when new tasks repeatedly fail to start beyond a threshold, marks the deployment as failed, and rolls back automatically, with no additional service needed · The CodeDeploy controller uses blue/green and requires additional service and deployment group configuration, which violates the no-additional-services requirement · EventBridge with Lambda can work but requires writing and maintaining more code · minimumHealthyPercent and the grace period keep old tasks from disappearing or new tasks from being killed too early, but they do not detect failure or roll back"
     },
     {
-      "q": "แพลตฟอร์ม e-commerce รัน ECS service หลัง ALB ที่มี target group สองชุด (blue และ green) ทีมต้องการ deploy เวอร์ชันใหม่โดยส่ง traffic จริงเพียง 10% ไปยังเวอร์ชันใหม่ก่อน รอสังเกต 5 นาที หากไม่มี alarm ผิดปกติจึงย้าย traffic ที่เหลือทั้งหมด และต้องการใช้ deployment configuration สำเร็จรูปของ AWS ควรเลือกแบบใด",
+      "q": "An e-commerce platform runs an Amazon ECS service behind an Application Load Balancer that has two target groups (blue and green). The team wants to deploy a new version by first sending only 10% of production traffic to the new version, waiting 5 minutes, and, if no alarm fires, shifting all remaining traffic. The team wants to use a predefined AWS deployment configuration. Which option should the team choose?",
       "options": [
-        "CodeDeploy blue/green สำหรับ ECS ด้วย `CodeDeployDefault.ECSLinear10PercentEvery1Minutes`",
-        "CodeDeploy blue/green สำหรับ ECS ด้วย `CodeDeployDefault.ECSAllAtOnce` แล้วรอ 5 นาทีก่อน terminate task เดิม",
-        "CodeDeploy blue/green สำหรับ ECS ด้วย deployment configuration `CodeDeployDefault.ECSCanary10Percent5Minutes`",
-        "ECS rolling update ที่ตั้ง `minimumHealthyPercent` 90 และ `maximumPercent` 110 ให้เพิ่ม task ใหม่ทีละน้อยตามเปอร์เซ็นต์"
+        "CodeDeploy blue/green for Amazon ECS with `CodeDeployDefault.ECSLinear10PercentEvery1Minutes`",
+        "CodeDeploy blue/green for Amazon ECS with `CodeDeployDefault.ECSAllAtOnce`, waiting 5 minutes before terminating the original tasks",
+        "CodeDeploy blue/green for Amazon ECS with the deployment configuration `CodeDeployDefault.ECSCanary10Percent5Minutes`",
+        "An ECS rolling update with `minimumHealthyPercent` of 90 and `maximumPercent` of 110 to add new tasks gradually by percentage"
       ],
       "answerIndex": 2,
-      "explanation": "`ECSCanary10Percent5Minutes` ส่ง traffic 10% ไปยัง task set ใหม่ รอ 5 นาที แล้วย้ายอีก 90% ในครั้งเดียว ตรงกับรูปแบบ canary ที่ระบุ · `ECSLinear10PercentEvery1Minutes` เป็นแบบ linear ที่เพิ่มทีละ 10% ทุกนาทีจนครบ ไม่ใช่ 10% แล้วรอแล้วสลับทั้งหมด · `ECSAllAtOnce` ย้าย traffic ทั้งหมดทันที การรอ 5 นาทีเกิดหลังสลับแล้วจึงไม่มี traffic ทดสอบบางส่วน · rolling update ปรับจำนวน task ไม่ได้ควบคุมสัดส่วน traffic จริงระหว่าง target group"
+      "explanation": "`ECSCanary10Percent5Minutes` sends 10% of traffic to the new task set, waits 5 minutes, and then shifts the remaining 90% at once, which matches the canary pattern described · `ECSLinear10PercentEvery1Minutes` is a linear pattern that adds 10% every minute until complete, not 10%, a wait, and then a full switch · `ECSAllAtOnce` shifts all traffic immediately, so the 5-minute wait happens after the switch and no partial traffic is tested · A rolling update changes the number of tasks and does not control the share of live traffic between target groups"
     },
     {
-      "q": "แอปแปลงไฟล์ CSV ที่ลูกค้าอัปโหลดขึ้น S3 bucket ต้องรันงานประมวลผลประมาณ 45 นาทีต่อไฟล์ใน container แล้วเขียนผลลง DynamoDB ปริมาณไฟล์ไม่แน่นอน บางวันไม่มีเลย ทีมใช้ ECS บน Fargate อยู่แล้วและต้องการให้งานเริ่มเมื่อไฟล์มาถึงเท่านั้น โดยไม่มี service ที่รันค้างและ **แก้โค้ดประมวลผลน้อยที่สุด** ควรออกแบบอย่างไร",
+      "q": "An application converts CSV files that customers upload to an Amazon S3 bucket. Each file requires about 45 minutes of processing in a container, and the results are written to DynamoDB. The file volume is unpredictable, and on some days there are none. The team already uses Amazon ECS on Fargate and wants processing to start only when a file arrives, with no always-running service and **minimal changes to the processing code**. How should the team design the solution?",
       "options": [
-        "ตั้ง S3 event notification เรียก Lambda ให้ประมวลผลไฟล์ด้วยโค้ดเดิมที่ย้ายเข้า function",
-        "สร้าง ECS service ที่ `desiredCount` เท่ากับ 1 แล้วให้ task โพลล์ S3 bucket ทุกนาทีเพื่อหาไฟล์ใหม่",
-        "ตั้ง EventBridge Scheduler ให้รัน ECS task ทุกชั่วโมงเพื่อสแกน bucket หาไฟล์ที่ยังไม่ได้ประมวลผล",
-        "เปิด S3 event ไป EventBridge แล้วสร้าง rule ที่มี target เป็น ECS task บน Fargate"
+        "Configure an S3 event notification to invoke a Lambda function that processes the file with the existing code moved into the function",
+        "Create an ECS service with a `desiredCount` of 1 whose task polls the S3 bucket every minute for new files",
+        "Configure EventBridge Scheduler to run an ECS task every hour to scan the bucket for files that have not been processed",
+        "Enable S3 event notifications to Amazon EventBridge and create a rule that targets an ECS task on Fargate"
       ],
       "answerIndex": 3,
-      "explanation": "EventBridge รับ event จาก S3 และใช้ ECS `RunTask` เป็น target ได้ งานจึงเริ่มเมื่อมีไฟล์และจบแล้วไม่มีค่าใช้จ่ายค้าง ใช้ container เดิมได้โดยไม่แก้โค้ด · Lambda มี timeout สูงสุด 30 นาที จึงรองรับงาน 45 นาทีไม่ได้ และต้องย้ายโค้ดเข้า function · service ที่โพลล์ตลอดเวลาขัดกับเงื่อนไขไม่มี service ค้างและเสียค่า Fargate ตลอด · Scheduler รายชั่วโมงเริ่มงานตามเวลา ไม่ใช่ตามไฟล์ จึงมี latency และต้องเขียนโค้ดติดตามไฟล์ที่ยังไม่ได้ประมวลผล"
+      "explanation": "EventBridge receives events from S3 and can use ECS `RunTask` as a target, so the job starts when a file arrives, incurs no charges once finished, and uses the existing container without code changes · Lambda has a maximum timeout of 30 minutes, so it cannot support a 45-minute job, and the code would have to be moved into a function · A service that polls constantly violates the no-always-running-service requirement and incurs Fargate charges all the time · An hourly Scheduler starts jobs by time, not by file, so it adds latency and requires code to track which files have not yet been processed"
     },
     {
-      "q": "ทีมรัน worker บน ECS Fargate ที่อ่านงานจาก SQS standard queue ปริมาณ message ผันผวนมากตามช่วงเวลาของวัน บางครั้งสะสมหลายหมื่นรายการ แต่ CPU ของ worker ต่ำเพราะรอ I/O เป็นหลัก ทีมต้องการให้จำนวน task เพิ่มและลดตามงานที่ค้างใน queue โดยจัดการผ่าน configuration ไม่ใช่การเขียนระบบเอง ควรตั้งค่าอย่างไร",
+      "q": "A team runs workers on Amazon ECS with Fargate that read jobs from an SQS standard queue. The message volume fluctuates widely throughout the day and sometimes accumulates tens of thousands of messages, but the workers' CPU is low because they mostly wait on I/O. The team wants the number of tasks to increase and decrease with the backlog in the queue, by using configuration rather than building a custom system. How should the team configure scaling?",
       "options": [
-        "ตั้ง target tracking ของ Application Auto Scaling ด้วย custom metric backlog per task ที่คำนวณจาก `ApproximateNumberOfMessagesVisible`",
-        "ตั้ง target tracking ด้วย predefined metric `ECSServiceAverageCPUUtilization` ที่เป้าหมาย 60% ให้เพิ่ม task เมื่อ worker ทำงานหนัก",
-        "ตั้ง target tracking ด้วย predefined metric `ALBRequestCountPerTarget` ผ่าน target group ที่ worker ลงทะเบียนอยู่",
-        "สร้าง Lambda ที่ถูก trigger จาก SQS เพื่อเรียก `UpdateService` ปรับ `desiredCount` ตามจำนวน message ที่เข้ามา"
+        "Configure Application Auto Scaling target tracking with a custom backlog-per-task metric calculated from `ApproximateNumberOfMessagesVisible`",
+        "Configure target tracking with the predefined metric `ECSServiceAverageCPUUtilization` at a 60% target to add tasks when workers are busy",
+        "Configure target tracking with the predefined metric `ALBRequestCountPerTarget` through the target group in which the workers are registered",
+        "Create a Lambda function triggered from SQS that calls `UpdateService` to adjust `desiredCount` based on the number of incoming messages"
       ],
       "answerIndex": 0,
-      "explanation": "target tracking บน custom metric backlog per task (จำนวน message ที่ค้าง หารด้วยจำนวน task) ทำให้จำนวน worker ปรับตามงานใน queue จริง โดยใช้ `ApproximateNumberOfMessagesVisible` เป็นฐาน · CPU ต่ำเพราะงานเป็น I/O bound จึงไม่สะท้อนปริมาณ backlog และไม่ scale ทั้งที่ queue เต็ม · `ALBRequestCountPerTarget` ใช้กับ service ที่รับ request ผ่าน ALB ซึ่ง worker นี้ไม่ได้ใช้ · Lambda เรียก UpdateService ทำได้แต่ต้องเขียนและดูแลโค้ด ซึ่งขัดกับเงื่อนไขใช้ configuration"
+      "explanation": "Target tracking on a custom backlog-per-task metric (messages in the queue divided by the number of tasks) adjusts the number of workers to the actual work in the queue, using `ApproximateNumberOfMessagesVisible` as the basis · CPU is low because the work is I/O bound, so it does not reflect the backlog and would not scale even when the queue is full · `ALBRequestCountPerTarget` applies to services that receive requests through an ALB, which these workers do not use · A Lambda function calling UpdateService can work but requires writing and maintaining code, which violates the requirement to use configuration"
     },
     {
-      "q": "ทีม SRE ของบริษัทโลจิสติกส์ต้องการแจ้งเตือนทาง SNS ทันทีเมื่อ task ใน ECS cluster production หยุดทำงานผิดปกติ (STOPPED) ซึ่งรวมถึงกรณี container crash และ OOM kill ไม่ใช่เฉพาะกรณีที่คนสั่งหยุด ทีมต้องการใช้ข้อมูลที่ ECS ส่งออกมาให้อยู่แล้วโดยไม่แก้โค้ดแอป และตั้งค่า **น้อยที่สุด** ควรทำอย่างไร",
+      "q": "The SRE team at a logistics company wants to be notified through Amazon SNS immediately when a task in the production ECS cluster stops abnormally (STOPPED), including when a container crashes or is OOM-killed, not only when a person stops it. The team wants to use the data that ECS already emits, without changing the application code, with the **LEAST** configuration. What should the team do?",
       "options": [
-        "เปิด CloudTrail แล้วสร้าง metric filter จับ API `StopTask` พร้อม CloudWatch alarm ส่งแจ้งเตือนไปยัง SNS topic",
-        "สร้าง EventBridge rule จับ event `ECS Task State Change` ที่ `lastStatus` เป็น STOPPED แล้วตั้ง target เป็น SNS topic",
-        "ตั้ง subscription filter บน CloudWatch Logs ของ container ให้จับข้อความ `exit` แล้วส่งไป SNS ผ่าน Lambda",
-        "ตั้ง CloudWatch alarm บน `UnHealthyHostCount` ของ ALB target group แล้วส่งแจ้งเตือนเมื่อค่ามากกว่า 0 ต่อเนื่อง"
+        "Enable CloudTrail and create a metric filter that matches the `StopTask` API with a CloudWatch alarm that sends notifications to an SNS topic",
+        "Create an EventBridge rule that matches `ECS Task State Change` events where `lastStatus` is STOPPED and set the target to an SNS topic",
+        "Configure a CloudWatch Logs subscription filter on the container logs to match the text `exit` and send it to SNS through Lambda",
+        "Create a CloudWatch alarm on the ALB target group `UnHealthyHostCount` that sends a notification when the value stays above 0"
       ],
       "answerIndex": 1,
-      "explanation": "ECS ส่ง Task State Change event ไป EventBridge ทุกครั้งที่สถานะเปลี่ยน รวมถึง STOPPED จาก crash หรือ OOM จึงตั้ง rule ให้ส่งไป SNS ได้โดยไม่ต้องแก้แอป · CloudTrail บันทึก API ที่คนหรือระบบเรียก `StopTask` เท่านั้น task ที่ crash เองไม่ผ่าน API นี้จึงไม่ถูกจับ · การจับข้อความใน log ต้องพึ่งแอปเขียน log ตอนจบและเพิ่ม Lambda ซึ่งตั้งค่ามากกว่าและพลาดกรณี OOM kill · `UnHealthyHostCount` สะท้อนเฉพาะ target ที่ health check ไม่ผ่านและใช้กับ service หลัง ALB ไม่ใช่ทุกสถานะ STOPPED"
+      "explanation": "ECS sends Task State Change events to EventBridge every time the status changes, including STOPPED from a crash or OOM kill, so a rule can send them to SNS without changing the application · CloudTrail records only API calls made by people or systems, such as `StopTask`; a task that crashes on its own does not go through this API and is not captured · Matching log text depends on the application writing a log at exit and adds a Lambda function, which is more configuration and misses OOM kills · `UnHealthyHostCount` reflects only targets that fail health checks and applies to services behind an ALB, not every STOPPED state"
     },
     {
-      "q": "container ของ service ชำระเงินบน ECS ต้องใช้รหัสผ่านฐานข้อมูลที่ต้อง **หมุนเปลี่ยนอัตโนมัติทุก 30 วัน** โดยไม่ให้ค่าถูก hardcode ใน image หรือใน task definition ทีม security ยังกำหนดให้ค่านี้ต้องไม่ปรากฏใน plain text ที่หน้า console ของ task definition ควรส่งค่าเข้า container อย่างไร",
+      "q": "A container of a payment service on Amazon ECS needs a database password that must **rotate automatically every 30 days**, without the value being hardcoded in the image or in the task definition. The security team also requires that the value must not appear in plain text on the task definition page of the console. How should the value be passed to the container?",
       "options": [
-        "เก็บเป็น SecureString ใน SSM Parameter Store แล้วอ้างผ่าน field `secrets` โดยตั้ง rotation ผ่าน parameter policy",
-        "เข้ารหัสรหัสผ่านด้วย KMS ใส่ในตัวแปร `environment` ของ task definition แล้วให้ application ถอดรหัสเองตอนเริ่มทำงาน",
-        "เก็บใน Secrets Manager พร้อมเปิด rotation แล้วอ้างผ่าน field `secrets` ใน container definition",
-        "เก็บไฟล์รหัสผ่านใน S3 bucket แบบ SSE-KMS แล้วให้ entrypoint script ดาวน์โหลดมาใช้ตอน start ทุกครั้ง"
+        "Store it as a SecureString in SSM Parameter Store and reference it through the `secrets` field, configuring rotation by using a parameter policy",
+        "Encrypt the password with AWS KMS, place it in the `environment` variables of the task definition, and have the application decrypt it at startup",
+        "Store it in AWS Secrets Manager with rotation enabled and reference it through the `secrets` field in the container definition",
+        "Store the password file in an S3 bucket with SSE-KMS and have the entrypoint script download it at every startup"
       ],
       "answerIndex": 2,
-      "explanation": "Secrets Manager รองรับ rotation อัตโนมัติสำหรับ database credentials และ ECS inject ค่าเข้า container ผ่าน field `secrets` โดยไม่เก็บค่าใน task definition · Parameter Store SecureString ใช้ใน `secrets` ได้แต่ไม่มีกลไก rotation อัตโนมัติ parameter policy มีเพียง expiration/notification · KMS blob ใน environment ทำให้ต้องเขียนโค้ดถอดรหัสและ rotation ต้องทำเอง · ไฟล์ใน S3 ก็ไม่มี rotation และเพิ่มขั้นตอนใน entrypoint ที่ต้องดูแลเอง"
+      "explanation": "Secrets Manager supports automatic rotation for database credentials, and ECS injects the value into the container through the `secrets` field without storing it in the task definition · A Parameter Store SecureString can be used in `secrets` but has no automatic rotation mechanism; parameter policies provide only expiration and notification · A KMS-encrypted blob in environment requires code to decrypt it, and rotation must be done manually · A file in S3 also has no rotation and adds an entrypoint step that must be maintained"
     },
     {
-      "q": "ทีมพัฒนาเก็บ config ทั่วไปและ API key ไม่กี่ตัวของบริการบน ECS Fargate ไว้ใน SSM Parameter Store แบบ `SecureString` ที่เข้ารหัสด้วย customer managed KMS key โดยไม่ต้องการ rotation อัตโนมัติและต้องการ **ค่าใช้จ่ายต่ำที่สุด** หลัง deploy task หยุดตอน start ด้วย `ResourceInitializationError: unable to retrieve secret from ssm ... AccessDeniedException` ทั้งที่ task definition อ้าง parameter ผ่าน field `secrets` ถูกต้อง ควรแก้อย่างไร",
+      "q": "A development team stores general configuration and a few API keys for a service on Amazon ECS with Fargate in SSM Parameter Store as `SecureString` parameters encrypted with a customer managed KMS key. The team does not need automatic rotation and wants the **LOWEST cost**. After deployment, the task stops at startup with `ResourceInitializationError: unable to retrieve secret from ssm ... AccessDeniedException`, even though the task definition references the parameter correctly through the `secrets` field. How should the team fix this?",
       "options": [
-        "เพิ่ม `ssm:GetParameters` และ `kms:Decrypt` ให้ Task Role ของ application เพราะเป็น role ที่ container ใช้อยู่ตอนรัน",
-        "เพิ่มเฉพาะ `ssm:GetParameters` ให้ Task Execution Role เพราะ SSM จะถอดรหัส SecureString ให้เองโดยไม่ต้องมีสิทธิ์ KMS",
-        "ย้าย secret ไปไว้ใน Secrets Manager แล้วให้ Task Role มี `secretsmanager:GetSecretValue` เพื่อแก้ปัญหา AccessDenied",
-        "เพิ่ม `ssm:GetParameters` และ `kms:Decrypt` สำหรับ key นั้นให้ Task Execution Role"
+        "Add `ssm:GetParameters` and `kms:Decrypt` to the application's Task Role, because it is the role the container uses while running",
+        "Add only `ssm:GetParameters` to the Task Execution Role, because SSM decrypts SecureString values itself without requiring KMS permissions",
+        "Move the secrets to AWS Secrets Manager and give the Task Role `secretsmanager:GetSecretValue` to resolve the AccessDenied error",
+        "Add `ssm:GetParameters` and `kms:Decrypt` for that key to the Task Execution Role"
       ],
       "answerIndex": 3,
-      "explanation": "ค่าใน field `secrets` ถูกดึงโดย ECS agent ตอน task เริ่ม จึงใช้ Task Execution Role ซึ่งต้องมีทั้ง `ssm:GetParameters` และ `kms:Decrypt` บน customer managed key · Task Role ใช้โดย application code หลัง start แล้วจึงไม่ช่วยให้ task เริ่มได้ · การให้เฉพาะ ssm โดยไม่มี kms:Decrypt จะยังถูกปฏิเสธเมื่อใช้ customer managed key เพราะ SSM ไม่ได้ข้ามสิทธิ์ KMS ให้ · Secrets Manager มีค่าใช้จ่ายต่อ secret และเป็นการเปลี่ยนสถาปัตยกรรมโดยไม่จำเป็น อีกทั้ง Task Role ก็ไม่ใช่ role ที่ inject ค่า"
+      "explanation": "Values in the `secrets` field are retrieved by the ECS agent when the task starts, so the Task Execution Role is used, and it needs both `ssm:GetParameters` and `kms:Decrypt` on the customer managed key · The Task Role is used by application code after startup, so it does not help the task start · Granting only ssm without kms:Decrypt is still denied when a customer managed key is used, because SSM does not bypass KMS permissions · Secrets Manager charges per secret and is an unnecessary architectural change, and the Task Role is not the role that injects the values"
     },
     {
-      "q": "แอป CMS รันหลาย task บน ECS Fargate กระจายอยู่ใน 3 AZ ผู้ใช้อัปโหลดรูปภาพผ่าน task ใดก็ได้ และทุก task ต้องอ่านเขียนไฟล์ชุดเดียวกันผ่าน file system path ปกติ ข้อมูลต้องคงอยู่หลัง task ถูกแทนที่ และทีมไม่ต้องการจัดการ server หรือ instance เอง ควรเลือก storage แบบใดสำหรับ task",
+      "q": "A CMS application runs multiple tasks on Amazon ECS with Fargate spread across 3 Availability Zones. Users upload images through any task, and every task must read and write the same set of files through a normal file system path. The data must persist after a task is replaced, and the team does not want to manage servers or instances. Which storage should the team choose for the tasks?",
       "options": [
-        "Mount Amazon EFS เป็น volume ใน task definition ให้ทุก task ใช้ร่วมกัน",
-        "กำหนด Amazon EBS volume ผ่าน configuration ตอนเริ่ม service เพื่อ attach ให้แต่ละ task ใช้งานร่วมกัน",
-        "เพิ่ม Fargate ephemeral storage เป็น 200 GiB ใน `ephemeralStorage` แล้วแชร์ระหว่าง task ด้วย bind mount",
-        "ให้ sidecar container ซิงก์ไฟล์ระหว่าง ephemeral storage ของแต่ละ task กับ S3 bucket ทุก 30 วินาที"
+        "Mount Amazon EFS as a volume in the task definition, shared by all tasks",
+        "Configure an Amazon EBS volume at service launch to attach to each task so that the tasks use it together",
+        "Increase the Fargate ephemeral storage to 200 GiB with `ephemeralStorage` and share it between tasks by using a bind mount",
+        "Use a sidecar container to sync files between each task's ephemeral storage and an S3 bucket every 30 seconds"
       ],
       "answerIndex": 0,
-      "explanation": "EFS เป็น shared file system แบบ NFS ที่เข้าถึงข้าม AZ ได้ และ Fargate รองรับการ mount เป็น volume ทำให้หลาย task อ่านเขียนไฟล์เดียวกันและข้อมูลคงอยู่หลัง task ถูกแทนที่ · EBS volume ที่ attach กับ Fargate task ผูกกับ AZ และใช้ต่อ task ไม่ใช่ shared storage ให้หลาย task ใน AZ ต่างกัน · ephemeral storage เป็นพื้นที่ชั่วคราวของแต่ละ task และข้อมูลหายเมื่อ task หยุด ไม่มีการแชร์ข้าม task · sidecar ซิงก์กับ S3 ทำให้ไฟล์ไม่ตรงกันชั่วขณะและเป็นการสร้างระบบเองซึ่งไม่ใช่ file system ที่แชร์จริง"
+      "explanation": "EFS is an NFS shared file system accessible across Availability Zones, and Fargate supports mounting it as a volume, so multiple tasks can read and write the same files and the data persists after a task is replaced · An EBS volume attached to a Fargate task is tied to an AZ and used per task, so it is not shared storage for tasks in different AZs · Ephemeral storage is temporary space for each task, and the data is lost when the task stops, with no sharing across tasks · A sidecar that syncs with S3 causes momentary inconsistency and is a self-built system rather than a true shared file system"
     },
     {
-      "q": "งานประมวลผลข้อมูลของทีม analytics รันเป็น task บน ECS Fargate ต้องแตกไฟล์ archive ขนาดประมาณ 120 GiB ไปยัง local disk ระหว่างประมวลผล ไฟล์เหล่านี้ไม่ต้องเก็บไว้หลัง task จบ และทีมต้องการวิธีที่ **ง่ายที่สุดโดยไม่เพิ่มบริการ storage** ปัจจุบัน task ล้มเหลวด้วย error ว่าพื้นที่ดิสก์เต็มเพราะค่า default ใช้ได้ไม่พอ ควรทำอย่างไร",
+      "q": "A data-processing job for an analytics team runs as a task on Amazon ECS with Fargate and must extract an archive of about 120 GiB to local disk during processing. The files do not need to be kept after the task finishes, and the team wants the **simplest approach that adds no storage service**. Currently, the task fails with a disk-full error because the default value is insufficient. What should the team do?",
       "options": [
-        "Mount Amazon EFS เป็น volume ของ task แล้วให้ container แตกไฟล์ลงใน mount point ของ EFS นั้น",
-        "ตั้ง `ephemeralStorage` ใน task definition ให้ใหญ่ขึ้นตามต้องการ (สูงสุด 200 GiB)",
-        "เปลี่ยนไปใช้ EC2 launch type และ attach Amazon EBS ขนาด 150 GiB ให้ container instance แล้ว bind mount เข้า task",
-        "เพิ่ม container ที่สองใน task definition เพื่อแชร์ volume แบบ bind mount ให้พื้นที่รวมของ task ใหญ่ขึ้น"
+        "Mount Amazon EFS as a task volume and have the container extract the files into the EFS mount point",
+        "Set `ephemeralStorage` in the task definition to the larger size needed (up to 200 GiB)",
+        "Switch to the EC2 launch type and attach a 150 GiB Amazon EBS volume to the container instance with a bind mount into the task",
+        "Add a second container to the task definition that shares a bind mount volume so that the task's total space is larger"
       ],
       "answerIndex": 1,
-      "explanation": "Fargate ให้ ephemeral storage ขั้นต่ำ 20 GiB และปรับเพิ่มได้ถึง 200 GiB ผ่าน `ephemeralStorage` ใน task definition ข้อมูลหายเมื่อ task หยุด ตรงกับงานชั่วคราวและไม่ต้องใช้บริการอื่น · EFS ใช้ได้แต่เพิ่มบริการและค่าใช้จ่าย รวมถึง latency ของ network file system ซึ่งไม่จำเป็นกับข้อมูลชั่วคราว · เปลี่ยนเป็น EC2 launch type + EBS ต้องกลับไปจัดการ instance เองซึ่งยากกว่า · bind mount แชร์พื้นที่ภายใน task เดิม ไม่เพิ่มขนาดรวมของ ephemeral storage"
+      "explanation": "Fargate provides a minimum of 20 GiB of ephemeral storage that can be increased up to 200 GiB through `ephemeralStorage` in the task definition. The data is lost when the task stops, which fits temporary work and requires no other service · EFS can work but adds a service and cost, plus network file system latency that is unnecessary for temporary data · Switching to the EC2 launch type with EBS means going back to managing instances, which is harder · A bind mount shares space within the same task and does not increase the total ephemeral storage"
     },
     {
-      "q": "คลัสเตอร์ ECS แบบ EC2 launch type ของบริษัทสื่อมี container instance กระจายอยู่ 3 AZ task ส่วนใหญ่ใช้ memory มากแต่ใช้ CPU น้อย ทีมต้องการให้การวาง task ทำให้ service ทนต่อการล่มของ AZ ก่อน แล้วภายในแต่ละ AZ ให้อัด task ลงบน instance ให้เต็มเพื่อให้ ASG ลดจำนวน instance ลงได้ ควรกำหนด placement strategy อย่างไร",
+      "q": "A media company's Amazon ECS cluster uses the EC2 launch type, with container instances spread across 3 Availability Zones. Most tasks use a lot of memory but little CPU. The team wants task placement to first make the service tolerant of an AZ failure, and then, within each AZ, to pack tasks tightly onto instances so that the Auto Scaling group can reduce the number of instances. Which placement strategy should the team define?",
       "options": [
-        "`binpack` ตาม `memory` ตามด้วย `spread` ตาม `attribute:ecs.availability-zone` เพื่อให้ใช้ instance น้อยที่สุดก่อน",
-        "`spread` ตาม `attribute:ecs.availability-zone` ตามด้วย `spread` ตาม `instanceId` เพื่อกระจายให้เท่ากันที่สุด",
-        "`spread` ตาม `attribute:ecs.availability-zone` ตามด้วย `binpack` ตาม `memory`",
-        "`spread` ตาม `attribute:ecs.availability-zone` ตามด้วย `binpack` ตาม `cpu` เพื่อให้ใช้ instance คุ้มที่สุด"
+        "`binpack` on `memory` followed by `spread` on `attribute:ecs.availability-zone` to use the fewest instances first",
+        "`spread` on `attribute:ecs.availability-zone` followed by `spread` on `instanceId` to distribute as evenly as possible",
+        "`spread` on `attribute:ecs.availability-zone` followed by `binpack` on `memory`",
+        "`spread` on `attribute:ecs.availability-zone` followed by `binpack` on `cpu` to use the instances most efficiently"
       ],
       "answerIndex": 2,
-      "explanation": "strategy ถูกประเมินตามลำดับ จึงต้อง spread ข้าม AZ ก่อนเพื่อ availability แล้ว binpack ตาม memory ซึ่งเป็นทรัพยากรที่ task ใช้มากเพื่อให้เหลือ instance ว่างให้ลดได้ · การ binpack ก่อนจะรวม task ไว้ใน instance/AZ ไม่กี่จุดและทำลายเป้าหมายด้านความทนทาน · spread ตาม instanceId ให้การกระจายเท่ากันแต่ไม่อัด task จึงไม่ช่วยลดจำนวน instance · binpack ตาม cpu ไม่ตรงกับทรัพยากรที่เป็นคอขวด คือ memory จึงอาจเหลือ memory ว่างกระจัดกระจายและอัดได้น้อยกว่า"
+      "explanation": "Strategies are evaluated in order, so the tasks must first spread across AZs for availability and then binpack on memory, the resource the tasks use most, to leave empty instances that can be removed · Binpacking first concentrates tasks on a few instances or AZs and defeats the resilience goal · Spreading on instanceId distributes evenly but does not pack tasks, so it does not help reduce the number of instances · Binpacking on cpu does not match the bottleneck resource, which is memory, so leftover memory may be scattered and packing is less effective"
     },
     {
-      "q": "ECR repository ของทีม CI/CD สะสม image ที่ไม่มี tag จากการ build ซ้ำหลายพันตัว ทำให้ค่า storage เพิ่มขึ้นทุกเดือน ขณะที่ image ที่มี tag เช่น `release-*` ต้องเก็บไว้ทั้งหมดเพื่อ rollback ทีมต้องการลบเฉพาะ untagged image ที่เก่ากว่า 14 วันโดยอัตโนมัติ และไม่ต้องการเขียนหรือดูแลสคริปต์เอง ควรทำอย่างไร",
+      "q": "A CI/CD team's Amazon ECR repository accumulates thousands of untagged images from repeated builds, and storage costs increase every month. Tagged images such as `release-*` must all be kept for rollback. The team wants to automatically delete only untagged images older than 14 days, without writing or maintaining its own scripts. What should the team do?",
       "options": [
-        "ตั้ง ECR lifecycle policy ด้วย rule `imageCountMoreThan` 30 ให้เหลือเฉพาะ image ล่าสุดทั้งหมดไม่ว่าจะมี tag หรือไม่",
-        "เปิด tag immutability ของ repository เพื่อไม่ให้ push ซ้ำแล้วเกิด image ที่หลุดจาก tag ขึ้นอีกในอนาคต",
-        "สร้าง Lambda ที่ตั้งเวลาเรียก `BatchDeleteImage` กับ image ที่ไม่มี tag ซึ่งเก่ากว่า 14 วันทุกคืน",
-        "ตั้ง ECR lifecycle policy ด้วย rule `tagStatus` เป็น `untagged` และ `sinceImagePushed` มากกว่า 14 วัน"
+        "Configure an ECR lifecycle policy with an `imageCountMoreThan` rule of 30 to keep only the latest images, whether or not they have tags",
+        "Enable tag immutability on the repository so that repeated pushes no longer create images that lose their tags in the future",
+        "Create a Lambda function that runs nightly on a schedule and calls `BatchDeleteImage` on untagged images older than 14 days",
+        "Configure an ECR lifecycle policy with a rule where `tagStatus` is `untagged` and `sinceImagePushed` is more than 14 days"
       ],
       "answerIndex": 3,
-      "explanation": "lifecycle policy ที่เลือก `tagStatus: untagged` พร้อมอายุตั้งแต่ push ครบ 14 วัน ลบเฉพาะ untagged ตามต้องการ และ ECR ทำให้เองโดยไม่ต้องมีสคริปต์ · rule แบบ `imageCountMoreThan` นับ image รวมที่ถูกเลือกและอาจลบ tagged release ที่ต้องเก็บไว้ rollback · tag immutability ป้องกันการเขียนทับ tag เท่านั้น ไม่ลบ image เก่าและไม่ได้กัน untagged ที่เกิดจากสาเหตุอื่น · Lambda ตามเวลาทำงานได้แต่ต้องเขียนและดูแลโค้ดเอง ขัดกับเงื่อนไข"
+      "explanation": "A lifecycle policy with `tagStatus: untagged` and an age of 14 days since push deletes only untagged images as required, and ECR does this itself without scripts · An `imageCountMoreThan` rule counts the images selected in total and could delete tagged releases that must be kept for rollback · Tag immutability only prevents tags from being overwritten; it does not delete old images and does not stop untagged images from other causes · A scheduled Lambda function works but requires writing and maintaining code, which violates the requirement"
     },
     {
-      "q": "ทีม release พบเหตุการณ์ที่ pipeline ของอีกทีม push image ใหม่ด้วย tag `v1.4.2` ซ้ำ ทำให้ production ซึ่งอ้าง tag นี้ใน task definition ดึงเวอร์ชันที่ไม่ได้ทดสอบไปรัน ทีมต้องการ **ป้องกันไม่ให้ tag ที่มีอยู่แล้วถูกเขียนทับ** ใน repository นี้ แต่ยังต้องให้ push tag ใหม่ที่ยังไม่เคยมีได้ปกติ ควรทำอย่างไร",
+      "q": "A release team finds that another team's pipeline pushed a new image with the tag `v1.4.2` again, which caused production, whose task definition references this tag, to pull an untested version. The team wants to **prevent an existing tag from being overwritten** in this repository, while still allowing new tags that have never existed to be pushed normally. What should the team do?",
       "options": [
-        "เปิด tag immutability ใน ECR repository นี้",
-        "เพิ่ม repository policy ที่ deny `ecr:PutImage` ให้ role ของ pipeline ทีมอื่นทั้งหมดตลอดเวลา",
-        "แก้ task definition ให้อ้าง image ด้วย digest `sha256` แทน tag เพื่อให้ production ได้ image เดิมเสมอ",
-        "เปิด image scanning แบบ scan on push เพื่อให้ push ที่ผิดปกติถูกตรวจพบและปฏิเสธโดยอัตโนมัติ"
+        "Enable tag immutability on this ECR repository",
+        "Add a repository policy that denies `ecr:PutImage` to all other teams' pipeline roles at all times",
+        "Change the task definition to reference the image by `sha256` digest instead of by tag so that production always gets the same image",
+        "Enable image scanning on push so that abnormal pushes are detected and automatically rejected"
       ],
       "answerIndex": 0,
-      "explanation": "tag immutability ทำให้ ECR ปฏิเสธการ push ที่ใช้ tag ซ้ำกับ image เดิม แต่ยังอนุญาต tag ใหม่ ตรงกับเงื่อนไข · deny `PutImage` กับทีมอื่นบล็อกการ push ทุกครั้งรวม tag ใหม่ จึงเกินความต้องการและทำให้ pipeline ใช้งานไม่ได้ · การอ้าง digest ช่วยให้ production คงเวอร์ชันเดิมได้ แต่ไม่ได้ป้องกันการเขียนทับ tag ใน repository ซึ่งเป็นโจทย์ของข้อนี้ · scan on push ตรวจช่องโหว่ ไม่ได้ปฏิเสธการ push หรือกันเขียนทับ tag"
+      "explanation": "Tag immutability makes ECR reject any push that reuses a tag of an existing image while still allowing new tags, which matches the requirement · Denying `PutImage` for other teams blocks every push, including new tags, which goes beyond the requirement and makes their pipelines unusable · Referencing a digest keeps production on the same version, but it does not prevent tags in the repository from being overwritten, which is what this question asks · Scan on push checks for vulnerabilities and does not reject pushes or prevent tag overwrites"
     },
     {
-      "q": "บริษัทมีหลาย AWS account โดย account A เป็น shared services ที่เก็บ image มาตรฐานใน private ECR repository ส่วน ECS service ของ account B ต้อง pull image เหล่านี้ไปรัน ทีม security ต้องการให้ image มี source of truth ชุดเดียวใน account A ไม่เปิด repository เป็น public และไม่แชร์ long-term credentials ระหว่าง account ควรทำอย่างไร",
+      "q": "A company has multiple AWS accounts. Account A is a shared services account that stores standard images in a private ECR repository, and the ECS service in account B must pull these images to run them. The security team wants a single source of truth for the images in account A, no public repository, and no sharing of long-term credentials between accounts. What should the company do?",
       "options": [
-        "เปิด cross-account replication ของ ECR ให้คัดลอก image จาก account A ไปยัง private registry ของ account B",
-        "เพิ่ม ECR repository policy ใน account A ให้ Task Execution Role ของ account B pull ได้ และให้ role นั้นมีสิทธิ์ ECR ใน account B",
-        "ย้าย image ทั้งหมดไป Amazon ECR Public แล้วให้ ECS ใน account B pull จาก public repository นั้น",
-        "สร้าง IAM user ใน account A พร้อมสิทธิ์ pull แล้วให้ account B เก็บ access key ไว้ใน Secrets Manager เพื่อใช้ docker login"
+        "Enable ECR cross-account replication to copy images from account A to the private registry of account B",
+        "Add an ECR repository policy in account A that allows account B's Task Execution Role to pull, and give that role ECR permissions in account B",
+        "Move all images to Amazon ECR Public and have ECS in account B pull from that public repository",
+        "Create an IAM user in account A with pull permissions and have account B store the access key in Secrets Manager to use for docker login"
       ],
       "answerIndex": 1,
-      "explanation": "การเข้าถึงข้าม account ต้องมีทั้งฝั่ง resource (repository policy ใน account A อนุญาต principal ของ account B) และฝั่ง identity (role ใน account B มีสิทธิ์ ECR) ทำให้ใช้ image ชุดเดียวโดยไม่แชร์ credentials · replication คัดลอก image ไปมี copy ที่สองใน account B ซึ่งเกิดต้นทุน storage และไม่ใช่ source of truth เดียว · ECR Public เปิด image ให้ทุกคน ขัดกับข้อกำหนดไม่เปิด public · access key ของ IAM user เป็น long-term credentials ที่ห้ามแชร์ตามเงื่อนไข"
+      "explanation": "Cross-account access requires both the resource side (a repository policy in account A that allows account B's principal) and the identity side (a role in account B with ECR permissions), so a single set of images is used without sharing credentials · Replication copies the images, creating a second copy in account B with storage costs and no single source of truth · ECR Public exposes the images to everyone, which violates the no-public requirement · An IAM user's access key is a long-term credential, which the requirements prohibit sharing"
     },
     {
-      "q": "ทีม security ของบริษัทประกันภัยกำหนดให้ image ใน ECR ต้องถูกสแกนหาช่องโหว่ทั้งระดับ OS package และ language package (เช่น pip, npm) และต้องตรวจซ้ำโดยอัตโนมัติเมื่อมี CVE ใหม่ประกาศ แม้ image นั้นจะ push มาหลายเดือนแล้วและไม่มีการ push ซ้ำ ควรตั้งค่าอย่างไร",
+      "q": "The security team at an insurance company requires that images in Amazon ECR be scanned for vulnerabilities at both the OS package level and the language package level (for example, pip and npm), and be rescanned automatically when a new CVE is published, even if the image was pushed months ago and is not pushed again. How should the team configure this?",
       "options": [
-        "เปิด ECR basic scanning แบบ scan on push สำหรับทุก repository ใน registry",
-        "ใช้ ECR basic scanning แล้วตั้ง EventBridge schedule เรียก `StartImageScan` ทุกคืนเพื่อตรวจ image เดิมซ้ำ",
-        "เปิด ECR enhanced scanning ที่ทำงานร่วมกับ Amazon Inspector แบบ continuous scanning",
-        "เปิด GuardDuty ECS Runtime Monitoring เพื่อตรวจ container ที่กำลังรันและแจ้งเตือนเมื่อพบ CVE ใหม่"
+        "Enable ECR basic scanning with scan on push for every repository in the registry",
+        "Use ECR basic scanning and create an EventBridge schedule that calls `StartImageScan` every night to rescan existing images",
+        "Enable ECR enhanced scanning, which integrates with Amazon Inspector for continuous scanning",
+        "Enable GuardDuty ECS Runtime Monitoring to inspect running containers and alert when a new CVE is found"
       ],
       "answerIndex": 2,
-      "explanation": "enhanced scanning ใช้ Amazon Inspector สแกนทั้ง OS และ language package และสแกนต่อเนื่องเมื่อมี CVE ใหม่ จึงครอบคลุม image เดิมที่ไม่ถูก push ซ้ำ · basic scanning แบบ on push สแกนครั้งเดียวตอน push และไม่ครอบคลุม CVE ที่ประกาศภายหลัง · การตั้ง `StartImageScan` ตามเวลายังเป็น basic scanning ที่ครอบคลุมเฉพาะ OS package และต้องจัดการ schedule เอง · GuardDuty Runtime Monitoring ตรวจพฤติกรรมน่าสงสัยของ workload ที่รันอยู่ ไม่ใช่การสแกนช่องโหว่ของ image ใน repository"
+      "explanation": "Enhanced scanning uses Amazon Inspector to scan both OS and language packages and scans continuously when a new CVE is published, so it covers existing images that are not pushed again · Basic scanning on push scans once at push time and does not cover CVEs published later · Scheduling `StartImageScan` is still basic scanning, which covers only OS packages and requires managing the schedule yourself · GuardDuty Runtime Monitoring detects suspicious behavior of running workloads and does not scan images in a repository for vulnerabilities"
     },
     {
-      "q": "องค์กรรัน Kubernetes ใน data center ของตนเอง ใช้ Helm chart และ operator หลายตัวที่ทีมพัฒนาเองสำหรับ workload ชุดใหญ่ ผู้บริหารตัดสินใจย้ายขึ้น AWS แต่ต้องการคง manifest และ tooling เดิม เพื่อให้ย้ายกลับหรือไปคลาวด์อื่นได้ภายหลังโดยไม่ต้องเขียน deployment ใหม่ ควรเลือกบริการใด",
+      "q": "An organization runs Kubernetes in its own data center, using Helm charts and several operators that the team developed for a large set of workloads. Management decides to migrate to AWS but wants to keep its existing manifests and tooling so that it can later move back or to another cloud without rewriting its deployments. Which service should the organization choose?",
       "options": [
-        "Amazon ECS บน Fargate โดยแปลง Helm chart เป็น task definition และ service ของ ECS",
-        "Amazon ECS Anywhere เพื่อรัน ECS task บนเซิร์ฟเวอร์เดิมที่ลงทะเบียนเข้าเป็น external instance",
-        "AWS App Runner ที่ deploy จาก container image ได้โดยไม่ต้องกำหนด cluster หรือ node ใด ๆ",
-        "Amazon EKS ที่ใช้ managed node groups หรือ Fargate profiles"
+        "Amazon ECS on Fargate, converting the Helm charts into ECS task definitions and services",
+        "Amazon ECS Anywhere to run ECS tasks on the existing servers registered as external instances",
+        "AWS App Runner, which deploys from a container image without defining any cluster or node",
+        "Amazon EKS with managed node groups or Fargate profiles"
       ],
       "answerIndex": 3,
-      "explanation": "EKS เป็น Kubernetes ที่ AWS จัดการ control plane ให้ จึงใช้ Helm chart, operator และ kubectl เดิมได้โดยแทบไม่ต้องแก้ และคง portability ข้าม cloud · ECS ใช้ task definition ของ AWS เอง ต้องแปลง manifest ใหม่และผูกกับ AWS มากขึ้น · ECS Anywhere ขยาย ECS ไปรันบนเครื่องของลูกค้า แต่ยังเป็น ECS API ไม่ใช่ Kubernetes ซึ่งไม่ได้ใช้ Helm chart · App Runner สร้างมาเพื่อ deploy web app/API จาก image อย่างง่าย ไม่รองรับ operator และ resource ของ Kubernetes"
+      "explanation": "EKS is Kubernetes with an AWS-managed control plane, so the existing Helm charts, operators, and kubectl work with almost no changes and portability across clouds is preserved · ECS uses AWS's own task definitions, which requires converting the manifests and ties the workloads more closely to AWS · ECS Anywhere extends ECS to run on customer machines, but it is still the ECS API and not Kubernetes, so Helm charts cannot be used · App Runner is built for simple deployment of web apps and APIs from an image and does not support Kubernetes operators and resources"
     },
     {
-      "q": "ทีมสตาร์ทอัพต้องการเครื่องมือ command line ที่ช่วยสร้างและ deploy containerized web service บน ECS/Fargate พร้อม infrastructure ที่เกี่ยวข้อง เช่น ECR repository, load balancer และ CI/CD pipeline จากคำสั่งไม่กี่ตัวที่ตอบคำถามแบบ interactive ทีมไม่มีความชำนาญด้านเขียน template infrastructure และต้องการ best practice สำเร็จรูป ควรใช้เครื่องมือใด",
+      "q": "A startup team wants a command line tool that helps create and deploy a containerized web service on Amazon ECS with Fargate, together with related infrastructure such as an ECR repository, a load balancer, and a CI/CD pipeline, from a few commands that ask interactive questions. The team has no expertise in writing infrastructure templates and wants ready-made best practices. Which tool should the team use?",
       "options": [
-        "AWS Copilot CLI ที่สร้าง application, environment และ service บน ECS/Fargate ให้",
-        "`eksctl` ที่สร้าง cluster EKS และ node group จาก configuration แล้ว deploy service ผ่าน Kubernetes manifest",
-        "AWS SAM CLI ที่ build และ deploy application แบบ serverless โดยสร้างทรัพยากรผ่าน template ที่ทีมต้องเขียนเอง",
-        "Elastic Beanstalk CLI (`eb`) ที่สร้าง environment แบบ Docker บน EC2 พร้อม load balancer และ Auto Scaling Group"
+        "AWS Copilot CLI, which creates the application, environment, and service on ECS with Fargate",
+        "`eksctl`, which creates an EKS cluster and node groups from configuration and then deploys services through Kubernetes manifests",
+        "AWS SAM CLI, which builds and deploys serverless applications by creating resources from a template that the team must write",
+        "The Elastic Beanstalk CLI (`eb`), which creates a Docker environment on EC2 with a load balancer and an Auto Scaling group"
       ],
       "answerIndex": 0,
-      "explanation": "AWS Copilot CLI ออกแบบมาสำหรับ ECS/Fargate โดยตรง สร้าง ECR, ALB, ECS service และ pipeline ให้จากคำสั่งสั้น ๆ ภายใต้ best practice ของ AWS (หมายเหตุ: AWS Copilot CLI สิ้นสุดการสนับสนุนวันที่ 12 มิ.ย. 2026 แต่ชุดข้อสอบเก่ายังอ้างถึง) · `eksctl` ใช้กับ Kubernetes บน EKS ไม่ได้สร้าง ECS service · SAM CLI เหมาะกับ Lambda/API Gateway และ serverless application ไม่ใช่ service บน ECS และต้องเขียน template เอง · `eb` CLI สร้างสภาพแวดล้อมบน EC2 ของ Elastic Beanstalk ไม่ใช่ ECS/Fargate"
+      "explanation": "AWS Copilot CLI is designed specifically for ECS with Fargate and creates ECR, an ALB, an ECS service, and a pipeline from short commands, following AWS best practices (note: AWS Copilot CLI reaches end of support on June 12, 2026, but older exam question pools still reference it) · `eksctl` is for Kubernetes on EKS and does not create ECS services · SAM CLI suits Lambda, API Gateway, and serverless applications, not ECS services, and requires writing templates · The `eb` CLI creates Elastic Beanstalk environments on EC2, not ECS with Fargate"
     },
     {
-      "q": "ทีมรัน ECS บน EC2 launch type โดยใช้ custom AMI (ไม่ใช่ ECS-optimized AMI) ด้วย network mode `bridge` และตั้ง `taskRoleArn` ใน task definition ให้ task ชำระเงินใช้ role ที่มีสิทธิ์ DynamoDB เท่านั้น แต่ audit log พบว่า container ยังเรียก S3 ได้สำเร็จซึ่งเป็นสิทธิ์ของ instance role instance ถูกสร้างจาก launch template ที่ user data เขียนแค่ `ECS_CLUSTER=prod` ลงใน `/etc/ecs/ecs.config` ควรแก้อย่างไร",
+      "q": "A team runs Amazon ECS with the EC2 launch type on a custom AMI (not the ECS-optimized AMI) with the `bridge` network mode, and sets `taskRoleArn` in the task definition so that the payment task uses a role with DynamoDB permissions only. However, an audit log shows that the container can still call Amazon S3 successfully, which is a permission of the instance role. The instances were created from a launch template whose user data writes only `ECS_CLUSTER=prod` to `/etc/ecs/ecs.config`. How should the team fix this?",
       "options": [
-        "เปลี่ยน network mode ของ task เป็น `host` เพื่อให้ agent ส่ง credentials ของ task role ให้ container โดยตรง",
-        "เพิ่ม `ECS_ENABLE_TASK_IAM_ROLE=true` ใน `/etc/ecs/ecs.config` ของ instance แล้ว restart ECS agent",
-        "ย้าย policy ของ DynamoDB ไปไว้ที่ Task Execution Role แล้วให้ agent ส่งต่อสิทธิ์ให้ application",
-        "เพิ่มสิทธิ์ DynamoDB ให้ instance profile role แล้วลบ `taskRoleArn` ออกเพื่อให้ทุก task ใช้ role เดียวกัน"
+        "Change the task's network mode to `host` so that the agent passes the task role's credentials directly to the container",
+        "Add `ECS_ENABLE_TASK_IAM_ROLE=true` to `/etc/ecs/ecs.config` on the instance and restart the ECS agent",
+        "Move the DynamoDB policy to the Task Execution Role so that the agent passes the permissions on to the application",
+        "Add the DynamoDB permissions to the instance profile role and remove `taskRoleArn` so that all tasks use the same role"
       ],
       "answerIndex": 1,
-      "explanation": "บน EC2 launch type ต้องเปิดให้ ECS agent จัดการ IAM role ของ task ด้วย `ECS_ENABLE_TASK_IAM_ROLE=true` (สำหรับ bridge mode) เมื่อไม่เปิด (เช่น custom AMI ที่ไม่ได้ตั้งค่านี้ ส่วน ECS-optimized AMI เปิดไว้ให้แล้ว) container จะตกไปใช้ credentials ของ instance role ผ่าน instance metadata · network mode host ต้องใช้การตั้งค่าอีกตัวและไม่ใช่การแก้ปัญหานี้ในโหมด bridge · Task Execution Role มีไว้ pull image/ส่ง log ไม่ได้ส่งต่อสิทธิ์ให้ application · การบล็อก IMDS (169.254.169.254) จาก container เป็นแนวป้องกันเสริม แต่ไม่ได้เปิดฟีเจอร์ task role ที่ขาดอยู่ · การให้ instance profile role ใช้ร่วมกันทุก task ทำลาย least privilege ซึ่งเป็นเหตุผลที่ตั้ง task role แต่แรก"
+      "explanation": "On the EC2 launch type, the ECS agent must be enabled to manage task IAM roles with `ECS_ENABLE_TASK_IAM_ROLE=true` (for bridge mode). When it is not enabled (for example, on a custom AMI that does not set it, whereas the ECS-optimized AMI enables it by default), the container falls back to the instance role's credentials through the instance metadata service · The host network mode requires a different setting and does not solve this problem in bridge mode · The Task Execution Role is for pulling images and sending logs and does not pass permissions to the application · Blocking IMDS (169.254.169.254) from containers is an additional defense but does not enable the missing task role feature · Sharing the instance profile role across all tasks defeats least privilege, which is the reason the task role was set in the first place"
     },
     {
-      "q": "ทีม observability ต้องการรัน log collector agent เป็น container หนึ่งตัวต่อ container instance ทุกเครื่องในคลัสเตอร์ ECS บน EC2 launch type ซึ่งมี ASG เพิ่มลดจำนวน instance อัตโนมัติตามโหลด เมื่อมี instance ใหม่เข้ามา agent ต้องถูกวางให้โดยอัตโนมัติ และเมื่อ instance หายไป ไม่ต้องมีการปรับ configuration ของ service ใด ๆ ควรใช้แบบใด",
+      "q": "An observability team wants to run a log collector agent as one container on every container instance in an Amazon ECS cluster that uses the EC2 launch type and has an Auto Scaling group that adds and removes instances automatically with load. When a new instance joins, the agent must be placed automatically, and when an instance goes away, no service configuration should need to be adjusted. Which approach should the team use?",
       "options": [
-        "สร้าง ECS service แบบ Replica ที่ตั้ง `desiredCount` เท่ากับจำนวน instance ปัจจุบันและวางแบบ spread ตาม `instanceId`",
-        "สร้าง ECS service แบบ Replica พร้อม placement constraint `distinctInstance` เพื่อให้ task ไม่ซ้ำเครื่อง",
-        "สร้าง ECS service แบบ Daemon scheduling strategy",
-        "เรียก `RunTask` จาก user data ของ launch template เพื่อเริ่ม agent เมื่อ instance ใหม่ถูกสร้างขึ้น"
+        "Create an ECS service that uses the Replica strategy with `desiredCount` equal to the current number of instances and a spread placement on `instanceId`",
+        "Create an ECS service that uses the Replica strategy with a `distinctInstance` placement constraint so that tasks do not share an instance",
+        "Create an ECS service that uses the Daemon scheduling strategy",
+        "Call `RunTask` from the launch template's user data to start the agent when a new instance is created"
       ],
       "answerIndex": 2,
-      "explanation": "Daemon scheduling strategy ให้ ECS วาง task หนึ่งตัวบนทุก container instance ที่ลงทะเบียนในคลัสเตอร์ และวางให้อัตโนมัติเมื่อมี instance ใหม่ · Replica ที่กำหนด desiredCount ตายตัวต้องมีคนปรับตัวเลขเมื่อจำนวน instance เปลี่ยน ซึ่งไม่ตอบเงื่อนไขไม่ต้องปรับ configuration · `distinctInstance` กันไม่ให้ task ซ้ำเครื่อง แต่ไม่ได้บังคับให้ทุกเครื่องมี task และยังต้องมี desiredCount ที่ถูกต้อง · `RunTask` จาก user data เป็น standalone task ที่ ECS ไม่ได้ดูแลให้เริ่มใหม่เมื่อ crash และต้องดูแลสคริปต์เอง"
+      "explanation": "The Daemon scheduling strategy makes ECS place one task on every container instance registered in the cluster and place it automatically when a new instance joins · Replica with a fixed desiredCount requires someone to adjust the number when the instance count changes, which does not meet the no-configuration-change requirement · `distinctInstance` prevents tasks from sharing an instance but does not force every instance to have a task, and it still needs a correct desiredCount · `RunTask` from user data creates a standalone task that ECS does not restart after a crash and requires maintaining a script"
     }
   ]
 };

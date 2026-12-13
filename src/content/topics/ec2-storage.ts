@@ -1084,279 +1084,279 @@ const topic: Topic = {
   ],
   "examQuestions": [
     {
-      "q": "บริษัทค้าปลีกรันฐานข้อมูล self-managed บน EC2 ใน `us-east-1a` โดยเก็บข้อมูลบน EBS gp3 volume ขนาด 200 GB ทีม infra ต้องการย้ายข้อมูลนี้ไปให้ instance ตัวใหม่ใน `us-east-1b` ใช้งานต่อ เพราะ capacity ใน 1a เริ่มไม่พอ และต้องไม่เสียข้อมูลเดิม ข้อใดเป็นวิธีที่ทำได้จริงและ **ใช้ขั้นตอนมาตรฐานของ EBS**?",
+      "q": "A retail company runs a self-managed database on an EC2 instance in `us-east-1a`. The data is stored on a 200 GB EBS gp3 volume. The infrastructure team must move this data to a new instance in `us-east-1b` because capacity in 1a is running low. The existing data must not be lost. Which approach is feasible and **uses the standard EBS procedure**?",
       "options": [
-        "Detach volume จาก instance เดิมแล้ว attach เข้ากับ instance ใหม่ใน us-east-1b โดยตรงผ่าน console",
-        "สร้าง snapshot ของ volume แล้วสร้าง volume ใหม่จาก snapshot นั้นโดยเลือก AZ เป็น us-east-1b",
-        "เปิด EBS Multi-Attach บน volume เดิม (เปลี่ยนเป็น io2) แล้ว attach เข้ากับ instance ใน us-east-1b",
-        "แก้ attribute `AvailabilityZone` ของ volume ผ่าน `modify-volume` เป็น us-east-1b แล้ว attach ใหม่"
+        "Detach the volume from the original instance and attach it directly to the new instance in us-east-1b by using the console.",
+        "Create a snapshot of the volume, and then create a new volume from the snapshot in us-east-1b.",
+        "Enable EBS Multi-Attach on the existing volume (after changing it to io2) and attach it to the instance in us-east-1b.",
+        "Change the `AvailabilityZone` attribute of the volume to us-east-1b by using `modify-volume`, and then reattach the volume."
       ],
       "answerIndex": 1,
-      "explanation": "EBS volume ผูกกับ AZ เดียว ย้ายข้าม AZ ได้ด้วยการสร้าง **snapshot** แล้ว create volume จาก snapshot โดยเลือก AZ ปลายทาง · detach/attach ข้าม AZ ทำไม่ได้เพราะ instance กับ volume ต้องอยู่ AZ เดียวกัน · Multi-Attach (เฉพาะ io1/io2) ก็ต้องให้ instance ทั้งหมดอยู่ AZ เดียวกับ volume เช่นกัน · `modify-volume` เปลี่ยนขนาด/ประเภท/IOPS ได้ แต่ไม่มี parameter ให้เปลี่ยน AZ"
+      "explanation": "An EBS volume is tied to a single AZ. To move it across AZs, create a **snapshot** and then create a volume from the snapshot in the destination AZ · Detaching and attaching across AZs is not possible because the instance and the volume must be in the same AZ · Multi-Attach (io1/io2 only) also requires all instances to be in the same AZ as the volume · `modify-volume` can change the size, type, and IOPS, but it has no parameter to change the AZ"
     },
     {
-      "q": "ทีม DBA ของบริษัทประกันสำรอง EBS volume ของฐานข้อมูลด้วย snapshot รายคืนเป็นเวลา 30 วัน ข้อมูลเปลี่ยนเพียงไม่กี่เปอร์เซ็นต์ต่อวัน ผู้ดูแลใหม่เป็นห่วงเรื่องค่า storage และสงสัยว่าถ้าลบ snapshot ของคืนที่ 10 ที่อยู่ตรงกลางสาย จะทำให้ snapshot คืนที่ 11-30 กู้คืนไม่ได้หรือไม่ ข้อใดอธิบายพฤติกรรมของ EBS snapshot ได้ถูกต้อง?",
+      "q": "The DBA team at an insurance company backs up an EBS volume of a database with nightly snapshots that are retained for 30 days. Only a few percent of the data changes each day. A new administrator is concerned about storage costs and wonders whether deleting the snapshot from night 10, in the middle of the chain, would make snapshots 11 through 30 unrecoverable. Which statement correctly describes the behavior of EBS snapshots?",
       "options": [
-        "snapshot เป็น incremental และต้องลบตามลำดับจากเก่าสุดไปใหม่สุดเท่านั้น ระบบจึงจะปล่อยให้ลบ snapshot ได้",
-        "snapshot เป็น incremental ดังนั้นการลบตัวกลางจะทำให้ snapshot ที่ใหม่กว่าทั้งหมดต้องกู้ผ่าน support ของ AWS",
-        "snapshot เป็น incremental และ EBS ย้าย block ที่ยังอ้างอิงอยู่ไปให้ snapshot ถัดไปเอง จึงลบตัวกลางได้อย่างปลอดภัย",
-        "snapshot แต่ละตัวเป็น full copy ของ volume จึงลบตัวกลางได้โดยไม่กระทบ แต่ทำให้ค่า storage สูงตามจำนวน snapshot"
+        "Snapshots are incremental, and they can be deleted only in order from the oldest to the newest before the system allows a deletion.",
+        "Snapshots are incremental, so deleting a middle snapshot means all newer snapshots can be recovered only through AWS Support.",
+        "Snapshots are incremental, and EBS automatically retains the blocks that later snapshots still reference, so the middle snapshot can be deleted safely.",
+        "Each snapshot is a full copy of the volume, so a middle snapshot can be deleted without impact, but storage cost grows with the number of snapshots."
       ],
       "answerIndex": 2,
-      "explanation": "EBS snapshot เป็น **incremental** (เก็บเฉพาะ block ที่เปลี่ยนจากครั้งก่อน) และเมื่อลบ snapshot ตัวกลาง EBS จะรักษา block ที่ snapshot ตัวถัดไปยังอ้างอิงไว้ให้เอง ทุก snapshot ที่เหลือยังกู้ได้ครบ · ไม่มีข้อบังคับให้ลบตามลำดับเก่าไปใหม่ · ไม่ต้องกู้ผ่าน support เพราะไม่มีความเสียหายเกิดขึ้น · การบอกว่าเป็น full copy ผิด ตัวแรกเท่านั้นที่เก็บเต็ม ตัวถัดไปเก็บเฉพาะส่วนต่าง จึงประหยัดกว่าที่กล่าว"
+      "explanation": "EBS snapshots are **incremental** (only blocks changed since the previous snapshot are stored), and when a middle snapshot is deleted, EBS keeps the blocks that the next snapshot still references, so every remaining snapshot stays fully restorable · There is no requirement to delete snapshots from oldest to newest · No AWS Support recovery is needed because no damage occurs · Saying that each snapshot is a full copy is wrong: only the first snapshot stores everything, and later ones store only the differences, so the cost is lower than stated"
     },
     {
-      "q": "ฝ่าย compliance ของโรงพยาบาลต้องเก็บ EBS snapshot ของระบบเวชระเบียนเดิมไว้นานกว่า 7 ปี ปัจจุบัน snapshot รวมกัน 40 TB ถูกเก็บใน standard tier ของ region เดียว มีโอกาสเข้าถึงปีละไม่กี่ครั้ง และการกู้คืนรอได้หลายวัน ผู้บริหารต้องการ **ลดค่าจัดเก็บ snapshot ให้มากที่สุด** โดยไม่ลบข้อมูล ควรทำอย่างไร?",
+      "q": "The compliance department of a hospital must retain EBS snapshots of a legacy medical records system for more than 7 years. The snapshots total 40 TB, are stored in the standard tier of a single Region, are accessed only a few times a year, and can wait several days for a restore. Management wants to **reduce snapshot storage costs as much as possible** without deleting any data. What should the company do?",
       "options": [
-        "เปิด Fast Snapshot Restore กับ snapshot ทั้งหมดเพื่อให้ถูกจัดเก็บในรูปแบบที่ประหยัดกว่า",
-        "ตั้ง Recycle Bin retention rule 7 ปีให้ snapshot ถูกเก็บไว้ในระดับราคาที่ถูกกว่า",
-        "Copy snapshot ไป Region ที่ราคา EBS ต่อ GB ถูกกว่า แล้วลบ snapshot ต้นฉบับใน Region เดิม",
-        "ย้าย snapshot ที่ไม่ค่อยเข้าถึงไปยัง EBS Snapshot Archive tier"
+        "Enable Fast Snapshot Restore on all snapshots so that they are stored in a more economical format.",
+        "Configure a 7-year Recycle Bin retention rule so that the snapshots are kept at a lower price tier.",
+        "Copy the snapshots to a Region with a lower EBS price per GB, and then delete the original snapshots in the original Region.",
+        "Move the rarely accessed snapshots to the EBS Snapshot Archive tier."
       ],
       "answerIndex": 3,
-      "explanation": "**EBS Snapshot Archive** เป็น tier ที่ราคาถูกลงสูงสุดราว 75% เหมาะกับ snapshot ที่เก็บระยะยาวและไม่ต้องกู้เร็ว (กู้ได้โดยใช้เวลา 24-72 ชั่วโมง) · Fast Snapshot Restore เพิ่มค่าใช้จ่ายเพื่อให้กู้ volume ได้เร็วเต็มประสิทธิภาพ ไม่ลดค่า storage · Recycle Bin เก็บ snapshot ที่ถูกลบเพื่อกู้ภายหลังและมีค่า storage ตามปกติ ไม่ใช่ tier ราคาถูก · การ copy ข้าม Region มีค่า data transfer และค่าเก็บซ้ำระหว่างทำ อีกทั้งส่วนต่างราคาต่อ GB ระหว่าง Region ไม่ได้ให้ผลเท่ากับ Archive"
+      "explanation": "**EBS Snapshot Archive** is a tier that costs up to about 75% less and suits snapshots that are kept for the long term and do not need fast restores (restore takes 24-72 hours) · Fast Snapshot Restore adds cost so that volumes can be restored at full performance and does not reduce storage cost · Recycle Bin keeps deleted snapshots so they can be recovered later and is billed at the normal storage rate, so it is not a cheaper tier · Copying across Regions incurs data transfer charges and duplicate storage during the copy, and the per-GB price difference between Regions does not match the savings from Archive"
     },
     {
-      "q": "ระบบ ERP ของบริษัทผลิตล่มกลางสัปดาห์ ทีมต้องกู้ฐานข้อมูลจาก EBS snapshot ล่าสุดเพื่อให้บริการกลับมาโดยเร็วที่สุด แต่พบว่าเมื่อเดือนก่อน lifecycle policy ได้ย้าย snapshot ดังกล่าวไปอยู่ที่ Snapshot Archive tier แล้ว ผู้จัดการถามว่าจะกู้ได้ภายในกี่นาที ข้อใดอธิบายสถานการณ์นี้ได้ถูกต้อง?",
+      "q": "A manufacturing company's ERP system fails in the middle of the week. The team must restore the database from the latest EBS snapshot to bring the service back as quickly as possible. However, a lifecycle policy moved that snapshot to the Snapshot Archive tier last month. The manager asks how many minutes the recovery will take. Which statement correctly describes this situation?",
       "options": [
-        "ต้อง restore snapshot กลับมาที่ standard tier ก่อน ซึ่งใช้เวลา 24-72 ชั่วโมง จึงจะสร้าง volume ได้",
-        "สร้าง volume จาก archived snapshot ได้ทันที แต่ I/O จะช้ากว่า snapshot ใน standard tier จนกว่าจะ initialize เสร็จ",
-        "เปิด Fast Snapshot Restore บน archived snapshot เพื่อให้สร้าง volume ได้ภายในไม่กี่นาที",
-        "ใช้ EBS direct APIs อ่าน block จาก archived snapshot โดยตรงเพื่อสร้าง volume ภายในไม่กี่นาที"
+        "The snapshot must first be restored to the standard tier, which takes 24-72 hours, before a volume can be created.",
+        "A volume can be created from the archived snapshot immediately, but I/O is slower than with a snapshot in the standard tier until initialization completes.",
+        "Enable Fast Snapshot Restore on the archived snapshot so that a volume can be created within a few minutes.",
+        "Use the EBS direct APIs to read blocks directly from the archived snapshot so that a volume can be created within a few minutes."
       ],
       "answerIndex": 0,
-      "explanation": "snapshot ใน **Archive tier** ใช้สร้าง volume โดยตรงไม่ได้ ต้อง **restore กลับ standard tier** ก่อน ซึ่งใช้เวลาประมาณ 24-72 ชั่วโมง จึงไม่เหมาะกับ DR ที่ต้องการกู้เร็ว · ไม่ใช่ว่าสร้างได้ทันทีแล้วช้า แต่สร้างไม่ได้เลยจนกว่าจะ restore · FSR ใช้ได้เฉพาะ snapshot ใน standard tier ไม่ช่วยให้ restore จาก archive เร็วขึ้น · EBS direct APIs อ่าน block ของ snapshot ใน standard tier เท่านั้น ใช้กับ archived snapshot ไม่ได้ (ระยะ 90 วันเป็นช่วงขั้นต่ำที่ถูกคิดเงินหากย้ายออกก่อน ไม่ใช่ข้อห้ามไม่ให้ restore)"
+      "explanation": "A snapshot in the **Archive tier** cannot be used to create a volume directly. It must first be **restored to the standard tier**, which takes about 24-72 hours, so it is unsuitable for DR that needs a fast recovery · It is not the case that the volume can be created immediately but is slow: it cannot be created at all until the snapshot is restored · FSR works only with snapshots in the standard tier and does not speed up a restore from the archive · The EBS direct APIs read blocks only from snapshots in the standard tier and cannot be used with archived snapshots (the 90-day period is the minimum billed duration if a snapshot is moved out earlier, not a restriction that prevents restoring)"
     },
     {
-      "q": "ผู้ดูแลระบบของบริษัท fintech ลบ EBS snapshot ของ production database โดยไม่ตั้งใจระหว่างทำความสะอาด resource และเพิ่งรู้ตัวหลังจากนั้น 3 วัน ทีมไม่มี backup อื่นที่มีข้อมูลช่วงนั้น ผู้บริหารต้องการกลไกที่ **กู้ snapshot ที่ถูกลบไปแล้วได้** ในอนาคต โดยไม่ต้องทำสำเนาซ้ำซ้อนด้วยตัวเอง ควรตั้งค่าอะไร?",
+      "q": "An administrator at a fintech company accidentally deleted the EBS snapshot of a production database during a resource cleanup and noticed only 3 days later. The team has no other backup that contains the data from that period. Management wants a mechanism that **allows deleted snapshots to be recovered** in the future without manually keeping duplicate copies. What should the company configure?",
       "options": [
-        "เปิดใช้ EBS Snapshot Archive เพื่อให้ snapshot ที่ถูกลบถูกย้ายไป archive tier ก่อนลบจริง",
-        "ตั้ง Recycle Bin retention rule สำหรับ EBS snapshots โดยกำหนดจำนวนวันที่เก็บไว้ก่อนลบถาวร",
-        "เปิด Fast Snapshot Restore ให้ snapshot ที่สำคัญเพื่อให้กู้คืนจาก snapshot ที่ลบได้ภายใน 24 ชั่วโมง",
-        "เปิด account-level EBS encryption by default เพื่อป้องกันไม่ให้ snapshot ถูกลบโดยไม่ตั้งใจ"
+        "Enable EBS Snapshot Archive so that deleted snapshots are moved to the archive tier before they are actually deleted.",
+        "Create a Recycle Bin retention rule for EBS snapshots that specifies the number of days to retain deleted snapshots before they are permanently deleted.",
+        "Enable Fast Snapshot Restore on the important snapshots so that deleted snapshots can be recovered within 24 hours.",
+        "Enable account-level EBS encryption by default to prevent snapshots from being deleted accidentally."
       ],
       "answerIndex": 1,
-      "explanation": "**Recycle Bin** สำหรับ EBS snapshots (และ AMIs) เก็บ resource ที่ถูกลบไว้ตาม retention rule (1 วันถึง 1 ปี) ให้กู้คืนได้ภายหลัง · Snapshot Archive เป็น storage tier ที่ผู้ใช้เลือกย้ายเอง ไม่เกี่ยวกับการลบ · FSR เร่งความเร็วการ restore volume จาก snapshot ที่มีอยู่ ไม่ใช่กลไกกู้ snapshot ที่ถูกลบ · encryption by default เข้ารหัสข้อมูล ไม่ได้ป้องกันการลบ (การป้องกันการลบต้องใช้ IAM/Recycle Bin)"
+      "explanation": "**Recycle Bin** for EBS snapshots (and AMIs) keeps deleted resources according to a retention rule (1 day to 1 year) so that they can be recovered later · Snapshot Archive is a storage tier that users move snapshots to deliberately and is unrelated to deletion · FSR speeds up restoring volumes from existing snapshots and is not a way to recover deleted snapshots · Encryption by default encrypts data and does not prevent deletion (preventing deletion requires IAM or Recycle Bin)"
     },
     {
-      "q": "ทีมของบริษัท gaming ต้องกู้ฐานข้อมูลขนาด 1 TB จาก EBS snapshot ลงบน volume ใหม่ใน AZ หลักเพื่อ failover ครั้งนี้พบว่า volume ที่สร้างจาก snapshot มี latency สูงมากในช่วงแรก เพราะ block ถูกโหลดจาก S3 แบบ lazy ทีมต้องการให้ volume ที่ restore **ได้ performance เต็มที่ทันทีที่สร้างเสร็จ** แม้ต้องจ่ายเพิ่ม ควรเปิดอะไร?",
+      "q": "A gaming company's team must restore a 1 TB database from an EBS snapshot to a new volume in the primary AZ for a failover. They observed that the volume created from the snapshot had very high latency at first because blocks are lazily loaded from S3. The team wants the restored volume to **deliver full performance as soon as it is created**, even if it costs extra. What should the team enable?",
       "options": [
-        "EBS Snapshot Archive บน snapshot นั้นเพื่อให้ block ถูกเตรียมไว้ใกล้ volume มากขึ้น",
-        "ตั้ง Provisioned IOPS และ throughput ของ volume ใหม่ให้สูงสุดตอนสร้าง เพื่อให้โหลด block จาก S3 เร็วขึ้น",
-        "Fast Snapshot Restore (FSR) บน snapshot นั้นใน AZ ที่จะสร้าง volume",
-        "สร้าง volume ใหม่ใน AZ เดียวกับ snapshot เพื่อให้ block ถูกอ่านจาก storage ใกล้ที่สุดโดยไม่ผ่าน S3"
+        "EBS Snapshot Archive on the snapshot so that the blocks are staged closer to the volume.",
+        "The maximum Provisioned IOPS and throughput on the new volume at creation time so that blocks load from S3 faster.",
+        "Fast Snapshot Restore (FSR) on the snapshot in the AZ where the volume will be created.",
+        "Create the new volume in the same AZ as the snapshot so that blocks are read from the nearest storage without going through S3."
       ],
       "answerIndex": 2,
-      "explanation": "volume ที่สร้างจาก snapshot จะดึง block จาก S3 แบบ lazy-load ทำให้ I/O ครั้งแรกช้า **Fast Snapshot Restore** เตรียม snapshot ให้ volume ที่สร้างใน AZ ที่เปิดไว้ได้ full performance ทันที (คิดค่าใช้จ่ายเพิ่มต่อชั่วโมงต่อ AZ) · Snapshot Archive ลดค่า storage แต่ทำให้ restore ช้ากว่า · IOPS/throughput ที่สูงขึ้นไม่ได้ทำให้ block ที่ยังไม่ถูกโหลดจาก S3 มาเร็วขึ้น · snapshot เก็บใน S3 ไม่ผูกกับ AZ การสร้างใน AZ เดียวกันไม่ข้ามการ lazy-load"
+      "explanation": "A volume created from a snapshot lazy-loads blocks from S3, so the first I/O is slow. **Fast Snapshot Restore** prepares the snapshot so that volumes created in the enabled AZs get full performance immediately (billed extra per hour per AZ) · Snapshot Archive lowers storage cost but makes restores slower · Higher IOPS/throughput does not make blocks that have not yet been loaded from S3 arrive faster · Snapshots are stored in S3 and are not tied to an AZ, so creating the volume in the same AZ does not avoid the lazy load"
     },
     {
-      "q": "บริษัทอีคอมเมิร์ซใช้ Auto Scaling group ที่ launch instance ใหม่ตอน traffic พุ่ง instance ต้องรัน User Data ติดตั้ง Java, agent monitoring และ dependency หลายตัวซึ่งใช้เวลาราว 8 นาทีก่อนผ่าน health check ทำให้ scale out ไม่ทันช่วงโปรโมชัน ทีมต้องการให้ instance ใหม่ **พร้อมให้บริการเร็วที่สุด** โดยยังคง OS และ configuration เดิมทุกอย่าง ควรทำอย่างไร?",
+      "q": "An e-commerce company uses an Auto Scaling group that launches new instances when traffic spikes. Each new instance runs a User Data script that installs Java, a monitoring agent, and several dependencies, which takes about 8 minutes before the instance passes its health check. As a result, the group cannot scale out fast enough during promotions. The team wants new instances to be **ready to serve as quickly as possible** while keeping the same OS and configuration. What should the team do?",
       "options": [
-        "เพิ่มขนาด instance type ใน launch template ให้ใหญ่ขึ้นหนึ่งขั้นเพื่อให้ขั้นตอนติดตั้งใน User Data เสร็จเร็วขึ้น",
-        "เปิด Fast Snapshot Restore ให้ snapshot ของ AMI เพื่อให้ boot และติดตั้ง software เร็วขึ้น",
-        "ย้ายขั้นตอนติดตั้งทั้งหมดไปรันเป็น EC2 Image Builder pipeline ทุกครั้งที่ instance start",
-        "สร้าง custom AMI ที่ติดตั้ง software ไว้ล่วงหน้า และให้ launch template อ้าง AMI นั้น"
+        "Increase the instance type in the launch template by one size so that the User Data installation steps finish faster.",
+        "Enable Fast Snapshot Restore on the AMI's snapshot so that the instance boots and installs the software faster.",
+        "Move all installation steps into an EC2 Image Builder pipeline that runs every time an instance starts.",
+        "Create a custom AMI with the software preinstalled, and reference that AMI in the launch template."
       ],
       "answerIndex": 3,
-      "explanation": "การ bake software ลงใน **custom AMI** ทำให้ instance ใหม่ boot แล้วพร้อมทันทีโดยไม่ต้องติดตั้งซ้ำ ลดเวลา bootstrap จากหลายนาทีเหลือไม่กี่วินาที · instance ใหญ่ขึ้นเร่ง CPU/เครือข่าย แต่ขั้นตอนดาวน์โหลด/ติดตั้งแพ็กเกจใน User Data ยังต้องทำทุกครั้ง ไม่ได้หายไป · FSR ช่วยเรื่อง latency ของการอ่าน block จาก snapshot แต่ไม่ข้ามขั้นตอนติดตั้ง · Image Builder ใช้สร้าง AMI ล่วงหน้าได้ แต่ถ้ารันตอน instance start จะไม่ลดเวลา"
+      "explanation": "Baking the software into a **custom AMI** means a new instance is ready right after it boots without reinstalling, which reduces bootstrap time from several minutes to a few seconds · A larger instance speeds up CPU and networking, but the download and install steps in User Data still run every time and do not go away · FSR helps with the latency of reading blocks from a snapshot but does not skip the installation steps · Image Builder can create AMIs ahead of time, but running it at instance start does not reduce the time"
     },
     {
-      "q": "ทีมของบริษัท SaaS ต้องสร้าง AMI จาก production web server ที่กำลังรันอยู่ เพื่อใช้ launch instance ใหม่ใน Auto Scaling group เซิร์ฟเวอร์มีการเขียนไฟล์ log และ cache อยู่ตลอด ทีมต้องการให้ AMI และ snapshot ที่ได้มี **file system ที่ consistent** และยอมให้เกิด downtime สั้น ๆ ได้ในช่วง maintenance ควรสร้าง AMI อย่างไร?",
+      "q": "A SaaS company's team must create an AMI from a running production web server to launch new instances in an Auto Scaling group. The server continuously writes log and cache files. The team wants the resulting AMI and snapshots to have a **consistent file system** and can tolerate a brief downtime during a maintenance window. How should the AMI be created?",
       "options": [
-        "ใช้ Create Image โดยไม่เลือก no-reboot เพื่อให้ EC2 reboot instance ก่อนถ่าย snapshot",
-        "ใช้ `aws ec2 create-image --no-reboot` เพื่อให้ snapshot ถูกถ่ายขณะที่ file system ยังทำงานอยู่",
-        "ถ่าย snapshot ของ root volume ขณะ instance รันอยู่ แล้ว register เป็น AMI ด้วย `register-image`",
-        "เปิด Recycle Bin ไว้ก่อนแล้วสร้าง AMI จากสำเนา instance ที่ถูกเก็บไว้ในนั้น"
+        "Use Create Image without selecting the no-reboot option, so that EC2 reboots the instance before taking the snapshots.",
+        "Use `aws ec2 create-image --no-reboot` so that the snapshots are taken while the file system is still running.",
+        "Take a snapshot of the root volume while the instance is running, and then register it as an AMI by using `register-image`.",
+        "Enable Recycle Bin first, and then create the AMI from a copy of the instance that is retained there."
       ],
       "answerIndex": 0,
-      "explanation": "โดยค่าเริ่มต้น Create Image จะ **reboot instance** ก่อนถ่าย snapshot เพื่อให้ file system consistent · `--no-reboot` ข้ามการ reboot จึงไม่รับประกัน consistency (ข้อมูลที่ค้างใน buffer อาจไม่ถูกเขียน) · snapshot ขณะรันโดยไม่หยุด I/O ก็มีความเสี่ยงเดียวกัน และ register-image เองก็ไม่ได้แก้ปัญหานั้น · Recycle Bin เก็บ AMI/snapshot ที่ถูกลบเท่านั้น ไม่ใช่เครื่องมือสร้าง AMI จาก instance"
+      "explanation": "By default, Create Image **reboots the instance** before taking snapshots so that the file system is consistent · `--no-reboot` skips the reboot and therefore does not guarantee consistency (data in buffers may not be flushed) · Taking a snapshot of a running instance without pausing I/O carries the same risk, and register-image by itself does not solve that problem · Recycle Bin retains only deleted AMIs and snapshots and is not a tool for creating an AMI from an instance"
     },
     {
-      "q": "บริษัทมี AMI ของระบบ web ใน `us-east-1` และกำหนดแผน DR ให้ launch instance จาก AMI เดียวกันใน `eu-west-1` เมื่อ region หลักล่ม วิศวกรเปิดหน้า launch instance ใน eu-west-1 แล้วหา AMI ไม่พบ ทั้งที่ account เป็นของบริษัทเอง และ launch template เดิมอ้าง AMI ID จาก us-east-1 ควรทำอย่างไร?",
+      "q": "A company has a web system AMI in `us-east-1`, and its DR plan is to launch instances from the same AMI in `eu-west-1` if the primary Region fails. An engineer opens the launch instance page in eu-west-1 and cannot find the AMI, even though the AMI belongs to the company's own account. The existing launch template references the AMI ID from us-east-1. What should the engineer do?",
       "options": [
-        "แก้ region ใน launch template เป็น eu-west-1 แล้วใช้ AMI ID เดิมจาก us-east-1 ต่อไป",
-        "copy AMI ไปยัง eu-west-1 แล้วใช้ AMI ID ใหม่ที่ได้ใน launch template ของ region นั้น",
-        "แชร์ AMI ให้ account ของตัวเองอีกครั้งผ่าน launch permission เพื่อให้มองเห็นใน eu-west-1",
-        "เปิด cross-region replication ของ EBS snapshot ที่ AMI ใช้ แล้วรอให้ AMI ปรากฏใน eu-west-1 เอง"
+        "Change the Region in the launch template to eu-west-1 and continue using the original AMI ID from us-east-1.",
+        "Copy the AMI to eu-west-1, and use the new AMI ID in the launch template for that Region.",
+        "Share the AMI again with the company's own account through launch permissions so that it becomes visible in eu-west-1.",
+        "Enable cross-Region replication of the EBS snapshots that the AMI uses, and wait for the AMI to appear in eu-west-1 on its own."
       ],
       "answerIndex": 1,
-      "explanation": "AMI เป็น **regional resource** ใช้ข้าม region ไม่ได้ ต้อง **copy AMI** ไป region ปลายทาง ซึ่งจะได้ AMI ID ใหม่ที่ใช้ launch ใน region นั้น · AMI ID ของแต่ละ region ไม่เหมือนกัน ใช้ ID เดิมข้าม region ไม่ได้ · launch permission ใช้แชร์ข้าม account ไม่ใช่ข้าม region · EBS ไม่มีฟีเจอร์ replication snapshot ข้าม region อัตโนมัติที่สร้าง AMI ให้เอง ต้องสั่ง copy เอง"
+      "explanation": "An AMI is a **Regional resource** and cannot be used across Regions. The AMI must be **copied** to the destination Region, which produces a new AMI ID that is used to launch in that Region · AMI IDs differ in each Region, so the original ID cannot be reused across Regions · Launch permissions are for sharing across accounts, not across Regions · EBS has no automatic cross-Region snapshot replication feature that creates an AMI for you; you must run the copy yourself"
     },
     {
-      "q": "บริษัท A แชร์ AMI ที่เข้ารหัสด้วย customer managed KMS key ให้ account ของบริษัท B ผ่าน launch permission ใน region เดียวกัน เมื่อทีมของ B พยายาม launch instance จาก AMI นั้นกลับได้ข้อผิดพลาดเรื่อง KMS permission ทีมของ A ยืนยันแล้วว่า launch permission ถูกตั้งถูกต้อง และ snapshot ก็ถูกแชร์ด้วย ต้องทำอะไรเพิ่มเพื่อให้ B ใช้ AMI ได้?",
+      "q": "Company A shares an AMI encrypted with a customer managed KMS key with Company B's account through launch permissions in the same Region. When Company B's team tries to launch an instance from the AMI, they get a KMS permission error. Company A's team has confirmed that the launch permission is set correctly and that the snapshot is also shared. What additional step is required so that Company B can use the AMI?",
       "options": [
-        "ตั้ง AMI ให้เป็น public เพื่อให้ account ใดก็ copy ได้โดยไม่ต้องใช้ key",
-        "เปลี่ยน key ของ AMI เป็น AWS managed key (`aws/ebs`) แล้วแชร์ AMI ต่อให้ account B ตามเดิม",
-        "แชร์ KMS key ให้ account ของ B ใช้งานได้ผ่าน key policy และให้ B มี IAM permission ใช้ key นั้น",
-        "ให้ account B เปิด account-level EBS encryption by default ก่อน copy AMI"
+        "Make the AMI public so that any account can copy it without needing the key.",
+        "Change the AMI's key to an AWS managed key (`aws/ebs`), and then share the AMI with Account B as before.",
+        "Share the KMS key with Company B's account through the key policy, and grant Company B an IAM permission to use that key.",
+        "Have Account B enable account-level EBS encryption by default before copying the AMI."
       ],
       "answerIndex": 2,
-      "explanation": "AMI ที่เข้ารหัสด้วย **customer managed key** ต้องให้ account ปลายทางมีสิทธิ์ใช้ KMS key นั้นด้วย (key policy อนุญาต account B และ IAM ของ B ได้สิทธิ์) ไม่เช่นนั้น copy/launch จะ fail · AMI ที่เข้ารหัสไม่สามารถตั้ง public ได้ · การเข้ารหัสด้วย AWS managed key (`aws/ebs`) ทำให้แชร์ข้าม account ไม่ได้เพราะ key policy แก้ไขไม่ได้ · encryption by default ของ B เป็นการตั้งค่าฝั่ง B ไม่ได้ให้สิทธิ์ใช้ key ของ A"
+      "explanation": "An AMI encrypted with a **customer managed key** requires that the destination account also be allowed to use that KMS key (the key policy allows Account B, and B's IAM grants permission), or the copy/launch fails · An encrypted AMI cannot be made public · An AMI encrypted with an AWS managed key (`aws/ebs`) cannot be shared across accounts because its key policy cannot be edited · B's encryption by default is a setting on B's side and does not grant permission to use A's key"
     },
     {
-      "q": "ทีม platform ของบริษัทต้องการลบ AMI รุ่นเก่า 50 รุ่นเพื่อลดค่าใช้จ่ายที่เกี่ยวข้องทั้งหมด วิศวกรทำ deregister AMI ทุกตัวผ่าน console แล้ว แต่ปลายเดือนยังพบค่า EBS snapshot ในใบแจ้งหนี้อยู่ ทีมต้องการให้ **ค่าใช้จ่ายที่เกี่ยวกับ AMI เหล่านี้หมดไป** ควรทำอะไรเพิ่ม?",
+      "q": "A company's platform team wants to delete 50 old AMIs to eliminate all related costs. The engineers deregistered every AMI through the console, but EBS snapshot charges still appear on the invoice at the end of the month. The team wants the **costs associated with these AMIs to go away**. What else should the team do?",
       "options": [
-        "ลบ instance ทั้งหมดที่เคย launch จาก AMI เหล่านั้น เพราะ snapshot จะถูกลบเมื่อไม่มี instance อ้างอิง",
-        "รออีก 24 ชั่วโมงหลัง deregister เพราะ AWS จะลบ snapshot ที่ไม่มี AMI อ้างอิงให้เอง",
-        "ย้าย snapshot เข้า Recycle Bin เพื่อให้ค่า storage ระหว่างช่วง retention ไม่ถูกคิดเงิน",
-        "ลบ EBS snapshots ที่ AMI เหล่านั้นสร้างไว้ เพราะ deregister AMI ไม่ลบ snapshot ให้อัตโนมัติ"
+        "Delete all instances that were launched from those AMIs, because the snapshots are deleted when no instances reference them.",
+        "Wait another 24 hours after deregistering, because AWS automatically deletes snapshots that no AMI references.",
+        "Move the snapshots to Recycle Bin so that storage is not charged during the retention period.",
+        "Delete the EBS snapshots that the AMIs created, because deregistering an AMI does not automatically delete its snapshots."
       ],
       "answerIndex": 3,
-      "explanation": "การ **deregister AMI** แค่ยกเลิกการลงทะเบียน AMI ไม่ลบ **EBS snapshot** ที่อยู่เบื้องหลัง ซึ่งยังคิดค่า storage จนกว่าจะลบเอง (ปัจจุบัน deregister ด้วย `--delete-associated-snapshots` ได้ แต่ค่าเริ่มต้นไม่ลบ snapshot) · การลบ instance ไม่เกี่ยวกับ snapshot ของ AMI · AWS ไม่ลบ snapshot ที่ถูกทิ้งไว้ให้อัตโนมัติ · snapshot ใน Recycle Bin ยังคิดค่า storage ตามปกติตลอดช่วง retention จึงไม่ช่วยลดค่าใช้จ่าย"
+      "explanation": "**Deregistering an AMI** only removes its registration and does not delete the underlying **EBS snapshots**, which continue to incur storage charges until you delete them (you can now deregister with `--delete-associated-snapshots`, but by default snapshots are not deleted) · Deleting instances has no effect on an AMI's snapshots · AWS does not automatically delete orphaned snapshots · Snapshots in Recycle Bin are still billed at the normal storage rate throughout the retention period, so this does not reduce cost"
     },
     {
-      "q": "ทีม analytics ของบริษัทโฆษณารันงาน sort ข้อมูลขนาดใหญ่บน EC2 ที่ต้องมี scratch space ชั่วคราวเพื่อเก็บผลระหว่างทางด้วย IOPS และ latency ที่ดีที่สุดเท่าที่เป็นไปได้ ผลลัพธ์สุดท้ายถูกเขียนลง S3 อยู่แล้ว และข้อมูลระหว่างทางสร้างใหม่ได้ ผู้จัดการต้องการ **I/O performance สูงสุด** ต่อ instance ควรเลือก storage ใด?",
+      "q": "The analytics team at an advertising company runs a large data sort job on EC2 that needs temporary scratch space for intermediate results, with the best possible IOPS and latency. The final output is already written to S3, and the intermediate data can be regenerated. The manager wants the **highest I/O performance** per instance. Which storage should the team choose?",
       "options": [
-        "Instance Store ที่เป็น local NVMe disk ติดกับ physical host",
-        "EBS io2 Block Express ที่ provision IOPS สูงสุดและ latency ต่ำกว่า 1 ms",
-        "EBS gp3 ที่ปรับ IOPS 80,000 และ throughput 2,000 MiB/s ให้ตรงกับงาน",
-        "Amazon EFS แบบ Max I/O performance mode ที่ scale throughput อัตโนมัติ"
+        "An Instance Store, which is a local NVMe disk attached to the physical host.",
+        "An EBS io2 Block Express volume with the maximum provisioned IOPS and latency below 1 ms.",
+        "An EBS gp3 volume tuned to 80,000 IOPS and 2,000 MiB/s of throughput to match the workload.",
+        "Amazon EFS in Max I/O performance mode, which scales throughput automatically."
       ],
       "answerIndex": 0,
-      "explanation": "**Instance Store** เป็น local disk ที่ติดกับ physical server จึงให้ IOPS และ latency ดีกว่า network storage (EBS/EFS) และเหมาะกับข้อมูลชั่วคราวหรือสร้างใหม่ได้ (scratch, cache, buffer) · io2 Block Express เร็วมากแต่เป็น network-attached ยังมี latency สูงกว่า local NVMe และมีค่าใช้จ่ายเพิ่ม · gp3 80,000 IOPS ยังต่ำกว่าและมี overhead ของเครือข่าย · EFS เป็น shared file system ผ่าน NFS มี latency สูงกว่าทั้ง EBS และ Instance Store"
+      "explanation": "An **Instance Store** is a local disk attached to the physical server, so it delivers better IOPS and latency than network storage (EBS/EFS) and suits temporary or regenerable data (scratch, cache, buffer) · io2 Block Express is very fast but network-attached, still has higher latency than local NVMe, and costs extra · gp3 at 80,000 IOPS is still lower and carries network overhead · EFS is a shared file system over NFS and has higher latency than both EBS and Instance Store"
     },
     {
-      "q": "แอป session cache ของบริษัทค้าปลีกเก็บข้อมูลบน Instance Store ของ EC2 (i3.large) ต่อมาทีม ops ต้อง stop instance เพื่อเปลี่ยน instance type แล้ว start ใหม่ พบว่าข้อมูลทั้งหมดบน Instance Store หายไป ทั้งที่ instance ไม่ได้ถูก terminate และไม่มีใครลบข้อมูลเอง ข้อใดอธิบายสาเหตุได้ถูกต้อง?",
+      "q": "A retail company's session cache application stores data on the Instance Store of an EC2 instance (i3.large). The ops team later had to stop the instance to change the instance type and then started it again, and found that all data on the Instance Store was gone, even though the instance was not terminated and nobody deleted the data. Which statement correctly explains the cause?",
       "options": [
-        "ข้อมูลหายเพราะไม่ได้ตั้ง Delete on Termination เป็น false ให้ Instance Store ตอน launch",
-        "Instance Store เป็น ephemeral storage ข้อมูลหายเมื่อ instance stop, terminate หรือ hardware ล้มเหลว",
-        "ข้อมูลหายเฉพาะตอน terminate ส่วน stop/start เก็บข้อมูลไว้ได้ แต่การเปลี่ยน instance type ทำให้ข้อมูลหาย",
-        "ข้อมูลหายเพราะต้อง snapshot Instance Store ก่อน stop ทุกครั้ง ซึ่ง AWS ทำให้อัตโนมัติเฉพาะ Nitro instances"
+        "The data was lost because Delete on Termination was not set to false for the Instance Store at launch.",
+        "An Instance Store is ephemeral storage, and its data is lost when the instance is stopped or terminated or when the hardware fails.",
+        "The data is lost only on termination; stop/start preserves it, but changing the instance type causes the data to be lost.",
+        "The data was lost because the Instance Store must be snapshotted before every stop, which AWS automates only for Nitro instances."
       ],
       "answerIndex": 1,
-      "explanation": "**Instance Store เป็น ephemeral** ข้อมูลอยู่ได้เฉพาะช่วงที่ instance ยังรันบน host เดิม และหายเมื่อ stop, terminate หรือเมื่อ hardware มีปัญหา (reboot ไม่ทำให้หาย) · Delete on Termination เป็น attribute ของ EBS volume ไม่ใช่ Instance Store · stop เพียงอย่างเดียวก็ทำให้ข้อมูลหายแล้ว ไม่ต้องรอเปลี่ยน type · Instance Store snapshot ไม่ได้ และ AWS ไม่ทำให้อัตโนมัติสำหรับ instance ใด"
+      "explanation": "An **Instance Store is ephemeral**. Data persists only while the instance keeps running on the same host and is lost on stop, on terminate, or when the hardware has a problem (a reboot does not cause loss) · Delete on Termination is an attribute of an EBS volume, not of an Instance Store · A stop alone already causes data loss, so there is no need to wait for the type change · An Instance Store cannot be snapshotted, and AWS does not automate this for any instance"
     },
     {
-      "q": "ทีม ML ของบริษัทโทรคมนาคมต้องประมวลผล log ปริมาณหลายร้อย GB แบบอ่านต่อเนื่อง (sequential) บน EC2 ทุกคืนเพื่อทำ big data analytics งานนี้ไม่ใช่ random I/O IOPS จึงไม่ใช่ปัญหา แต่ต้องการ throughput ต่อเนื่องสูง และต้องการลดค่าใช้จ่ายของ data volume (ไม่ใช่ boot volume) ให้ต่ำที่สุดเท่าที่ตอบโจทย์ ควรเลือก volume type ใด?",
+      "q": "A telecommunications company's ML team must process hundreds of GB of logs with sequential reads on EC2 every night for big data analytics. The job does not involve random I/O, so IOPS is not a concern, but it needs high sustained throughput. The team also wants to keep the cost of the data volume (not the boot volume) as low as possible while meeting the requirement. Which volume type should the team choose?",
       "options": [
-        "sc1 (Cold HDD) ซึ่งราคาต่อ GB ต่ำที่สุดและออกแบบมาสำหรับข้อมูลที่เข้าถึงไม่บ่อย",
-        "gp3 โดยปรับ throughput เป็น 1,000 MiB/s และ IOPS 16,000 ให้ตรงกับงาน",
+        "sc1 (Cold HDD), which has the lowest price per GB and is designed for infrequently accessed data.",
+        "gp3 with throughput tuned to 1,000 MiB/s and IOPS to 16,000 to match the workload.",
         "st1 (Throughput Optimized HDD)",
-        "io2 Block Express ที่ให้ throughput สูงสุดในตระกูล EBS พร้อม latency ต่ำกว่า 1 ms"
+        "io2 Block Express, which offers the highest throughput in the EBS family with latency below 1 ms."
       ],
       "answerIndex": 2,
-      "explanation": "สำหรับ workload แบบ big data / log processing ที่ throughput สูงและอ่านต่อเนื่อง **st1** ให้ throughput ดีด้วยราคาต่อ GB ต่ำกว่า SSD · sc1 ถูกกว่าแต่ออกแบบสำหรับข้อมูลเย็นที่เข้าถึงน้อย throughput ต่ำกว่า st1 ไม่เหมาะกับงานทุกคืน · gp3 ทำ throughput ได้ แต่ SSD ราคาต่อ GB สูงกว่า st1 และโจทย์เน้นประหยัดและ IOPS ไม่สำคัญ · io2 Block Express เกินความจำเป็นและแพงที่สุด"
+      "explanation": "For big data and log processing workloads with high, sequential throughput, **st1** delivers good throughput at a lower price per GB than SSD · sc1 is cheaper but is designed for cold, infrequently accessed data, has lower throughput than st1, and is not suited to a nightly job · gp3 can reach the throughput, but SSD costs more per GB than st1, and the requirement emphasizes cost savings while IOPS is unimportant · io2 Block Express is overkill and the most expensive"
     },
     {
-      "q": "บริษัทตลาดซื้อขายหลักทรัพย์รัน database บน EC2 ที่ต้องการ 90,000 IOPS แบบ sub-millisecond latency และ durability สูงเพราะเป็น mission-critical ทีมรู้ว่า io1 รองรับ 64,000 IOPS และ gp3 รองรับ 80,000 IOPS ผู้ออกแบบต้องเลือก volume type ที่ **ตอบทั้งตัวเลข IOPS และ latency ที่กำหนด** ควรใช้อะไร?",
+      "q": "A securities trading company runs a database on EC2 that requires 90,000 IOPS with sub-millisecond latency and high durability because it is mission-critical. The team knows that io1 supports 64,000 IOPS and gp3 supports 80,000 IOPS. The architect must choose a volume type that **meets both the IOPS and latency requirements**. Which volume type should the architect use?",
       "options": [
-        "gp3 ที่ปรับ IOPS สูงสุด 80,000 และ throughput 2,000 MiB/s ซึ่งเป็น SSD ทั่วไปที่เร็วที่สุด",
-        "io1 ที่ provision IOPS ได้สูงสุด 64,000 บน Nitro instances ทุกขนาด",
-        "gp2 ที่ volume ขนาด 5,334 GB ให้ 16,000 IOPS และ burst ได้ต่อเนื่อง",
-        "io2 Block Express ที่รองรับสูงสุด 256,000 IOPS และ latency ต่ำกว่า 1 ms"
+        "gp3 tuned to the maximum of 80,000 IOPS and 2,000 MiB/s of throughput, which is the fastest general-purpose SSD.",
+        "io1 provisioned up to 64,000 IOPS on Nitro instances of any size.",
+        "gp2 with a 5,334 GB volume, which provides 16,000 IOPS and can burst continuously.",
+        "io2 Block Express, which supports up to 256,000 IOPS with latency below 1 ms."
       ],
       "answerIndex": 3,
-      "explanation": "เมื่อต้องการ 90,000 IOPS พร้อม sub-ms latency สำหรับงาน mission-critical **io2 Block Express** (สูงสุด 256,000 IOPS, latency ต่ำกว่า 1 ms, durability สูง) คือคำตอบ · gp3 สูงสุด 80,000 IOPS จึงไม่ถึง 90,000 · io1 สูงสุด 64,000 IOPS ต่ำกว่าที่ต้องการ · gp2 สูงสุด 16,000 IOPS ที่ขนาด 5,334 GB และ burst เป็นของ volume เล็กเท่านั้น"
+      "explanation": "For 90,000 IOPS with sub-millisecond latency in a mission-critical workload, **io2 Block Express** (up to 256,000 IOPS, latency below 1 ms, high durability) is the answer · gp3 tops out at 80,000 IOPS, which does not reach 90,000 · io1 tops out at 64,000 IOPS, below the requirement · gp2 maxes out at 16,000 IOPS at 5,334 GB, and bursting applies only to small volumes"
     },
     {
-      "q": "ทีมของสตาร์ทอัพต้องการลดค่าใช้จ่ายของ EC2 instance ขนาดเล็กที่เก็บข้อมูลเพียง 20 GB บน root volume และเห็นว่า HDD อย่าง st1 หรือ sc1 ราคาต่อ GB ถูกกว่า SSD มาก จึงอยากเปลี่ยน root (boot) volume ของ AMI เดิมเป็น HDD เพื่อประหยัด ข้อใดถูกต้องเกี่ยวกับการใช้ HDD เป็น boot volume?",
+      "q": "A startup wants to reduce the cost of a small EC2 instance that stores only 20 GB on its root volume. The team sees that HDD volumes such as st1 or sc1 cost much less per GB than SSD and wants to change the root (boot) volume of the existing AMI to HDD to save money. Which statement is correct about using HDD as a boot volume?",
       "options": [
-        "ใช้ไม่ได้ boot volume ต้องเป็น SSD (gp2, gp3, io1, io2) เท่านั้น",
-        "ใช้ st1 เป็น boot volume ได้เมื่อมีขนาดอย่างน้อย 125 GiB ส่วน sc1 ใช้ไม่ได้",
-        "ใช้ได้ทั้ง st1 และ sc1 หากเลือก Delete on Termination และ Instance Store เป็นอุปกรณ์สำรอง",
-        "ใช้ได้ทั้งสองชนิดหากเปิด Multi-Attach บน volume และ instance เป็นรุ่น Nitro"
+        "It is not possible. A boot volume must be SSD (gp2, gp3, io1, or io2).",
+        "st1 can be used as a boot volume if it is at least 125 GiB, but sc1 cannot be used.",
+        "Both st1 and sc1 can be used if Delete on Termination is selected and an Instance Store is used as a backup device.",
+        "Both can be used if Multi-Attach is enabled on the volume and the instance is a Nitro type."
       ],
       "answerIndex": 0,
-      "explanation": "EBS volume ที่เป็น **root/boot volume** ต้องเป็น SSD (gp2, gp3, io1, io2) เท่านั้น ส่วน HDD (**st1, sc1**) ใช้เป็น data volume ได้เท่านั้น ไม่ว่าขนาดจะเท่าใด · ขนาดขั้นต่ำ 125 GiB เป็นข้อจำกัดของ st1/sc1 ในฐานะ data volume ไม่ใช่เงื่อนไขการเป็น boot volume · Delete on Termination และ Instance Store ไม่เกี่ยวข้องกับการเลือก volume type สำหรับ boot · Multi-Attach รองรับเฉพาะ io1/io2 และไม่ทำให้ HDD เป็น boot ได้"
+      "explanation": "An EBS **root/boot volume** must be SSD (gp2, gp3, io1, or io2). HDD (**st1, sc1**) can be used only as data volumes, regardless of size · The 125 GiB minimum is a limit of st1/sc1 as data volumes and is not a condition for being a boot volume · Delete on Termination and Instance Store have nothing to do with choosing a boot volume type · Multi-Attach is supported only on io1/io2 and does not make an HDD bootable"
     },
     {
-      "q": "บริษัทผลิตสินค้ามี cluster database ที่ต้องการให้ EC2 หลายตัวใน AZ เดียวกัน เขียนไปยัง EBS volume เดียวพร้อมกันเพื่อ high availability โดย application จัดการ concurrent write เองได้ ทีมวางแผนใช้ gp3 volume ฟอร์แมตเป็น XFS แล้วเปิด Multi-Attach ข้อใดคือการตั้งค่าที่ **ถูกต้องและรองรับการเขียนพร้อมกัน**?",
+      "q": "A manufacturing company has a database cluster in which multiple EC2 instances in the same AZ must write to a single EBS volume at the same time for high availability, and the application handles concurrent writes itself. The team plans to use a gp3 volume formatted as XFS with Multi-Attach enabled. Which configuration is **correct and supports concurrent writes**?",
       "options": [
-        "ใช้ gp3 ต่อไปแต่เปลี่ยน file system เป็น EXT4 เพราะรองรับ concurrent write ได้ดีกว่า XFS",
-        "ใช้ io2 volume กับ cluster-aware file system เช่น GFS2 โดยให้ instance ทั้งหมดอยู่ AZ เดียวกัน",
-        "ใช้ io2 กับ XFS ปกติ เพราะ Multi-Attach จัดการ consistency ของ file system ให้ instance ทุกตัวเอง",
-        "ใช้ io1 โดยให้ instance แต่ละตัวอยู่คนละ AZ ภายใน Region เดียวกันเพื่อกระจายความเสี่ยงของ AZ"
+        "Keep using gp3 but change the file system to EXT4, because it handles concurrent writes better than XFS.",
+        "Use an io2 volume with a cluster-aware file system such as GFS2, with all instances in the same AZ.",
+        "Use io2 with standard XFS, because Multi-Attach manages file system consistency for all instances.",
+        "Use io1 with each instance in a different AZ within the same Region to spread AZ risk."
       ],
       "answerIndex": 1,
-      "explanation": "Multi-Attach รองรับเฉพาะ **io1/io2** (ไม่ใช่ gp3) และ instance ทั้งหมดต้องอยู่ **AZ เดียวกับ volume** ส่วน file system ต้องเป็น **cluster-aware** (เช่น GFS2) เพราะ XFS/EXT4 ไม่รองรับการเขียนจากหลาย host พร้อมกัน · XFS/EXT4 เป็น file system ปกติ ไม่ใช่ cluster-aware ไม่ว่ารุ่นไหน · Multi-Attach ไม่จัดการ consistency ให้ file system · การให้ instance อยู่คนละ AZ ทำไม่ได้ เพราะ volume ผูกกับ AZ เดียว"
+      "explanation": "Multi-Attach is supported only on **io1/io2** (not gp3), and all instances must be in the **same AZ as the volume**. The file system must be **cluster-aware** (for example, GFS2) because XFS/EXT4 do not support simultaneous writes from multiple hosts · XFS/EXT4 are standard file systems and are not cluster-aware in any version · Multi-Attach does not manage file system consistency · Placing instances in different AZs is not possible because a volume is tied to a single AZ"
     },
     {
-      "q": "นักพัฒนาของบริษัทเกมทดสอบ launch EC2 พร้อมเพิ่ม data volume อีกหนึ่งตัวผ่าน console โดยใช้ค่า default ทั้งหมด เมื่อทดสอบเสร็จจะ terminate instance แต่ต้องการให้ **root volume ถูกเก็บไว้** เพื่อตรวจ log ภายหลัง ส่วน data volume ที่เพิ่มเข้ามาต้องการให้ถูกลบเมื่อ terminate เพื่อไม่ให้มีค่าใช้จ่ายค้าง ควรตั้ง Delete on Termination ตอน launch อย่างไร?",
+      "q": "A developer at a gaming company launches an EC2 instance through the console for testing and adds one more data volume, using all default settings. When the test is finished, the instance will be terminated, but the **root volume must be kept** so that logs can be inspected later. The added data volume should be deleted on termination to avoid lingering charges. How should Delete on Termination be set at launch?",
       "options": [
-        "ใช้ค่า default ของทั้งสอง volume เพราะ root volume ไม่ถูกลบเมื่อ terminate อยู่แล้ว",
-        "เปิด Delete on Termination ทั้งสอง volume แล้วสร้าง snapshot ของ root volume ไว้ก่อน terminate",
-        "ปิด Delete on Termination ของ root volume และเปิด Delete on Termination ของ data volume",
-        "ปิด Delete on Termination ทั้งสอง volume แล้วลบ data volume ด้วยตนเองหลัง terminate"
+        "Use the default settings for both volumes, because the root volume is not deleted on termination by default.",
+        "Turn on Delete on Termination for both volumes, and create a snapshot of the root volume before terminating.",
+        "Turn off Delete on Termination for the root volume, and turn on Delete on Termination for the data volume.",
+        "Turn off Delete on Termination for both volumes, and delete the data volume manually after termination."
       ],
       "answerIndex": 2,
-      "explanation": "ค่า default: **root volume = Delete on Termination เปิด** (ถูกลบเมื่อ terminate) ส่วน data volume ที่เพิ่มตอน launch ผ่าน console = ปิด (ไม่ถูกลบ ส่วนผ่าน CLI/RunInstances ค่า default คือลบ) ดังนั้นต้องกลับค่าทั้งสองตัวให้ตรงกับเป้าหมาย: ปิดของ root และเปิดของ data · การใช้ค่า default จะลบ root ทิ้งและเก็บ data volume ไว้ ตรงข้ามกับต้องการ · การเปิดทั้งคู่แล้ว snapshot ก่อน terminate ทำได้แต่เพิ่มขั้นตอนและค่า snapshot ไม่ตรงกับ 'เก็บ root volume' ตามโจทย์ · การปิดทั้งคู่ทำให้ต้องลบ data volume เองซึ่งอาจลืมและมีค่าใช้จ่ายค้าง"
+      "explanation": "Defaults: the **root volume has Delete on Termination on** (it is deleted on termination), while a data volume added at launch through the console has it off (it is not deleted; through the CLI/RunInstances the default is to delete). Both settings must therefore be reversed to match the goal: turn off for the root and turn on for the data volume · Using the defaults would delete the root and keep the data volume, which is the opposite of what is wanted · Turning both on and taking a snapshot first is possible, but it adds steps and snapshot cost and does not match 'keep the root volume' as stated · Turning both off means the data volume must be deleted manually, which may be forgotten and leave lingering charges"
     },
     {
-      "q": "ทีม security ของบริษัทประกันออกนโยบายใหม่ว่า EBS volume ทุกตัวที่เก็บข้อมูลลูกค้าต้องเข้ารหัสด้วย KMS ตอนนี้มี volume ที่ยังไม่เข้ารหัสซึ่งเก็บข้อมูลจริงอยู่ ทีมไม่สามารถเปิด encryption บน volume เดิมได้โดยตรง และต้องไม่เสียข้อมูลเดิม ควรทำอย่างไร?",
+      "q": "The security team at an insurance company issues a new policy that every EBS volume storing customer data must be encrypted with KMS. There is currently an unencrypted volume that holds live data. The team cannot enable encryption directly on the existing volume, and the existing data must not be lost. What should the team do?",
       "options": [
-        "เปิด account-level EBS encryption by default แล้วรอให้ volume เดิมถูกเข้ารหัสอัตโนมัติ",
-        "ใช้ `aws ec2 modify-volume` เปลี่ยน attribute เป็น encrypted แล้ว stop/start instance",
-        "สร้าง AMI จาก instance ด้วยค่า default แล้ว launch instance ใหม่จาก AMI นั้นซึ่ง volume จะถูกเข้ารหัสอัตโนมัติ",
-        "สร้าง snapshot, copy snapshot แบบเข้ารหัสด้วย KMS, สร้าง volume ใหม่จาก encrypted snapshot แล้ว attach แทน"
+        "Enable account-level EBS encryption by default, and wait for the existing volumes to be encrypted automatically.",
+        "Use `aws ec2 modify-volume` to change the attribute to encrypted, and then stop and start the instance.",
+        "Create an AMI from the instance with default settings, and launch a new instance from that AMI, whose volumes are encrypted automatically.",
+        "Create a snapshot, copy the snapshot with KMS encryption, create a new volume from the encrypted snapshot, and attach it in place of the old volume."
       ],
       "answerIndex": 3,
-      "explanation": "EBS volume ที่สร้างแบบไม่เข้ารหัสแล้วเปลี่ยนเป็นเข้ารหัสโดยตรงไม่ได้ วิธีมาตรฐานคือ snapshot → **copy snapshot พร้อมเลือก encrypt** → สร้าง volume จาก encrypted snapshot → attach แทน · encryption by default ใช้กับ volume/snapshot **ใหม่** เท่านั้น ไม่เข้ารหัสของเดิมย้อนหลัง · `modify-volume` ปรับขนาด/ชนิด/IOPS ได้ แต่ไม่เปลี่ยนสถานะการเข้ารหัส · AMI ที่สร้างด้วยค่า default คง snapshot แบบไม่เข้ารหัสไว้ จึง launch แล้ว volume ยังไม่เข้ารหัส (ต้องเลือก encrypt ตอน copy AMI/snapshot)"
+      "explanation": "An EBS volume created unencrypted cannot be changed directly to encrypted. The standard method is snapshot → **copy the snapshot with encryption selected** → create a volume from the encrypted snapshot → attach it in place of the old one · Encryption by default applies only to **new** volumes and snapshots and does not retroactively encrypt existing ones · `modify-volume` can change size, type, and IOPS but not the encryption state · An AMI created with default settings keeps the unencrypted snapshots, so volumes launched from it remain unencrypted (you must choose encryption when copying the AMI or snapshot)"
     },
     {
-      "q": "ทีม DevOps มี EBS volume ที่เข้ารหัสด้วย KMS อยู่แล้ว จึงสร้าง snapshot จาก volume นั้น แล้วสร้าง volume ใหม่จาก snapshot โดยไม่ได้เลือกตัวเลือกด้านการเข้ารหัสใด ๆ เลย และ account ยังไม่ได้เปิด encryption by default ผู้ตรวจสอบถามว่า snapshot และ volume ใหม่นี้ถูกเข้ารหัสหรือไม่ ข้อใดถูกต้อง?",
+      "q": "A DevOps team has an EBS volume that is already encrypted with KMS. The team creates a snapshot from that volume and then creates a new volume from the snapshot without selecting any encryption options, and the account has not enabled encryption by default. An auditor asks whether the snapshot and the new volume are encrypted. Which statement is correct?",
       "options": [
-        "ทั้ง snapshot และ volume ใหม่ที่สร้างจาก snapshot นั้นเป็น encrypted เสมอ",
-        "snapshot เป็น encrypted เสมอ แต่ volume ใหม่เป็น unencrypted เว้นแต่จะเลือก encrypt ตอนสร้าง volume",
-        "snapshot เป็น unencrypted เพราะเก็บใน S3 ที่ AWS จัดการ ส่วน volume ใหม่จะเป็น encrypted",
-        "ทั้งคู่เป็น unencrypted เว้นแต่ account เปิด encryption by default ไว้ล่วงหน้า"
+        "Both the snapshot and the new volume created from it are always encrypted.",
+        "The snapshot is always encrypted, but the new volume is unencrypted unless encryption is selected when the volume is created.",
+        "The snapshot is unencrypted because it is stored in an AWS-managed S3 bucket, but the new volume will be encrypted.",
+        "Both are unencrypted unless the account enabled encryption by default in advance."
       ],
       "answerIndex": 0,
-      "explanation": "snapshot ที่สร้างจาก **encrypted volume จะ encrypted เสมอ** และ volume ที่สร้างจาก encrypted snapshot ก็ encrypted เสมอ (ไม่ต้องเลือกอะไรเพิ่ม และ account ไม่จำเป็นต้องเปิด encryption by default) · volume ใหม่กลับเป็น unencrypted ไม่ได้เมื่อมาจาก encrypted snapshot · snapshot ไม่ใช่ unencrypted เพียงเพราะเก็บใน S3 ที่ AWS จัดการ การเข้ารหัสถูกถ่ายทอดจาก volume ต้นทาง · account setting ไม่ใช่เงื่อนไขของกรณีนี้"
+      "explanation": "A snapshot created from an **encrypted volume is always encrypted**, and a volume created from an encrypted snapshot is also always encrypted (nothing extra needs to be selected, and the account does not need encryption by default) · A new volume cannot be unencrypted when it comes from an encrypted snapshot · A snapshot is not unencrypted just because it is stored in AWS-managed S3, because encryption is inherited from the source volume · The account setting is not a condition in this case"
     },
     {
-      "q": "เว็บไซต์ WordPress ของบริษัทสื่อรันบน EC2 หลายเครื่องใน 3 AZ ผ่าน Auto Scaling group หลัง ALB ผู้ใช้อัปโหลดรูปภาพซึ่งต้องปรากฏให้ทุก instance เห็นทันที ทีมต้องการ shared storage แบบ POSIX file system ที่ mount พร้อมกันได้จากทุก AZ **โดยไม่ต้อง provision ขนาดล่วงหน้า** และให้ขนาดโตตามข้อมูลเอง ควรเลือก storage ใด?",
+      "q": "A media company's WordPress site runs on multiple EC2 instances across 3 AZs in an Auto Scaling group behind an ALB. Images uploaded by users must be visible to all instances immediately. The team needs shared POSIX file system storage that can be mounted simultaneously from all AZs, **without provisioning capacity in advance**, and that grows automatically with the data. Which storage should the team choose?",
       "options": [
-        "EBS io2 Multi-Attach ที่ attach กับ instance ทุกตัวใน 3 AZ พร้อม cluster-aware file system",
-        "Amazon EFS แบบ Regional ที่ mount ผ่าน mount target ในแต่ละ AZ",
-        "EBS gp3 ขนาดใหญ่ที่ provision ล่วงหน้าแล้ว export เป็น NFS จาก instance ตัวหนึ่งให้ตัวอื่น mount",
-        "Amazon S3 ที่ mount ด้วย s3fs-fuse เป็น file system ให้แต่ละ instance ใช้ร่วมกัน"
+        "EBS io2 Multi-Attach attached to all instances across the 3 AZs with a cluster-aware file system.",
+        "A Regional Amazon EFS file system mounted through a mount target in each AZ.",
+        "A large, pre-provisioned EBS gp3 volume exported over NFS from one instance for the other instances to mount.",
+        "Amazon S3 mounted with s3fs-fuse as a file system shared by each instance."
       ],
       "answerIndex": 1,
-      "explanation": "**EFS** เป็น managed NFS ที่ elastic (โตตามข้อมูลโดยไม่ provision) mount พร้อมกันได้จากหลาย AZ ผ่าน mount target เป็น POSIX file system ตรงโจทย์ · EBS Multi-Attach ทำงานได้เฉพาะ instance ใน AZ เดียวกับ volume จึงใช้ข้าม 3 AZ ไม่ได้ · gp3 + NFS server เอง ต้อง provision ขนาด ดูแลเอง และเป็น single point of failure · S3 ผ่าน FUSE ไม่ใช่ POSIX เต็มรูปแบบ มี latency สูงและ semantics ต่างจาก file system จริง"
+      "explanation": "**EFS** is managed NFS that is elastic (grows with the data without provisioning), can be mounted simultaneously from multiple AZs through mount targets, and is a POSIX file system, which matches the requirement · EBS Multi-Attach works only with instances in the same AZ as the volume, so it cannot span 3 AZs · A gp3 volume with a self-run NFS server requires provisioned capacity, self-management, and is a single point of failure · S3 through FUSE is not fully POSIX-compliant, has higher latency, and its semantics differ from a real file system"
     },
     {
-      "q": "แอปบน EC2 หลายตัวของบริษัท e-commerce mount EFS สำหรับไฟล์ร่วมกัน หลังย้ายไป subnet ใหม่ คำสั่ง `mount -t efs` timeout ทุกครั้ง ทีมตรวจแล้วว่า DNS name ของ file system resolve ได้ถูกต้อง และมี mount target อยู่ใน AZ เดียวกับ instance การเชื่อมต่อ SSH เข้า instance ทำงานปกติ ทีมควรตรวจและแก้อะไร **เป็นอันดับแรก**?",
+      "q": "Multiple EC2 applications at an e-commerce company mount an EFS file system for shared files. After the instances were moved to a new subnet, the `mount -t efs` command times out every time. The team has verified that the file system's DNS name resolves correctly, that a mount target exists in the same AZ as the instances, and that SSH connections to the instances work normally. What should the team check and fix **first**?",
       "options": [
-        "Security Group ของ instance ต้องเปิด inbound port 2049 เพื่อให้ EFS ส่งข้อมูลกลับมาที่ instance",
-        "Security Group ของ mount target ต้องเปิด inbound port 22 จาก instances เพื่อให้ mount helper ทำงาน",
-        "Security Group ของ mount target ต้องอนุญาต inbound NFS (TCP 2049) จาก Security Group ของ instances",
-        "NACL ของ subnet ต้องอนุญาต port 443 เพื่อให้ amazon-efs-utils ใช้ TLS ติดต่อ EFS ได้"
+        "The instances' security group must open inbound port 2049 so that EFS can send data back to the instances.",
+        "The mount target's security group must open inbound port 22 from the instances so that the mount helper works.",
+        "The security group of the mount target must allow inbound NFS (TCP 2049) from the instances' security group.",
+        "The subnet's network ACL must allow port 443 so that amazon-efs-utils can contact EFS over TLS."
       ],
       "answerIndex": 2,
-      "explanation": "การ mount EFS ใช้ NFS ที่ **TCP 2049** ไปยัง mount target ดังนั้น Security Group ของ **mount target** ต้องอนุญาต inbound 2049 จาก instances (มักอ้างอิง SG ของ instance เป็น source) timeout คือ packet ถูก drop จาก SG · SG ของ instance เป็น stateful ไม่ต้องเปิด inbound สำหรับ response ของ connection ที่ instance เริ่มเอง · port 22 เป็น SSH ไม่เกี่ยวกับ NFS · port 443 ไม่ใช่ port NFS และ TLS ของ efs-utils ก็ยังวิ่งผ่าน port 2049 ผ่าน stunnel"
+      "explanation": "Mounting EFS uses NFS on **TCP 2049** to the mount target, so the **mount target's** security group must allow inbound 2049 from the instances (typically by referencing the instances' security group as the source). A timeout means packets are being dropped by the security group · An instance's security group is stateful, so no inbound rule is needed for responses to connections the instance initiates · Port 22 is SSH and is unrelated to NFS · Port 443 is not an NFS port, and efs-utils TLS traffic still goes over port 2049 through stunnel"
     },
     {
-      "q": "ทีมสร้าง EFS file system ให้ระบบ content management โดยไม่ได้เปิด encryption at rest ตอนสร้าง หลังจากนั้นนโยบายความปลอดภัยของบริษัทเปลี่ยนให้ทุก file system ต้องเข้ารหัสและข้อมูลปัจจุบันมีหลายร้อย GB ที่ใช้งานอยู่ ทีมต้องการให้ file system เป็น encrypted โดย **ข้อมูลไม่หาย** ควรทำอย่างไร?",
+      "q": "A team created an EFS file system for a content management system without enabling encryption at rest. The company's security policy has since changed to require every file system to be encrypted, and the file system now holds several hundred GB of data in active use. The team wants the file system to be encrypted **without losing data**. What should the team do?",
       "options": [
-        "เปิด encryption at rest บน file system เดิมผ่านหน้า Edit ใน EFS console",
-        "สร้าง EFS backup ผ่าน AWS Backup แล้ว restore ทับ **บน file system เดิม** โดยเลือกให้เข้ารหัสไว้",
-        "เปลี่ยน storage class ของไฟล์ไป EFS Standard-IA ซึ่งเข้ารหัสไฟล์ที่ย้ายมาโดยอัตโนมัติ",
-        "สร้าง EFS file system ใหม่ที่เปิด encryption แล้ว replicate/copy ข้อมูลจากตัวเดิม (เช่น DataSync)"
+        "Enable encryption at rest on the existing file system from the Edit page in the EFS console.",
+        "Create an EFS backup with AWS Backup, and restore it over the existing file system with encryption selected.",
+        "Change the storage class of the files to EFS Standard-IA, which automatically encrypts the files that are moved.",
+        "Create a new EFS file system with encryption enabled, and replicate or copy the data from the original (for example, by using DataSync)."
       ],
       "answerIndex": 3,
-      "explanation": "EFS encryption at rest ต้องเลือกตอน **สร้าง file system** เท่านั้น เปลี่ยนภายหลังไม่ได้ ต้องสร้างใหม่ที่เปิด encryption แล้วย้ายข้อมูลด้วยเครื่องมืออย่าง AWS DataSync หรือ rsync · ตั้งแต่ธันวาคม 2026 EFS file system ใหม่ถูกเข้ารหัสเสมอ แต่ file system เดิมที่ไม่เข้ารหัสเปลี่ยนไม่ได้ ต้อง replicate ไปตัวใหม่ (เช่น EFS Replication หรือ DataSync) · หน้า Edit ไม่มีตัวเลือกเปลี่ยนการเข้ารหัสของ file system เดิม · AWS Backup restore สร้าง file system ใหม่ (restore ลง file system ใหม่ได้โดยเลือก encryption) ไม่ใช่การเปลี่ยน file system เดิมในที่เดิม · storage class IA ไม่เกี่ยวกับ encryption ซึ่งเป็นระดับ file system"
+      "explanation": "EFS encryption at rest can be chosen only when the **file system is created** and cannot be changed afterward. Create a new file system with encryption enabled and migrate the data by using a tool such as AWS DataSync or rsync · From December 2026, new EFS file systems are always encrypted, but an existing unencrypted file system cannot be changed and must be replicated to a new one (for example, with EFS Replication or DataSync) · The Edit page has no option to change the encryption of an existing file system · An AWS Backup restore creates a new file system (you can restore into a new file system and choose encryption) and does not change the existing one in place · The IA storage class is unrelated to encryption, which is set at the file system level"
     },
     {
-      "q": "บริษัทสื่อมี EFS ที่เก็บไฟล์วิดีโอและเอกสารปริมาณหลาย TB ซึ่งไฟล์ส่วนใหญ่ถูกเข้าถึงเพียงช่วง 30 วันแรกหลังสร้าง หลังจากนั้นเกือบไม่ถูกเปิดอีกเลย ทีมต้องการ **ลดค่า storage โดยอัตโนมัติ** โดยไฟล์ยังต้องเปิดผ่าน mount point เดิมและไม่ต้องให้ผู้ใช้ย้ายไฟล์เอง ควรตั้งค่าอย่างไร?",
+      "q": "A media company has an EFS file system that stores several TB of video and documents. Most files are accessed only during the first 30 days after creation and are almost never opened afterward. The team wants to **reduce storage cost automatically**, while the files remain accessible through the same mount point and users do not have to move files themselves. How should the team configure this?",
       "options": [
-        "ตั้ง Lifecycle Management ให้ย้ายไฟล์ที่ไม่ถูกเข้าถึง 30 วันไปยัง EFS Infrequent Access (IA)",
-        "เปลี่ยน throughput mode เป็น Provisioned เพื่อลดค่า storage ของไฟล์ที่ถูกเข้าถึงน้อย",
-        "ตั้ง AWS DataSync ให้ย้ายไฟล์เก่าไป S3 Glacier แล้ว mount S3 ผ่าน s3fs ในตำแหน่งเดิม",
-        "เปลี่ยน performance mode เป็น Max I/O เพื่อให้ไฟล์ที่ไม่ใช้ถูกบีบอัดและประหยัดพื้นที่"
+        "Configure Lifecycle Management to move files that have not been accessed for 30 days to EFS Infrequent Access (IA).",
+        "Change the throughput mode to Provisioned to reduce the storage cost of rarely accessed files.",
+        "Configure AWS DataSync to move old files to S3 Glacier, and mount S3 through s3fs at the same location.",
+        "Change the performance mode to Max I/O so that unused files are compressed and save space."
       ],
       "answerIndex": 0,
-      "explanation": "**EFS Lifecycle Management** ย้ายไฟล์ที่ไม่ถูกเข้าถึงตามจำนวนวันที่กำหนด (เช่น 30 วัน) ไป **EFS-IA** อัตโนมัติ ราคาต่อ GB ถูกกว่า และไฟล์ยังเข้าถึงผ่าน mount point เดิมโดยโปร่งใส · throughput mode (Provisioned) เกี่ยวกับ throughput ไม่ลดค่า storage และมักเพิ่มค่าใช้จ่าย · DataSync + Glacier + s3fs ต้องจัดการเองและไฟล์ไม่ได้อยู่ใน mount point เดิม · performance mode (Max I/O) ไม่บีบอัดไฟล์ และเลือกได้เฉพาะตอนสร้าง"
+      "explanation": "**EFS Lifecycle Management** automatically moves files that have not been accessed for the configured number of days (for example, 30) to **EFS-IA**, which has a lower price per GB, and the files remain transparently accessible through the same mount point · Throughput mode (Provisioned) relates to throughput, does not reduce storage cost, and usually increases cost · DataSync + Glacier + s3fs requires manual management and the files would no longer be at the original mount point · Performance mode (Max I/O) does not compress files and can be selected only at creation time"
     },
     {
-      "q": "บริษัทบัญชีต้องการ shared file storage สำหรับ Windows Server หลายเครื่องบน EC2 ที่ใช้โปรโตคอล SMB และต้องรองรับ NTFS permissions กับการเชื่อม Active Directory ผู้ดูแลระบบเสนอให้ใช้ EFS เพราะ mount ข้ามหลาย AZ ได้ง่าย แต่ทีมต้องการเลือกบริการที่ **รองรับ Windows workload ตามข้อกำหนดนี้ได้จริง** ควรเลือกอะไร?",
+      "q": "An accounting firm needs shared file storage for multiple Windows Server instances on EC2 that use the SMB protocol and must support NTFS permissions and Active Directory integration. The administrator proposes EFS because it is easy to mount across multiple AZs, but the team wants a service that **actually supports Windows workloads under these requirements**. Which service should the team choose?",
       "options": [
-        "Amazon EFS แบบ Regional ที่เปิด NFS port 2049 ใน security group และ mount บน Windows ด้วย NFS client",
+        "Regional Amazon EFS with NFS port 2049 opened in the security group and mounted on Windows with an NFS client.",
         "Amazon FSx for Windows File Server",
-        "Amazon EFS แบบ One Zone ที่ mount ด้วย `amazon-efs-utils` mount helper บน Windows Server",
-        "Amazon FSx for Lustre ที่เชื่อม S3 และรองรับ POSIX file system สำหรับ high-performance computing"
+        "One Zone Amazon EFS mounted on Windows Server with the `amazon-efs-utils` mount helper.",
+        "Amazon FSx for Lustre linked to S3, which supports a POSIX file system for high-performance computing."
       ],
       "answerIndex": 1,
-      "explanation": "**FSx for Windows File Server** เป็น managed file system ที่รองรับ **SMB**, NTFS, ACL และ integrate กับ Active Directory จึงเหมาะกับ Windows workload · EFS ใช้ NFS และ **ไม่รองรับ Windows** ไม่ว่าจะเป็น Regional หรือ One Zone · `amazon-efs-utils` เป็น mount helper สำหรับ Linux ไม่ใช่ Windows · FSx for Lustre เป็น file system สำหรับ HPC/ML บน Linux ใช้ POSIX ไม่รองรับ SMB/NTFS ของ Windows"
+      "explanation": "**FSx for Windows File Server** is a managed file system that supports **SMB**, NTFS, and ACLs and integrates with Active Directory, so it suits Windows workloads · EFS uses NFS and **does not support Windows**, whether Regional or One Zone · `amazon-efs-utils` is a mount helper for Linux, not Windows · FSx for Lustre is a file system for HPC/ML on Linux that uses POSIX and does not support Windows SMB/NTFS"
     }
   ]
 };

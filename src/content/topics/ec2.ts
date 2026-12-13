@@ -974,268 +974,268 @@ const topic: Topic = {
   ],
   "examQuestions": [
     {
-      "q": "สตาร์ทอัพแห่งหนึ่งให้ทีม developer สร้างทดลอง workload บน EC2 ใน sandbox account ที่อยู่ใน AWS Organizations ผู้บริหารกังวลว่าค่าใช้จ่ายจะบานปลายช่วงสิ้นเดือน จึงต้องการให้เมื่อค่าใช้จ่ายสะสมของเดือนแตะ 90% ของงบ 1,000 ดอลลาร์ ระบบหยุด EC2 instances ที่ระบุไว้ของ account นั้น (Region เดียว) เองโดยไม่มีคนต้องกดอะไร และทีมไม่มีเวลาเขียน Lambda หรือ script ใด ๆ ควรตั้งค่าอย่างไร **โดยใช้ความพยายามในการดูแลน้อยที่สุด**?",
+      "q": "A startup lets its developers build trial workloads on EC2 in a sandbox account that belongs to an AWS Organizations structure. Executives are concerned that costs will spiral near month-end. They want the system to stop the specified EC2 instances in that account (in a single Region) automatically, with no manual action, once accumulated monthly spend reaches 90% of a $1,000 budget. The team has no time to write a Lambda function or any script. What should the team configure to **achieve this with the least operational effort**?",
       "options": [
-        "ตั้ง cost budget ที่ส่ง alert ไป SNS topic แล้วให้ SNS trigger Lambda function ที่เรียก `StopInstances` เมื่อถึง 90%",
-        "ตั้ง cost budget พร้อม budget action ที่สั่ง stop EC2 instances ที่ระบุไว้ เมื่อถึง 90% ของงบ",
-        "ตั้ง CloudWatch billing alarm บน metric `EstimatedCharges` ที่ 900 ดอลลาร์ แล้วเลือก EC2 action แบบ Stop ใน alarm",
-        "ตั้ง cost anomaly detection monitor ที่แจ้งทีมทางอีเมลทันทีเมื่อค่าใช้จ่ายสูงกว่ารูปแบบปกติ"
+        "Create a cost budget that sends alerts to an SNS topic, and have SNS trigger a Lambda function that calls `StopInstances` when spend reaches 90%.",
+        "Create a cost budget with a budget action that stops the specified EC2 instances when spend reaches 90% of the budget.",
+        "Create a CloudWatch billing alarm on the `EstimatedCharges` metric at $900, and select the EC2 Stop action in the alarm.",
+        "Create a Cost Anomaly Detection monitor that emails the team immediately when spending is higher than the normal pattern."
       ],
       "answerIndex": 1,
-      "explanation": "AWS Budgets มี **Budget Actions** ที่ทำงานอัตโนมัติเมื่อถึง threshold เช่น แนบ IAM policy/SCP หรือสั่ง stop EC2/RDS instances ที่ระบุไว้ใน Region เดียว จึงไม่ต้องเขียนโค้ดเอง · SNS + Lambda ทำได้จริงแต่ต้องเขียนและดูแล Lambda เอง ซึ่งขัดกับเงื่อนไขว่าไม่มีเวลาเขียนโค้ด · Billing alarm บน `EstimatedCharges` เป็น CloudWatch alarm ที่ alarm action แบบ EC2 stop ใช้ได้เฉพาะ metric ระดับ instance ไม่ใช่ metric ค่าใช้จ่าย และ metric นี้อยู่ใน us-east-1 · Cost Anomaly Detection แจ้งความผิดปกติเท่านั้น ไม่ได้ตั้ง threshold ตามงบและไม่สั่งหยุด resource"
+      "explanation": "AWS Budgets **Budget Actions** run automatically when a threshold is reached, such as attaching an IAM policy or SCP, or stopping the specified EC2 or RDS instances in a single Region, so no code is needed · SNS and Lambda can work, but you must write and maintain the Lambda function yourself, which conflicts with the team having no time to write code · A billing alarm on `EstimatedCharges` is a CloudWatch alarm, and its EC2 stop action works only with instance-level metrics, not spend metrics; this metric is also in us-east-1 · Cost Anomaly Detection reports anomalies only; it does not set budget thresholds and does not stop resources"
     },
     {
-      "q": "ทีม Finance ของบริษัทอีคอมเมิร์ซตั้ง AWS Budget แบบ cost budget วงเงิน 5,000 ดอลลาร์ต่อเดือน พร้อม alert เมื่อค่าใช้จ่ายจริงถึง 100% ระหว่างแคมเปญใหญ่พบว่าอีเมลแจ้งเตือนมาถึงหลังจากใช้เกินงบไปแล้วหลายชั่วโมง เพราะ Budgets รีเฟรชข้อมูลวันละไม่กี่ครั้ง ผู้บริหารต้องการให้ได้รับสัญญาณเตือน **ทันทีที่แนวโน้มชี้ว่าสิ้นเดือนจะเกินงบ แม้ค่าใช้จ่ายจริงยังต่ำกว่า 50% ของงบ** โดยยังใช้ budget เดิมต่อไป ควรทำอย่างไร?",
+      "q": "The finance team of an e-commerce company set up an AWS Budget with a cost budget of $5,000 per month and an alert at 100% of actual cost. During a major campaign, the alert email arrived several hours after spending had already exceeded the budget, because Budgets refreshes its data only a few times a day. Executives want a warning **as soon as the trend indicates the month will exceed the budget, even when actual spend is still below 50% of the budget**. The team must keep using the same budget. What should they do?",
       "options": [
-        "เพิ่ม notification แบบ Actual ที่ threshold 80% ของงบแล้วส่งเข้า SNS topic เพิ่มจากอีเมลเดิม",
-        "สร้าง CloudWatch billing alarm บน `EstimatedCharges` ที่ 5,000 ดอลลาร์ใน us-east-1 ที่อัปเดตทุก 5 นาที",
-        "เพิ่ม notification ใน budget เดิมแบบ Forecasted ที่ threshold 100% ของงบประจำเดือน",
-        "สร้าง Cost Anomaly Detection monitor ที่ส่งสรุปรายวันเข้า SNS topic เมื่อค่าใช้จ่ายสูงกว่ารูปแบบปกติ"
+        "Add an Actual notification at an 80% threshold of the budget, and send it to an SNS topic in addition to the existing email.",
+        "Create a CloudWatch billing alarm on `EstimatedCharges` at $5,000 in us-east-1 that updates every 5 minutes.",
+        "Add a Forecasted notification to the existing monthly budget with a threshold of 100% of the budget.",
+        "Create a Cost Anomaly Detection monitor that sends a daily summary to an SNS topic when spending is higher than the normal pattern."
       ],
       "answerIndex": 2,
-      "explanation": "Budgets รองรับ notification แบบ **Forecasted** ที่คาดการณ์จากแนวโน้มการใช้งานว่าจะเกินงบ จึงเตือนล่วงหน้าได้ก่อนเกินจริง · Actual 80% วัดจากค่าใช้จ่ายที่เกิดแล้ว จึงไม่เตือนจากแนวโน้มตอนที่ยังใช้ไม่ถึง 50% และ delay ของข้อมูลก็ยังมีเหมือนเดิม การส่งเข้า SNS ไม่ทำให้ข้อมูลใหม่ขึ้น · Billing alarm ตั้งบน `EstimatedCharges` ได้ แต่ metric ค่าใช้จ่ายอัปเดตเป็นรอบหลายชั่วโมง ไม่ใช่ทุก 5 นาที และไม่ใช่การใช้ budget เดิม · Cost Anomaly Detection เตือนความผิดปกติจากรูปแบบเดิม ไม่ได้เทียบแนวโน้มกับวงเงินของ budget"
+      "explanation": "Budgets supports **Forecasted** notifications, which project usage trends to predict whether spend will exceed the budget, so you are warned before the overrun happens · An Actual 80% notification is measured from costs already incurred, so it will not alert based on the trend while usage is still under 50%, and the data delay remains; sending to SNS does not make the data more current · A billing alarm can be set on `EstimatedCharges`, but the spend metric updates in cycles of several hours, not every 5 minutes, and it does not use the existing budget · Cost Anomaly Detection alerts on deviations from historical patterns and does not compare the trend against a budget limit"
     },
     {
-      "q": "บริษัท fintech ให้ทีม FinOps เข้า Billing console ด้วย IAM user ที่แนบ policy ให้สิทธิ์ `billing:*` และ `ce:*` (fine-grained actions) ครบแล้ว แต่ผู้ใช้เปิดหน้า Billing แล้วได้ access denied ทั้งที่ policy ไม่มี explicit deny และ account นี้เป็น standalone account วันนี้ทีม security ย้ำว่าห้ามใช้ root user ในงานประจำวัน เจ้าของ account ควรทำอะไรจึงจะแก้ปัญหานี้ได้ **ด้วยการเปลี่ยนแปลงน้อยที่สุด**?",
+      "q": "A fintech company lets its FinOps team access the Billing console with an IAM user whose policy grants the fine-grained `billing:*` and `ce:*` actions. However, when the user opens the Billing page, they get an access denied error, even though the policy has no explicit deny and the account is a standalone account. The security team has also stressed that the root user must not be used for daily work. What should the account owner do to fix this **with the fewest changes**?",
       "options": [
-        "เพิ่ม permissions boundary ที่อนุญาต `billing:*` ให้ IAM user เพื่อให้สิทธิ์ถึงระดับ Billing",
-        "เปิด MFA ให้ IAM user ทุกคนใน account ก่อน เพราะ Billing console ต้องการ MFA ในการเข้าถึง",
-        "ตั้ง AWS Organizations แล้วให้ management account ใช้ SCP อนุญาต billing actions ให้ member account",
-        "ใช้ root user เปิดตัวเลือก IAM User and Role Access to Billing Information ใน Account settings"
+        "Attach a permissions boundary that allows `billing:*` to the IAM user so it gets full access to Billing.",
+        "Enable MFA for all IAM users in the account first, because the Billing console requires MFA for access.",
+        "Set up AWS Organizations, then have the management account use an SCP to allow billing actions in the member accounts.",
+        "Sign in as the root user and enable IAM User and Role Access to Billing Information in the account settings."
       ],
       "answerIndex": 3,
-      "explanation": "IAM user/role จะเห็น Billing ได้ก็ต่อเมื่อ root user เปิด **IAM User and Role Access to Billing Information** ใน Account settings เสียก่อน (ทำครั้งเดียว) แม้ policy จะอนุญาตครบ · ตระกูล `aws-portal:*` ถูกยกเลิกแล้ว ต้องใช้ `billing:*` แทน (policy ในโจทย์ใช้แบบใหม่แล้ว) · Permissions boundary เป็นเพดานสิทธิ์ ไม่ใช่การเปิดสิทธิ์ และไม่แทนสวิตช์ระดับ account นี้ · (Organizations member account มีสวิตช์นี้เปิดอยู่เป็นค่าเริ่มต้น แต่ standalone account ต้องเปิดเอง) · Billing console ไม่ได้บังคับ MFA เป็นเงื่อนไขการเข้าถึงโดยค่าเริ่มต้น (MFA เป็น best practice ไม่ใช่สาเหตุ) · SCP เป็น guardrail ที่จำกัดสิทธิ์ ไม่ใช่การให้สิทธิ์ และ account เดี่ยวก็ไม่จำเป็นต้องมี Organizations"
+      "explanation": "An IAM user or role can see Billing only after the root user enables **IAM User and Role Access to Billing Information** in the account settings, which is a one-time step, even when the policy allows everything · The `aws-portal:*` action family has been deprecated, so `billing:*` is used instead (the policy in the question already uses the new form) · A permissions boundary is a ceiling on permissions, not a grant, and it does not replace this account-level switch · (Member accounts in Organizations have this switch enabled by default, but a standalone account must enable it manually.) · The Billing console does not require MFA as a default condition for access (MFA is a best practice, not the cause) · An SCP is a guardrail that restricts permissions, not one that grants them, and a standalone account does not need Organizations at all"
     },
     {
-      "q": "แพลตฟอร์ม real-time analytics ของบริษัทโลจิสติกส์รันบน c5.4xlarge ใช้ in-memory dataset ขนาดใหญ่ที่โหลดเข้า RAM ทั้งก้อน เมื่อข้อมูลโตขึ้น CloudWatch แสดง CPU เพียง 25% แต่ memory เต็มและเกิด swap บ่อยจน latency พุ่ง ทีมต้องเลือก instance family ใหม่โดยแอปไม่ต้องแก้โค้ด ควรเลือกแบบใดที่ **ตรงกับรูปแบบ workload นี้ที่สุด**?",
+      "q": "A logistics company runs its real-time analytics platform on c5.4xlarge instances. The platform keeps a large in-memory dataset that is loaded entirely into RAM. As the data grows, CloudWatch shows CPU at only 25%, but memory is full and the system swaps frequently, causing latency to spike. The team must move to a different instance family **without changing the application code**. Which option **best matches this workload pattern**?",
       "options": [
-        "R-family (memory optimized) ที่ให้อัตราส่วน RAM ต่อ vCPU สูง",
-        "C-family ขนาดใหญ่ขึ้น เช่น c5.9xlarge ที่เพิ่มทั้ง vCPU และ RAM ไปพร้อมกัน",
-        "I-family (storage optimized) ที่มี NVMe instance store ไว้เป็น swap space ความเร็วสูง",
-        "T-family แบบ Unlimited mode ที่ burst เกิน baseline ได้โดยไม่มีเพดาน CPU credit"
+        "R-family (memory optimized) instances, which offer a high ratio of RAM to vCPU.",
+        "A larger C-family instance, such as c5.9xlarge, which adds vCPUs and RAM together.",
+        "An I-family (storage optimized) instance with NVMe instance store used as high-speed swap space.",
+        "A T-family instance in Unlimited mode, which can burst above its baseline without a cap on CPU credits."
       ],
       "answerIndex": 0,
-      "explanation": "workload ที่เก็บข้อมูลใน memory ขนาดใหญ่ ต้องการ RAM ต่อ vCPU สูง ซึ่งคือ **R-family (memory optimized)** (หรือ X-family สำหรับ RAM สูงมาก) · c5.9xlarge เพิ่ม vCPU ที่ไม่ได้ขาดอยู่ และอัตรา RAM ต่อ vCPU ของ C ต่ำ ต้องจ่ายแพงเพื่อ RAM นิดเดียว · I-family ออกแบบสำหรับ IOPS ของ local disk ไม่ใช่ RAM และ swap ลง disk ยังช้ากว่า RAM มาก · T-family Unlimited แก้ปัญหา CPU credit หมด ไม่ได้เพิ่ม RAM และปัญหาของโจทย์คือ memory"
+      "explanation": "A workload that keeps a large dataset in memory needs a high RAM-to-vCPU ratio, which is **R-family (memory optimized)** (or X-family for very high memory) · c5.9xlarge adds vCPUs that are not the bottleneck, and the C-family RAM-to-vCPU ratio is low, so you pay a premium for a small amount of extra RAM · I-family is designed for local disk IOPS, not RAM, and swapping to disk is still much slower than RAM · T-family Unlimited mode addresses running out of CPU credits, does not add RAM, and the problem in this question is memory"
     },
     {
-      "q": "บริษัท media รันงาน transcoding วิดีโอรายวันบน t3.xlarge เพราะราคาต่อชั่วโมงต่ำ งานแต่ละรอบใช้ CPU เกือบ 100% ต่อเนื่องหลายชั่วโมงและเปิด Unlimited mode ไว้ บิลปลายเดือนมีค่า surplus credits เพิ่มขึ้นอย่างไม่คาดคิด ผู้จัดการต้องการให้ **ประสิทธิภาพ CPU คงที่และค่าใช้จ่ายคาดเดาได้** โดยไม่ต้องเปลี่ยนสถาปัตยกรรมของงาน ควรทำอย่างไร?",
+      "q": "A media company runs daily video transcoding jobs on t3.xlarge instances because the hourly price is low. Each job keeps the CPU at nearly 100% for several hours, and Unlimited mode is enabled. At the end of the month, the bill shows unexpected surplus credit charges. The manager wants **consistent CPU performance and predictable costs** without changing the architecture of the workload. What should the company do?",
       "options": [
-        "สลับ t3.xlarge เป็น Standard mode เพื่อให้ CPU ถูก throttle ที่ baseline และไม่คิด surplus credits",
-        "ย้ายไปใช้ instance family แบบ compute optimized เช่น C5 ที่ไม่มีระบบ CPU credit",
-        "เปลี่ยนเป็น t3.2xlarge ใน Unlimited mode เพื่อให้ baseline CPU ต่อ vCPU สูงขึ้นพอกับงาน",
-        "เปลี่ยนเป็น t4g.xlarge (Graviton) ที่ให้ baseline CPU credit สะสมได้มากกว่ารุ่น t3"
+        "Switch the t3.xlarge to Standard mode so the CPU is throttled to its baseline and no surplus credits are charged.",
+        "Move to a compute optimized instance family, such as C5, which does not use CPU credits.",
+        "Change to a t3.2xlarge in Unlimited mode so that the baseline CPU per vCPU is high enough for the workload.",
+        "Change to a t4g.xlarge (Graviton) that accumulates more baseline CPU credits than the t3 generation."
       ],
       "answerIndex": 1,
-      "explanation": "T-family เป็น burstable: baseline ต่ำและใช้ CPU credit ถ้างานใช้ CPU สูงต่อเนื่องจะเสีย surplus credits ใน Unlimited mode การย้ายไป **C-family (compute optimized)** ให้ CPU เต็มที่ตลอดเวลาโดยค่าใช้จ่ายคงที่ · Standard mode หยุดค่า surplus ได้แต่ CPU จะถูก throttle ลงที่ baseline ทำให้ประสิทธิภาพไม่คงที่และ transcoding ช้ามาก · t3.2xlarge ยังเป็น burstable และ baseline ต่อ vCPU ยังเท่าเดิม (ประมาณ 40%) จึงยังเสีย surplus · t4g ก็ยังเป็น burstable ที่ baseline ใกล้เคียงกัน ไม่ได้แก้ปัญหา CPU 100% ต่อเนื่อง"
+      "explanation": "T-family instances are burstable: they have a low baseline and spend CPU credits, so sustained high CPU usage consumes surplus credits in Unlimited mode. Moving to a **C-family (compute optimized)** instance gives full CPU at all times at a fixed cost · Standard mode stops surplus charges, but the CPU is throttled to the baseline, so performance is inconsistent and transcoding is much slower · The t3.2xlarge is still burstable, and its baseline per vCPU is unchanged (about 40%), so it still incurs surplus charges · The t4g is also burstable with a similar baseline, so it does not solve the problem of sustained 100% CPU"
     },
     {
-      "q": "ทีมของบริษัท SaaS ติดตั้ง Apache ผ่าน EC2 User Data ตอน launch ต่อมานักพัฒนาแก้ script ให้ติดตั้ง `php` เพิ่ม แล้วทำ stop/start instance เดิมเพื่อทดสอบ แต่ไม่พบ php บนเครื่อง ในขณะที่ script ไม่มี syntax error และ log แสดงว่ารอบแรกรันสำเร็จ ทีมต้องการให้ instance **ใหม่ทุกตัว** ที่ launch ต่อจากนี้มี php ครบ ควรสรุปและแก้อย่างไร?",
+      "q": "A SaaS company installs Apache through EC2 User Data when launching instances. A developer later changed the script to also install `php`, then stopped and started an existing instance to test it, but php was not found on the machine. The script has no syntax errors, and the log shows that the first run succeeded. The team wants **every new** instance launched from now on to have php installed. What is the explanation, and how should the team fix it?",
       "options": [
-        "User Data รันเฉพาะตอน reboot ดังนั้นต้องสั่ง reboot แทน stop/start จึงจะรัน script ฉบับใหม่",
-        "User Data ที่แก้หลัง launch จะถูก cloud-init ตรวจพบอัตโนมัติและรันซ้ำเมื่อ instance ถูก stop แล้ว start",
-        "User Data รันเฉพาะตอน launch ครั้งแรก จึงต้อง launch instance ใหม่ด้วย script ที่แก้แล้ว",
-        "User Data รันทุก boot แต่ php ต้องติดตั้งผ่าน Launch Template เท่านั้น จึงต้องย้ายคำสั่งไปไว้ที่นั่นก่อน"
+        "User Data runs only on reboot, so you must reboot instead of stopping and starting the instance to run the new script.",
+        "User Data changed after launch is automatically detected by cloud-init and rerun when the instance is stopped and then started.",
+        "User Data runs only on the first launch, so launch new instances with the updated script.",
+        "User Data runs on every boot, but php must be installed through a Launch Template only, so the commands must be moved there first."
       ],
       "answerIndex": 2,
-      "explanation": "โดยค่าเริ่มต้น User Data script รันด้วย root เฉพาะ **first boot** เท่านั้น แก้ภายหลังแล้ว stop/start หรือ reboot ก็ไม่รันซ้ำ ต้อง launch instance ใหม่จาก launch template/script ฉบับแก้ไข · ข้ออ้างว่ารันเฉพาะตอน reboot ผิด เพราะ reboot ก็ไม่รัน User Data ใหม่ · cloud-init ไม่ตรวจพบการแก้ User Data แล้วรันซ้ำเอง (ค่าเริ่มต้นรัน per-instance) · User Data ไม่รันทุก boot โดยค่าเริ่มต้น และไม่จำเป็นต้องย้ายคำสั่งไปไว้ที่ Launch Template ก่อน"
+      "explanation": "By default, the User Data script runs as root only on the **first boot**. If you change it later and then stop/start or reboot, it does not run again, so you must launch a new instance from the launch template or the corrected script · The claim that it runs only on reboot is wrong, because a reboot does not run User Data again either · cloud-init does not detect edits to User Data and rerun them by itself (the default is to run once per instance) · User Data does not run on every boot by default, and the commands do not need to be moved to the Launch Template first"
     },
     {
-      "q": "นักพัฒนาของบริษัทสตรีมมิงเขียน bootstrap script สำหรับ EC2 ที่ติดตั้ง monitoring agent ตั้งค่า config หลายไฟล์ และ deploy แอปเริ่มต้น รวมขนาดประมาณ 60 KB เมื่อวาง script ใน User Data แล้วระบบปฏิเสธเพราะเกินขนาดที่อนุญาต ทีมต้องการให้ instance ที่ launch จาก Auto Scaling bootstrap ตัวเองได้ตั้งแต่ boot **โดยไม่ต้อง bake AMI ใหม่ทุกครั้งที่แก้ script** ควรทำอย่างไร?",
+      "q": "A streaming company's developers wrote a bootstrap script for EC2 that installs a monitoring agent, configures several files, and deploys a starter app. The script is about 60 KB in total. When they placed it in User Data, the system rejected it for exceeding the allowed size. The team wants instances launched by an Auto Scaling group to bootstrap themselves from boot, **without baking a new AMI every time the script changes**. What should they do?",
       "options": [
-        "ขอเพิ่ม quota ขนาด User Data ผ่าน Service Quotas ให้ใหญ่กว่า 60 KB สำหรับ account ของบริษัท",
-        "สร้าง custom AMI ที่ฝัง script ทั้งหมดไว้แล้ว และ build AMI ใหม่ทุกครั้งที่แก้ script",
-        "ใส่ script ส่วนที่เกินไว้ใน EC2 tags ของ instance แล้วให้ User Data อ่านจาก instance metadata",
-        "ให้ User Data ขนาดเล็กดึง script ฉบับเต็มจาก S3 ด้วย instance profile แล้วรัน"
+        "Request a quota increase through Service Quotas so the account's User Data size limit is larger than 60 KB.",
+        "Create a custom AMI that embeds the entire script, and build a new AMI every time the script changes.",
+        "Put the overflow part of the script in EC2 instance tags, then have User Data read it from instance metadata.",
+        "Have a small User Data script download the full script from S3 using the instance profile, then run it."
       ],
       "answerIndex": 3,
-      "explanation": "User Data จำกัดที่ **16 KB** (ก่อน base64 encode) วิธีมาตรฐานคือใช้ User Data สั้น ๆ ที่ดาวน์โหลด script จริงจาก S3 (ใช้สิทธิ์จาก instance profile) จึงแก้ script ได้โดยไม่ต้อง build AMI ใหม่ · ขนาด User Data 16 KB เป็นขีดจำกัดตายตัวที่ขอเพิ่มผ่าน Service Quotas ไม่ได้ · custom AMI ทำงานได้แต่ขัดกับเงื่อนไขที่ไม่ต้อง build AMI ใหม่ทุกครั้ง · tag มีขนาดจำกัดมาก (value 256 ตัวอักษร) และไม่ใช่ที่เก็บ script"
+      "explanation": "User Data is limited to **16 KB** (before base64 encoding). The standard approach is a short User Data script that downloads the real script from S3 (using permissions from the instance profile), so the script can be changed without building a new AMI · The 16 KB User Data limit is a fixed limit that cannot be raised through Service Quotas · A custom AMI works, but it conflicts with the requirement not to build a new AMI every time · Tags have a very small size limit (256 characters per value) and are not a place to store scripts"
     },
     {
-      "q": "บริษัทรัน web server บน EC2 ที่ Security Group มี inbound rule เพียงข้อเดียวคือ HTTP 80 จาก 0.0.0.0/0 ต่อมา admin ลบ outbound rules ทั้งหมดออกเพื่อ harden หลังจากนั้นผู้ใช้ภายนอกยังเปิดหน้าเว็บได้ตามปกติ แต่ cron job บนเซิร์ฟเวอร์ที่เรียก API ของ payment partner ผ่าน HTTPS เริ่ม timeout ทีมต้องการเข้าใจพฤติกรรมของ Security Group นี้ ข้อใดอธิบายได้ถูกต้อง?",
+      "q": "A company runs a web server on EC2. Its security group has only one inbound rule: HTTP port 80 from 0.0.0.0/0. Later, an administrator removed all outbound rules to harden the instance. Afterward, external users could still load the website normally, but a cron job on the server that calls a payment partner's API over HTTPS began timing out. The team wants to understand how this security group behaves. Which statement correctly explains it?",
       "options": [
-        "SG เป็น stateful จึงให้ response ของ connection ขาเข้าออกได้ แต่ connection ที่ instance เริ่มเองต้องมี outbound rule",
-        "SG เป็น stateless จึงต้องมี outbound rule ของ port 80 ให้ response ออกได้ ส่วน HTTPS ขาออกถูกอนุญาตเป็นค่าเริ่มต้น",
-        "SG ประเมิน rule ตามเลขลำดับต่ำไปสูง และ rule ขาออกที่ว่างเปล่าถือเป็น deny ก่อนถึง rule ขาเข้าที่ตรง",
-        "SG อนุญาต outbound เฉพาะ port ที่ตรงกับ inbound rule ดังนั้น API ที่ใช้ port 443 ถูกปฏิเสธเพราะไม่มี inbound 443"
+        "Security groups are stateful, so responses to inbound connections are allowed out, but connections that the instance initiates require an outbound rule.",
+        "Security groups are stateless, so an outbound rule for port 80 is needed to send responses, while outbound HTTPS is allowed by default.",
+        "Security groups evaluate rules in ascending order of rule number, and an empty outbound rule set is treated as a deny before any matching inbound rule is reached.",
+        "Security groups allow outbound traffic only on ports that match an inbound rule, so the API on port 443 is rejected because there is no inbound 443 rule."
       ],
       "answerIndex": 0,
-      "explanation": "Security Group เป็น **stateful**: response ของ connection ที่เริ่มจากภายนอกออกได้เองโดยไม่ต้องมี outbound rule แต่ connection ที่ instance เป็นผู้เริ่ม (เช่น เรียก API ภายนอก) ต้องมี outbound rule อนุญาต · การบอกว่า SG เป็น stateless ผิด (stateless คือ NACL) และไม่มีข้อกำหนดว่า HTTPS ขาออกเปิดเอง เพราะ rule ถูกลบทั้งหมดแล้ว · SG ไม่มีเลขลำดับ rule และไม่มี deny rule (มีแต่ allow ทุก rule ถูกประเมินรวมกัน) เลขลำดับเป็นแนวคิดของ NACL · SG ไม่ได้จับคู่ outbound กับ port ของ inbound"
+      "explanation": "A security group is **stateful**: responses to connections that start from outside can go out without an outbound rule, but connections that the instance initiates (such as calling an external API) need an outbound rule that allows them · Saying that security groups are stateless is wrong (stateless describes network ACLs), and outbound HTTPS is not allowed by default since all rules were removed · Security groups have no rule numbers and no deny rules (they only have allow rules, all evaluated together); rule numbers are a concept of network ACLs · Security groups do not match outbound traffic to the ports of inbound rules"
     },
     {
-      "q": "แอปของบริษัทประกันมี web tier และ database tier บน EC2 ใน Auto Scaling group ที่ scale เข้าออกตลอดวัน ทำให้ private IP ของ web instances เปลี่ยนบ่อยมาก ทีม DBA ต้องการให้ database รับ connection ที่ port 3306 **เฉพาะ web instances เท่านั้น** และ **ไม่ต้องกลับมาแก้ rule ทุกครั้งที่ IP เปลี่ยน** ควรตั้ง inbound rule ของ database ที่ไหนอย่างไร?",
+      "q": "An insurance company's application has a web tier and a database tier on EC2 instances in Auto Scaling groups that scale in and out throughout the day, so the private IPs of the web instances change very often. The DBA team wants the database to accept connections on port 3306 **only from the web instances**, and **without having to update the rule every time an IP changes**. Where and how should the team configure the database's inbound rule?",
       "options": [
-        "เพิ่ม inbound rule ใน Security Group ของ database โดยกำหนด source เป็น CIDR ของ private subnet ที่ web tier อยู่",
-        "เพิ่ม inbound rule ใน Security Group ของ database โดยกำหนด source เป็น Security Group ID ของ web tier",
-        "เพิ่ม inbound rule ใน NACL ของ database subnet ที่อนุญาต port 3306 จาก CIDR ของ web subnet",
-        "ใช้ Elastic IP ผูกกับ web instances ทุกตัวแล้วเพิ่ม Elastic IP เหล่านั้นเป็น source ใน inbound rule"
+        "Add an inbound rule to the database's security group with the source set to the CIDR of the private subnet where the web tier runs.",
+        "Add an inbound rule to the database's security group with the source set to the security group ID of the web tier.",
+        "Add an inbound rule to the network ACL of the database subnet that allows port 3306 from the CIDR of the web subnet.",
+        "Attach Elastic IPs to every web instance, then add those Elastic IPs as sources in the inbound rule."
       ],
       "answerIndex": 1,
-      "explanation": "Security Group สามารถอ้างอิง **Security Group อื่นเป็น source** ได้ instance ใดที่แนบ SG ของ web tier จะผ่านโดยอัตโนมัติ ไม่ว่า IP จะเป็นอะไร · CIDR ของ subnet อนุญาตทุก resource ใน subnet นั้น (รวมที่ไม่ใช่ web tier) จึงกว้างเกินกว่า 'เฉพาะ web instances' · NACL ทำงานระดับ subnet อ้างอิง SG ไม่ได้ และยัง stateless ต้องเปิด ephemeral ports ด้วย · Elastic IP ต่อ instance ใน ASG ต้องจัดการเอง มีโควตาจำกัด และต้องไล่แก้ rule ตลอด ซึ่งขัดกับเงื่อนไข"
+      "explanation": "A security group can reference **another security group as its source**, so any instance with the web tier's security group is allowed automatically, regardless of its IP · A subnet CIDR allows every resource in that subnet, including ones that are not web instances, so it is too broad for 'only the web instances' · Network ACLs work at the subnet level, cannot reference security groups, and are stateless, so ephemeral ports must also be opened · Per-instance Elastic IPs in an Auto Scaling group must be managed manually, have a limited quota, and require constant rule updates, which conflicts with the requirement"
     },
     {
-      "q": "นักพัฒนาเพิ่งเปลี่ยนแอป Node.js บน EC2 (Amazon Linux 2023, public subnet) ให้ listen ที่ port 8080 แทน 80 จาก laptop ที่บ้านรัน `curl http://<public-ip>:8080` แล้วค้างจนขึ้น Connection timed out ขณะที่ `curl localhost:8080` บน instance ได้ response ปกติ และ route table ของ subnet มี route ไป Internet Gateway อยู่แล้ว ควรตรวจสิ่งใด **เป็นลำดับแรก**?",
+      "q": "A developer just changed a Node.js app on an EC2 instance (Amazon Linux 2023, public subnet) to listen on port 8080 instead of 80. From a home laptop, running `curl http://<public-ip>:8080` hangs and eventually shows Connection timed out, while `curl localhost:8080` on the instance returns a normal response. The subnet's route table already has a route to the Internet Gateway. What should be checked **first**?",
       "options": [
-        "สถานะของ process แอปว่ากำลัง listen บน `0.0.0.0:8080` ไม่ใช่ `127.0.0.1` เท่านั้น",
-        "outbound rule ของ Security Group ว่าอนุญาต ephemeral ports กลับไปยัง laptop ได้หรือไม่",
-        "inbound rule ของ Security Group ว่ามี TCP 8080 จาก IP ของ laptop หรือไม่",
-        "การตั้งค่า permission ของไฟล์ key pair ว่าเป็น `chmod 0400` ก่อนเชื่อมต่อ HTTP ได้หรือไม่"
+        "The state of the app process, to confirm it is listening on `0.0.0.0:8080` and not only on `127.0.0.1`.",
+        "The security group's outbound rules, to confirm that ephemeral ports back to the laptop are allowed.",
+        "Whether the security group's inbound rules allow TCP 8080 from the laptop's IP address.",
+        "The permissions of the key pair file, to confirm it is set to `chmod 0400` before connecting over HTTP."
       ],
       "answerIndex": 2,
-      "explanation": "**Timeout** บ่งชี้ว่า packet ถูก drop กลางทาง (ไม่มีใครตอบ) ซึ่งสาเหตุที่พบบ่อยที่สุดคือ Security Group ยังไม่เปิด port 8080 (ต่างจาก Connection refused ที่แปลว่าไปถึงเครื่องแต่ไม่มี process รับ) · ตรวจว่า listen ที่ 0.0.0.0 ก็สมเหตุผล แต่ถ้า bind ผิดมักได้ Connection refused ไม่ใช่ timeout และ localhost ก็ทำงานได้อยู่ · SG เป็น stateful ดังนั้น response กลับออกได้เองโดยไม่ต้องมี outbound rule · key pair ใช้กับ SSH ไม่เกี่ยวกับ HTTP"
+      "explanation": "A **timeout** means packets were dropped along the way (no one responded), and the most common cause is a security group that does not open port 8080 (unlike Connection refused, which means the packet reached the machine but no process is listening) · Checking that the app listens on 0.0.0.0 is reasonable, but a bind error usually produces Connection refused, not a timeout, and localhost works here anyway · Security groups are stateful, so return traffic goes out automatically without an outbound rule · The key pair is used for SSH and has nothing to do with HTTP"
     },
     {
-      "q": "ทีม DevOps ของบริษัทค้าปลีกใช้ SSH เข้า EC2 (Amazon Linux 2023) ได้ปกติเมื่อวาน แต่เช้านี้ทุกคนเชื่อมต่อ port 22 แล้วได้ข้อความ Connection refused ทันที ไม่ใช่การค้างนาน ทีม infra ยืนยันว่าไม่มีการแก้ Security Group, NACL หรือ route table และ instance ผ่าน status checks ทั้งสองอยู่ ควรตรวจสิ่งใดจึงจะ **ตรงสาเหตุมากที่สุด**?",
+      "q": "A retail company's DevOps team uses SSH to connect to EC2 instances (Amazon Linux 2023) without problems yesterday. This morning, everyone connecting on port 22 gets an immediate Connection refused message, not a long hang. The infrastructure team confirms that no changes were made to the security group, network ACL, or route table, and both status checks on the instance pass. Which check **best matches the root cause**?",
       "options": [
-        "ตรวจ inbound rule ของ Security Group ว่ายังเปิด port 22 จาก IP ของ developer อยู่หรือไม่",
-        "ตรวจ route table ของ subnet ว่ายังมี route ไป Internet Gateway และ Elastic IP ยัง associate อยู่หรือไม่",
-        "ตรวจ username ว่าใช้ `ec2-user` ตรงกับ default user ของ Amazon Linux 2023 หรือไม่",
-        "ตรวจว่า process sshd บน instance ยังทำงานและ listen ที่ port 22 อยู่หรือไม่"
+        "Check whether the security group's inbound rule still allows port 22 from the developers' IP addresses.",
+        "Check whether the subnet's route table still has a route to the Internet Gateway, and whether the Elastic IP is still associated.",
+        "Check whether the username is `ec2-user`, which matches the default user of Amazon Linux 2023.",
+        "Check whether the sshd process on the instance is still running and listening on port 22."
       ],
       "answerIndex": 3,
-      "explanation": "**Connection refused** แปลว่า packet ไปถึง instance แต่ไม่มี process รับที่ port นั้น (เช่น sshd ล่มหรือถูกหยุด) จึงต้องตรวจ service บนเครื่อง · ถ้า Security Group/NACL/route ผิดจะเป็นอาการ **timeout** (packet ถูก drop) และโจทย์ยืนยันแล้วว่าไม่ได้แก้อะไร · route/Elastic IP ผิดก็ทำให้ไปไม่ถึง instance ไม่ใช่ refused · username ผิดจะผ่านการเชื่อมต่อ TCP ได้แล้วค่อยได้ Permission denied (publickey) ซึ่งเป็นคนละอาการกับ refused"
+      "explanation": "**Connection refused** means the packet reached the instance but no process is listening on that port (for example, sshd crashed or was stopped), so you must check the service on the machine · If the security group, NACL, or route is wrong, the symptom is a **timeout** (packets are dropped), and the question confirms nothing was changed · A wrong route or Elastic IP prevents reaching the instance at all, so it does not produce a refused response · A wrong username completes the TCP connection and then gives Permission denied (publickey), which is a different symptom from refused"
     },
     {
-      "q": "นักพัฒนาใหม่ launch Ubuntu 22.04 instance ใน public subnet โดยใช้ key pair ที่สร้างไว้แล้ว Security Group เปิด port 22 จาก IP ของเขา ไฟล์ .pem ตั้ง `chmod 0400` แล้ว แต่เมื่อรัน `ssh -i key.pem ec2-user@<ip>` ได้ Permission denied (publickey) ทั้งที่ TCP เชื่อมต่อถึงเครื่องได้ ต้องการเข้าเครื่องได้ **โดยไม่ต้องสร้าง key pair ใหม่หรือแก้ Security Group** ควรทำอย่างไร?",
+      "q": "A new developer launches an Ubuntu 22.04 instance in a public subnet using an existing key pair. The security group allows port 22 from their IP address, and the .pem file is set to `chmod 0400`. However, running `ssh -i key.pem ec2-user@<ip>` returns Permission denied (publickey), even though TCP connects to the machine. They need to log in **without creating a new key pair or changing the security group**. What should they do?",
       "options": [
-        "เปลี่ยน username ในคำสั่ง ssh เป็น `ubuntu` ซึ่งเป็น default user ของ Ubuntu AMI",
-        "ลบ entry ของ IP นี้ออกจากไฟล์ `known_hosts` เพื่อล้าง host key เก่าที่ไม่ตรงกัน",
-        "เปลี่ยน username เป็น `root` เพราะ AMI ของ Ubuntu เปิดให้ login root ด้วย key pair ได้โดยตรง",
-        "แปลงไฟล์ .pem เป็น .ppk ด้วย PuTTYgen แล้วใช้ไฟล์ใหม่กับคำสั่ง `ssh` บน OpenSSH"
+        "Change the username in the ssh command to `ubuntu`, which is the default user of the Ubuntu AMI.",
+        "Remove this IP's entry from the `known_hosts` file to clear an old host key that does not match.",
+        "Change the username to `root`, because Ubuntu AMIs allow direct root login with a key pair.",
+        "Convert the .pem file to .ppk with PuTTYgen and use the new file with the `ssh` command on OpenSSH."
       ],
       "answerIndex": 0,
-      "explanation": "AMI แต่ละ distro มี default user ต่างกัน: Amazon Linux = `ec2-user`, **Ubuntu = `ubuntu`** ใช้ผิด user จึงได้ Permission denied (publickey) ทั้งที่ key ถูก · ปัญหา known_hosts ให้ข้อความ REMOTE HOST IDENTIFICATION HAS CHANGED ไม่ใช่ publickey denied · root login ถูกปิดบน AMI ส่วนใหญ่ (key ถูกจำกัดให้ใช้ default user เท่านั้น) · .ppk ใช้กับ PuTTY บน Windows เท่านั้น OpenSSH ใช้ .pem ได้ และไฟล์ที่เชื่อมต่อถึงเครื่องแล้วแปลว่าไม่ใช่ปัญหา format"
+      "explanation": "Each distro's AMI has a different default user: Amazon Linux uses `ec2-user`, and **Ubuntu uses `ubuntu`**. Using the wrong user produces Permission denied (publickey) even though the key is correct · A known_hosts problem produces a REMOTE HOST IDENTIFICATION HAS CHANGED warning, not a publickey denial · Root login is disabled on most AMIs (the key is restricted to the default user only) · .ppk is used by PuTTY on Windows only; OpenSSH can use .pem, and a file that reaches the machine successfully shows the format is not the problem"
     },
     {
-      "q": "นักพัฒนาของบริษัท e-learning ใช้ MacBook ดาวน์โหลดไฟล์ .pem ของ key pair ที่ผูกกับ EC2 instance (Amazon Linux 2023) มาไว้ที่โฟลเดอร์ Downloads เมื่อรัน ssh ได้ error ว่า private key ใช้ไม่ได้และถูกเพิกเฉย ทั้งที่ Security Group เปิด port 22 จาก IP ของเขาถูกต้อง ต้องการเข้า instance ด้วย key เดิมนี้ **ให้เร็วที่สุด** ควรทำอย่างไร?",
+      "q": "A developer at an e-learning company downloads the .pem file for the key pair attached to an EC2 instance (Amazon Linux 2023) to a MacBook, saving it in the Downloads folder. When running ssh, they get an error that the private key is unusable and is ignored. The security group correctly allows port 22 from their IP address. They want to get into the instance with this same key **as quickly as possible**. What should they do?",
       "options": [
-        "แนบ key pair ใหม่ให้ instance ผ่านหน้า console ที่ Actions > Security > Modify key pair",
-        "รัน `chmod 0400` กับไฟล์ .pem แล้วรันคำสั่ง ssh เดิมอีกครั้ง",
-        "เพิ่ม inbound rule ของ Security Group สำหรับ port 22 จาก 0.0.0.0/0 เพื่อให้ ssh ไม่ถูกบล็อก",
-        "แปลงไฟล์ .pem เป็น .ppk ด้วย PuTTYgen เพราะ macOS ไม่รองรับ key แบบ PEM"
+        "Attach a new key pair to the instance from the console under Actions > Security > Modify key pair.",
+        "Run `chmod 0400` on the .pem file, then run the same ssh command again.",
+        "Add an inbound security group rule for port 22 from 0.0.0.0/0 so that SSH is not blocked.",
+        "Convert the .pem file to .ppk with PuTTYgen, because macOS does not support PEM keys."
       ],
       "answerIndex": 1,
-      "explanation": "OpenSSH จะปฏิเสธ private key ที่ permission เปิดกว้างเกินไป ต้องตั้งเป็น `chmod 0400` (หรือ 0600) แล้ว ssh ใหม่ด้วยคำสั่งเดิมได้ทันที · EC2 ไม่มีฟีเจอร์เปลี่ยน key pair ของ instance ที่รันอยู่ผ่าน console (มีแต่แก้ authorized_keys เองหรือ launch ใหม่) และไม่จำเป็นเลยเพราะ key เดิมใช้ได้ · เปิด 0.0.0.0/0 ไม่เกี่ยวกับ permission ของไฟล์ key และเป็นการเปิดความเสี่ยงโดยไม่จำเป็น · macOS ใช้ .pem กับ OpenSSH ได้ตามปกติ .ppk มีไว้ให้ PuTTY"
+      "explanation": "OpenSSH rejects a private key whose permissions are too open, so set it to `chmod 0400` (or 0600) and run the same ssh command again immediately · EC2 has no console feature for changing the key pair of a running instance (you can only edit authorized_keys yourself or launch a new instance), and it is unnecessary here because the existing key works · Opening 0.0.0.0/0 has nothing to do with key file permissions and needlessly exposes the instance to risk · macOS works with .pem files in OpenSSH as usual; .ppk is meant for PuTTY"
     },
     {
-      "q": "ทีม ops ของบริษัทสื่อทำไฟล์ .pem ของ Amazon Linux instance (EBS-backed) หายหมดทุกสำเนา instance นี้เก็บข้อมูลสำคัญไว้บน root volume และไม่ได้ติดตั้ง SSM Agent หรือ IAM instance profile ไว้ ไม่มี AMI ล่าสุดด้วย ทีมต้องกลับเข้าเครื่องด้วย key ใหม่ **โดยไม่สูญเสียข้อมูลบน root volume** ควรทำอย่างไร?",
+      "q": "A media company's ops team has an Amazon Linux instance (EBS-backed) whose .pem files are all lost, meaning every copy of the key is gone. The instance stores important data on its root volume, and it has no SSM Agent or IAM instance profile installed. There is also no recent AMI. The team must get back into the machine with a new key **without losing any data on the root volume**. What should they do?",
       "options": [
-        "ดาวน์โหลด .pem ของ key pair เดิมอีกครั้งจากหน้า Key Pairs ใน EC2 console แล้วใช้เชื่อมต่อใหม่",
-        "ใช้ Session Manager เข้าเครื่องผ่านเบราว์เซอร์แล้วเพิ่ม public key ใหม่ลงใน `authorized_keys`",
-        "stop instance, detach root volume ไปแนบกับ instance ชั่วคราวเพื่อแก้ `authorized_keys` แล้วแนบกลับ",
-        "แก้ User Data ให้ใส่ public key ใหม่ แล้ว reboot instance เพื่อให้ script รันซ้ำ"
+        "Download the .pem file for the original key pair again from the Key Pairs page in the EC2 console, then reconnect with it.",
+        "Connect through the browser using Session Manager, then add the new public key to `authorized_keys`.",
+        "Stop the instance, detach its root volume and attach it temporarily to a rescue instance to edit `authorized_keys`, then reattach it as the root volume.",
+        "Edit the User Data to include the new public key, then reboot the instance so the script runs again."
       ],
       "answerIndex": 2,
-      "explanation": "เมื่อ key หาย วิธีกู้สำหรับ EBS-backed instance คือ stop → detach root volume → attach เข้า instance ช่วยเหลือ → แก้ `~/.ssh/authorized_keys` ใส่ public key ใหม่ → นำ volume กลับมาแนบเป็น root device แล้ว start · AWS เก็บแค่ public key ไม่เก็บ private key จึงดาวน์โหลดซ้ำไม่ได้ · Session Manager ต้องมี SSM Agent และ instance profile ซึ่งโจทย์ระบุว่าไม่มี · User Data ไม่รันซ้ำเมื่อ reboot (รันเฉพาะ first boot) จึงไม่ใส่ key ใหม่"
+      "explanation": "When a key is lost, the recovery method for an EBS-backed instance is: stop -> detach the root volume -> attach it to a rescue instance -> edit `~/.ssh/authorized_keys` to add the new public key -> reattach the volume as the root device and start · AWS keeps only the public key and not the private key, so the .pem file cannot be downloaded again · Session Manager requires the SSM Agent and an instance profile, which the question says are not present · User Data does not run again on reboot (it runs only on first boot), so a new key will not be inserted that way"
     },
     {
-      "q": "บริษัทต้องการให้ developer 40 คนเข้า Linux instance (Amazon Linux 2023) ใน public subnet ผ่าน SSH โดยไม่ต้องแจก private key หรือจัดการ key ระยะยาว ต้องการคุมสิทธิ์รายคนด้วย IAM policy และให้ทุกคำขอเชื่อมต่อถูกบันทึกใน CloudTrail ทีม network ยอมให้เปิด port 22 จาก IP ของบริษัทได้ แต่ไม่ต้องการสร้าง VPC endpoint เพิ่ม และต้องการเข้าถึงผ่าน public IP ของ instance โดยตรง ควรใช้วิธีใด?",
+      "q": "A company wants 40 developers to access Linux instances (Amazon Linux 2023) in a public subnet over SSH, without distributing private keys or managing long-term keys. It wants to control access per person with IAM policies and have every connection request recorded in CloudTrail. The network team allows port 22 to be opened from the company's IP addresses, but does not want an additional VPC endpoint created, and it wants access through the instance's public IP directly. Which approach should be used?",
       "options": [
-        "EC2 Instance Connect Endpoint โดยปิด port 22 และให้ผู้ใช้เชื่อมต่อผ่าน VPC endpoint ใน subnet ของ instance",
-        "สร้าง key pair เดียวให้ทั้งทีมแล้วเก็บ .pem ไว้ใน S3 bucket ที่เข้ารหัสและจำกัดสิทธิ์ด้วย IAM ของทีม",
-        "ใส่ public key ของ developer ทุกคนใน User Data แล้วให้ cloud-init เพิ่มเข้า `authorized_keys`",
-        "EC2 Instance Connect โดยให้ IAM permission `SendSSHPublicKey` และเปิด port 22 ใน Security Group"
+        "EC2 Instance Connect Endpoint with port 22 closed, so users connect through a VPC endpoint in the instance's subnet.",
+        "Create a single key pair for the whole team and store the .pem file in an encrypted S3 bucket restricted by the team's IAM policies.",
+        "Put every developer's public key in User Data and have cloud-init add them to `authorized_keys`.",
+        "EC2 Instance Connect, with the IAM permission `SendSSHPublicKey` and port 22 open in the security group."
       ],
       "answerIndex": 3,
-      "explanation": "**EC2 Instance Connect** ผลักดัน public key ชั่วคราว (อยู่ได้ 60 วินาที) ผ่าน IAM permission `SendSSHPublicKey` ทำให้ไม่ต้องจัดการ key ระยะยาว และการเรียก API ถูกบันทึกใน CloudTrail โดยยังต้องเปิด port 22 ถึง instance · EICE ใช้ได้กับ instance ทุก subnet แต่ต้องสร้าง endpoint เพิ่มซึ่งขัดกับเงื่อนไข และไม่ได้เข้าผ่าน public IP โดยตรง · key ร่วมกันทั้งทีมไม่สามารถคุมสิทธิ์รายคนหรือเรียก audit รายคนได้ · ใส่ key ใน User Data ต้อง launch ใหม่ทุกครั้งที่คนเข้า-ออกทีม และยังเป็น key ถาวรที่ต้องจัดการ"
+      "explanation": "**EC2 Instance Connect** pushes a temporary public key (valid for 60 seconds) through the `SendSSHPublicKey` IAM permission, so there are no long-term keys to manage, and API calls are recorded in CloudTrail; port 22 must still be open to the instance · EIC Endpoint works with instances in any subnet but requires creating an additional endpoint, which conflicts with the requirements, and it does not connect through the public IP directly · A shared key for the whole team cannot control access per person or audit per person · Putting keys in User Data requires launching new instances each time people join or leave the team, and the keys are still long-term keys to manage"
     },
     {
-      "q": "วิศวกรของบริษัท logistics ต้องเข้า SSH ไปยัง EC2 instance ที่อยู่ใน private subnet ซึ่งไม่มี public IP และ VPC นี้ไม่มี Internet Gateway ไม่มี NAT และ bastion ใด ๆ ทีม security ไม่ยอมให้เพิ่ม public IP หรือ IGW แต่ยังอนุญาตให้ใช้ IAM ควบคุมการเชื่อมต่อได้ ปุ่ม Connect ผ่านเบราว์เซอร์ใน console ใช้ไม่ได้ ควรทำอย่างไร?",
+      "q": "A logistics company engineer must SSH into an EC2 instance in a private subnet that has no public IP. The VPC has no Internet Gateway, no NAT, and no bastion host. The security team does not allow adding a public IP or an IGW, but it does allow IAM to control the connection. The browser-based Connect button in the console does not work. What should the engineer do?",
       "options": [
-        "สร้าง EC2 Instance Connect Endpoint ใน subnet ของ VPC แล้วเชื่อมต่อผ่าน endpoint นั้นด้วย IAM",
-        "ติดตั้ง package `ec2-instance-connect` ใหม่บน instance แล้วใช้ปุ่ม Connect แบบเบราว์เซอร์อีกครั้ง",
-        "เพิ่ม NAT Gateway ใน public subnet และ route private subnet ไปยัง NAT เพื่อให้ Instance Connect ติดต่อได้",
-        "สร้าง VPC Peering ไปยัง VPC อื่นที่มี Internet Gateway แล้วเชื่อมต่อผ่านเส้นทางนั้น"
+        "Create an EC2 Instance Connect Endpoint in a subnet of the VPC, and connect through that endpoint using IAM.",
+        "Reinstall the `ec2-instance-connect` package on the instance, then try the browser-based Connect button again.",
+        "Add a NAT Gateway in a public subnet and route the private subnet to the NAT so that Instance Connect can reach the instance.",
+        "Create a VPC peering connection to another VPC that has an Internet Gateway, then connect over that path."
       ],
       "answerIndex": 0,
-      "explanation": "**EC2 Instance Connect Endpoint (EICE)** เป็น VPC endpoint ที่ให้ SSH/RDP เข้า instance ใน private subnet ได้โดยไม่ต้องมี public IP, IGW หรือ bastion และคุมด้วย IAM · package `ec2-instance-connect` ถูกติดตั้งอยู่แล้วบน AMI ส่วนใหญ่ และปัญหาคือเส้นทางเครือข่าย ไม่ใช่ตัว agent · NAT Gateway ใช้สำหรับ traffic ขาออกของ instance ไม่ได้ทำให้เบราว์เซอร์/ผู้ใช้ภายนอกเข้ามาได้ และ NAT ต้องการ IGW ที่ถูกห้าม · Peering ไป VPC ที่มี IGW ไม่ทำให้ traffic ขาเข้าจากอินเทอร์เน็ตมาถึง instance และ peering ไม่ใช่ transitive"
+      "explanation": "**EC2 Instance Connect Endpoint (EICE)** is a VPC endpoint that provides SSH/RDP access to instances in private subnets without a public IP, an IGW, or a bastion host, and it is controlled by IAM · The `ec2-instance-connect` package is already installed on most AMIs, and the problem is the network path, not the agent · A NAT Gateway handles outbound traffic from instances and does not let outside users or the browser reach them, and NAT requires an IGW, which is prohibited · Peering to a VPC with an IGW does not bring inbound internet traffic to the instance, and peering is not transitive"
     },
     {
-      "q": "ทีม security ของธนาคารกำหนดนโยบายว่า EC2 ทุกเครื่องต้องไม่มี inbound port เปิดเลย และห้ามใช้ SSH key ทุกกรณี แต่ developer ยังต้องเข้า shell เพื่อ debug production ได้ โดยการเข้าถึงต้องคุมด้วย IAM และ session ทุกครั้งต้องถูกบันทึกลง S3 หรือ CloudWatch Logs เพื่อ audit instances เป็น Amazon Linux 2023 ควรเลือกวิธีใด?",
+      "q": "A bank's security team has a policy that every EC2 instance must have no open inbound ports, and that SSH keys are prohibited in all cases. However, developers still need a shell to debug production. Access must be controlled by IAM, and every session must be recorded to S3 or CloudWatch Logs for audit. The instances run Amazon Linux 2023. Which approach should be chosen?",
       "options": [
-        "EC2 Instance Connect ที่ push public key ชั่วคราวผ่าน IAM และเปิด port 22 จาก IP ของบริษัท",
-        "AWS Systems Manager Session Manager พร้อมเปิด session logging ไปยัง S3 หรือ CloudWatch Logs",
-        "EC2 Instance Connect Endpoint ที่ใช้ IAM เชื่อมต่อ SSH ผ่าน VPC endpoint และเก็บ log ใน CloudTrail",
-        "SSH ผ่าน bastion host ใน public subnet ที่เปิด port 22 เฉพาะ IP ของบริษัทและเก็บ key ใน Secrets Manager"
+        "EC2 Instance Connect, which pushes a temporary public key through IAM and opens port 22 from the company's IP address.",
+        "AWS Systems Manager Session Manager, with session logging enabled to S3 or CloudWatch Logs.",
+        "EC2 Instance Connect Endpoint, which uses IAM to connect over SSH through a VPC endpoint and records logs in CloudTrail.",
+        "SSH through a bastion host in a public subnet that opens port 22 only to the company's IP and stores the key in Secrets Manager."
       ],
       "answerIndex": 1,
-      "explanation": "**Session Manager** ให้ shell ผ่าน SSM Agent โดยไม่ต้องเปิด inbound port ไม่ต้องมี SSH key คุมสิทธิ์ด้วย IAM และบันทึก session ลง S3/CloudWatch Logs ได้ครบ · Instance Connect แบบปกติยังต้องเปิด port 22 ซึ่งขัดนโยบาย · EICE ไม่ต้องเปิดพอร์ตจากอินเทอร์เน็ต แต่ยังเป็น SSH ที่ใช้ key ชั่วคราว และ CloudTrail บันทึกเฉพาะการเรียก API ไม่ได้บันทึกเนื้อหา session · Bastion ต้องเปิด port 22 และยังใช้ key ซึ่งขัดทั้งสองข้อห้าม"
+      "explanation": "**Session Manager** provides a shell through the SSM Agent without opening any inbound port or using SSH keys, is controlled by IAM, and records sessions fully to S3 or CloudWatch Logs · Plain EC2 Instance Connect still requires port 22 to be open, which violates the policy · EICE does not require opening a port from the internet, but it is still SSH using temporary keys, and CloudTrail records only API calls, not session content · A bastion requires port 22 to be open and still uses keys, which violates both prohibitions"
     },
     {
-      "q": "แอป Node.js บน EC2 ของบริษัทเกมต้องอ่านข้อมูลจาก DynamoDB table ปัจจุบันใช้ access key ของ IAM user ที่ฝังอยู่ใน AMI และ rotate ได้ยากมาก หลังจาก audit ทีม security สั่งให้เลิกใช้ long-term credentials แต่ instance ตัวนี้เป็น production ที่ไม่ควรถูก terminate ในชั่วโมงเร่งด่วน ควรทำอย่างไรเพื่อเปลี่ยนเป็นวิธีที่ปลอดภัย **โดยไม่ต้อง terminate instance**?",
+      "q": "A game company's Node.js app on EC2 must read data from a DynamoDB table. It currently uses an IAM user access key embedded in the AMI, which is very hard to rotate. After an audit, the security team has ordered that long-term credentials be retired, but this production instance must not be terminated during the urgent window. What should be done to switch to a secure method **without terminating the instance**?",
       "options": [
-        "สร้าง IAM role แล้วเรียก `aws configure` บน instance เพื่อใส่ ARN ของ role แทน access key เดิมที่ฝังไว้ใน AMI",
-        "ย้าย access key ไปเก็บใน User Data ที่เข้ารหัสด้วย KMS แล้ว stop/start instance เพื่อโหลดค่าใหม่",
-        "สร้าง IAM role ที่ trust `ec2.amazonaws.com` ผ่าน instance profile แล้ว associate เข้ากับ instance ที่รันอยู่ พร้อมลบ key เดิม",
-        "เก็บ access key ใน SSM Parameter Store แบบ SecureString แล้วให้แอปดึงค่ามาใช้ตอนเริ่มทำงาน"
+        "Create an IAM role, then run `aws configure` on the instance to enter the role's ARN in place of the access key embedded in the AMI.",
+        "Move the access key into User Data encrypted with KMS, then stop and start the instance to load the new value.",
+        "Create an IAM role that trusts `ec2.amazonaws.com`, attach it to the running instance as an instance profile, and delete the old key.",
+        "Store the access key as a SecureString in SSM Parameter Store and have the app fetch it when it starts."
       ],
       "answerIndex": 2,
-      "explanation": "สามารถ associate (หรือ replace) **IAM instance profile** ให้ EC2 ที่กำลังรันอยู่ได้โดยไม่ต้อง terminate แอปที่ใช้ AWS SDK จะรับ temporary credentials จาก instance metadata อัตโนมัติ (role ต้อง trust `ec2.amazonaws.com`) แต่ credential provider chain ใช้ key เดิมก่อน role ถ้ายังมีอยู่ จึงต้องลบ key เดิมออก · `aws configure` รับ access key ไม่รับ ARN ของ role · การเก็บ access key ไว้ใน User Data (แม้เข้ารหัส) ยังคงเป็น long-term credential และ User Data ไม่รันซ้ำเมื่อ stop/start · Parameter Store SecureString ปกป้องการเก็บ แต่ยังเป็น long-term key ที่ต้อง rotate ไม่ตรงกับคำสั่งให้เลิกใช้"
+      "explanation": "You can associate (or replace) an **IAM instance profile** on a running EC2 instance without terminating it. An app using the AWS SDK then gets temporary credentials from instance metadata automatically (the role must trust `ec2.amazonaws.com`), but the credential provider chain uses an existing key first if it is still present, so the old key must be deleted · `aws configure` accepts an access key, not a role ARN · Storing the access key in User Data, even encrypted, is still a long-term credential, and User Data does not run again after stop/start · Parameter Store SecureString protects storage, but the key is still a long-term credential that needs rotation, which does not match the order to retire long-term credentials"
     },
     {
-      "q": "บริษัทมี production database บน EC2 ที่ต้องทำงาน 24/7 อย่างต่อเนื่องและยืนยันแล้วว่าจะใช้ instance family และ region เดิมตลอด 3 ปี โดยไม่มีแผนย้าย OS หรือเปลี่ยน family ฝ่ายการเงินต้องการ **ส่วนลดสูงสุด** ที่เป็นไปได้ สำหรับ workload นี้โดยยอมผูกมัดตลอดสัญญา ควรเลือก purchasing option ใด?",
+      "q": "A company has a production database on EC2 that must run 24/7 without interruption. It has confirmed that it will use the same instance family and Region for three years, with no plans to migrate the OS or change the family. Finance wants the **maximum possible discount** for this workload and accepts being locked into a contract for the full term. Which purchasing option should be chosen?",
       "options": [
-        "Compute Savings Plans แบบ 3 ปี ที่ใช้ได้กับทุก instance family และทุก region",
-        "Convertible Reserved Instance แบบ 3 ปี ที่เปลี่ยน family ได้ภายหลัง",
-        "On-Demand Capacity Reservation แบบไม่กำหนดวันสิ้นสุดใน AZ ของ database",
-        "Standard Reserved Instance แบบ 3 ปี All Upfront ระบุ instance type และ region"
+        "3-year Compute Savings Plan, which applies to all instance families and all Regions.",
+        "3-year Convertible Reserved Instance, which lets you change the instance family later.",
+        "On-Demand Capacity Reservation with no end date in the database's Availability Zone.",
+        "Standard Reserved Instance, 3-year term, All Upfront payment, specifying the instance type and Region."
       ],
       "answerIndex": 3,
-      "explanation": "สำหรับ workload คงที่ที่ไม่เปลี่ยน family/region ตัวเลือกที่ให้ส่วนลดสูงสุดคือ **Standard RI 3 ปี** (สูงสุดราว 72%) · Compute Savings Plans และ Convertible RI ยืดหยุ่นกว่าแต่ส่วนลดต่ำกว่า (สูงสุดราว 66%) ซึ่งเป็นราคาของความยืดหยุ่นที่โจทย์ไม่ต้องการ · Capacity Reservation รับประกันความจุใน AZ แต่ **ไม่ให้ส่วนลดเลย** (คิดราคา On-Demand ปกติ) จึงไม่ตอบข้อกำหนดเรื่องส่วนลด"
+      "explanation": "For a steady workload that will not change family or Region, the option with the largest discount is a **3-year Standard RI** (up to about 72%) · Compute Savings Plans and Convertible RIs are more flexible but offer lower discounts (up to about 66%), which is the price of flexibility the question does not need · A Capacity Reservation guarantees capacity in an AZ but **gives no discount** (it is billed at standard On-Demand rates), so it does not meet the discount requirement"
     },
     {
-      "q": "บริษัทมี workload ผสมทั้ง EC2, ECS บน Fargate และ Lambda ที่ใช้งานค่อนข้างคงที่ตลอดวัน แผนปีหน้าจะย้ายบางส่วนไปใช้ Graviton, เปลี่ยน instance family และย้ายบาง workload ไป region ใหม่ ผู้บริหารต้องการลดค่าใช้จ่ายระยะยาวด้วยการ commit การใช้จ่ายรายชั่วโมง โดย **ไม่ผูกกับ instance family, region หรือชนิดของ compute** ควรเลือกอะไร?",
+      "q": "A company has a mixed workload that includes EC2, ECS on Fargate, and Lambda, with fairly steady usage throughout the day. Next year, it plans to move some workloads to Graviton, change instance families, and move some workloads to a new Region. Executives want to reduce long-term costs by committing to an hourly spend amount, **without being tied to an instance family, Region, or compute type**. Which option should they choose?",
       "options": [
-        "Compute Savings Plans แบบ commit เป็น ดอลลาร์ต่อชั่วโมง 1 หรือ 3 ปี",
-        "EC2 Instance Savings Plans ที่ commit เป็นดอลลาร์ต่อชั่วโมงสำหรับ family ที่เลือกใน region เดียว",
-        "Convertible Reserved Instances ที่ exchange ไปเป็น family ใหม่ได้เมื่อย้ายไป Graviton",
-        "Standard Reserved Instances ของ instance type ปัจจุบันพร้อมตั้งขายต่อใน Reserved Instance Marketplace"
+        "Compute Savings Plans with a commitment in US dollars per hour for a 1- or 3-year term.",
+        "EC2 Instance Savings Plans that commit in US dollars per hour for a chosen family in a single Region.",
+        "Convertible Reserved Instances that can be exchanged for a new family when moving to Graviton.",
+        "Standard Reserved Instances of the current instance type, with the option to sell them on the Reserved Instance Marketplace."
       ],
       "answerIndex": 0,
-      "explanation": "**Compute Savings Plans** ใช้ได้กับ EC2 ทุก family/size/region/OS รวมทั้ง Fargate และ Lambda ตรงกับแผนย้าย Graviton, ย้าย region และ workload ผสม · EC2 Instance Savings Plans ผูกกับ family และ region ที่เลือก และไม่ครอบคลุม Fargate/Lambda · Convertible RI เปลี่ยน family ได้ แต่ครอบคลุมเฉพาะ EC2 ต้องจัดการ exchange เอง และ RI ไม่ครอบคลุม Fargate/Lambda · Standard RI ผูกกับ type/region และขายต่อใน Marketplace ได้แต่เพิ่มภาระและความเสี่ยง ไม่ครอบคลุม Fargate/Lambda"
+      "explanation": "**Compute Savings Plans** apply to EC2 of any family, size, Region, or OS, plus Fargate and Lambda, which matches the plans to move to Graviton, change Regions, and run a mixed workload · EC2 Instance Savings Plans are tied to the chosen family and Region and do not cover Fargate or Lambda · Convertible RIs can change family, but they cover only EC2, require you to manage exchanges yourself, and do not cover Fargate or Lambda · Standard RIs are tied to type and Region and can be sold on the Marketplace, but that adds burden and risk, and they do not cover Fargate or Lambda"
     },
     {
-      "q": "ทีม data ของบริษัทประกันรันงานประมวลผล log ทุกคืนบน EC2 ใช้เวลาประมาณ 3 ชั่วโมง งานเขียน checkpoint ลง S3 ทุก 5 นาที และ retry ต่อได้ถ้า instance หายระหว่างทาง ไม่มี SLA เรื่องเวลาเสร็จที่เข้มงวด ผู้จัดการต้องการลดต้นทุน compute ให้ **ต่ำที่สุด** โดยไม่ต้องแก้สถาปัตยกรรมของงาน ควรเลือก purchasing option ใด?",
+      "q": "A data team at an insurance company runs a nightly log-processing job on EC2 that takes about 3 hours. The job writes checkpoints to S3 every 5 minutes and can retry if an instance is lost partway through. There is no strict SLA on completion time. The manager wants to **minimize compute costs** without changing the job's architecture. Which purchasing option should be used?",
       "options": [
-        "Compute Savings Plans แบบ 1 ปีที่ commit เท่ากับค่า compute ของช่วง 3 ชั่วโมงต่อคืน",
-        "Spot Instances โดยใช้หลาย instance type และจัดการ interruption notice ล่วงหน้า 2 นาที",
-        "Standard Reserved Instances แบบ 1 ปีที่ใช้เฉพาะช่วงกลางคืนและทิ้งไว้ว่างช่วงกลางวัน",
-        "On-Demand Instances ที่เริ่มรันตอนหัวค่ำและ terminate ทันทีเมื่องานเสร็จ"
+        "A 1-year Compute Savings Plan committed to the same amount as the compute spend for the 3-hour window each night.",
+        "Spot Instances across multiple instance types, handling the 2-minute interruption notice.",
+        "1-year Standard Reserved Instances used only at night and left idle during the day.",
+        "On-Demand Instances started in the early evening and terminated as soon as the job finishes."
       ],
       "answerIndex": 1,
-      "explanation": "งานที่ทนต่อการถูกขัดจังหวะ (checkpoint/retry) และไม่มีเส้นตายแน่นอนเหมาะกับ **Spot Instances** ซึ่งถูกกว่า On-Demand ได้สูงสุดราว 90% และได้ warning 2 นาทีก่อนถูก reclaim · Savings Plans/RI ให้ส่วนลดตามการ commit รายชั่วโมง ถ้าใช้เพียง 3 ชั่วโมงต่อวัน ส่วนที่เหลือของ commitment จะสูญเปล่าและราคายังสูงกว่า Spot · On-Demand ยืดหยุ่นแต่ราคาเต็ม ไม่ใช่ต่ำที่สุด"
+      "explanation": "A job that tolerates interruption (checkpoints and retries) and has no fixed deadline suits **Spot Instances**, which can cost up to about 90% less than On-Demand and provide a 2-minute warning before reclamation · Savings Plans and RIs discount based on an hourly commitment; if you use only 3 hours a day, the rest of the commitment is wasted, and the price is still higher than Spot · On-Demand is flexible but full price, so it is not the lowest cost"
     },
     {
-      "q": "บริษัทซอฟต์แวร์ต้องการย้าย application server ที่ใช้ license ซึ่งคิดค่าตามจำนวน physical socket และ core ของเครื่องเดิมมาไว้บน EC2 ทีม compliance ต้องมีหลักฐานจำนวนแกนฮาร์ดแวร์จริงของเครื่องที่รันสำหรับ audit license (BYOL) และต้องกำหนดได้ว่า instance ถูกวางบนเครื่องใด ควรเลือก option ใด?",
+      "q": "A software company needs to move an application server that uses a license priced by the number of physical sockets and cores on the original machine to EC2. The compliance team needs evidence of the actual number of hardware cores on the machine running the license for audit (BYOL), and it must be able to determine which physical machine the instance is placed on. Which option should be chosen?",
       "options": [
-        "Dedicated Instances ที่รันบน hardware สำหรับ account เดียวโดยไม่แชร์กับ account อื่น",
-        "On-Demand Capacity Reservation ใน AZ ที่ต้องการเพื่อรับประกันความจุของ instance type ที่เลือก",
-        "Dedicated Hosts ที่จอง physical server ทั้งเครื่องและมองเห็นรายละเอียดฮาร์ดแวร์ของเครื่อง",
-        "Standard Reserved Instances ที่ระบุ tenancy เป็น dedicated แบบ 3 ปีใน region เดิม"
+        "Dedicated Instances, which run on hardware for a single account without sharing it with other accounts.",
+        "On-Demand Capacity Reservations in an AZ, which guarantee capacity for the chosen instance type.",
+        "Dedicated Hosts, which reserve an entire physical server and expose its hardware details.",
+        "3-year Standard Reserved Instances with dedicated tenancy specified, in the same Region."
       ],
       "answerIndex": 2,
-      "explanation": "**Dedicated Host** ให้ physical server ที่จองทั้งเครื่อง มองเห็นจำนวน socket/core และ host ID และควบคุมการวาง instance ได้ จึงรองรับ BYOL ที่คิดตาม socket/core · Dedicated Instances แยกฮาร์ดแวร์จาก account อื่นแต่ไม่ให้ visibility ของ socket/core หรือการควบคุม placement · Capacity Reservation รับประกันความจุเท่านั้น ไม่เกี่ยวกับ license และไม่เห็น physical server · RI เป็นส่วนลดทางการเงิน ไม่เปลี่ยนวิธี tenancy ที่จะให้ข้อมูล socket/core"
+      "explanation": "A **Dedicated Host** provides a physical server reserved in full, shows the number of sockets and cores and the host ID, and gives control over instance placement, which makes it suitable for BYOL priced by socket or core · Dedicated Instances isolate hardware from other accounts but do not show socket/core visibility or provide placement control · Capacity Reservations guarantee capacity only, are unrelated to licensing, and do not expose the physical server · RIs are a financial discount and do not change the tenancy that would provide socket/core information"
     },
     {
-      "q": "ทีม e-commerce เตรียมแคมเปญ flash sale ระยะ 2 สัปดาห์ในอีกสามสัปดาห์ข้างหน้า ต้องการ **รับประกันว่ามีความจุ EC2 type ที่ต้องการใน AZ เดียวแน่นอน** เพื่อไม่ให้เจอ InsufficientInstanceCapacity ตอน scale out ทีมไม่ต้องการผูกมัด 1-3 ปี และยอมจ่ายราคา On-Demand ระหว่างที่จองไว้ ควรเลือกอะไร?",
+      "q": "An e-commerce team is preparing a two-week flash sale campaign three weeks from now. They want to **guarantee capacity for the required EC2 instance type in a single AZ** so they do not encounter InsufficientInstanceCapacity errors during scale-out. The team does not want a 1- to 3-year commitment, and it is willing to pay On-Demand prices while the capacity is reserved. What should they choose?",
       "options": [
-        "Zonal Reserved Instance แบบ 1 ปีใน AZ เดียวกันเพื่อจองความจุให้ instance type นั้น",
-        "Spot Fleet ที่กระจายหลาย instance type และหลาย AZ เพื่อให้ได้ capacity ตอน scale out",
-        "Compute Savings Plans แบบ 1 ปีที่ครอบคลุมการใช้งานในช่วงแคมเปญ",
-        "On-Demand Capacity Reservation ใน AZ นั้น โดยกำหนดวันสิ้นสุดเป็นหลังแคมเปญ"
+        "A 1-year Zonal Reserved Instance in the same AZ to reserve capacity for that instance type.",
+        "A Spot Fleet spread across multiple instance types and multiple AZs to get capacity during scale-out.",
+        "A 1-year Compute Savings Plan that covers usage during the campaign period.",
+        "An On-Demand Capacity Reservation in that AZ, with an end date set to after the campaign."
       ],
       "answerIndex": 3,
-      "explanation": "**On-Demand Capacity Reservation** จองความจุใน AZ ที่ระบุได้ ไม่ต้องผูกมัดระยะยาว สร้างและยกเลิกได้ตามต้องการ (หรือกำหนดวันสิ้นสุด) และคิดราคา On-Demand ขณะที่จองไว้ ตรงกับโจทย์ · Zonal RI จองความจุได้เช่นกันแต่ต้อง commit 1 หรือ 3 ปี ซึ่งขัดเงื่อนไข · Spot ไม่รับประกัน capacity และอาจถูก reclaim ได้ทุกเมื่อ · Savings Plans เป็นเพียงส่วนลดทางการเงิน **ไม่ได้จองความจุ** ใน AZ ใด ๆ"
+      "explanation": "An **On-Demand Capacity Reservation** reserves capacity in a chosen AZ with no long-term commitment, can be created and canceled as needed (or given an end date), and is billed at On-Demand rates while it is held, which matches the requirement · A Zonal RI can also reserve capacity but requires a 1- or 3-year commitment, which conflicts with the requirement · Spot does not guarantee capacity and can be reclaimed at any time · Savings Plans are only a financial discount and **do not reserve capacity** in any AZ"
     },
     {
-      "q": "ทีมวิศวกรรมของสตาร์ทอัพทดลอง stop EC2 instance (m5.large) ที่มี EBS gp3 volume ขนาด 500 GB และ Elastic IP ผูกอยู่ทิ้งไว้ทั้งเดือนเพื่อประหยัดเงิน ปลายเดือนยังพบค่าใช้จ่ายที่เกี่ยวข้องกับ instance นี้อยู่ ทีมจะไม่ใช้ข้อมูลนี้อีกแล้วและต้องการให้ค่าใช้จ่ายเหลือ **น้อยที่สุด** ข้อใดอธิบายและแก้ได้ถูกต้อง?",
+      "q": "A startup's engineering team stopped an m5.large EC2 instance that has a 500 GB gp3 EBS volume and an attached Elastic IP, and left them in place all month to save money. At the end of the month, they still see charges related to this instance. The team no longer needs the data and wants costs to be **as low as possible**. Which statement correctly explains the situation and the fix?",
       "options": [
-        "ค่า instance หยุดขณะ stopped แต่ EBS volume ยังคิดเงิน ต้องลบ volume และปล่อย Elastic IP",
-        "ค่า instance ยังคิดตามชั่วโมงขณะ stopped และหยุดได้เมื่อ terminate เท่านั้น ส่วน EBS ไม่คิดเงินตอน stopped",
-        "stopped instance คิดค่า compute ขั้นต่ำ 1 นาทีต่อชั่วโมง จึงต้องเปลี่ยนเป็น Spot เพื่อลดค่าใช้จ่ายส่วนนี้",
-        "EBS volume หยุดคิดเงินเมื่อ instance stopped ส่วนที่ยังเห็นคือค่า snapshot อัตโนมัติที่ AWS สร้างให้ทุกวัน"
+        "Compute charges stop while the instance is stopped, but EBS volumes keep charging, so delete the volume and release the Elastic IP.",
+        "Instance-hour charges continue while the instance is stopped and stop only when it is terminated, while EBS is not charged when the instance is stopped.",
+        "A stopped instance is charged a minimum of 1 minute per hour of compute, so switch to Spot to eliminate this charge.",
+        "EBS volumes stop charging when the instance is stopped, and the charges you still see are for automatic daily snapshots that AWS creates for you."
       ],
       "answerIndex": 0,
-      "explanation": "เมื่อ instance อยู่ในสถานะ **stopped** ค่า compute (instance hours) ไม่ถูกคิด แต่ **EBS volume ยังคิดเงินตามขนาดที่จัดสรร** และ Elastic IP ที่ไม่ได้ผูกกับ instance ที่รันก็ถูกคิดค่า IPv4 เช่นกัน จึงต้องลบ volume (หลัง snapshot หากจำเป็น) และปล่อย EIP หากไม่ใช้ข้อมูลแล้ว · การบอกว่า stopped ยังคิดค่า compute รายชั่วโมงผิด · ไม่มีค่าขั้นต่ำ 1 นาทีต่อชั่วโมงสำหรับ stopped instance และ Spot ไม่เกี่ยว · EBS ไม่หยุดคิดเงินเมื่อ stop และ AWS ไม่สร้าง snapshot ให้เองโดยอัตโนมัติ"
+      "explanation": "When an instance is in the **stopped** state, compute (instance hours) is not charged, but **EBS volumes are still charged for their provisioned size**, and an Elastic IP that is not attached to a running instance is also charged for its IPv4 address. So delete the volume (after a snapshot if needed) and release the EIP if it is no longer needed · Saying that a stopped instance still incurs hourly compute charges is wrong · There is no 1-minute minimum per hour for a stopped instance, and Spot is unrelated · EBS does not stop charging when the instance is stopped, and AWS does not create snapshots automatically on its own"
     }
   ]
 };

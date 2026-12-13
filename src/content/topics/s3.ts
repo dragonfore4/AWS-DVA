@@ -816,224 +816,224 @@ const topic: Topic = {
   ],
   "examQuestions": [
     {
-      "q": "บริษัทขนส่งแห่งหนึ่งใช้ Terraform สร้างโครงสร้างพื้นฐานให้แอปติดตามพัสดุ ซึ่งมี EC2 เขียน log ลง S3 ทีมตั้งชื่อ bucket ว่า `Company_Logs_2026` ใน Region ap-southeast-1 แต่การสร้างล้มเหลวด้วย `InvalidBucketName` ทั้งที่ชื่อสั้นเพียง 17 ตัวอักษร และไม่มี bucket ชื่อนี้ใน account ของบริษัทเลย ควรแก้ไขอย่างไรให้ถูกต้องตามกฎของ S3 **โดยเปลี่ยนน้อยที่สุด**?",
+      "q": "A logistics company uses Terraform to provision infrastructure for a parcel-tracking application. EC2 instances write logs to Amazon S3. The team names the bucket `Company_Logs_2026` in the ap-southeast-1 Region. Creation fails with `InvalidBucketName`, even though the name is only 17 characters long and no bucket with this name exists in the company's account. How should a developer fix this to comply with S3 naming rules with the **LEAST change**?",
       "options": [
-        "คงชื่อเดิมไว้แล้วสร้าง bucket ผ่าน S3 Access Point alias เพื่อให้ใช้ตัวพิมพ์ใหญ่และ underscore ในชื่อได้",
-        "ขอเพิ่ม service quota จำนวน bucket ต่อ account แล้วลองสร้างด้วยชื่อเดิมอีกครั้งในภายหลังจากอนุมัติ",
-        "ย้ายการสร้าง bucket ไปที่ Region อื่นที่รองรับชื่อแบบผสมตัวพิมพ์ใหญ่เพราะกฎการตั้งชื่อขึ้นกับ Region",
-        "ใช้ตัวพิมพ์เล็กและเปลี่ยน underscore เป็น hyphen เช่น `company-logs-2026` แล้วตรวจว่าไม่ซ้ำกับชื่อของ account อื่นทั่วโลก"
+        "Keep the original name and create the bucket through an S3 Access Point alias so that uppercase letters and underscores are allowed in the name",
+        "Request a service quota increase for the number of buckets per account, and retry creating the bucket with the original name after approval",
+        "Create the bucket in a different Region that supports mixed-case names, because bucket naming rules depend on the Region",
+        "Use lowercase letters and replace the underscores with hyphens, such as `company-logs-2026`, and confirm that no other AWS account globally already uses the name"
       ],
       "answerIndex": 3,
-      "explanation": "ชื่อ bucket ต้องเป็นตัวพิมพ์เล็ก ตัวเลข และ hyphen ยาว 3-63 ตัวอักษร และต้อง **globally unique** ทุก account ทุก Region จึงเปลี่ยนชื่อเป็น `company-logs-2026` · Access Point alias เป็นชื่อเสริมของ access point ไม่ได้ปลดข้อจำกัดชื่อ bucket · quota เกี่ยวกับจำนวน bucket ไม่เกี่ยวกับรูปแบบชื่อและความยาวไม่ใช่ปัญหา · กฎการตั้งชื่อใช้เหมือนกันทุก Region ย้าย Region ไม่ช่วย"
+      "explanation": "Bucket names must contain only lowercase letters, numbers, and hyphens, be 3-63 characters long, and be **globally unique** across all accounts and Regions, so rename the bucket to `company-logs-2026` · An Access Point alias is an additional name for an access point and does not lift the bucket naming restrictions · The quota applies to the number of buckets, not to the name format, and the name length is not the problem · The naming rules are the same in every Region, so changing Regions does not help"
     },
     {
-      "q": "ทีม data engineering ของบริษัทประกันภัยเขียนสคริปต์ Python (boto3) ส่งไฟล์ backup ฐานข้อมูลขนาด 8 GB ขึ้น S3 ด้วย `PutObject` ครั้งเดียวจาก EC2 ในคืนวันศุกร์ แต่สคริปต์ล้มเหลวทุกครั้งแม้ network เสถียรและ IAM policy มี `s3:PutObject` เต็มรูปแบบ ทีมทราบว่า S3 เก็บ object ได้ใหญ่สุด 5 TB จึงสงสัยว่าทำไมจึงล้มเหลว ควรแก้ไขอย่างไร?",
+      "q": "A data engineering team at an insurance company runs a Python (boto3) script on an EC2 instance on Friday nights. The script uploads an 8 GB database backup file to Amazon S3 with a single `PutObject` call. The script fails every time, even though the network is stable and the IAM policy grants full `s3:PutObject` permissions. The team knows that S3 supports objects up to 5 TB and cannot understand the failure. What should the team do to resolve the issue?",
       "options": [
-        "เปลี่ยนไปอัปโหลดแบบแบ่งส่วน (multipart upload) เพราะ `PutObject` ครั้งเดียวรองรับได้ไม่เกิน 5 GB",
-        "เพิ่ม read timeout และจำนวน retry ของ SDK เพราะ `PutObject` ครั้งเดียวรองรับ object ได้ถึง 5 TB เหมือนขนาดสูงสุด",
-        "เปิด versioning ที่ bucket ปลายทางเพื่อให้ S3 แบ่งไฟล์ขนาดใหญ่ออกเป็นหลาย version ระหว่างการอัปโหลด",
-        "แบ่งไฟล์เป็นสองส่วนแล้ว `PutObject` ลง key เดียวกันทีละส่วน เพื่อให้ S3 ต่อเนื้อหาเข้าด้วยกันให้เอง"
+        "Switch to a multipart upload, because a single `PutObject` call supports at most 5 GB",
+        "Increase the SDK read timeout and retry count, because a single `PutObject` call supports objects up to the 5 TB maximum object size",
+        "Enable versioning on the destination bucket so that S3 splits large files into multiple versions during the upload",
+        "Split the file into two parts and call `PutObject` on the same key for each part so that S3 concatenates the contents automatically"
       ],
       "answerIndex": 0,
-      "explanation": "ขนาด object สูงสุดคือ **5 TB** แต่ `PutObject` ครั้งเดียวทำได้ไม่เกิน **5 GB** ไฟล์ 8 GB จึง **ต้องใช้ multipart upload** (SDK ระดับสูงอย่าง `upload_file` ทำให้อัตโนมัติ) · timeout/retry ไม่ปลดเพดาน 5 GB · versioning ไม่ได้แบ่งไฟล์และไม่เกี่ยวกับขนาดที่ PUT ได้ · PUT key เดิมซ้ำคือการเขียนทับ ไม่ใช่การต่อไฟล์"
+      "explanation": "The maximum object size is **5 TB**, but a single `PutObject` call supports at most **5 GB**, so an 8 GB file **must use multipart upload** (high-level SDK methods such as `upload_file` do this automatically) · Timeouts and retries do not raise the 5 GB limit · Versioning does not split files and has no effect on the size that can be uploaded in one PUT · Repeating a PUT to the same key overwrites the object and does not concatenate files"
     },
     {
-      "q": "แอปแชร์เอกสารของสตาร์ทอัพหนึ่งให้ผู้ใช้เขียนทับไฟล์ `profile.json` บน S3 จาก API server ตัวหนึ่ง แล้วมี worker อีกเครื่องใน Region เดียวกัน GET ไฟล์เดิมทันทีหลังได้รับแจ้ง นักพัฒนาอาวุโสเตือนตามตำราเก่าว่าอาจอ่านได้ข้อมูลก่อนหน้าและเสนอให้เพิ่ม sleep 5 วินาทีก่อน GET ทุกครั้ง โดยไม่ต้องการเปลี่ยน architecture ข้อใดอธิบายพฤติกรรมปัจจุบันของ S3 ได้ถูกต้อง?",
+      "q": "A startup's document-sharing application lets users overwrite a `profile.json` file in Amazon S3 from an API server. Another worker in the same Region issues a GET for the same file immediately after being notified. A senior developer cites older documentation and warns that the worker might read stale data. The developer proposes adding a 5-second sleep before every GET, and the team does not want to change the architecture. Which statement correctly describes the current behavior of S3?",
       "options": [
-        "ต้อง sleep เพราะ PUT object ใหม่เท่านั้นที่ strong ส่วนการเขียนทับ key เดิมยังเป็น eventual consistency",
-        "ไม่ต้อง sleep เพราะ S3 ให้ strong read-after-write consistency กับทั้ง PUT ทับและ DELETE",
-        "ต้องเปิด versioning ก่อน เพราะ strong consistency จะมีผลเฉพาะ bucket ที่เก็บหลาย version ของ object",
-        "ไม่ต้อง sleep เฉพาะเมื่อ worker อยู่ใน AZ เดียวกับ API server เพราะ consistency ผูกกับ AZ ที่เขียน"
+        "A sleep is needed, because only PUTs of new objects are strongly consistent, while overwrites of an existing key are still eventually consistent",
+        "No sleep is needed, because S3 provides strong read-after-write consistency for both overwrite PUTs and DELETEs",
+        "Versioning must be enabled first, because strong consistency applies only to buckets that store multiple versions of an object",
+        "A sleep is not needed only if the worker runs in the same Availability Zone as the API server, because consistency is tied to the AZ where the write occurred"
       ],
       "answerIndex": 1,
-      "explanation": "ตั้งแต่ ธ.ค. 2020 S3 ให้ **strong read-after-write consistency** กับ PUT (รวม overwrite) และ DELETE รวมถึง LIST ในทุก Region โดยไม่คิดเงินเพิ่ม จึงไม่ต้อง sleep · โมเดลที่ overwrite/delete เป็น eventual เป็นของเก่า · ไม่ต้องเปิด versioning เพื่อให้ได้ strong consistency · ความสอดคล้องไม่ผูกกับ AZ ของผู้เขียนหรือผู้อ่าน"
+      "explanation": "Since December 2020, S3 provides **strong read-after-write consistency** for PUTs (including overwrites), DELETEs, and LIST operations in all Regions at no additional cost, so no sleep is needed · The model in which overwrites and deletes are eventually consistent is outdated · Versioning is not required to get strong consistency · Consistency is not tied to the AZ of the writer or the reader"
     },
     {
-      "q": "บริษัทซอฟต์แวร์ต้องให้ account AWS ของบริษัทพันธมิตร (account ID 222233334444) อ่านไฟล์รายงานใน bucket `partner-reports` ได้ ฝ่าย security ไม่อนุญาตให้สร้าง IAM user หรือแจก access key ให้พันธมิตร และต้องการให้การให้สิทธิ์ถูกกำหนดที่ฝั่ง bucket เอง โดยให้สิทธิ์เพียง `s3:GetObject` และ **ไม่เปิด public** วิธีใดตรงตามเงื่อนไข?",
+      "q": "A software company must let an AWS account owned by a partner company (account ID 222233334444) read report files in the `partner-reports` bucket. The security team does not allow IAM users to be created or access keys to be distributed to the partner. The team wants the permission to be defined on the bucket itself, to grant only `s3:GetObject`, and to **not make the bucket public**. Which solution meets these requirements?",
       "options": [
-        "แนบ IAM policy ที่ Allow `s3:GetObject` ให้ IAM role ใน account ของบริษัท แล้วให้พันธมิตรใช้ role นั้นผ่านการแชร์ credential",
-        "ตั้ง Object ACL ของทุกไฟล์ให้ `AllUsers` อ่านได้ แล้วจำกัดการเข้าถึงด้วย IP ของสำนักงานพันธมิตร",
-        "เพิ่ม bucket policy ที่ Allow `s3:GetObject` โดยระบุ Principal เป็น account 222233334444",
-        "ปรับ Block Public Access ของ bucket ให้ Allow เฉพาะ account 222233334444 เพื่ออนุญาตการอ่านข้ามบัญชี"
+        "Attach an IAM policy that allows `s3:GetObject` to an IAM role in the company's account, and have the partner use that role by sharing its credentials",
+        "Set the object ACL of every file to allow `AllUsers` to read, and restrict access by using the partner's office IP addresses",
+        "Add a bucket policy that allows `s3:GetObject` with the Principal set to account 222233334444",
+        "Configure Block Public Access on the bucket to allow only account 222233334444 so that cross-account reads are permitted"
       ],
       "answerIndex": 2,
-      "explanation": "**Bucket policy** เป็น resource-based policy ที่ระบุ Principal เป็น account อื่นได้ จึงเหมาะกับ cross-account โดยไม่ต้องสร้าง user (ฝั่งพันธมิตรต้องมี IAM policy ของตัวเองด้วยหากเป็น IAM principal) · การแชร์ credential ของ role ขัดกับข้อห้ามแจก key และไม่ใช่การกำหนดที่ bucket · ACL ให้ AllUsers คือเปิด public ซึ่งผิดเงื่อนไข · Block Public Access เป็นตัวบล็อกสิทธิ์สาธารณะ ไม่ใช่กลไกให้สิทธิ์ข้ามบัญชี"
+      "explanation": "A **bucket policy** is a resource-based policy that can specify another account as the Principal, which makes it suitable for cross-account access without creating users (the partner's IAM principals also need their own IAM policy) · Sharing role credentials violates the rule against distributing keys and does not define the permission on the bucket · An ACL granting AllUsers makes the objects public, which violates the requirements · Block Public Access blocks public permissions and is not a mechanism for granting cross-account access"
     },
     {
-      "q": "ทีมเว็บของร้านค้าออนไลน์เก็บรูปสินค้าไว้ใน bucket `shop-assets` และเขียน bucket policy ที่ Allow `s3:GetObject` ให้ `Principal: *` บน `arn:aws:s3:::shop-assets/*` ตรวจ syntax แล้วถูกต้อง แต่เมื่อเปิด URL ของรูปจากอินเทอร์เน็ตกลับได้ 403 Forbidden ทั้งที่ object ไม่ได้เข้ารหัสด้วย KMS และ owner ของ object เป็น account เดียวกัน ทีมควรตรวจอะไรต่อไป?",
+      "q": "A web team at an online store keeps product images in the `shop-assets` bucket. The team writes a bucket policy that allows `s3:GetObject` with `Principal: *` on `arn:aws:s3:::shop-assets/*`. The policy syntax is valid, but opening an image URL from the internet returns 403 Forbidden. The objects are not encrypted with AWS KMS, and the objects are owned by the same account. What should the team check next?",
       "options": [
-        "ตรวจ storage class ของ object ว่าเป็น Standard-IA หรือ Glacier ซึ่งทำให้ public policy ใช้ไม่ได้กับ object นั้น",
-        "ตรวจว่า bucket เปิด Transfer Acceleration หรือยัง เพราะ endpoint ปกติไม่รองรับการอ่านจากอินเทอร์เน็ตแบบ public",
-        "ตรวจว่า bucket เปิด versioning แล้วหรือไม่ เพราะ public policy ผูกกับ version id ของ object ที่ถูกอ่าน",
-        "ตั้งค่า Block Public Access ของ bucket และของ account ว่ายังบล็อก bucket policy แบบ public อยู่หรือไม่"
+        "Check whether the object's storage class is Standard-IA or Glacier, which prevents a public policy from applying to that object",
+        "Check whether Transfer Acceleration is enabled on the bucket, because the standard endpoint does not support public reads from the internet",
+        "Check whether versioning is enabled on the bucket, because a public policy is tied to the version ID of the object being read",
+        "Check whether the bucket-level and account-level Block Public Access settings are still blocking public bucket policies"
       ],
       "answerIndex": 3,
-      "explanation": "**Block Public Access** (ระดับ bucket และ account) เปิดเป็น default และ override นโยบาย public ทั้งหมด ต้องปิด/ปรับก่อน policy ถึงจะมีผล · storage class ไม่กระทบสิทธิ์ (Glacier ต้อง restore คนละอาการ) · Transfer Acceleration เป็นเรื่อง endpoint/ความเร็ว ไม่เกี่ยวกับสิทธิ์ · versioning ไม่เป็นเงื่อนไขให้ policy ทำงาน"
+      "explanation": "**Block Public Access** (at the bucket and account levels) is enabled by default and overrides all public policies, so it must be disabled or adjusted before the policy takes effect · Storage class does not affect permissions (Glacier objects that need a restore produce a different error) · Transfer Acceleration affects the endpoint and speed, not permissions · Versioning is not a condition for a policy to work"
     },
     {
-      "q": "ทีมการตลาดของบริษัทแห่งหนึ่งเปิด Static Website Hosting บน bucket `promo-site` พร้อมกำหนด index document เป็น `index.html` และอัปโหลดไฟล์ครบแล้ว แต่เปิด website endpoint ได้เพียงหน้า 403 Forbidden ไฟล์ทุกไฟล์ถูกอัปโหลดโดย account เดียวกับเจ้าของ bucket และชื่อ bucket ถูกต้องตามกฎ ทีมควรทำสิ่งใดเพื่อให้เว็บเปิดได้ **โดยตรงจาก S3**?",
+      "q": "A company's marketing team enables static website hosting on the `promo-site` bucket and sets the index document to `index.html`. All files are uploaded, but opening the website endpoint returns only a 403 Forbidden page. All files were uploaded by the same account that owns the bucket, and the bucket name is valid. What should the team do to make the website load **directly from Amazon S3**?",
       "options": [
-        "ปิด Block Public Access แล้วเพิ่ม bucket policy ที่ Allow `s3:GetObject` ให้ `Principal: *`",
-        "เปลี่ยน storage class ของ `index.html` เป็น One Zone-IA เพราะ website endpoint อ่านได้เฉพาะ class ที่เก็บ AZ เดียว",
-        "เปิด versioning ของ bucket แล้วอัปโหลด `index.html` ใหม่เพื่อให้มี version id ที่ website endpoint อ้างอิงได้",
-        "เพิ่ม IAM policy ที่ Allow `s3:GetObject` ให้ role ของ EC2 ทุกตัวใน account เพื่อให้ endpoint ดึงไฟล์มาแสดงได้"
+        "Turn off Block Public Access and add a bucket policy that allows `s3:GetObject` with `Principal: *`",
+        "Change the storage class of `index.html` to One Zone-IA, because the website endpoint can read only classes that store data in a single AZ",
+        "Enable versioning on the bucket and re-upload `index.html` so that the website endpoint has a version ID to reference",
+        "Add an IAM policy that allows `s3:GetObject` to every EC2 role in the account so that the endpoint can fetch the files"
       ],
       "answerIndex": 0,
-      "explanation": "Static website endpoint เข้าถึงแบบ anonymous จึงต้อง **public read ผ่าน bucket policy** (`s3:GetObject`) และ **ปิด Block Public Access** ไม่เช่นนั้นจะได้ 403 · storage class ไม่ใช่เงื่อนไขของ website hosting · versioning ไม่เกี่ยวกับการเปิดเว็บ · IAM policy ของ role ไม่มีผลกับผู้เข้าชมที่ไม่ได้ authenticate"
+      "explanation": "The static website endpoint is accessed anonymously, so it requires **public read access through a bucket policy** (`s3:GetObject`) and **Block Public Access must be turned off**, otherwise the result is a 403 · Storage class is not a requirement for website hosting · Versioning is unrelated to serving a website · An IAM policy on a role has no effect on unauthenticated visitors"
     },
     {
-      "q": "ในบริษัทตัวแทนอสังหาริมทรัพย์ พนักงานเผลอลบไฟล์ `report.pdf` จาก bucket ที่เปิด versioning ไว้ ด้วยปุ่ม Delete ใน console โดยไม่ได้เลือก version ใดเป็นพิเศษ ไฟล์ไม่ปรากฏในรายการ object แต่ทีมต้องการให้กลับมาเป็นเวอร์ชันปัจจุบันเดิม **เร็วที่สุดและโดยไม่ต้องอัปโหลดซ้ำ** ควรทำอย่างไร?",
+      "q": "At a real estate agency, an employee accidentally deleted `report.pdf` from a versioning-enabled bucket by choosing Delete in the console without selecting any specific version. The file no longer appears in the object list. The team wants to restore the file as the current version **as quickly as possible and without re-uploading it**. What should the team do?",
       "options": [
-        "ลบ version id ล่าสุดที่ไม่ใช่ delete marker ของ `report.pdf` เพื่อให้ S3 ถอยกลับไปใช้ version ก่อนหน้านั้น",
-        "ลบ delete marker ของ `report.pdf` เพื่อให้ version ก่อนหน้ากลับมาเป็น current",
-        "ใช้ S3 Batch Replication คัดลอก `report.pdf` จาก bucket สำรองกลับมาที่ bucket ต้นทาง",
-        "suspend versioning แล้วเปิดใหม่อีกครั้ง เพื่อให้ S3 สร้าง version ปัจจุบันจากข้อมูลล่าสุดที่เก็บอยู่"
+        "Delete the latest version ID of `report.pdf` that is not a delete marker so that S3 rolls back to the version before it",
+        "Delete the delete marker for `report.pdf` so that the previous version becomes the current version",
+        "Use S3 Batch Replication to copy `report.pdf` from a backup bucket back to the source bucket",
+        "Suspend versioning and then enable it again so that S3 creates a current version from the most recent stored data"
       ],
       "answerIndex": 1,
-      "explanation": "DELETE โดยไม่ระบุ version จะสร้าง **delete marker** (version เดิมยังอยู่) การ **ลบ delete marker** ทำให้ version ก่อนหน้ากลับมาเป็น current ทันทีโดยไม่ต้องอัปโหลดใหม่ · การลบ version จริงของไฟล์เป็นการลบข้อมูลถาวรและไม่ใช่วิธีกู้ · Batch Replication ต้องมี replication/bucket สำรองอยู่ก่อนและเกินความจำเป็น · suspend/enable versioning ไม่ย้อน object ที่มี delete marker"
+      "explanation": "A DELETE without a version ID creates a **delete marker** (the earlier versions remain). **Deleting the delete marker** makes the previous version current again immediately, with no re-upload · Deleting an actual version permanently removes data and is not a recovery method · Batch Replication requires an existing replication setup and backup bucket and is unnecessary here · Suspending and re-enabling versioning does not undo a delete marker"
     },
     {
-      "q": "ทีมกฎหมายของบริษัทฟินเทคแจ้งว่าไฟล์ `kyc-2024.csv` เวอร์ชันหนึ่งใน bucket ที่เปิด versioning มีข้อมูลบัตรประชาชนที่อัปโหลดผิดพลาด ต้อง **ลบ version นั้นออกจาก S3 อย่างถาวร** วิศวกรลองเรียก `aws s3 rm s3://kyc/kyc-2024.csv` แล้ว แต่ข้อมูลเวอร์ชันนั้นยังเรียกคืนได้ ควรใช้วิธีใดต่อไป?",
+      "q": "A fintech company's legal team reports that one version of `kyc-2024.csv` in a versioning-enabled bucket contains national ID data that was uploaded by mistake. The version must be **permanently removed from Amazon S3**. An engineer ran `aws s3 rm s3://kyc/kyc-2024.csv`, but the data in that version can still be recovered. What should the engineer do next?",
       "options": [
-        "เรียก `aws s3 rm` ซ้ำอีกครั้งจนกว่า delete marker ตัวที่สองจะลบข้อมูลของ version เดิมออกจากระบบ",
-        "suspend versioning ของ bucket แล้วเรียก `aws s3 rm` อีกครั้งเพื่อให้การลบมีผลกับทุก version เดิม",
-        "เรียก `delete-object` โดยระบุ `--version-id` ของ version นั้น ด้วยสิทธิ์ `s3:DeleteObjectVersion`",
-        "ตั้ง lifecycle rule ให้ transition version นั้นไป S3 Glacier Deep Archive เพื่อให้ถูกเข้ารหัสและเข้าถึงไม่ได้"
+        "Run `aws s3 rm` again until a second delete marker removes the original version's data from the system",
+        "Suspend versioning on the bucket and run `aws s3 rm` again so that the delete applies to all existing versions",
+        "Call `delete-object` and specify the `--version-id` of that version, using the `s3:DeleteObjectVersion` permission",
+        "Configure a lifecycle rule to transition that version to S3 Glacier Deep Archive so that it is encrypted and inaccessible"
       ],
       "answerIndex": 2,
-      "explanation": "การลบถาวรต้อง **DELETE โดยระบุ version id** (ต้องมี `s3:DeleteObjectVersion`) · การลบโดยไม่ระบุ version แค่สร้าง delete marker ซ้อนเพิ่ม ข้อมูลเดิมยังอยู่ · **suspend versioning ไม่ลบ version เดิม** · lifecycle ย้ายไป Deep Archive ยังเก็บข้อมูลไว้และต้องจ่ายค่าเก็บ ไม่ใช่การลบ"
+      "explanation": "A permanent delete requires **DELETE with a version ID** (which needs `s3:DeleteObjectVersion`) · A delete without a version ID only adds another delete marker, and the original data remains · **Suspending versioning does not delete existing versions** · A lifecycle transition to Deep Archive still retains the data and incurs storage charges, so it is not a deletion"
     },
     {
-      "q": "ทีม DevOps ของแพลตฟอร์มสตรีมมิงต้องการ replicate ข้อมูลจาก bucket `media-us` ใน us-east-1 ไปยัง `media-eu` ใน eu-west-1 เพื่อรองรับ DR ได้สร้าง destination bucket และเปิด versioning ที่ destination แล้ว สร้าง IAM role ที่ S3 assume ได้ตามคู่มือ แต่เมื่อกดบันทึก replication rule ที่ source กลับถูกปฏิเสธ ทั้งที่ทั้งสอง bucket อยู่ใน account เดียวกัน ควรแก้อย่างไร?",
+      "q": "A DevOps team at a streaming platform wants to replicate data from the `media-us` bucket in us-east-1 to the `media-eu` bucket in eu-west-1 for disaster recovery. The team created the destination bucket, enabled versioning on the destination, and created an IAM role that S3 can assume, following the documentation. When the team saves the replication rule on the source bucket, it is rejected, even though both buckets are in the same account. How should the team fix this?",
       "options": [
-        "เปิด Transfer Acceleration ที่ทั้งสอง bucket เพื่อให้ replication ใช้เส้นทาง backbone ระหว่าง Region ได้",
-        "ปิด Block Public Access ของ destination bucket เพราะ S3 ไม่ replicate ไปยัง bucket ที่ถูกล็อก public",
-        "เปลี่ยน storage class ที่ destination เป็น Standard-IA ก่อน เพราะ replication rule ต้องระบุ class ที่รองรับ",
-        "เปิด versioning ที่ source bucket ด้วย เพราะ replication ต้องเปิดทั้งสองฝั่ง"
+        "Enable Transfer Acceleration on both buckets so that replication can use the inter-Region backbone network",
+        "Turn off Block Public Access on the destination bucket, because S3 does not replicate to a bucket that is locked against public access",
+        "Change the destination storage class to Standard-IA first, because a replication rule must specify a supported class",
+        "Enable versioning on the source bucket as well, because replication requires versioning on both buckets"
       ],
       "answerIndex": 3,
-      "explanation": "Replication ต้อง **เปิด versioning ทั้ง source และ destination** (เปิดแค่ destination ไม่พอ) · Transfer Acceleration เป็นฟีเจอร์เร่ง transfer ไม่ใช่ข้อกำหนดของ replication · Block Public Access ไม่เกี่ยวกับการ replicate (ปกติ destination ควรเป็น private) · destination storage class เป็นตัวเลือกเสริมไม่ใช่เงื่อนไขบังคับ"
+      "explanation": "Replication requires **versioning to be enabled on both the source and the destination** (enabling it only on the destination is not enough) · Transfer Acceleration speeds up transfers and is not a replication requirement · Block Public Access is unrelated to replication (the destination should normally be private) · The destination storage class is an optional setting, not a required condition"
     },
     {
-      "q": "บริษัทสื่อเปิด Cross-Region Replication เมื่อวานนี้เพื่อทำ DR และตรวจพบว่า object ใหม่ถูกคัดลอกไปปลายทางแล้ว แต่ไฟล์วิดีโอเดิมรวม 2 TB ที่อัปโหลดก่อนเปิด rule ไม่ปรากฏที่ destination ทีมต้องการให้ไฟล์เดิมทั้งหมดไปอยู่ที่ destination ด้วย **โดยไม่ต้องเขียนสคริปต์คัดลอกเอง** ควรทำอย่างไร?",
+      "q": "A media company enabled Cross-Region Replication yesterday for disaster recovery. New objects are being copied to the destination, but the 2 TB of existing video files that were uploaded before the rule was enabled do not appear in the destination bucket. The team wants all existing files to be copied to the destination **without writing its own copy script**. What should the team do?",
       "options": [
-        "สร้าง S3 Batch Replication job เพื่อ replicate object ที่มีอยู่เดิมตาม replication rule",
-        "รอให้ replication ทยอย sync object เดิมในเบื้องหลังจนครบ ซึ่งปกติจะเสร็จภายในไม่กี่วันหลังเปิด rule",
-        "ลบแล้วสร้าง replication rule ใหม่ด้วยตัวเลือกเดียวกัน เพื่อให้ S3 ประเมิน object เดิมทั้งหมดอีกครั้ง",
-        "ตั้ง lifecycle rule ที่ source ให้ transition object เดิมไปยัง destination bucket ในอีก Region หนึ่ง"
+        "Create an S3 Batch Replication job to replicate the existing objects according to the replication rule",
+        "Wait for replication to sync the existing objects in the background, which typically completes within a few days after the rule is enabled",
+        "Delete the replication rule and create a new one with the same options so that S3 re-evaluates all existing objects",
+        "Configure a lifecycle rule on the source to transition the existing objects to the destination bucket in the other Region"
       ],
       "answerIndex": 0,
-      "explanation": "Replication หลังเปิด rule ครอบคลุมเฉพาะ **object ใหม่** ส่วน object เดิมต้องใช้ **S3 Batch Replication** · replication ไม่ sync ของเก่าให้เองไม่ว่ารอนานแค่ไหน · การลบแล้วสร้าง rule ใหม่ก็ไม่ย้อนหลัง · lifecycle ทำได้แค่ transition/expiration ภายใน bucket เดียวกัน ไม่ copy ข้าม bucket"
+      "explanation": "After a rule is enabled, replication covers only **new objects**, and existing objects require **S3 Batch Replication** · Replication does not sync existing objects on its own, no matter how long you wait · Deleting and recreating the rule is not retroactive either · Lifecycle can only transition or expire objects within a single bucket and cannot copy across buckets"
     },
     {
-      "q": "ทีม platform ตั้ง replication ไว้สองต่อ คือ `bucket1` (us-east-1) → `bucket2` (eu-west-1) และ `bucket2` → `bucket3` (ap-southeast-1) โดยทุก bucket เปิด versioning และมี IAM role ถูกต้อง เมื่อเขียน object ใหม่ลง `bucket1` พบว่าถูก replicate ไป `bucket2` แต่ไม่ปรากฏที่ `bucket3` เลย ทีมต้องการให้ object จากต้นทางไปถึง `bucket3` ด้วย ควรปรับอย่างไร?",
+      "q": "A platform team configures two replication rules: `bucket1` (us-east-1) to `bucket2` (eu-west-1), and `bucket2` to `bucket3` (ap-southeast-1). All buckets have versioning enabled and valid IAM roles. When a new object is written to `bucket1`, it is replicated to `bucket2` but never appears in `bucket3`. The team wants objects from the source to also reach `bucket3`. What should the team do?",
       "options": [
-        "เปิด Delete marker replication ที่ rule ของ `bucket2` เพื่อให้ object ที่มาจาก replication ถูกส่งต่อไป `bucket3` ได้",
-        "เพิ่ม replication rule จาก `bucket1` ไป `bucket3` โดยตรง",
-        "เปลี่ยน rule `bucket2` → `bucket3` เป็น Same-Region Replication เพื่อให้รองรับ object ที่ได้มาจากการ replicate",
-        "เพิ่ม KMS key ของ `bucket3` ใน role ของ `bucket2` เพราะ object ที่ replicate มาถูกเข้ารหัสไว้และส่งต่อไม่ได้"
+        "Enable delete marker replication on the `bucket2` rule so that objects that arrived through replication are forwarded to `bucket3`",
+        "Add a replication rule directly from `bucket1` to `bucket3`",
+        "Change the `bucket2` to `bucket3` rule to Same-Region Replication so that it supports objects that were received through replication",
+        "Add the `bucket3` KMS key to the `bucket2` role, because replicated objects are encrypted and cannot be forwarded"
       ],
       "answerIndex": 1,
-      "explanation": "S3 replication **ไม่มี chaining** object ที่ถูกสร้างจากการ replicate จะไม่ถูกส่งต่อ จึงต้องตั้ง **`bucket1` → `bucket3` โดยตรง** · delete marker replication เกี่ยวกับการส่ง delete marker ไม่ใช่การส่งต่อ object · SRR/CRR ก็ไม่ chain เหมือนกัน การเปลี่ยนชนิดไม่ช่วย · KMS เป็นปัญหาของ object ที่เข้ารหัสแต่ไม่ใช่สาเหตุที่ไม่ส่งต่อ"
+      "explanation": "S3 replication has **no chaining**: objects created by replication are not replicated again, so the team must configure **`bucket1` to `bucket3` directly** · Delete marker replication concerns copying delete markers, not forwarding objects · SRR and CRR do not chain either, so changing the type does not help · KMS can be an issue for encrypted objects but is not the reason objects are not forwarded"
     },
     {
-      "q": "บริษัทอีคอมเมิร์ซมี bucket เก็บ access log แยกตามแต่ละบริการ 8 ใบใน Region ap-southeast-1 ทีม security ต้องการรวม log ทั้งหมดมาไว้ที่ bucket กลางใบเดียวใน Region เดียวกันโดยอัตโนมัติสำหรับวิเคราะห์ด้วย Athena และไม่มีข้อกำหนดเรื่องการเก็บข้าม Region ควรใช้ฟีเจอร์ใดที่ **ตรงที่สุดและไม่เกินความต้องการ**?",
+      "q": "An e-commerce company has 8 buckets in ap-southeast-1, each storing access logs for a different service. The security team wants to automatically consolidate all logs into one central bucket in the same Region for analysis with Amazon Athena. There is no requirement to store data across Regions. Which feature is the **MOST direct fit without exceeding the requirements**?",
       "options": [
-        "S3 Cross-Region Replication (CRR) ไปยัง bucket กลางที่อยู่อีก Region หนึ่งเพื่อเพิ่มความทนทาน",
-        "S3 Transfer Acceleration ที่ bucket กลางเพื่อให้ทุกบริการเขียน log ไปรวมกันที่จุดเดียวได้เร็วขึ้น",
-        "S3 Same-Region Replication (SRR) จากทุก bucket ไปยัง bucket กลาง",
-        "S3 Intelligent-Tiering บน bucket ต้นทางเพื่อให้ S3 ย้าย object ไปรวมไว้ใน bucket กลางโดยอัตโนมัติ"
+        "S3 Cross-Region Replication (CRR) to a central bucket in another Region for additional durability",
+        "S3 Transfer Acceleration on the central bucket so that all services can write their logs to a single location faster",
+        "S3 Same-Region Replication (SRR) from every bucket to the central bucket",
+        "S3 Intelligent-Tiering on the source buckets so that S3 automatically moves objects into the central bucket"
       ],
       "answerIndex": 2,
-      "explanation": "**SRR** replicate ภายใน Region เดียวกัน เหมาะกับ log aggregation และไม่มีค่าส่งข้อมูลข้าม Region · CRR ข้าม Region เกินความต้องการและมีค่า data transfer ข้าม Region · Transfer Acceleration เร่งการส่งเข้า bucket เดียวไม่ได้รวม bucket · Intelligent-Tiering ย้าย tier ภายใน bucket เดียว ไม่คัดลอกไป bucket อื่น"
+      "explanation": "**SRR** replicates within the same Region, which suits log aggregation and incurs no cross-Region data transfer charges · CRR crosses Regions, which exceeds the requirement and adds cross-Region data transfer costs · Transfer Acceleration speeds up uploads into a single bucket and does not consolidate buckets · Intelligent-Tiering moves tiers within one bucket and does not copy objects to another bucket"
     },
     {
-      "q": "ทีมคอมพลายแอนซ์ตั้ง replication จาก bucket A ไป bucket B และเปิด delete marker replication ไว้ ต่อมาผู้ดูแลลบ object เวอร์ชันหนึ่งที่ A แบบระบุ `versionId` เพื่อกำจัดข้อมูลที่ไม่ควรเก็บ แล้วสงสัยว่าเวอร์ชันเดียวกันที่ B จะเป็นอย่างไร เพราะไม่ต้องการให้การลบผิดพลาดที่ต้นทางลามไปถึงปลายทาง ผลที่ B เป็นข้อใด?",
+      "q": "A compliance team configures replication from bucket A to bucket B with delete marker replication enabled. An administrator then deletes one object version in A by specifying its `versionId` to remove data that should not be retained. The team does not want a mistaken delete at the source to propagate to the destination. What happens to the same version in B?",
       "options": [
-        "version ที่ B ถูกลบถาวรตามไปด้วย เพราะเปิด delete marker replication ไว้จึงทำให้ B ตรงกับ A เสมอ",
-        "version ที่ B ถูกแทนที่ด้วย delete marker เพื่อให้ object ดูเหมือนถูกลบแต่ยังกู้คืนข้อมูลเดิมได้",
-        "version ที่ B ถูกย้ายไป S3 Glacier Deep Archive โดยอัตโนมัติเพื่อเก็บสำเนาไว้ตามนโยบาย replication",
-        "version ที่ B ยังอยู่ เพราะการลบแบบระบุ version id ไม่ถูก replicate"
+        "The version in B is permanently deleted as well, because delete marker replication keeps B identical to A",
+        "The version in B is replaced with a delete marker so that the object appears deleted but the original data can still be recovered",
+        "The version in B is automatically moved to S3 Glacier Deep Archive to keep a copy according to the replication policy",
+        "The version in B remains, because deletes that specify a version ID are not replicated"
       ],
       "answerIndex": 3,
-      "explanation": "Delete marker replication เป็นตัวเลือก (optional) ส่วน **การลบแบบระบุ version id จะไม่ถูก replicate** เพื่อกันไม่ให้การลบถาวรลามไปอีกฝั่ง จึง version ที่ B ยังอยู่ · delete marker replication ไม่ได้ครอบคลุมการลบแบบระบุ version · B ไม่สร้าง delete marker จากการลบแบบระบุ version (delete marker เกิดจากการลบที่ไม่ระบุ version) · ไม่มีการย้ายเข้า Glacier อัตโนมัติ"
+      "explanation": "Delete marker replication is optional, and **deletes that specify a version ID are not replicated**, which prevents permanent deletions from propagating, so the version in B remains · Delete marker replication does not cover deletes that specify a version · B does not create a delete marker for a version-specific delete (delete markers result from deletes that do not specify a version) · There is no automatic move to Glacier"
     },
     {
-      "q": "บริษัทธนาคารต้องเก็บเอกสาร compliance ตามกฎหมายไว้ 7 ปี เข้าถึงเฉลี่ยปีละหนึ่งครั้งเพื่อการตรวจสอบ ยอมรอการ retrieval ได้ข้ามคืนถึงสองวัน และต้องการค่า storage **ต่ำที่สุดเท่าที่เป็นไปได้** โดยข้อมูลต้องกระจายหลาย AZ ควรเลือก storage class ใด?",
+      "q": "A bank must retain compliance documents for 7 years. The documents are accessed about once a year for audits, a retrieval time of 12 to 48 hours is acceptable, and the bank wants the **LOWEST possible storage cost**. The data must be stored across multiple AZs. Which storage class should the bank choose?",
       "options": [
         "S3 Glacier Deep Archive",
-        "S3 Glacier Flexible Retrieval ร่วมกับ Bulk retrieval เมื่อต้องการเปิดเอกสารเพื่อตรวจสอบประจำปี",
-        "S3 Glacier Instant Retrieval ซึ่งเป็น archive class ที่เก็บหลาย AZ และราคาถูกกว่า Standard-IA",
-        "S3 One Zone-IA ซึ่งมีราคา storage ต่ำกว่า Standard-IA และเข้าถึงได้ทันทีเมื่อต้องตรวจสอบ"
+        "S3 Glacier Flexible Retrieval with Bulk retrieval when the documents need to be opened for the annual audit",
+        "S3 Glacier Instant Retrieval, an archive class that stores data across multiple AZs and costs less than Standard-IA",
+        "S3 One Zone-IA, which has a lower storage price than Standard-IA and provides immediate access during audits"
       ],
       "answerIndex": 0,
-      "explanation": "**Deep Archive** ถูกที่สุดสำหรับ long-term archive (Standard 12 ชม. / Bulk 48 ชม., minimum 180 วัน) ตรงกับที่ยอมรอได้ · Flexible Retrieval ราคา storage สูงกว่า Deep Archive · Glacier Instant Retrieval รองรับการเข้าถึงระดับ ms ซึ่งไม่จำเป็นและแพงกว่า · One Zone-IA เก็บ AZ เดียว ขัดกับข้อกำหนดหลาย AZ และไม่ใช่ราคาต่ำสุด"
+      "explanation": "**Deep Archive** is the cheapest option for long-term archives (Standard 12 hours / Bulk 48 hours, 180-day minimum) and matches the acceptable wait time · Flexible Retrieval has a higher storage price than Deep Archive · Glacier Instant Retrieval provides millisecond access, which is unnecessary and costs more · One Zone-IA stores data in a single AZ, which violates the multi-AZ requirement, and is not the lowest price"
     },
     {
-      "q": "โรงพยาบาลเก็บภาพ X-ray เก่าใน S3 ซึ่งแพทย์เปิดดูประมาณไตรมาสละครั้งเพื่อเปรียบเทียบอาการผู้ป่วย เมื่อเปิดดูแล้วต้องแสดงภาพให้แพทย์ได้ทันทีในระดับมิลลิวินาที โดยไม่รอ restore และทีมการเงินต้องการลดค่า storage ลงจาก Standard ให้มากที่สุดภายใต้เงื่อนไขนี้ ควรเลือก storage class ใด?",
+      "q": "A hospital stores old X-ray images in Amazon S3. Doctors open an image about once a quarter to compare patient conditions. When an image is requested, it must display within milliseconds, with no restore wait. The finance team wants to reduce storage costs as much as possible compared to S3 Standard under this condition. Which storage class should the hospital choose?",
       "options": [
-        "S3 Glacier Flexible Retrieval ด้วย Expedited retrieval ที่ใช้เวลาไม่กี่นาทีเมื่อแพทย์ร้องขอ",
+        "S3 Glacier Flexible Retrieval with Expedited retrieval, which takes a few minutes when a doctor makes a request",
         "S3 Glacier Instant Retrieval",
-        "S3 Glacier Deep Archive ร่วมกับการ restore ล่วงหน้าไว้ก่อนวันที่แพทย์นัดตรวจผู้ป่วยแต่ละราย",
-        "S3 Standard-IA ซึ่งเข้าถึงทันทีและเหมาะกับข้อมูลที่ถูกเรียกไม่บ่อยแต่ต้องการเร็วเมื่อเรียก"
+        "S3 Glacier Deep Archive with a restore performed in advance of each patient's scheduled appointment",
+        "S3 Standard-IA, which provides immediate access and suits infrequently accessed data that must be retrieved quickly"
       ],
       "answerIndex": 1,
-      "explanation": "**Glacier Instant Retrieval** เป็น archive ราคาถูกที่เข้าถึงระดับ ms เหมาะกับข้อมูลที่เข้าถึงราวไตรมาสละครั้ง (minimum 90 วัน) · Flexible Retrieval แม้เลือก Expedited ก็ยังต้อง restore ก่อนอ่านและไม่ใช่ ms · Deep Archive ต้องรอ 12-48 ชม. การ restore ล่วงหน้าเพิ่มภาระและไม่ตรงโจทย์ · Standard-IA เข้าถึงทันทีเช่นกันแต่ค่า storage สูงกว่า Instant Retrieval สำหรับข้อมูลที่เข้าถึงน้อยมาก"
+      "explanation": "**Glacier Instant Retrieval** is a low-cost archive class with millisecond access, suited to data accessed about once a quarter (90-day minimum) · Flexible Retrieval, even with Expedited, still requires a restore before reading and does not deliver millisecond access · Deep Archive takes 12-48 hours, and restoring in advance adds operational work and does not fit the requirement · Standard-IA also provides immediate access but has a higher storage cost than Instant Retrieval for rarely accessed data"
     },
     {
-      "q": "แอปแกลเลอรีรูปภาพเก็บภาพต้นฉบับใน S3 Standard และสร้าง thumbnail 3 ขนาดจากภาพต้นฉบับด้วย Lambda thumbnail เหล่านี้ถูกเปิดนานๆ ครั้ง แต่เมื่อเปิดต้องแสดงทันที และหากหายไปจากการที่ AZ พังก็สามารถสร้างใหม่จากต้นฉบับได้ ทีมต้องการ **ค่า storage ต่ำที่สุด** สำหรับ thumbnail โดยยังเข้าถึงแบบ ms ควรเลือก class ใด?",
+      "q": "A photo gallery application stores original images in S3 Standard and uses AWS Lambda to generate 3 thumbnail sizes from each original. The thumbnails are rarely opened, but they must display immediately when requested. If thumbnails are lost because an AZ fails, they can be re-created from the originals. The team wants the **LOWEST storage cost** for the thumbnails while keeping millisecond access. Which storage class should the team choose?",
       "options": [
-        "S3 Standard-IA ซึ่งเก็บหลาย AZ และมีค่า storage ต่ำกว่า Standard สำหรับข้อมูลที่เข้าถึงไม่บ่อย",
-        "S3 Glacier Flexible Retrieval เพราะ thumbnail สร้างใหม่ได้จึงยอมรอ restore เมื่อต้องการใช้งาน",
+        "S3 Standard-IA, which stores data across multiple AZs and costs less than Standard for infrequently accessed data",
+        "S3 Glacier Flexible Retrieval, because the thumbnails can be regenerated and a restore wait is acceptable when they are needed",
         "S3 One Zone-IA",
-        "S3 Glacier Deep Archive เพื่อให้ค่า storage ถูกที่สุดโดยสร้าง thumbnail ใหม่ทุกครั้งที่ผู้ใช้เปิดดู"
+        "S3 Glacier Deep Archive for the lowest storage price, regenerating the thumbnail each time a user views it"
       ],
       "answerIndex": 2,
-      "explanation": "**One Zone-IA** เก็บ AZ เดียว ถูกกว่า Standard-IA และเข้าถึงแบบ ms เหมาะกับข้อมูล **re-creatable** อย่าง thumbnail (minimum 30 วัน) · Standard-IA เก็บหลาย AZ จึงแพงกว่าโดยไม่จำเป็นเมื่อสร้างใหม่ได้ · Glacier Flexible Retrieval ต้อง restore ก่อนอ่าน จึงทำให้ไม่แสดงทันที · Deep Archive รอเป็นชั่วโมงและขัดกับข้อกำหนดแสดงทันที"
+      "explanation": "**One Zone-IA** stores data in a single AZ, costs less than Standard-IA, and provides millisecond access, which suits **re-creatable** data such as thumbnails (30-day minimum) · Standard-IA stores data across multiple AZs and costs more than necessary when the data can be regenerated · Glacier Flexible Retrieval requires a restore before reading, so images would not display immediately · Deep Archive requires waiting hours and conflicts with the requirement to display immediately"
     },
     {
-      "q": "ทีม data platform ของบริษัทค้าปลีกมี object หลายล้านชิ้นใน S3 ซึ่งบางส่วนถูกอ่านทุกวันและบางส่วนไม่ถูกแตะเป็นเดือนแบบคาดเดาไม่ได้ ทีมไม่ต้องการวิเคราะห์ access pattern เอง ไม่ต้องการดูแล lifecycle rule และต้องการหลีกเลี่ยงค่า retrieval ที่คาดการณ์ไม่ได้เมื่อมีการอ่านย้อนหลัง ควรเลือกอะไร?",
+      "q": "A retail company's data platform team has millions of objects in Amazon S3. Some objects are read daily, while others are untouched for months in an unpredictable pattern. The team does not want to analyze access patterns itself, does not want to manage lifecycle rules, and wants to avoid unpredictable retrieval charges when older data is read. Which option should the team choose?",
       "options": [
-        "S3 Standard-IA พร้อม lifecycle rule ที่ transition ทุก object หลังอายุ 30 วันตามค่ามาตรฐาน",
-        "S3 One Zone-IA เพื่อลดค่า storage ของทุก object ให้ต่ำลงโดยไม่ต้องกำหนด rule เพิ่มเติม",
-        "S3 Glacier Flexible Retrieval ซึ่งราคา storage ต่ำและเลือก Bulk retrieval ได้เมื่อต้องอ่านข้อมูล",
-        "S3 Intelligent-Tiering ที่ย้าย object ระหว่าง access tier ให้อัตโนมัติ"
+        "S3 Standard-IA with a lifecycle rule that transitions every object after 30 days, which is the standard setting",
+        "S3 One Zone-IA to lower the storage cost of every object without defining any additional rules",
+        "S3 Glacier Flexible Retrieval, which has a low storage price and supports Bulk retrieval when data must be read",
+        "S3 Intelligent-Tiering, which automatically moves objects between access tiers"
       ],
       "answerIndex": 3,
-      "explanation": "**Intelligent-Tiering** ย้าย tier อัตโนมัติตามการใช้งาน มี monitoring fee ต่อ object แต่ **ไม่มี retrieval fee** และไม่ต้องจัดการ lifecycle · Standard-IA มี retrieval fee ต่อ GB ซึ่งแพงเมื่ออ่านบ่อยและต้องกำหนด rule เอง · One Zone-IA มี retrieval fee และข้อมูลหายถ้า AZ พัง · Glacier Flexible Retrieval ต้อง restore ก่อนอ่านซึ่งไม่เหมาะกับข้อมูลที่ถูกอ่านสุ่ม"
+      "explanation": "**Intelligent-Tiering** moves objects between tiers automatically based on usage, has a per-object monitoring fee but **no retrieval fee**, and requires no lifecycle management · Standard-IA charges a per-GB retrieval fee, which is expensive when data is read often, and requires you to define rules · One Zone-IA charges retrieval fees and loses data if the AZ fails · Glacier Flexible Retrieval requires a restore before reading, which does not suit randomly accessed data"
     },
     {
-      "q": "สถาปนิกของบริษัทแห่งหนึ่งกำลังประเมินความเสี่ยงการสูญหายของข้อมูลเพื่อเลือกระหว่าง S3 Standard สำหรับข้อมูลที่ใช้งานบ่อย กับ S3 Glacier Deep Archive สำหรับ archive 10 ปี ผู้บริหารกังวลว่า class ที่ราคาถูกกว่าหมายถึงความทนทานของข้อมูลต่ำกว่า ข้อใดถูกต้องเกี่ยวกับ durability ของสอง class นี้?",
+      "q": "A company's architect is evaluating the risk of data loss while choosing between S3 Standard for frequently used data and S3 Glacier Deep Archive for a 10-year archive. Executives are concerned that a cheaper class means lower data durability. Which statement is correct about the durability of these two classes?",
       "options": [
-        "ทั้งสอง class มี durability 99.999999999% (11 nines) เท่ากัน ความต่างอยู่ที่ราคาและการเข้าถึง",
-        "Standard มี durability สูงกว่า Deep Archive เพราะถูกเข้าถึงบ่อยจึงมีการตรวจสอบและซ่อมแซมข้อมูลมากกว่า",
-        "Deep Archive มี durability สูงกว่า Standard เพราะ S3 เก็บข้อมูลที่เข้าถึงน้อยไว้หลาย Region เป็นค่าเริ่มต้น",
-        "ทั้งสอง class มี durability เท่ากันเฉพาะเมื่อเปิด versioning หรือ replication ไว้ที่ bucket นั้นก่อน"
+        "Both classes provide the same 99.999999999% (11 nines) durability, and the differences are in price and access",
+        "Standard has higher durability than Deep Archive because frequently accessed data is checked and repaired more often",
+        "Deep Archive has higher durability than Standard because S3 stores rarely accessed data in multiple Regions by default",
+        "Both classes have the same durability only when versioning or replication is enabled on the bucket"
       ],
       "answerIndex": 0,
-      "explanation": "ทุก storage class (ยกเว้นกรณี One Zone ที่ข้อมูลหายถ้า AZ ล่ม) ออกแบบให้ **durability 11 nines เท่ากัน** ต่างที่ availability, ราคา, minimum duration และเวลา retrieval · ความถี่การเข้าถึงไม่ส่งผลต่อ durability · Deep Archive ไม่ได้เก็บข้าม Region โดยปริยาย · durability ไม่ขึ้นกับการเปิด versioning หรือ replication (สองอย่างนี้เพิ่ม resilience ต่อการลบ/ล่มของ Region)"
+      "explanation": "All storage classes are designed for the same **11 nines of durability** (the One Zone classes lose data if the AZ is destroyed), and they differ in availability, price, minimum storage duration, and retrieval time · Access frequency does not affect durability · Deep Archive does not store data across Regions by default · Durability does not depend on versioning or replication (those add resilience against deletion or a Regional outage)"
     },
     {
-      "q": "วิศวกรของบริษัทหนึ่งแนบ IAM policy ที่ Allow `s3:*` บน bucket `finance-data` ให้ role ของนักวิเคราะห์ แต่ผู้ดูแล bucket ได้เพิ่ม statement ใน bucket policy ของ account เดียวกันที่ Deny `s3:GetObject` ต่อ role นี้เมื่อไม่ได้เข้ามาจาก VPC endpoint ที่กำหนด นักวิเคราะห์เรียก GET จากแล็ปท็อปผ่านอินเทอร์เน็ต ผลลัพธ์เป็นอย่างไร?",
+      "q": "An engineer attaches an IAM policy that allows `s3:*` on the `finance-data` bucket to an analyst's role. The bucket administrator then adds a statement to the bucket policy, in the same account, that denies `s3:GetObject` for this role unless the request comes through a specified VPC endpoint. The analyst makes a GET request from a laptop over the internet. What is the result?",
       "options": [
-        "สำเร็จ เพราะ IAM policy ผูกกับ identity ที่เฉพาะเจาะจงกว่าจึงมีลำดับสูงกว่า bucket policy ซึ่งผูกกับ resource",
-        "ถูกปฏิเสธ เพราะ explicit Deny ใน bucket policy ชนะ Allow ใน IAM policy เสมอ",
-        "สำเร็จ เพราะทั้งสอง policy อยู่ใน account เดียวกัน S3 จึงประเมินเฉพาะ IAM policy และข้าม bucket policy",
-        "ผลขึ้นกับว่า policy ใดถูกสร้างหรือแก้ไขล่าสุด โดย policy ที่ใหม่กว่าจะถูกนำมาใช้ตัดสินแทนอีกฝ่าย"
+        "The request succeeds, because the IAM policy is attached to a more specific identity and therefore takes precedence over the resource-based bucket policy",
+        "The request is denied, because an explicit Deny in the bucket policy always overrides an Allow in the IAM policy",
+        "The request succeeds, because both policies are in the same account, so S3 evaluates only the IAM policy and skips the bucket policy",
+        "The result depends on which policy was created or modified most recently, and the newer policy is used instead of the other"
       ],
       "answerIndex": 1,
-      "explanation": "การประเมินสิทธิ์: ถ้ามี **explicit Deny** จาก policy ใดก็ตามที่เกี่ยวข้อง คำขอจะถูกปฏิเสธเสมอ (Deny ชนะ Allow) ไม่ว่า policy ใดสร้างก่อนหลัง · ไม่มีลำดับความสำคัญเพราะเป็น identity-based หรือ resource-based · same-account ก็ต้องประเมินทั้ง IAM และ bucket policy รวมกัน · เวลาที่สร้างไม่มีผลต่อการประเมิน"
+      "explanation": "In policy evaluation, an **explicit Deny** from any applicable policy always results in the request being denied (Deny overrides Allow), regardless of which policy was created first · There is no precedence based on being identity-based or resource-based · Same-account requests still evaluate IAM and bucket policies together · Creation time has no effect on evaluation"
     },
     {
-      "q": "บริษัทด้านสุขภาพมีหลายทีมและพันธมิตรเรียก API ของ bucket `patient-docs` ด้วย SDK, CLI และเครื่องมือภายนอก ซึ่งบางตัวยังตั้งค่าให้เรียกผ่าน HTTP ฝ่าย compliance ต้องการให้ **ทุก request ที่ไม่ได้ใช้ TLS ถูกปฏิเสธ** ที่ระดับ S3 เอง โดยไม่ต้องแก้ทุกแอปหรือทุก IAM policy ควรทำอย่างไร?",
+      "q": "A healthcare company has multiple teams and partners who call the `patient-docs` bucket API by using SDKs, the CLI, and third-party tools, some of which are still configured to use HTTP. The compliance department requires that **every request that does not use TLS be denied** at the S3 level, without modifying every application or every IAM policy. What should the company do?",
       "options": [
-        "เปิด default encryption เป็น SSE-S3 ที่ bucket เพื่อให้ S3 ปฏิเสธ request ที่ส่งข้อมูลมาโดยไม่เข้ารหัสระหว่างทาง",
-        "เพิ่ม VPC endpoint policy ที่ Deny เมื่อไม่ใช้ TLS แล้วให้ทุกแอปและพันธมิตรเรียกผ่าน endpoint นั้น",
-        "เพิ่ม bucket policy ที่ Deny `s3:*` เมื่อ condition `aws:SecureTransport` เป็น false",
-        "เปิด Block Public Access ทั้ง 4 ตัวเลือกที่ bucket เพื่อให้ S3 ปฏิเสธ request ที่ไม่ผ่าน HTTPS"
+        "Enable default encryption with SSE-S3 on the bucket so that S3 rejects requests that send data without encryption in transit",
+        "Add a VPC endpoint policy that denies requests that do not use TLS, and have all applications and partners call through that endpoint",
+        "Add a bucket policy that denies `s3:*` when the condition `aws:SecureTransport` is false",
+        "Enable all 4 Block Public Access options on the bucket so that S3 rejects requests that do not use HTTPS"
       ],
       "answerIndex": 2,
-      "explanation": "**Bucket policy** แบบ Deny + condition `aws:SecureTransport` = false ใช้บังคับ HTTPS กับทุก principal และทุกช่องทางโดยไม่ต้องแก้แต่ละแอป · default encryption เข้ารหัสข้อมูล at rest ไม่เกี่ยวกับ TLS ระหว่างทาง · VPC endpoint policy คุมเฉพาะ traffic ที่ผ่าน endpoint นั้น ไม่ครอบคลุมพันธมิตรที่เรียกจากภายนอก · Block Public Access คุม public access ไม่ได้บังคับ HTTPS"
+      "explanation": "A **bucket policy** with a Deny and the condition `aws:SecureTransport` = false enforces HTTPS for every principal and every access path without changing each application · Default encryption protects data at rest and has nothing to do with TLS in transit · A VPC endpoint policy controls only traffic through that endpoint and does not cover partners calling from outside · Block Public Access controls public access and does not enforce HTTPS"
     }
   ]
 };

@@ -1045,172 +1045,172 @@ const topic: Topic = {
   ],
   "examQuestions": [
     {
-      "q": "บริษัทขายของออนไลน์ใช้ CodePipeline ที่ดึงโค้ดจาก branch main, build ด้วย CodeBuild และ deploy ไปยัง staging ผ่าน CodeDeploy ทุกครั้งที่มี merge ฝ่าย compliance กำหนดว่าบิลด์ที่ผ่าน staging แล้วต้องได้รับการยืนยันจากหัวหน้าทีมหนึ่งคนก่อนจึงจะขึ้น production ได้ ส่วน staging ต้องยังคง deploy อัตโนมัติทุก commit เหมือนเดิม ควรปรับ pipeline อย่างไรให้ตรงตามข้อกำหนดนี้ **โดยเปลี่ยนโครงสร้างน้อยที่สุด**?",
+      "q": "An online retailer uses AWS CodePipeline to pull code from the main branch, build it with AWS CodeBuild, and deploy it to a staging environment with AWS CodeDeploy on every merge. The compliance team requires that a build that has passed staging be confirmed by one team lead before it is released to production. Staging must continue to deploy automatically on every commit. How should the company modify the pipeline to meet these requirements **with the LEAST change to the pipeline structure**?",
       "options": [
-        "ตั้ง approval rule template ของ CodeCommit ให้ต้องมีผู้อนุมัติ pull request ก่อน merge เข้า branch main ที่ pipeline ใช้เป็น source",
-        "เพิ่ม CloudWatch alarm บน stage staging ให้ pipeline หยุดทำงานเมื่อ error แล้วให้หัวหน้าทีมกด retry stage ก่อนขึ้น production",
-        "เพิ่ม manual approval action เป็น action แรกของ stage production ซึ่งเป็นรูปแบบ Continuous Delivery",
-        "เพิ่ม Lambda invoke action ที่ตรวจผล test report ของ staging แล้วส่งต่อไป stage production เองเมื่อผ่านเกณฑ์ทั้งหมด"
+        "Configure an AWS CodeCommit approval rule template that requires a pull request approver before changes are merged into the main branch that the pipeline uses as its source",
+        "Add an Amazon CloudWatch alarm on the staging stage so that the pipeline stops on error, and have the team lead retry the stage before promoting to production",
+        "Add a manual approval action as the first action of the production stage, which is the Continuous Delivery pattern",
+        "Add a Lambda invoke action that checks the staging test report and automatically passes the build to the production stage when all criteria are met"
       ],
       "answerIndex": 2,
-      "explanation": "การเพิ่ม **manual approval action** ก่อน stage production คือหัวใจของ Continuous Delivery: build/test/deploy staging ยังอัตโนมัติ แต่การปล่อยขึ้น production ต้องมีมนุษย์กดอนุมัติ · approval rule ของ CodeCommit บังคับให้อนุมัติที่ pull request ก่อน merge ซึ่งจะหน่วงทั้ง staging ด้วยเพราะ pipeline เริ่มจาก main และไม่ได้ผูกกับบิลด์ที่ผ่าน staging แล้ว · retry stage ใช้กับ stage ที่ fail ไม่ใช่ gate อนุมัติของบิลด์ที่สำเร็จ และ alarm ไม่ได้ทำให้เกิดจุดอนุมัติเป็นขั้นตอนมาตรฐาน · Lambda action ที่ตัดสินใจเองเป็น Continuous Deployment เพราะไม่มีมนุษย์อนุมัติ จึงผิดข้อกำหนด compliance"
+      "explanation": "Adding a **manual approval action** before the production stage is the core of Continuous Delivery: build, test, and staging deployment stay automatic, but a human must approve the release to production · A CodeCommit approval rule forces approval on the pull request before the merge, which would also delay staging because the pipeline starts from main and is not tied to a build that has already passed staging · Retrying a stage applies to a failed stage, not to an approval gate for a successful build, and an alarm does not create a standard approval point · A Lambda action that decides on its own is Continuous Deployment because no human approves, so it violates the compliance requirement"
     },
     {
-      "q": "นักพัฒนาใหม่ของบริษัท fintech ใช้ Windows และ Git GUI client ที่มีเพียงช่องกรอก username กับ password สำหรับ remote แบบ HTTPS และไม่รองรับ credential helper ของ AWS CLI บริษัทห้ามใช้ root user และห้ามแจกจ่าย access key ให้นักพัฒนา การเข้าถึง CodeCommit ต้องผูกกับตัวตน IAM user รายบุคคลเพื่อตรวจสอบย้อนหลังได้ นักพัฒนาควรใช้อะไรในช่อง username/password เพื่อ clone repository?",
+      "q": "A new developer at a fintech company uses Windows and a Git GUI client that only provides username and password fields for HTTPS remotes and does not support the AWS CLI credential helper. The company prohibits use of the root user and prohibits distributing access keys to developers. Access to AWS CodeCommit must be tied to an individual IAM user identity so that it can be audited later. What should the developer enter in the username and password fields to clone the repository?",
       "options": [
-        "username และ password เดียวกับที่ IAM user ใช้ sign in AWS Management Console พร้อมเปิด MFA ให้บัญชีนั้น",
-        "access key ID เป็น username และ secret access key เป็น password ของ IAM user ที่ถูกจำกัดสิทธิ์ให้เข้าถึงเฉพาะ CodeCommit",
-        "temporary credentials จากคำสั่ง `aws sts get-session-token` โดยใช้ access key ID เป็น username และ session token เป็น password",
-        "HTTPS Git credentials ที่ generate จากหน้า security credentials ของ IAM user คนนั้น"
+        "The same username and password that the IAM user uses to sign in to the AWS Management Console, with MFA enabled on the account",
+        "The access key ID as the username and the secret access key as the password, for an IAM user restricted to CodeCommit access only",
+        "Temporary credentials from `aws sts get-session-token`, using the access key ID as the username and the session token as the password",
+        "HTTPS Git credentials generated from the security credentials page of that developer's own IAM user"
       ],
       "answerIndex": 3,
-      "explanation": "CodeCommit รองรับ **HTTPS Git credentials** (username/password ที่ AWS สร้างให้ผูกกับ IAM user) ซึ่งตรงกับ Git client ที่มีแค่ช่อง username/password และยังระบุตัวผู้ใช้ได้ · password ของ Console ใช้กับ Git ไม่ได้ ต่อให้เปิด MFA · access key/secret key ไม่ใช่กลไกที่ CodeCommit รับผ่าน HTTPS basic auth แม้จะจำกัดสิทธิ์แล้วก็ตาม และขัดข้อห้ามแจก access key · session token จาก STS ใช้ผ่าน credential helper ไม่ใช่ใส่เป็น password ตรงๆ ใน Git client ที่ไม่รองรับ helper"
+      "explanation": "CodeCommit supports **HTTPS Git credentials** (a username and password that AWS generates and ties to an IAM user), which fits a Git client with only username and password fields and still identifies the user · The Console password cannot be used with Git, even with MFA enabled · Access keys are not a mechanism that CodeCommit accepts over HTTPS basic authentication, even when permissions are restricted, and they violate the ban on distributing access keys · An STS session token is used through a credential helper, not entered directly as a password in a Git client that does not support helpers"
     },
     {
-      "q": "บริษัทมีสอง AWS account คือ shared-services ที่เก็บ CodeCommit repository ของ platform library และ account product-a ที่ทีมพัฒนาต้อง clone และ push เข้า repository นั้น ทีม security ห้ามสร้าง IAM user ซ้ำซ้อนข้าม account และห้ามแชร์ credentials ระหว่าง account ควรกำหนดการเข้าถึงอย่างไรให้ตรงตามนโยบาย?",
+      "q": "A company has two AWS accounts: shared-services, which hosts the AWS CodeCommit repository for a platform library, and product-a, whose development team must clone from and push to that repository. The security team prohibits creating duplicate IAM users across accounts and prohibits sharing credentials between accounts. How should access be configured to comply with the policy?",
       "options": [
-        "สร้าง IAM role ใน account shared-services ที่ trust account product-a แล้วให้ผู้ใช้ AssumeRole ผ่าน STS",
-        "แนบ repository resource policy บน CodeCommit repository ที่ระบุ principal เป็น account product-a ให้ทำ GitPull และ GitPush ได้โดยตรง",
-        "สร้าง IAM user ใน account shared-services หนึ่งคนต่อทีมแล้วออก HTTPS Git credentials ให้ทีม product-a เก็บไว้ใน Secrets Manager",
-        "ตั้ง repository replication ไปยัง CodeCommit ใน account product-a ด้วย EventBridge และ Lambda ที่ push ทุก commit ข้าม account"
+        "Create an IAM role in the shared-services account that trusts the product-a account, and have users assume the role through AWS STS",
+        "Attach a repository resource policy to the CodeCommit repository that names the product-a account as principal and allows GitPull and GitPush directly",
+        "Create one IAM user per team in the shared-services account and issue HTTPS Git credentials that the product-a team stores in AWS Secrets Manager",
+        "Set up repository replication to a CodeCommit repository in the product-a account using Amazon EventBridge and AWS Lambda to push every commit across accounts"
       ],
       "answerIndex": 0,
-      "explanation": "การเข้าถึงข้าม account ของ CodeCommit ทำผ่าน **IAM role + STS AssumeRole** ใน account เจ้าของ repository ผู้ใช้ฝั่ง product-a สลับ role แล้วใช้สิทธิ์ชั่วคราวโดยไม่ต้องแชร์ credentials ถาวร · CodeCommit ไม่มี resource-based policy ให้ระบุ principal ต่าง account โดยตรง · IAM user ใน account เจ้าของแล้วแจก Git credentials คือการแชร์ credentials ที่ถูกห้าม · การ replicate repository ด้วย Lambda เพิ่มภาระดูแลและทำให้มีสองแหล่งความจริง ทั้งยังไม่แก้เรื่องสิทธิ์การ push กลับ"
+      "explanation": "Cross-account access to CodeCommit is done through an **IAM role and STS AssumeRole** in the account that owns the repository: product-a users switch to the role and use temporary permissions without sharing long-term credentials · CodeCommit has no resource-based policy that can name a principal in another account directly · Creating IAM users in the owner account and distributing Git credentials is the credential sharing that is prohibited · Replicating the repository with Lambda adds operational work and creates two sources of truth, and it does not solve the permission to push back"
     },
     {
-      "q": "สตาร์ทอัพเก็บโค้ดบน GitHub และใช้ CodePipeline เพื่อ build และ deploy ไปยัง ECS ทุกครั้งที่มี push เข้า branch main ฝ่าย security ตรวจพบว่า pipeline เดิมใช้ personal access token ของนักพัฒนาคนหนึ่งซึ่งหมดอายุและรั่วไหลได้ง่าย ทีมต้องการให้ source action เชื่อม GitHub ได้โดยไม่ต้องเก็บหรือหมุนเวียน token ของคนเอง และตั้งค่า trigger จาก push ได้ ควรเปลี่ยน source ของ pipeline เป็นอะไร?",
+      "q": "A startup stores its code on GitHub and uses AWS CodePipeline to build and deploy to Amazon ECS on every push to the main branch. The security team found that the existing pipeline uses a personal access token that belongs to one developer, which expires and can easily leak. The team wants the source action to connect to GitHub without storing or rotating anyone's personal token, and to trigger on push. What should the team change the pipeline source to?",
       "options": [
-        "GitHub webhook ที่เรียก Lambda เพื่อ start pipeline โดยเก็บ token ของ service account ไว้ใน Secrets Manager และหมุนเวียนทุก 30 วัน",
-        "source action แบบ AWS CodeConnections (เดิม CodeStar Connections) ที่ผูกกับ GitHub App ของ organization",
-        "CodeCommit repository ที่ mirror มาจาก GitHub ด้วย CodeBuild project ที่ถูกตั้งเวลาด้วย EventBridge Scheduler ทุก 5 นาที",
-        "S3 source action ที่ GitHub Actions upload ไฟล์ zip ของ branch main ลง bucket ทุกครั้งที่ push ด้วย IAM user ของ CI"
+        "A GitHub webhook that invokes a Lambda function to start the pipeline, storing a service account token in AWS Secrets Manager and rotating it every 30 days",
+        "A source action that uses AWS CodeConnections (formerly CodeStar Connections) linked to the organization's GitHub App",
+        "A CodeCommit repository mirrored from GitHub by a CodeBuild project that Amazon EventBridge Scheduler runs every 5 minutes",
+        "An S3 source action where GitHub Actions uploads a zip of the main branch to a bucket on every push, using a CI IAM user"
       ],
       "answerIndex": 1,
-      "explanation": "**CodeConnections** (เดิมชื่อ CodeStar Connections) เป็น resource ที่มี ARN ผูกกับ GitHub App ใช้เป็น source ของ CodePipeline ได้โดยไม่ต้องเก็บ personal access token เอง และรองรับ trigger จาก push · webhook + Lambda + Secrets Manager ยังต้องดูแล token และโค้ดเองจึงมี overhead ที่ไม่จำเป็น · mirror ไป CodeCommit เพิ่ม repository ที่สองและ delay ตามรอบเวลา · S3 source ต้องให้ฝั่ง GitHub Actions ถือ IAM credentials ซึ่งเป็นการย้ายปัญหา secret ไปที่อื่น"
+      "explanation": "**CodeConnections** (formerly CodeStar Connections) is a resource with an ARN that is linked to a GitHub App and can be used as a CodePipeline source without storing a personal access token, and it supports triggering on push · A webhook with Lambda and Secrets Manager still requires the team to manage a token and code, which is unnecessary overhead · Mirroring to CodeCommit adds a second repository and a delay based on the schedule · An S3 source requires GitHub Actions to hold IAM credentials, which only moves the secret problem elsewhere"
     },
     {
-      "q": "ทีมใช้ CodePipeline กับ CodeCommit repository ที่สร้าง pipeline ผ่าน Console เก่าและยังตั้ง source action เป็นแบบ periodic polling ผู้ใช้สังเกตว่าหลัง push บางครั้งต้องรอหลายนาทีกว่า pipeline จะเริ่ม และทีมต้องการให้ pipeline เริ่มทำงานทันทีที่มี commit ใหม่ โดยใช้กลไกที่ AWS แนะนำและไม่ต้องดูแล compute เพิ่ม ควรทำอย่างไร?",
+      "q": "A team uses AWS CodePipeline with an AWS CodeCommit repository. The pipeline was created through the old console and its source action is still configured for periodic polling. Users notice that after a push they sometimes wait several minutes for the pipeline to start. The team wants the pipeline to start immediately when a new commit arrives, using the mechanism that AWS recommends and without maintaining additional compute. What should the team do?",
       "options": [
-        "ตั้ง repository trigger ของ CodeCommit ส่งไป SNS topic ที่มี Lambda subscribe เพื่อเรียก `StartPipelineExecution` ทุกครั้งที่ push",
-        "เพิ่ม git hook ฝั่งนักพัฒนาที่เรียก `aws codepipeline start-pipeline-execution` ทุกครั้งหลัง push สำเร็จจากเครื่องของตนเอง",
-        "สร้าง EventBridge rule จับ event การเปลี่ยนแปลงของ repository ให้ target เป็น pipeline และปิดการ polling",
-        "สร้าง CodeBuild project ที่ถูก EventBridge Scheduler เรียกทุกนาทีเพื่อตรวจ commit ล่าสุดแล้ว start pipeline เมื่อพบการเปลี่ยนแปลง"
+        "Configure a CodeCommit repository trigger that sends to an SNS topic with a Lambda function subscribed to call `StartPipelineExecution` on every push",
+        "Add a client-side Git hook that runs `aws codepipeline start-pipeline-execution` from each developer's machine after a successful push",
+        "Create an Amazon EventBridge rule that matches repository change events, set the pipeline as the target, and disable polling",
+        "Create a CodeBuild project that EventBridge Scheduler invokes every minute to check the latest commit and start the pipeline when it finds a change"
       ],
       "answerIndex": 2,
-      "explanation": "วิธีที่แนะนำคือ **EventBridge rule** จับ event ของ CodeCommit แล้วให้ target เป็น CodePipeline จึงเริ่มทันทีและไม่ต้องมี compute เพิ่ม · repository trigger + SNS + Lambda ใช้ได้แต่เพิ่ม Lambda ที่ต้องดูแลซึ่งขัดกับเงื่อนไข · git hook ฝั่งนักพัฒนาพึ่งเครื่องของทุกคนและไม่รับประกันว่าทุก push จะ trigger · CodeBuild ที่ถูก schedule ทุกนาทีคือ polling รูปแบบใหม่ที่เสียค่าใช้จ่ายและยังมี delay"
+      "explanation": "The recommended approach is an **EventBridge rule** that matches CodeCommit events with CodePipeline as the target, so the pipeline starts immediately and no additional compute is needed · A repository trigger with SNS and Lambda works but adds a Lambda function to maintain, which conflicts with the requirement · A client-side Git hook depends on every developer's machine and does not guarantee that every push triggers the pipeline · A scheduled CodeBuild project is just a new form of polling that costs money and still has a delay"
     },
     {
-      "q": "pipeline ของทีมที่ใช้งานได้ปกติมาหลายเดือน (CodeCommit, CodeBuild, CodeDeploy ไปยัง EC2 Auto Scaling group) เริ่มล้มเหลวที่ stage Deploy หลังจากผู้ดูแลคนหนึ่งเปลี่ยน inline policy ของบาง role เมื่อวาน ข้อความใน Console ระบุว่า role ที่ให้มาไม่มีสิทธิ์ทำ `codedeploy:GetApplicationRevision` และ `codedeploy:CreateDeployment` ทั้งที่ไม่มีการแก้ buildspec.yml หรือ appspec.yml ทีมควรตรวจและแก้ที่ใดก่อน?",
+      "q": "A team's pipeline (CodeCommit, CodeBuild, and CodeDeploy to an EC2 Auto Scaling group) has worked normally for months. It started failing at the Deploy stage after an administrator changed the inline policies of several roles yesterday. The console error says the provided role does not have permission to perform `codedeploy:GetApplicationRevision` and `codedeploy:CreateDeployment`, and neither buildspec.yml nor appspec.yml was modified. Where should the team check and fix first?",
       "options": [
-        "service role ของ CodeDeploy ว่ายังแนบ policy `AWSCodeDeployRole` เพื่อให้เข้าถึง Auto Scaling group และ load balancer ได้",
-        "instance profile ของ EC2 ในกลุ่ม ASG ว่ายังอ่าน artifact จาก S3 ที่ pipeline ใช้เก็บ revision ได้หรือไม่",
-        "service role ของ CodeBuild ว่ายังเขียน artifact ลง S3 bucket และใช้ KMS key ของ pipeline ได้ตามเดิมหรือไม่",
-        "service role ของ CodePipeline ว่ายังอนุญาต action ของ CodeDeploy ที่ stage Deploy เรียกอยู่หรือไม่"
+        "The CodeDeploy service role, to see whether the `AWSCodeDeployRole` policy is still attached so it can access the Auto Scaling group and load balancer",
+        "The EC2 instance profile for the instances in the ASG, to see whether it can still read the revision artifact from the S3 bucket that the pipeline uses",
+        "The CodeBuild service role, to see whether it can still write artifacts to the S3 bucket and use the pipeline's KMS key as before",
+        "The CodePipeline service role, to see whether it still allows the CodeDeploy actions that the Deploy stage calls"
       ],
       "answerIndex": 3,
-      "explanation": "ข้อความระบุว่าผู้เรียก `codedeploy:CreateDeployment` และ `GetApplicationRevision` ไม่มีสิทธิ์ ซึ่งเป็น API ที่ **CodePipeline เรียกในนามตัวเอง** ดังนั้นต้องแก้ **service role ของ CodePipeline** · service role ของ CodeDeploy ใช้ให้ CodeDeploy เรียก ASG/ELB ซึ่งจะแสดง error ระหว่าง deployment ไม่ใช่ตอน pipeline เริ่ม deployment · instance profile ใช้ให้ agent บน EC2 อ่าน S3 ซึ่งล้มภายใน deployment ไม่ใช่ที่ API ของ CodeDeploy · role ของ CodeBuild เกี่ยวกับ stage Build ซึ่งผ่านไปแล้ว"
+      "explanation": "The message says the caller of `codedeploy:CreateDeployment` and `GetApplicationRevision` is not authorized, and these are APIs that **CodePipeline calls on its own behalf**, so the fix belongs in the **CodePipeline service role** · The CodeDeploy service role lets CodeDeploy call ASG and ELB, and its errors would appear during a deployment, not when the pipeline starts the deployment · The instance profile lets the agent on EC2 read from S3, which fails inside a deployment, not at the CodeDeploy API · The CodeBuild role relates to the Build stage, which has already passed"
     },
     {
-      "q": "บริษัทมี pipeline ชื่อ `orders-prod` และ `orders-dev` ใน account เดียวกัน ผู้ดูแลต้องการให้ senior developer สามารถดูสถานะ pipeline และกดอนุมัติ/ปฏิเสธ manual approval action ของ `orders-prod` ได้เท่านั้น ห้ามแก้ไข pipeline ห้าม start execution และห้ามอนุมัติ pipeline อื่น ผู้ดูแลควรเขียน IAM policy อย่างไรให้เป็น **least privilege** ที่สุด?",
+      "q": "A company has pipelines named `orders-prod` and `orders-dev` in the same account. An administrator wants a senior developer to be able to view pipeline state and approve or reject the manual approval action of `orders-prod` only. The developer must not be able to edit any pipeline, start an execution, or approve any other pipeline. How should the administrator write the IAM policy to follow **least privilege**?",
       "options": [
-        "อนุญาต `GetPipelineState`, `GetPipelineExecution`, `GetPipeline` และ `PutApprovalResult` เฉพาะ ARN ของ orders-prod และ action อนุมัติ",
-        "แนบ managed policy `AWSCodePipelineApproverAccess` ให้ผู้ใช้ เพราะออกแบบมาสำหรับผู้อนุมัติและมี PutApprovalResult อยู่แล้ว",
-        "อนุญาต `codepipeline:GetPipeline` และ `codepipeline:PutApprovalResult` บน `Resource: *` พร้อม condition ให้เฉพาะ IP ของสำนักงาน",
-        "อนุญาต `codepipeline:GetPipelineState` และ `codepipeline:StartPipelineExecution` บน pipeline orders-prod เพื่อให้ทดลองรันซ้ำได้"
+        "Allow `GetPipelineState`, `GetPipelineExecution`, `GetPipeline`, and `PutApprovalResult` only on the ARN of orders-prod and its approval action",
+        "Attach the managed policy `AWSCodePipelineApproverAccess` to the user, because it is designed for approvers and already includes PutApprovalResult",
+        "Allow `codepipeline:GetPipeline` and `codepipeline:PutApprovalResult` on `Resource: *` with a condition that limits access to the office IP range",
+        "Allow `codepipeline:GetPipelineState` and `codepipeline:StartPipelineExecution` on the orders-prod pipeline so the developer can re-run it for testing"
       ],
       "answerIndex": 0,
-      "explanation": "ผู้อนุมัติที่ต้องดูสถานะต้องมี `GetPipelineState`, `GetPipelineExecution`, `GetPipeline` และ `PutApprovalResult` และ least privilege คือจำกัด **resource ARN** ให้เป็นของ `orders-prod` (ระดับ pipeline/action) เท่านั้น · managed policy `AWSCodePipelineApproverAccess` ใช้ได้จริงแต่ให้สิทธิ์ทุก pipeline ใน account จึงเกิน scope ที่ต้องการ · `Resource: *` พร้อม condition IP ยังเปิดให้อนุมัติ `orders-dev` และ pipeline อื่น · `StartPipelineExecution` ไม่ใช่สิทธิ์อนุมัติและทำให้ผู้ใช้เริ่มรัน pipeline ได้ซึ่งโจทย์ห้ามไว้"
+      "explanation": "An approver who needs to see state must have `GetPipelineState`, `GetPipelineExecution`, `GetPipeline`, and `PutApprovalResult`, and least privilege means limiting the **resource ARN** to `orders-prod` only (at the pipeline or action level) · The managed policy `AWSCodePipelineApproverAccess` works but grants permissions on every pipeline in the account, which exceeds the required scope · `Resource: *` with an IP condition still allows approving `orders-dev` and other pipelines · `StartPipelineExecution` is not an approval permission and lets the user start pipeline runs, which the scenario prohibits"
     },
     {
-      "q": "ทีมกำลังเขียน `buildspec.yml` สำหรับ CodeBuild ที่ build Docker image จาก Dockerfile ซึ่งใช้ base image จาก repository ส่วนตัวใน Amazon ECR ผลคือ build ล้มด้วย error `no basic auth credentials` ที่ขั้น `docker build` ทั้งที่ service role มี `ecr:GetAuthorizationToken` อยู่แล้ว เมื่อดู buildspec พบว่าคำสั่ง `aws ecr get-login-password | docker login ...` ถูกวางไว้ใน phase `post_build` ร่วมกับ `docker push` และ project เปิด privileged mode แล้ว ควรแก้อย่างไร?",
+      "q": "A team is writing a `buildspec.yml` for CodeBuild that builds a Docker image from a Dockerfile whose base image comes from a private Amazon ECR repository. The build fails with the error `no basic auth credentials` at the `docker build` step, even though the service role already has `ecr:GetAuthorizationToken`. The buildspec places the command `aws ecr get-login-password | docker login ...` in the `post_build` phase together with `docker push`, and privileged mode is already enabled on the project. How should the team fix this?",
       "options": [
-        "เพิ่ม `ecr:BatchGetImage` และ `ecr:GetDownloadUrlForLayer` ให้ service role ของ CodeBuild เพราะ role ยังอ่านภาพ base image ไม่ได้",
-        "ย้ายคำสั่ง login ECR ไปไว้ใน phase pre_build เพื่อให้รันเสร็จก่อน phase build ที่ใช้ docker build",
-        "ประกาศคำสั่ง login เป็นค่าในส่วน `env/variables` ชื่อ `ECR_LOGIN` เพื่อให้ CodeBuild รันก่อนทุก phase ที่เหลือโดยอัตโนมัติ",
-        "เปิด privileged mode เพิ่มและเปลี่ยน image ของ build environment เป็น `aws/codebuild/standard` เวอร์ชันล่าสุดที่มี Docker daemon"
+        "Add `ecr:BatchGetImage` and `ecr:GetDownloadUrlForLayer` to the CodeBuild service role because the role still cannot read the base image",
+        "Move the ECR login command to the pre_build phase so that it finishes before the build phase that runs docker build",
+        "Declare the login command as a value under `env/variables` named `ECR_LOGIN` so that CodeBuild runs it automatically before all other phases",
+        "Enable privileged mode and change the build environment image to the latest `aws/codebuild/standard` version that includes a Docker daemon"
       ],
       "answerIndex": 1,
-      "explanation": "phase ทำงานตามลำดับ install → pre_build → build → post_build ดังนั้น login ต้องอยู่ใน **pre_build** เพื่อรันก่อน `docker build` ใน build ส่วน push อยู่ post_build · สิทธิ์ `ecr:BatchGetImage` เกี่ยวกับการดึง layer และ error ที่เห็นคือยังไม่ authenticate ไม่ใช่ AccessDenied ต่อ API · `env/variables` เก็บเฉพาะค่า string ไม่ได้ execute คำสั่ง · privileged mode ถูกเปิดไว้แล้ว และ Docker daemon ทำงานจนถึงขั้น pull base image ได้จึงไม่ใช่สาเหตุ"
+      "explanation": "Phases run in the order install → pre_build → build → post_build, so the login must be in **pre_build** to run before `docker build` in the build phase, while the push belongs in post_build · The permissions `ecr:BatchGetImage` and `GetDownloadUrlForLayer` relate to pulling layers, and the error shown means the client is not authenticated, not that an API call was denied · `env/variables` holds string values only and does not execute commands · Privileged mode is already enabled, and the Docker daemon is running well enough to reach the base image pull, so it is not the cause"
     },
     {
-      "q": "ทีมทดสอบ integration ใน CodeBuild ต้องเชื่อมต่อฐานข้อมูล PostgreSQL ที่ใช้รหัสผ่านซึ่งเก็บเป็น secret ใน AWS Secrets Manager ชื่อ `prod/db` (key `password`) และถูก rotate อัตโนมัติทุก 30 วัน service role ของ CodeBuild ได้รับสิทธิ์ `secretsmanager:GetSecretValue` ไว้แล้ว ทีมต้องการอ้างค่านี้ใน `buildspec.yml` โดยไม่ให้ค่าจริงปรากฏในไฟล์หรือ log และให้ build ทุกครั้งได้รหัสผ่านล่าสุดเสมอ ควรเขียนอย่างไร?",
+      "q": "A team's integration tests in CodeBuild must connect to a PostgreSQL database whose password is stored as a secret named `prod/db` (key `password`) in AWS Secrets Manager and is rotated automatically every 30 days. The CodeBuild service role already has `secretsmanager:GetSecretValue`. The team wants to reference this value in `buildspec.yml` without the actual value appearing in the file or in logs, and so that every build always gets the latest password. How should they write it?",
       "options": [
-        "ใช้ `env/parameter-store` ชี้ไปยัง SecureString `/ci/db/password` ที่สร้างจากการ copy ค่า secret แล้วตั้ง Lambda sync ทุก 30 วัน",
-        "ใช้ `env/variables` ที่ฝัง dynamic reference `{{resolve:secretsmanager:prod/db:SecretString:password}}` ให้ CodeBuild ขยายค่าก่อนรัน",
-        "ใช้ `env/secrets-manager` กำหนดตัวแปร `DB_PASSWORD: prod/db:password` เพื่อให้ CodeBuild ดึงค่าตอนเริ่ม build",
-        "ให้ phase `pre_build` รัน `aws secretsmanager get-secret-value` แล้วเขียนผลลงตัวแปรด้วย `echo` ก่อนส่งต่อให้คำสั่งทดสอบ"
+        "Use `env/parameter-store` pointing to a SecureString `/ci/db/password` created by copying the secret value, and run a Lambda function to sync it every 30 days",
+        "Use `env/variables` with the dynamic reference `{{resolve:secretsmanager:prod/db:SecretString:password}}` so that CodeBuild expands the value before the run",
+        "Use `env/secrets-manager` to define the variable `DB_PASSWORD: prod/db:password` so that CodeBuild retrieves the value when the build starts",
+        "Have the `pre_build` phase run `aws secretsmanager get-secret-value` and write the result to a variable with `echo` before passing it to the test command"
       ],
       "answerIndex": 2,
-      "explanation": "buildspec รองรับ section **`env/secrets-manager`** รูปแบบ `ตัวแปร: secret-id:json-key` CodeBuild จะดึงค่าล่าสุดตอนเริ่ม build และ mask ค่าใน log จึงสอดคล้องกับ secret ที่ rotate · parameter-store แบบ copy ค่ามา ต้องเขียน Lambda sync เอง เพิ่ม overhead และค่าอาจล้าสมัย · dynamic reference `{{resolve:...}}` เป็นความสามารถของ CloudFormation ไม่ใช่ buildspec · การ `echo` ค่าจาก get-secret-value เสี่ยงให้รหัสผ่านโผล่ใน log และเป็นวิธีที่ทำเองโดยไม่ต้องใช้กลไกที่ CodeBuild มีให้"
+      "explanation": "buildspec supports an **`env/secrets-manager`** section in the form `variable: secret-id:json-key`, and CodeBuild retrieves the latest value at build start and masks it in logs, which suits a rotating secret · A parameter-store copy needs a custom sync Lambda, adds overhead, and the value can become stale · The dynamic reference `{{resolve:...}}` is a CloudFormation feature, not a buildspec feature · Echoing the output of get-secret-value risks exposing the password in logs and is a manual approach that bypasses the mechanism CodeBuild provides"
     },
     {
-      "q": "โปรเจกต์ Java ขนาดใหญ่ของทีมใช้ CodeBuild ในการ build ทุก commit และ build ใช้เวลา 12 นาที โดย 8 นาทีหมดไปกับการดาวน์โหลด Maven dependencies จาก Maven Central ซ้ำทุกครั้งเพราะ container ถูกสร้างใหม่ทุก build ทีมต้องการลดเวลา build โดยยังคงใช้ Maven และ compute type เดิม โดย **เพิ่มค่าใช้จ่ายน้อยที่สุด** ควรทำอย่างไร?",
+      "q": "A team's large Java project uses CodeBuild to build every commit, and a build takes 12 minutes, of which 8 minutes are spent downloading Maven dependencies from Maven Central every time because the container is created fresh for each build. The team wants to reduce build time while still using Maven and the same compute type, **at the LOWEST additional cost**. What should they do?",
       "options": [
-        "ตั้ง CodeArtifact repository ที่ใช้ Maven Central เป็น upstream แล้วแก้ `settings.xml` ให้ build ดึง dependency จาก repository นั้นแทน",
-        "เปลี่ยน compute type เป็น `BUILD_GENERAL1_LARGE` เพื่อให้ CPU และ network bandwidth ของ build มากขึ้นกว่าเดิมเป็นสองเท่า",
-        "ระบุโฟลเดอร์ `.m2` ใน section `artifacts` เพื่อให้ build ครั้งถัดไปดึงไฟล์เหล่านั้นกลับมาจาก S3 ก่อนเริ่ม phase install",
-        "เปิด cache ใน CodeBuild project และกำหนด `cache.paths` ให้ครอบโฟลเดอร์ `.m2` ในไฟล์ buildspec"
+        "Set up a CodeArtifact repository with Maven Central as an upstream and change `settings.xml` so builds pull dependencies from that repository instead",
+        "Change the compute type to `BUILD_GENERAL1_LARGE` so the build gets twice the CPU and network bandwidth it has now",
+        "List the `.m2` folder in the `artifacts` section so that the next build pulls those files back from S3 before the install phase starts",
+        "Enable caching in the CodeBuild project and set `cache.paths` in the buildspec to cover the `.m2` folder"
       ],
       "answerIndex": 3,
-      "explanation": "**cache** (S3 หรือ local custom cache) พร้อม `cache.paths` สำหรับ `.m2` ทำให้ build ถัดไปไม่ต้องดาวน์โหลดซ้ำและไม่เพิ่มบริการใหม่ จึงถูกที่สุด · CodeArtifact ช่วยได้ระดับหนึ่งแต่ container ใหม่ยังดาวน์โหลดทุกครั้งและคิดค่าบริการ request/storage เพิ่ม และต้องแก้ settings.xml · compute type ใหญ่ขึ้นแพงกว่าและไม่ได้ตัดการดาวน์โหลดซ้ำ · section `artifacts` คือ output ของ build ไม่ถูกคืนกลับเข้าสู่ build ถัดไป จึงไม่ใช่กลไก cache"
+      "explanation": "A **cache** (S3 or local custom cache) with `cache.paths` for `.m2` means the next build does not download the dependencies again and adds no new service, so it is the cheapest option · CodeArtifact helps somewhat, but a fresh container still downloads everything each time, it adds request and storage charges, and it requires editing settings.xml · A larger compute type costs more and does not remove the repeated downloads · The `artifacts` section is the output of a build and is not restored into the next build, so it is not a caching mechanism"
     },
     {
-      "q": "CodeBuild project ของทีมรัน integration test กับ Amazon RDS ที่อยู่ใน private subnet และต้องดาวน์โหลด dependencies จาก npm registry บน internet ทีมตั้งค่า VPC config ให้ project โดยเลือก private subnet และ security group ที่เข้าถึง RDS ได้แล้ว test ที่ต่อ RDS ผ่าน แต่ build ค้างและ timeout ที่ขั้น `npm install` ควรแก้ network อย่างไรให้ build เข้าถึง npm ได้ โดยไม่เปิดช่องให้ internet เข้าถึง RDS?",
+      "q": "A team's CodeBuild project runs integration tests against an Amazon RDS database in a private subnet and must download dependencies from the npm registry on the internet. The team configured the VPC settings of the project with a private subnet and a security group that can reach RDS. The tests that connect to RDS pass, but the build hangs and times out at the `npm install` step. How should the team fix the network so that the build can reach npm **without exposing RDS to the internet**?",
       "options": [
-        "ให้ route table ของ private subnet ส่ง 0.0.0.0/0 ไปที่ NAT gateway ที่อยู่ใน public subnet",
-        "ย้าย CodeBuild ไป public subnet และเปิดให้ network interface ของ build ได้รับ public IP อัตโนมัติผ่านการตั้งค่า subnet",
-        "เพิ่ม gateway VPC endpoint สำหรับ S3 และ interface endpoint สำหรับ CodeBuild ใน private subnet เดิมเพื่อให้เข้าถึง npm ได้",
-        "ให้ route table ของ private subnet ส่ง 0.0.0.0/0 ไปที่ internet gateway โดยตรงแล้วจำกัดขาเข้าด้วย security group ของ build"
+        "Have the private subnet's route table send 0.0.0.0/0 to a NAT gateway that is in a public subnet",
+        "Move CodeBuild to a public subnet and let the build's network interface receive a public IP automatically through the subnet setting",
+        "Add a gateway VPC endpoint for Amazon S3 and an interface endpoint for CodeBuild in the existing private subnet so the build can reach npm",
+        "Have the private subnet's route table send 0.0.0.0/0 directly to an internet gateway, and restrict inbound traffic with the build's security group"
       ],
       "answerIndex": 0,
-      "explanation": "build ที่รันใน VPC จะใช้ ENI ใน subnet ที่เลือกโดย **ไม่มี public IP** ดังนั้นต้องวางใน **private subnet ที่ route ออกผ่าน NAT gateway** จึงออก internet ได้ขณะที่ RDS ยังเข้าถึงภายในได้ · ENI ของ CodeBuild ใน public subnet ไม่ได้ public IP แม้เปิด auto-assign ทำให้ internet gateway ไม่ช่วย · VPC endpoint ของ S3/CodeBuild ไม่ได้ให้ทางออกไปยัง npm registry ภายนอก · route ไป internet gateway จาก private subnet ใช้ไม่ได้เพราะไม่มี public IP ที่ต้องใช้แปลงที่อยู่"
+      "explanation": "A build that runs in a VPC uses an ENI in the selected subnet that **has no public IP**, so it must be placed in a **private subnet that routes out through a NAT gateway** to reach the internet while RDS stays reachable internally · A CodeBuild ENI in a public subnet does not get a public IP even if auto-assign is enabled, so the internet gateway does not help · VPC endpoints for S3 and CodeBuild do not provide a path to the external npm registry · Routing a private subnet to an internet gateway does not work because there is no public IP to perform address translation"
     },
     {
-      "q": "นักพัฒนาของบริษัทต้องแก้ `buildspec.yml` ที่ใช้ build image และรันชุดทดสอบที่ซับซ้อน และทุกครั้งที่แก้ต้อง push แล้วรอให้ pipeline เริ่มทำงานจึงจะรู้ว่าคำสั่งผิด เสียเวลานานและมีค่า build minute ทุกรอบ ทีมต้องการ **ทดสอบและ debug ขั้นตอนใน buildspec บนเครื่องของตนเอง** ก่อน push โดยจำลอง environment ของ CodeBuild ให้ใกล้เคียงที่สุด ควรทำอย่างไร?",
+      "q": "A company's developers need to modify a `buildspec.yml` that builds an image and runs a complex test suite. Each time they change it, they must push and wait for the pipeline to start before they learn that a command is wrong, which wastes time and consumes build minutes on every attempt. The team wants to **test and debug the buildspec steps on their own machines** before pushing, simulating the CodeBuild environment as closely as possible. What should they do?",
       "options": [
-        "ใช้ `aws codebuild start-build --buildspec-override` ส่ง buildspec ที่แก้ไขแล้วโดยไม่ต้อง commit ลง repository ก่อนทุกครั้ง",
-        "ติดตั้ง CodeBuild agent บนเครื่องที่มี Docker แล้วรัน build ของ buildspec ในคอนเทนเนอร์ในเครื่อง",
-        "ติดตั้ง CodeDeploy agent บนเครื่องแล้วรัน `codedeploy-local` เพื่อทดสอบขั้นตอนต่างๆ จากไฟล์ที่แก้ไขในเครื่อง",
-        "ใช้ `sam local invoke` กับ image ของ CodeBuild เพื่อรันคำสั่งใน buildspec แบบเดียวกับที่ CodeBuild รันบน AWS"
+        "Use `aws codebuild start-build --buildspec-override` to submit the modified buildspec without committing it to the repository each time",
+        "Install the CodeBuild agent on a machine that has Docker and run the buildspec build in a local container",
+        "Install the CodeDeploy agent on the machine and run `codedeploy-local` to test the steps from the files modified locally",
+        "Use `sam local invoke` with a CodeBuild image to run the buildspec commands the same way CodeBuild runs them on AWS"
       ],
       "answerIndex": 1,
-      "explanation": "**CodeBuild agent** รัน build ใน Docker ในเครื่องโดยใช้ image ของ CodeBuild จึงจำลอง environment ได้และ debug buildspec ได้ก่อน push โดยไม่เสียค่า build minute · `start-build --buildspec-override` ช่วยไม่ต้อง commit แต่ยังรันบน AWS จึงเสียค่า build และเวลารอ · `codedeploy-local` ทดสอบขั้นตอน deploy ตาม appspec ไม่ใช่ build ตาม buildspec · `sam local invoke` จำลอง Lambda ไม่ได้รัน build phase ของ CodeBuild"
+      "explanation": "The **CodeBuild agent** runs a build in Docker locally using CodeBuild images, so it simulates the environment and lets you debug the buildspec before pushing without consuming build minutes · `start-build --buildspec-override` avoids the commit but still runs on AWS, so it costs build minutes and wait time · `codedeploy-local` tests deployment steps from an appspec, not a build from a buildspec · `sam local invoke` emulates Lambda and does not run CodeBuild build phases"
     },
     {
-      "q": "CodeBuild project ของทีมล้มเหลวด้วย error `YAML_FILE_ERROR: stat ... buildspec.yml: no such file` ทีมวางไฟล์ไว้ที่ `ci/buildspec.yml` ภายใน repository เดียวกับโค้ดเพราะต้องการแยกไฟล์ CI ออกจากโค้ดแอป และ repository นี้ถูกใช้โดย project อื่นด้วยจึงไม่ต้องการย้ายหรือคัดลอกไฟล์ ควรแก้อย่างไร?",
+      "q": "A team's CodeBuild project fails with the error `YAML_FILE_ERROR: stat ... buildspec.yml: no such file`. The team placed the file at `ci/buildspec.yml` in the same repository as the code because they want to separate CI files from the application code, and the repository is also used by other projects, so they do not want to move or copy the file. How should they fix this?",
       "options": [
-        "ใส่ `cd ci` ที่บรรทัดแรกใน phase `install` เพื่อให้ CodeBuild อ่าน buildspec จากโฟลเดอร์ที่ถูกต้องก่อนรัน phase ต่อๆ ไป",
-        "ตั้ง `base-directory: ci` ใน section `artifacts` ของ buildspec ให้ CodeBuild ค้นหาไฟล์คำสั่งและ output จากโฟลเดอร์นั้น",
-        "กำหนด buildspec path ของ project เป็น `ci/buildspec.yml` หรือกำหนดเนื้อหา buildspec แบบ inline ใน project",
-        "เปลี่ยนชื่อไฟล์เป็น `appspec.yml` แล้ววางใน `ci/` เพราะ CodeBuild ค้นหาไฟล์ appspec ในทุกโฟลเดอร์ย่อยของ source"
+        "Put `cd ci` as the first line of the `install` phase so CodeBuild reads the buildspec from the correct folder before running the later phases",
+        "Set `base-directory: ci` in the `artifacts` section of the buildspec so CodeBuild looks for the command file and output in that folder",
+        "Set the project's buildspec path to `ci/buildspec.yml`, or define the buildspec content inline in the project",
+        "Rename the file to `appspec.yml` and place it in `ci/`, because CodeBuild searches for appspec files in every subfolder of the source"
       ],
       "answerIndex": 2,
-      "explanation": "ค่า default คือ `buildspec.yml` ที่ **root** ของ source ถ้าอยู่ที่อื่นต้องระบุ **buildspec path** ใน project หรือใช้ buildspec แบบ inline · `cd ci` ใน install ทำไม่ได้เพราะ CodeBuild ต้องอ่าน buildspec ก่อนรันคำสั่งใดๆ · `base-directory` ใน artifacts กำหนดโฟลเดอร์ของไฟล์ output ไม่ใช่ที่อยู่ของ buildspec · `appspec.yml` เป็นไฟล์ของ CodeDeploy และ CodeBuild ไม่ได้ใช้แทน buildspec"
+      "explanation": "The default is `buildspec.yml` at the **root** of the source, and if it is elsewhere you must specify the **buildspec path** in the project or use an inline buildspec · `cd ci` in the install phase cannot work because CodeBuild must read the buildspec before running any command · `base-directory` in artifacts sets the folder of output files, not the location of the buildspec · `appspec.yml` is a CodeDeploy file and CodeBuild does not use it in place of a buildspec"
     },
     {
-      "q": "บริษัทรันเว็บแอปบน EC2 Auto Scaling group หลัง Application Load Balancer และ deploy ด้วย CodeDeploy ช่วงเทศกาลแอปมี traffic สูงตลอด 24 ชั่วโมง ทีมต้องการ deploy เวอร์ชันใหม่โดยให้ผู้ใช้ไม่รับผลกระทบและ **สามารถย้อนกลับได้ทันทีด้วยการสลับ traffic กลับไปยังชุดเดิม** โดยไม่ต้อง deploy ซ้ำ ยอมจ่ายค่า EC2 เพิ่มชั่วคราวระหว่าง deploy ได้ ควรเลือก deployment type ใด?",
+      "q": "A company runs a web application on an EC2 Auto Scaling group behind an Application Load Balancer and deploys with CodeDeploy. During the holiday season the application has high traffic 24 hours a day. The team wants to deploy a new version without affecting users and to be able to **roll back immediately by switching traffic back to the original fleet** without redeploying. The company can accept temporarily higher EC2 costs during the deployment. Which deployment type should the team choose?",
       "options": [
-        "in-place deployment ด้วย config `CodeDeployDefault.OneAtATime` โดยมีการ deregister instance ออกจาก load balancer ระหว่าง deploy",
-        "in-place deployment ด้วย config `CodeDeployDefault.HalfAtATime` พร้อมตั้ง minimum healthy hosts เป็น 50% ของ fleet",
-        "in-place deployment ด้วยการ deploy ทับทั้งกลุ่ม แล้วเปิด automatic rollback เมื่อ CloudWatch alarm ตรวจพบข้อผิดพลาด",
-        "blue/green deployment ที่ให้ CodeDeploy สร้าง ASG ชุดใหม่แล้วสลับ traffic ที่ load balancer"
+        "An in-place deployment with `CodeDeployDefault.OneAtATime`, deregistering instances from the load balancer during the deployment",
+        "An in-place deployment with `CodeDeployDefault.HalfAtATime`, setting minimum healthy hosts to 50% of the fleet",
+        "An in-place deployment to the whole group at once, with automatic rollback enabled when a CloudWatch alarm detects errors",
+        "A blue/green deployment in which CodeDeploy creates a new ASG and switches traffic at the load balancer"
       ],
       "answerIndex": 3,
-      "explanation": "**blue/green** สร้าง ASG ชุดใหม่ (green) แล้วสลับ traffic ที่ load balancer ทำให้ rollback ได้ทันทีด้วยการสลับกลับไปชุดเดิม โดยยอมค่าใช้จ่ายที่เพิ่มชั่วคราว · in-place OneAtATime/HalfAtATime ลดผลกระทบแต่แก้ไฟล์บน instance เดิม การ rollback คือ redeploy revision ก่อนหน้าอีกรอบ ไม่ใช่การสลับ traffic · in-place พร้อม auto rollback ก็ยังเป็น redeploy และระหว่าง deploy ทั้งกลุ่มอาจเหลือ capacity ไม่พอ"
+      "explanation": "**Blue/green** creates a new ASG (green) and switches traffic at the load balancer, so rollback is immediate by switching back to the original fleet, at the cost of temporarily higher spend · In-place OneAtATime and HalfAtATime reduce impact but modify the existing instances, and rolling back means redeploying the previous revision, not switching traffic · In-place with automatic rollback is still a redeployment, and deploying to the whole group may leave insufficient capacity during the deployment"
     },
     {
-      "q": "ทีมมีแอปบน EC2 จำนวน 20 instance ใน ASG หลัง ALB ที่ deploy ด้วย CodeDeploy แบบ in-place งบประมาณไม่พอสำหรับ instance เพิ่มจึงทำ blue/green ไม่ได้ ผู้บริหารต้องการให้ระหว่าง deploy ความจุของบริการลดลงน้อยที่สุดและถ้า revision ใหม่มีปัญหาให้ deployment หยุดตั้งแต่ instance แรกๆ โดยยอมให้ deploy ใช้เวลานานที่สุดได้ ควรเลือก deployment configuration ใด?",
+      "q": "A team has an application on 20 EC2 instances in an ASG behind an ALB, deployed with CodeDeploy using in-place deployments. The budget does not allow extra instances, so blue/green is not possible. Management wants the service to lose as little capacity as possible during a deployment, and wants the deployment to stop after the first few instances if the new revision has a problem, even if the deployment takes the longest. Which deployment configuration should the team choose?",
       "options": [
         "`CodeDeployDefault.OneAtATime`",
         "`CodeDeployDefault.HalfAtATime`",
         "`CodeDeployDefault.AllAtOnce`",
-        "custom config ที่ตั้ง minimum healthy hosts เป็น 50% ของ fleet"
+        "A custom configuration that sets minimum healthy hosts to 50% of the fleet"
       ],
       "answerIndex": 0,
-      "explanation": "**OneAtATime** deploy ทีละ 1 instance จึงเหลือ capacity เกือบเต็ม และหาก revision ใหม่มีปัญหา deployment จะหยุดตั้งแต่ instance แรกๆ โดยแลกกับเวลานานที่สุด · HalfAtATime ทำครั้งละ 50% ทำให้ capacity หายไปครึ่ง fleet และความเสียหายกว้างกว่า · AllAtOnce เร็วที่สุดแต่ทุก instance ถูกแตะพร้อมกัน เสี่ยงที่สุด · custom config ที่ min healthy hosts 50% ให้พฤติกรรมเทียบเท่า HalfAtATime จึงไม่ตรงตามเป้า capacity"
+      "explanation": "**OneAtATime** deploys to one instance at a time, so nearly full capacity remains, and if the new revision has a problem the deployment stops after the first few instances, at the cost of the longest duration · HalfAtATime works on 50% at a time, which removes half of the fleet's capacity and has a wider blast radius · AllAtOnce is the fastest but touches every instance at once and is the riskiest · A custom configuration with 50% minimum healthy hosts behaves like HalfAtATime, so it does not meet the capacity goal"
     },
     {
-      "q": "ทีมใช้ CodeDeploy เพื่อ deploy Lambda function ที่ประมวลผลคำสั่งซื้อผ่าน alias `live` ก่อนหน้านี้ release ใหม่เคยมี bug ที่เห็นผลหลังผ่านไปไม่กี่นาที ทีมจึงต้องการให้ย้าย traffic ไปยัง version ใหม่ 10% ก่อนแล้วรอ 5 นาทีเพื่อดู CloudWatch alarm จากนั้นจึงย้ายส่วนที่เหลือทั้ง 90% ในครั้งเดียวหากไม่มี alarm ควรเลือก deployment configuration ใด?",
+      "q": "A team uses CodeDeploy to deploy a Lambda function that processes orders through an alias named `live`. A previous release had a bug that only became visible a few minutes after release, so the team wants to shift 10% of traffic to the new version first, wait 5 minutes while watching CloudWatch alarms, and then shift the remaining 90% all at once if no alarm fires. Which deployment configuration should the team choose?",
       "options": [
         "`CodeDeployDefault.LambdaCanary10Percent10Minutes`",
         "`CodeDeployDefault.LambdaCanary10Percent5Minutes`",
@@ -1218,10 +1218,10 @@ const topic: Topic = {
         "`CodeDeployDefault.ECSCanary10Percent5Minutes`"
       ],
       "answerIndex": 1,
-      "explanation": "Canary แบ่งการย้าย traffic เป็นสองก้อน: **10% แล้วรอ 5 นาทีแล้วย้ายอีก 90% ทีเดียว** ตรงกับ `LambdaCanary10Percent5Minutes` · `LambdaCanary10Percent10Minutes` เป็น canary เหมือนกันแต่รอ 10 นาทีไม่ตรงเงื่อนไข 5 นาที · Linear ย้ายทีละ 10% เป็นรอบๆ ไม่ใช่ 90% ในครั้งเดียว · `ECSCanary...` เป็น config ของ ECS ใช้กับ Lambda ไม่ได้"
+      "explanation": "Canary shifts traffic in two steps: **10%, then wait 5 minutes, then the remaining 90% at once**, which matches `LambdaCanary10Percent5Minutes` · `LambdaCanary10Percent10Minutes` is also a canary but waits 10 minutes, which does not match the 5-minute requirement · Linear shifts 10% at a time in repeated intervals, not 90% at once · `ECSCanary...` is an ECS configuration and cannot be used with Lambda"
     },
     {
-      "q": "ทีมต้องการ deploy เวอร์ชันใหม่ของ Lambda function ที่เรียกโดย API Gateway ผ่าน CodeDeploy แบบ traffic shifting โดย traffic ไปยังเวอร์ชันใหม่ต้องเพิ่มขึ้นเป็นขั้นๆ ครั้งละ 10% ของ traffic ทั้งหมดและต้องครบ 100% ภายในประมาณ 30 นาทีเพื่อให้ทีมมีเวลาดู metric ในแต่ละขั้น ควรเลือก deployment configuration ใด?",
+      "q": "A team wants to deploy a new version of a Lambda function that is invoked by Amazon API Gateway, using CodeDeploy traffic shifting. Traffic to the new version must increase in steps of 10% of total traffic, and must reach 100% in about 30 minutes so the team has time to review metrics at each step. Which deployment configuration should the team choose?",
       "options": [
         "`CodeDeployDefault.LambdaLinear10PercentEvery10Minutes`",
         "`CodeDeployDefault.LambdaLinear10PercentEvery2Minutes`",
@@ -1229,32 +1229,32 @@ const topic: Topic = {
         "`CodeDeployDefault.LambdaCanary10Percent30Minutes`"
       ],
       "answerIndex": 2,
-      "explanation": "Linear10PercentEvery**3**Minutes เพิ่มทีละ 10% ทุก 3 นาที จึงครบ 100% ราว 27 นาที ตรงกับเงื่อนไข 'ประมาณ 30 นาที' · Every10Minutes ใช้เวลาราว 90 นาที ช้าเกินกรอบเวลา · Every2Minutes ครบใน 18 นาที เร็วกว่าที่ทีมต้องการเพื่อสังเกต metric · Canary10Percent30Minutes ย้าย 10% แล้วรอ 30 นาทีแล้วย้ายที่เหลือทั้งหมดในครั้งเดียว ไม่ใช่การเพิ่มเป็นขั้นๆ"
+      "explanation": "Linear10PercentEvery**3**Minutes adds 10% every 3 minutes, so it reaches 100% in about 27 minutes, which matches the \"about 30 minutes\" requirement · Every10Minutes takes about 90 minutes, which is too slow for the time frame · Every2Minutes finishes in 18 minutes, which is faster than the team wants for observing metrics · Canary10Percent30Minutes shifts 10%, waits 30 minutes, and then shifts the rest all at once, which is not a gradual step-by-step increase"
     },
     {
-      "q": "แอปบน EC2 ของทีมต้องการ script สองตัวใน `appspec.yml` ตัวแรกต้องสำรองไฟล์ config เดิมในเครื่อง หลังจากที่ CodeDeploy agent ดาวน์โหลด revision มาแล้วแต่ก่อนที่จะคัดลอกไฟล์ใหม่ทับ ตัวที่สองต้องเรียก health check endpoint เพื่อยืนยันว่าแอปให้บริการได้หลังจากเริ่ม service แล้ว ควรวาง script ทั้งสองใน hook ใดตามลำดับ?",
+      "q": "A team's application on EC2 needs two scripts in `appspec.yml`. The first must back up the existing config files on the machine after the CodeDeploy agent has downloaded the revision but before the new files are copied over. The second must call a health check endpoint to confirm that the application is serving requests after the service has started. In which hooks should the team place the two scripts, respectively?",
       "options": [
-        "AfterInstall สำหรับ backup และ ValidateService สำหรับ health check",
-        "BeforeInstall สำหรับ backup และ ApplicationStart สำหรับ health check",
-        "ApplicationStop สำหรับ backup และ AfterInstall สำหรับ health check",
-        "BeforeInstall สำหรับ backup และ ValidateService สำหรับ health check"
+        "AfterInstall for the backup and ValidateService for the health check",
+        "BeforeInstall for the backup and ApplicationStart for the health check",
+        "ApplicationStop for the backup and AfterInstall for the health check",
+        "BeforeInstall for the backup and ValidateService for the health check"
       ],
       "answerIndex": 3,
-      "explanation": "ลำดับ hook ของ EC2 คือ ApplicationStop → DownloadBundle → **BeforeInstall** → Install → AfterInstall → ApplicationStart → **ValidateService** ดังนั้น backup ก่อนคัดลอกไฟล์ใหม่ต้องเป็น BeforeInstall และ health check เป็น ValidateService · backup ใน AfterInstall ช้าเกินไปเพราะไฟล์เดิมถูกทับแล้ว · health check ใน ApplicationStart รันตอนกำลังสั่งเริ่ม service ซึ่งอาจยังไม่พร้อม · ApplicationStop รันก่อนดาวน์โหลด revision ใหม่ และ AfterInstall รันก่อนเริ่ม service จึงตรวจ health ไม่ได้"
+      "explanation": "The EC2 hook order is ApplicationStop → DownloadBundle → **BeforeInstall** → Install → AfterInstall → ApplicationStart → **ValidateService**, so a backup before the new files are copied must be in BeforeInstall and the health check in ValidateService · A backup in AfterInstall is too late because the original files have already been overwritten · A health check in ApplicationStart runs while the service is being started and may not be ready yet · ApplicationStop runs before the new revision is downloaded, and AfterInstall runs before the service starts, so it cannot check health"
     },
     {
-      "q": "ทีม deploy แอปไปยัง EC2 ด้วย CodeDeploy และ deployment ล้มเหลวทุกครั้งก่อนเข้าสู่ขั้น ApplicationStart log ของ agent ระบุว่าไม่พบ appspec file ในไฟล์ revision zip ทีมตรวจพบว่า pipeline จัดไฟล์ทุกอย่างไว้ใน zip ภายใต้โฟลเดอร์ `deploy/` รวมถึง `appspec.yml` และ scripts ด้วย ควรแก้อย่างไรให้ตรงตามข้อกำหนดของ CodeDeploy สำหรับ EC2?",
+      "q": "A team deploys an application to EC2 with CodeDeploy, and every deployment fails before reaching the ApplicationStart step. The agent log says that no appspec file was found in the revision zip. The team finds that the pipeline packages everything in the zip under a `deploy/` folder, including `appspec.yml` and the scripts. How should the team fix this to meet the CodeDeploy requirements for EC2?",
       "options": [
-        "จัด revision ให้ `appspec.yml` อยู่ที่ root ของ bundle ไม่ใช่ซ้อนอยู่ในโฟลเดอร์ย่อย",
-        "ตั้ง `source: /deploy` ในส่วน `files` ของ appspec.yml เพื่อให้ agent เริ่มคัดลอกไฟล์จากโฟลเดอร์ deploy ใน revision",
-        "ระบุ path `deploy/appspec.yml` ในช่อง appspec location ของ deployment group เพื่อให้ agent ค้นหาไฟล์จากที่อยู่นั้น",
-        "เปลี่ยนไฟล์เป็น `appspec.json` ที่มีเนื้อหาเทียบเท่า เพราะ CodeDeploy EC2 ค้นหา appspec รูปแบบ JSON ในโฟลเดอร์ย่อยได้"
+        "Package the revision so that `appspec.yml` is at the root of the bundle and not nested in a subfolder",
+        "Set `source: /deploy` in the `files` section of appspec.yml so the agent starts copying files from the deploy folder in the revision",
+        "Specify the path `deploy/appspec.yml` in an appspec location field of the deployment group so the agent finds the file there",
+        "Change the file to `appspec.json` with equivalent content, because CodeDeploy for EC2 finds JSON appspec files in subfolders"
       ],
       "answerIndex": 0,
-      "explanation": "สำหรับ EC2/on-premises ไฟล์ต้องชื่อ **`appspec.yml` และอยู่ที่ root ของ revision** ไม่เช่นนั้น deployment fail · `source` ใน section `files` ใช้ระบุไฟล์ที่ต้องคัดลอก แต่ agent ต้องอ่าน appspec ได้ก่อนจึงไม่ช่วย · deployment group ไม่มีช่องกำหนด path ของ appspec · EC2 ต้องใช้ YAML การเปลี่ยนเป็น JSON ไม่ถูกต้อง (JSON ใช้ได้กับ Lambda/ECS) และยังอยู่ในโฟลเดอร์ย่อยเช่นเดิม"
+      "explanation": "For EC2/on-premises, the file must be named **`appspec.yml` and be at the root of the revision**, otherwise the deployment fails · `source` in the `files` section specifies which files to copy, but the agent must be able to read the appspec first, so it does not help · A deployment group has no field for the appspec path · EC2 requires YAML, so switching to JSON is incorrect (JSON is supported for Lambda/ECS), and the file would still be in a subfolder"
     },
     {
-      "q": "ทีมใช้ CodeDeploy deploy บริการ ECS บน Fargate แบบ blue/green ที่มี ALB พร้อม production listener และ test listener แยกกัน ก่อนที่ production traffic จะถูกย้ายไปยัง task set ใหม่ ต้องมีชุด integration test ที่เรียกผ่าน test listener เพื่อตรวจ task ใหม่ และถ้า test ล้มเหลวให้ deployment rollback ทันที ควรกำหนด Lambda function ที่รัน test เป็น hook ใดใน appspec ของ ECS?",
+      "q": "A team uses CodeDeploy for blue/green deployments of an Amazon ECS service on Fargate, with an ALB that has a separate production listener and test listener. Before production traffic is shifted to the new task set, an integration test suite must call the new tasks through the test listener, and the deployment must roll back immediately if the tests fail. Which hook in the ECS appspec should the team assign to the Lambda function that runs the tests?",
       "options": [
         "AfterInstall",
         "AfterAllowTestTraffic",
@@ -1262,10 +1262,10 @@ const topic: Topic = {
         "AfterAllowTraffic"
       ],
       "answerIndex": 1,
-      "explanation": "ใน ECS blue/green ลำดับคือ BeforeInstall → AfterInstall → AllowTestTraffic → **AfterAllowTestTraffic** → BeforeAllowTraffic → AllowTraffic → AfterAllowTraffic ชุดทดสอบผ่าน test listener ต้องรันหลังจาก test listener ชี้ไปยัง task set ใหม่แล้ว คือ AfterAllowTestTraffic และยังก่อนที่ production traffic จะสลับ · AfterInstall และ BeforeInstall รันก่อนที่ test traffic จะถูกส่งไปยัง task set ใหม่ จึงทดสอบผ่าน listener ไม่ได้ · AfterAllowTraffic รันหลังสลับ production traffic แล้ว ถึงตอนนั้นผู้ใช้จริงได้รับผลกระทบไปแล้ว"
+      "explanation": "In an ECS blue/green deployment the order is BeforeInstall → AfterInstall → AllowTestTraffic → **AfterAllowTestTraffic** → BeforeAllowTraffic → AllowTraffic → AfterAllowTraffic. Tests through the test listener must run after the test listener points to the new task set, which is AfterAllowTestTraffic, and still before production traffic is switched · AfterInstall and BeforeInstall run before test traffic is sent to the new task set, so tests through the listener are not possible · AfterAllowTraffic runs after production traffic has been switched, by which point real users have already been affected"
     },
     {
-      "q": "ทีมใช้ CodeDeploy กับ Lambda ผ่าน alias เพื่อ deploy เวอร์ชันใหม่ของฟังก์ชันตัดสินราคา ทีมเขียน Lambda function อีกตัวที่เรียกฟังก์ชันเวอร์ชันใหม่ด้วย test payload เพื่อตรวจผลลัพธ์ ต้องการให้รัน validation นี้ก่อนที่ traffic ของผู้ใช้จริงจะถูกย้ายไปยังเวอร์ชันใหม่แม้แต่ 1% และถ้าตรวจไม่ผ่านให้ deployment ล้มเหลวทันที ควรกำหนดใน appspec เป็น hook ใด?",
+      "q": "A team uses CodeDeploy with Lambda through an alias to deploy a new version of a pricing function. The team wrote another Lambda function that invokes the new function version with a test payload and checks the result. The validation must run before even 1% of real user traffic is shifted to the new version, and the deployment must fail immediately if the validation does not pass. Which hook should the team specify in the appspec?",
       "options": [
         "AfterAllowTraffic",
         "ValidateService",
@@ -1273,73 +1273,73 @@ const topic: Topic = {
         "BeforeInstall"
       ],
       "answerIndex": 2,
-      "explanation": "appspec ของ Lambda มีเพียงสอง hook คือ **BeforeAllowTraffic** (รันก่อนย้าย traffic ไปยังเวอร์ชันใหม่ ถ้า fail จะหยุด deployment) และ AfterAllowTraffic · AfterAllowTraffic รันหลังที่ traffic ถูกย้ายครบแล้ว จึงตรวจก่อนผู้ใช้จริงไม่ได้ · ValidateService และ BeforeInstall เป็น hook ของ EC2/on-premises ที่ใช้กับ appspec ของ Lambda ไม่ได้"
+      "explanation": "The Lambda appspec has only two hooks: **BeforeAllowTraffic** (runs before traffic is shifted to the new version, and if it fails the deployment stops) and AfterAllowTraffic · AfterAllowTraffic runs after all traffic has been shifted, so it cannot validate before real users are affected · ValidateService and BeforeInstall are EC2/on-premises hooks and cannot be used in a Lambda appspec"
     },
     {
-      "q": "ทีมใช้ CodeDeploy กับ EC2 Auto Scaling group หลัง Application Load Balancer ด้วย in-place deployment และกังวลว่าระหว่างที่แต่ละ instance กำลังหยุดแอปเพื่ออัปเดตไฟล์ ผู้ใช้จะถูกส่งเข้า instance ที่ยังไม่พร้อม ทีมถามว่าต้องเขียน script หรือกำหนดค่าอะไรเพิ่มเพื่อป้องกันเรื่องนี้ ข้อใดถูกต้อง?",
+      "q": "A team uses CodeDeploy with an EC2 Auto Scaling group behind an Application Load Balancer, using in-place deployments. The team is concerned that while each instance is stopping the application to update files, users will be sent to an instance that is not ready. The team asks what additional scripts or settings they must configure to prevent this. Which statement is correct?",
       "options": [
-        "ต้องเขียน script ใน hook ApplicationStop ที่เรียก `aws elbv2 deregister-targets` และ hook ValidateService ที่ register กลับทุกครั้ง",
-        "ต้องเปลี่ยนเป็น blue/green เพราะ in-place ไม่รองรับ instance ที่อยู่หลัง load balancer และอาจส่ง traffic ไปหา instance ที่ยังไม่พร้อม",
-        "ต้องตั้ง deregistration delay ของ target group เป็น 0 วินาที เพื่อให้ ALB หยุดส่ง traffic ไปยัง instance ทันทีที่ deploy เริ่ม",
-        "เปิดใช้ load balancer ใน deployment group เท่านั้น CodeDeploy จะ deregister และ register instance เองโดยไม่ต้องเขียน script"
+        "Write a script in the ApplicationStop hook that calls `aws elbv2 deregister-targets` and one in the ValidateService hook that registers the instance back, every time",
+        "Switch to blue/green, because in-place deployments do not support instances behind a load balancer and may send traffic to an instance that is not ready",
+        "Set the target group's deregistration delay to 0 seconds so that the ALB stops sending traffic to the instance as soon as the deployment starts",
+        "Just enable the load balancer in the deployment group; CodeDeploy deregisters and registers the instance itself, with no script needed"
       ],
       "answerIndex": 3,
-      "explanation": "เมื่อระบุ load balancer/target group ใน deployment group CodeDeploy จะ **deregister instance ออกจาก load balancer ระหว่าง deploy แล้ว register กลับหลัง ValidateService** โดยอัตโนมัติ ไม่ต้องเขียน script · การเขียน deregister/register ด้วยมือซ้ำซ้อนกับสิ่งที่ CodeDeploy ทำให้อยู่แล้วและเสี่ยงชนกับขั้นตอนของ agent · in-place รองรับ instance หลัง ELB ได้ จึงไม่จำเป็นต้องย้ายไป blue/green · การตั้ง deregistration delay เป็น 0 จะตัด connection ที่กำลังประมวลผลอยู่และไม่ใช่กลไกที่ทำให้ deploy ปลอดภัย"
+      "explanation": "When a load balancer or target group is specified in the deployment group, CodeDeploy **deregisters the instance from the load balancer during the deployment and registers it back after ValidateService** automatically, with no script · Writing deregister and register steps by hand duplicates what CodeDeploy already does and risks conflicting with the agent's own steps · In-place deployments support instances behind an ELB, so moving to blue/green is not necessary · Setting the deregistration delay to 0 cuts off in-flight connections and is not what makes a deployment safe"
     },
     {
-      "q": "ทีมผูก CodeDeploy deployment group กับ Auto Scaling group ของบริการเว็บ ช่วงเที่ยงมี scale-out เพิ่ม instance ใหม่ขึ้นมา 6 ตัว ซึ่งต้องได้ revision ล่าสุดของแอปก่อนที่ ALB จะส่ง traffic ไปให้ และทีมไม่ต้องการสั่ง deployment ด้วยตัวเองเมื่อเกิด scale-out ข้อใดอธิบายกลไกที่ทำให้เกิดผลนี้ได้ถูกต้อง?",
+      "q": "A team associates a CodeDeploy deployment group with the Auto Scaling group of a web service. At midday a scale-out event launches 6 new instances, which must receive the latest application revision before the ALB sends them traffic, and the team does not want to start a deployment manually when a scale-out happens. Which statement correctly describes the mechanism that produces this result?",
       "options": [
-        "CodeDeploy ติดตั้ง launch lifecycle hook ใน ASG แล้ว deploy ให้ instance ใหม่ในสถานะ Pending:Wait ก่อนเข้า InService",
-        "ASG ใช้ instance refresh คัดลอกโค้ดจาก instance เดิมที่ healthy ที่สุดมาวางบน instance ใหม่ก่อนที่จะลงทะเบียนกับ ALB",
-        "CodeDeploy agent ใน AMI ดึง revision ล่าสุดจาก S3 เองทุกครั้งที่ boot โดยไม่ต้องมี lifecycle hook หรือ deployment",
-        "CodeDeploy ตั้ง scheduled deployment รอบถัดไปของ deployment group แล้ว instance ใหม่จะได้โค้ดล่าสุดพร้อม instance ทั้งหมด"
+        "CodeDeploy installs a launch lifecycle hook on the ASG and deploys to new instances while they are in Pending:Wait, before they move to InService",
+        "The ASG uses instance refresh to copy code from the healthiest existing instance onto the new instances before they register with the ALB",
+        "The CodeDeploy agent in the AMI pulls the latest revision from S3 by itself every time it boots, with no lifecycle hook or deployment involved",
+        "CodeDeploy schedules the next deployment of the deployment group, and the new instances receive the latest code along with all other instances"
       ],
       "answerIndex": 0,
-      "explanation": "เมื่อ deployment group ผูกกับ ASG CodeDeploy จะติดตั้ง **launch lifecycle hook** ใน ASG ให้เอง instance ใหม่จะรอในสถานะ `Pending:Wait` จน CodeDeploy deploy revision ล่าสุดเสร็จแล้วจึงเข้า `InService` (ถ้า deploy ล้มเหลวจะ ABANDON และ ASG เปิด instance ใหม่แทน) · instance refresh ใช้เปลี่ยน instance ตาม launch template ไม่ใช่การคัดลอกโค้ดข้ามเครื่อง · agent ไม่ได้ pull revision เองตอน boot · CodeDeploy ไม่มี scheduled deployment และการรอ deployment รอบถัดไปจะปล่อย instance ใหม่ให้บริการด้วยโค้ดเก่า"
+      "explanation": "When a deployment group is associated with an ASG, CodeDeploy installs a **launch lifecycle hook** in the ASG itself. New instances wait in the `Pending:Wait` state until CodeDeploy finishes deploying the latest revision and then move to `InService` (if the deployment fails, the lifecycle action is ABANDONed and the ASG launches a replacement) · Instance refresh replaces instances based on the launch template and does not copy code between machines · The agent does not pull a revision by itself at boot · CodeDeploy has no scheduled deployments, and waiting for the next deployment would put new instances into service with old code"
     },
     {
-      "q": "ทีมตั้ง automatic rollback ใน deployment group ของ CodeDeploy บน EC2 ให้ทำงานเมื่อ deployment ล้มเหลวหรือเมื่อ CloudWatch alarm เข้าสถานะ ALARM ระหว่าง deploy ในคืนหนึ่ง alarm ทำงานระหว่าง deploy revision v42 ผู้ดูแลที่ไม่เคยใช้ CodeDeploy ถามว่า rollback นี้ทำอะไรกับ fleet ข้อใดอธิบายถูกต้อง?",
+      "q": "A team configured automatic rollback on a CodeDeploy deployment group for EC2 to trigger when a deployment fails or when a CloudWatch alarm enters the ALARM state during a deployment. One night an alarm fired while revision v42 was being deployed. An administrator who has never used CodeDeploy asks what this rollback does to the fleet. Which explanation is correct?",
       "options": [
-        "CodeDeploy restore EBS snapshot ของ instance แต่ละตัวที่ถ่ายไว้ก่อน deploy เริ่ม แล้ว reboot instance เหล่านั้น",
-        "CodeDeploy deploy revision ที่ deploy สำเร็จครั้งล่าสุด (last known good) ซ้ำอีกครั้งเป็น deployment ใหม่",
-        "CodeDeploy ย้อน CloudFormation stack ของ ASG ไปยัง template ก่อนหน้าแล้ว replace instance ทั้งหมดด้วยค่าตามเดิม",
-        "CodeDeploy หยุด deployment ทันทีและคงไฟล์ที่ถูกติดตั้งไปแล้วไว้ตามสภาพ จนกว่าผู้ดูแลจะสั่งย้อนกลับด้วยตนเอง"
+        "CodeDeploy restores the EBS snapshot of each instance taken before the deployment started and then reboots those instances",
+        "CodeDeploy redeploys the most recent successfully deployed revision (last known good) as a new deployment",
+        "CodeDeploy rolls back the ASG's CloudFormation stack to the previous template and replaces all instances with the original settings",
+        "CodeDeploy stops the deployment immediately and leaves the already installed files as they are until an administrator manually rolls back"
       ],
       "answerIndex": 1,
-      "explanation": "การ rollback ของ CodeDeploy คือการ **deploy revision ที่ดีล่าสุดซ้ำเป็น deployment ใหม่** (อัตโนมัติเมื่อ deployment fail หรือ alarm ทำงาน หรือสั่งเอง) ไม่ใช่การ restore snapshot · CodeDeploy ไม่ได้สร้าง snapshot ของ instance ก่อน deploy จึงไม่มีให้ restore · CodeDeploy ไม่ได้บริหาร CloudFormation stack ของ ASG · การหยุดและคงไฟล์ใหม่ไว้ คือพฤติกรรมเมื่อไม่ได้เปิด rollback ซึ่งทีมได้เปิดไว้แล้ว"
+      "explanation": "A CodeDeploy rollback is a **redeployment of the last good revision as a new deployment** (automatic when a deployment fails or an alarm fires, or triggered manually), not a snapshot restore · CodeDeploy does not take instance snapshots before deploying, so there is nothing to restore · CodeDeploy does not manage the ASG's CloudFormation stack · Stopping and leaving the new files in place is the behavior when rollback is not enabled, and the team has already enabled it"
     },
     {
-      "q": "บริษัทมีแอปเดียวกันรันบน EC2 ใน AWS และบนเซิร์ฟเวอร์ในดาต้าเซ็นเตอร์ ทีมต้องการ deploy ด้วย CodeDeploy ไปยังทั้งสองที่พร้อมกันจาก deployment group เดียวโดยเลือกเป้าหมายด้วย tag เซิร์ฟเวอร์ on-premises เชื่อมต่อ AWS ผ่าน Direct Connect และออก endpoint สาธารณะของ CodeDeploy ได้ ต้องเตรียมเซิร์ฟเวอร์ on-premises อย่างไร?",
+      "q": "A company runs the same application on EC2 in AWS and on servers in its data center. The team wants to deploy to both with CodeDeploy at the same time from a single deployment group, selecting targets by tag. The on-premises servers connect to AWS over Direct Connect and can reach the public CodeDeploy endpoint. How should the on-premises servers be prepared?",
       "options": [
-        "ติดตั้ง SSM Agent พร้อม hybrid activation เพื่อให้เซิร์ฟเวอร์เป็น managed instance แล้วเลือกเป็นเป้าหมายของ deployment group ด้วย tag",
-        "ติดตั้ง CodeDeploy agent อย่างเดียวและกำหนด IAM role ผ่าน instance profile เพื่อให้ deployment group ค้นเจอเครื่องด้วย tag ที่ตั้งบนเครื่อง",
-        "ติดตั้ง CodeDeploy agent และ register instance ด้วย `aws deploy register-on-premises-instance` พร้อมติด tag",
-        "สร้าง AMI จากเซิร์ฟเวอร์ด้วย VM Import/Export แล้วเปิดเป็น EC2 instance ใน VPC เพื่อใช้ CodeDeploy กับ instance นั้นแทน"
+        "Install the SSM Agent with a hybrid activation so the servers become managed instances, then select them in the deployment group by tag",
+        "Install only the CodeDeploy agent and assign an IAM role through an instance profile so the deployment group can discover the machines by the tag set on them",
+        "Install the CodeDeploy agent and register the instance with `aws deploy register-on-premises-instance`, and tag it",
+        "Create an AMI from each server with VM Import/Export and launch it as an EC2 instance in a VPC so CodeDeploy can be used with that instance instead"
       ],
       "answerIndex": 2,
-      "explanation": "เซิร์ฟเวอร์ on-premises ต้องติดตั้ง **CodeDeploy agent** และ **register** ด้วย `aws deploy register-on-premises-instance` (ติด tag ด้วย `add-tags-to-on-premises-instances`) จึงเลือกด้วย tag ใน deployment group ได้ · SSM hybrid activation ใช้ลงทะเบียนเป็น managed instance ของ Systems Manager ไม่ได้ทำให้ CodeDeploy มองเห็นเครื่อง · instance profile ใช้กับ EC2 เท่านั้น เครื่อง on-premises ไม่มี · การ import เป็น EC2 ย้ายปัญหาไปเป็นการย้าย workload ซึ่งไม่ใช่ความต้องการ"
+      "explanation": "An on-premises server needs the **CodeDeploy agent** installed and must be **registered** with `aws deploy register-on-premises-instance` (and tagged with `add-tags-to-on-premises-instances`) so that it can be selected by tag in a deployment group · An SSM hybrid activation registers a managed instance with Systems Manager and does not make the machine visible to CodeDeploy · Instance profiles work only with EC2, and on-premises machines do not have one · Importing the servers as EC2 turns the task into a workload migration, which is not the requirement"
     },
     {
-      "q": "ทีม backend ต้องการเก็บ private npm และ Python package ที่ใช้ภายในองค์กรไว้ที่เดียว และเมื่อ CodeBuild ขอ package สาธารณะที่ยังไม่เคยมีใน repository ให้ดึงจาก npmjs หรือ PyPI มาเก็บ cache ไว้ให้โดยอัตโนมัติ ใช้ IAM ควบคุมการเข้าถึง และบริษัทไม่มีทีมที่จะดูแลเซิร์ฟเวอร์ Nexus หรือ Artifactory ควรเลือกบริการใด?",
+      "q": "A backend team wants to keep its internal private npm and Python packages in one place. When CodeBuild requests a public package that is not yet in the repository, it should be fetched from npmjs or PyPI and cached automatically. Access must be controlled with IAM, and the company has no team to run Nexus or Artifactory servers. Which service should the team choose?",
       "options": [
-        "Amazon ECR ที่เปิด pull through cache ไปยัง registry สาธารณะและเก็บ package เป็น OCI artifact",
-        "AWS Serverless Application Repository ที่ publish package ภายในเป็นแอปให้ทีมอื่นค้นหาและติดตั้ง",
-        "Amazon S3 static website หลัง CloudFront ที่ mirror package จาก registry สาธารณะด้วย script ที่รันตามเวลา",
-        "AWS CodeArtifact ที่ตั้ง upstream repository ไปยัง npmjs และ PyPI"
+        "Amazon ECR with pull through cache to public registries, storing the packages as OCI artifacts",
+        "AWS Serverless Application Repository, publishing the internal packages as applications for other teams to discover and install",
+        "An Amazon S3 static website behind CloudFront that mirrors packages from the public registries with a scheduled script",
+        "AWS CodeArtifact with upstream repositories set to npmjs and PyPI"
       ],
       "answerIndex": 3,
-      "explanation": "**CodeArtifact** เป็น managed package repository รองรับ npm, pip, Maven ฯลฯ ตั้ง upstream ไปยัง public registry เพื่อ proxy และ cache ได้ และคุมสิทธิ์ด้วย IAM · ECR pull through cache ใช้กับ container image ไม่ใช่ npm/PyPI package · Serverless Application Repository ใช้แชร์ SAM application ไม่ใช่ package ของ package manager · S3 + CloudFront ต้องเขียนและดูแล script mirror เอง และ npm/pip client ใช้ได้ไม่ครบเพราะไม่ใช่ registry API จึงเป็นภาระที่โจทย์ต้องการเลี่ยง"
+      "explanation": "**CodeArtifact** is a managed package repository that supports npm, pip, Maven, and more, can proxy and cache from public registries through upstream repositories, and controls access with IAM · ECR pull through cache applies to container images, not npm/PyPI packages · The Serverless Application Repository is for sharing SAM applications, not package-manager packages · S3 with CloudFront requires writing and maintaining the mirror script, and npm/pip clients cannot fully use it because it does not implement the registry API, which is exactly the burden the scenario wants to avoid"
     },
     {
-      "q": "ทีม library publish package เวอร์ชันใหม่ลงใน CodeArtifact repository เป็นประจำ ทีม application ที่ใช้ library นี้มี CodePipeline ของตัวเอง และต้องการให้ pipeline เริ่ม build ใหม่โดยอัตโนมัติทันทีที่มี package version ใหม่ถูก publish โดยไม่ต้องมีใครสั่ง และ **ใช้ operational overhead น้อยที่สุด** ควรทำอย่างไร?",
+      "q": "A library team regularly publishes new package versions to an AWS CodeArtifact repository. An application team that uses this library has its own CodePipeline and wants the pipeline to start a new build automatically as soon as a new package version is published, with no one triggering it, and with the **LEAST operational overhead**. What should the team do?",
       "options": [
-        "สร้าง EventBridge rule จับ event ของ CodeArtifact ตอน package version ถูก publish ให้ target เป็น pipeline",
-        "เปิด CloudTrail data events แล้วสร้าง metric filter ใน CloudWatch Logs ให้ alarm เรียก Lambda ที่ start pipeline เมื่อพบ `PublishPackageVersion`",
-        "ตั้ง CodeBuild project ที่ถูก EventBridge Scheduler เรียกทุกนาทีเพื่อเรียก `ListPackageVersions` แล้ว start pipeline เมื่อพบเวอร์ชันใหม่",
-        "ตั้ง S3 event notification บน bucket ที่ CodeArtifact ใช้เก็บ asset ของ domain ให้เรียก Lambda เมื่อมีออบเจ็กต์ใหม่ถูกสร้าง"
+        "Create an Amazon EventBridge rule that matches the CodeArtifact event for a package version being published, with the pipeline as the target",
+        "Enable CloudTrail data events and create a metric filter in CloudWatch Logs so an alarm invokes a Lambda function that starts the pipeline when `PublishPackageVersion` appears",
+        "Set up a CodeBuild project that EventBridge Scheduler invokes every minute to call `ListPackageVersions` and start the pipeline when a new version appears",
+        "Set up an S3 event notification on the bucket that CodeArtifact uses to store domain assets, invoking a Lambda function when a new object is created"
       ],
       "answerIndex": 0,
-      "explanation": "CodeArtifact ส่ง **event ไป EventBridge** เมื่อมี package version ใหม่ จึงสร้าง rule ให้ target เป็น CodePipeline ได้โดยไม่ต้องมีโค้ดหรือ compute เพิ่ม · CloudTrail + metric filter + alarm + Lambda ได้ผลแต่ประกอบหลายชิ้นและมี delay จึงมี overhead มากกว่า · CodeBuild ที่ poll ทุกนาทีเสียค่า build และต้องดูแล logic เอง · asset ของ CodeArtifact ถูกเก็บในที่ที่ AWS จัดการ ลูกค้าไม่เห็น bucket จึงตั้ง S3 notification ไม่ได้"
+      "explanation": "CodeArtifact sends **events to EventBridge** when a new package version is published, so a rule can target CodePipeline with no code or additional compute · CloudTrail with a metric filter, alarm, and Lambda works but assembles many pieces and adds delay, so it has more overhead · A CodeBuild project that polls every minute costs build charges and requires maintaining the logic · CodeArtifact assets are stored in a location managed by AWS and the customer cannot see the bucket, so an S3 notification cannot be configured"
     }
   ]
 };

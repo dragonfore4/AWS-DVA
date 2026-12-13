@@ -855,224 +855,224 @@ const topic: Topic = {
   ],
   "examQuestions": [
     {
-      "q": "บริษัทอีคอมเมิร์ซใช้โดเมน `example.com` บน Route 53 และมี Application Load Balancer ใน us-east-1 รับ traffic ของเว็บหลัก ทีมต้องการให้ผู้ใช้ที่พิมพ์ `example.com` (ไม่มี www ซึ่งเป็น zone apex) ไปที่ ALB โดย **ไม่เสียค่า query เพิ่มสำหรับ record นี้** และไม่ต้องคอยอัปเดต IP เองเมื่อ ALB เปลี่ยน ควรสร้าง record แบบใด?",
+      "q": "An e-commerce company hosts the domain `example.com` in Amazon Route 53. An Application Load Balancer in us-east-1 serves the main website. Users who enter `example.com` (without www, the zone apex) must be routed to the ALB. The company wants **no additional query charges for this record** and does not want to update IP addresses manually when the ALB changes. Which type of record should the company create?",
       "options": [
-        "CNAME record ที่ zone apex ชี้ไปยัง DNS name ของ ALB",
-        "A record ที่ zone apex ชี้ไปยัง IP ของ ALB ที่ resolve ได้ ณ ปัจจุบัน",
-        "Alias record (type A) ที่ zone apex ชี้ไปยัง ALB",
-        "NS record ที่ zone apex ชี้ไปยัง DNS name ของ ALB"
+        "A CNAME record at the zone apex that points to the DNS name of the ALB",
+        "An A record at the zone apex that points to the ALB's currently resolved IP addresses",
+        "An alias record (type A) at the zone apex that points to the ALB",
+        "An NS record at the zone apex that points to the DNS name of the ALB"
       ],
       "answerIndex": 2,
-      "explanation": "**Alias record** ใช้ได้ที่ zone apex ชี้ไปยัง AWS resource เช่น ALB ได้โดยตรง ไม่คิดค่า query (Alias ไปยัง AWS resource ฟรี) และ Route 53 ติดตามการเปลี่ยน IP ให้เอง · CNAME สร้างที่ zone apex ไม่ได้ตามมาตรฐาน DNS และคิดค่า query · A record ที่ใส่ IP ของ ALB ต้องอัปเดตเองเพราะ IP ของ ALB เปลี่ยนได้ตลอด · NS record ใช้ delegate zone ไม่ใช่ชี้ไปยัง load balancer"
+      "explanation": "An **alias record** can be created at the zone apex and can point directly to an AWS resource such as an ALB. Alias queries to AWS resources are free, and Route 53 tracks IP address changes automatically · A CNAME record cannot be created at the zone apex under the DNS standard, and CNAME queries are charged · An A record with the ALB's IP addresses would need manual updates because ALB IP addresses can change at any time · An NS record is used to delegate a zone, not to point to a load balancer"
     },
     {
-      "q": "สตาร์ทอัพรัน web server บน EC2 instance เดียวที่ผูก Elastic IP ไว้ ไม่ได้ใช้ load balancer เพื่อลดค่าใช้จ่ายในช่วงแรก ทีมต้องการชี้ root domain `example.com` ที่ Route 53 ไปยัง instance นี้โดย **ไม่เพิ่ม load balancer** และต้องรองรับการเป็น zone apex ด้วย ควรทำอย่างไร?",
+      "q": "A startup runs a web server on a single EC2 instance that has an Elastic IP address. The startup does not use a load balancer, to keep costs low in the early stage. The team needs to point the root domain `example.com` in Route 53 to this instance **without adding a load balancer**, and the record must work at the zone apex. What should the team do?",
       "options": [
-        "สร้าง Alias record ที่ root domain ชี้ไปยัง public DNS name ของ EC2 instance",
-        "สร้าง CNAME record ที่ root domain ชี้ไปยัง public DNS name ของ EC2 instance",
-        "สร้าง Alias record แบบ AAAA ที่ root domain ชี้ไปยัง EC2 instance โดยตรง",
-        "สร้าง A record ที่ root domain ชี้ไปยัง Elastic IP ของ instance"
+        "Create an alias record at the root domain that points to the public DNS name of the EC2 instance",
+        "Create a CNAME record at the root domain that points to the public DNS name of the EC2 instance",
+        "Create an alias AAAA record at the root domain that points directly to the EC2 instance",
+        "Create an A record at the root domain that points to the instance's Elastic IP address"
       ],
       "answerIndex": 3,
-      "explanation": "EC2 instance มี Elastic IP คงที่ จึงสร้าง **A record** ที่ root domain ชี้ไปยัง Elastic IP ได้ตรง ๆ · Alias record ใช้กับ AWS resource ที่ Route 53 รองรับเท่านั้น (เช่น ELB, CloudFront, API Gateway, S3 website, Global Accelerator) **ไม่รองรับ EC2 instance หรือ public DNS name ของ EC2** · CNAME ที่ zone apex ไม่อนุญาตตามมาตรฐาน DNS · Alias แบบ AAAA ต้องเป็น resource ที่รองรับ IPv6 และชี้ EC2 โดยตรงไม่ได้"
+      "explanation": "The EC2 instance has a static Elastic IP address, so an **A record** at the root domain can point directly to it · Alias records work only with AWS resources that Route 53 supports (such as ELB, CloudFront, API Gateway, S3 website endpoints, and Global Accelerator) and **do not support an EC2 instance or the public DNS name of an EC2 instance** · A CNAME record at the zone apex is not allowed under the DNS standard · An alias AAAA record requires a resource that supports IPv6 and cannot point directly to an EC2 instance"
     },
     {
-      "q": "ทีมของบริษัทค้าปลีกจะย้าย `api.example.com` ไปชี้ endpoint ใหม่ตอนเที่ยงคืนวันพรุ่งนี้ ปัจจุบัน record ตั้ง TTL ไว้ 86,400 วินาที (24 ชั่วโมง) ทีมต้องการให้ผู้ใช้ส่วนใหญ่เห็นปลายทางใหม่ **เร็วที่สุดหลังเปลี่ยนค่า** และยอมให้ query ต่อ Route 53 เพิ่มขึ้นชั่วคราวได้ ควรทำอะไรล่วงหน้า?",
+      "q": "A retail company will move `api.example.com` to a new endpoint at midnight tomorrow. The record currently has a TTL of 86,400 seconds (24 hours). The team wants most users to see the new destination **as quickly as possible after the change** and can tolerate a temporary increase in queries to Route 53. What should the team do in advance?",
       "options": [
-        "ลด TTL ของ record ลงเหลือประมาณ 60 วินาที ก่อนวันย้ายอย่างน้อยเท่ากับ TTL เดิม แล้วจึงเปลี่ยนค่า record",
-        "เปลี่ยนค่า record ทันทีที่ถึงเวลาย้ายแล้วรอให้ resolver ทุกตัวหมดอายุ cache ตาม TTL เดิม",
-        "เพิ่ม TTL เป็น 604,800 วินาทีเพื่อให้ resolver ถาม Route 53 น้อยลงและเสถียรขึ้นตอนย้าย",
-        "เปลี่ยน record เป็น Alias ก่อนย้าย เพราะ Alias ไม่มี cache ฝั่ง resolver เลย"
+        "Lower the TTL of the record to about 60 seconds at least one original TTL period before the migration, and then change the record value",
+        "Change the record value as soon as the migration time arrives and wait for all resolvers to expire their caches based on the original TTL",
+        "Increase the TTL to 604,800 seconds so that resolvers query Route 53 less often and the migration is more stable",
+        "Convert the record to an alias record before the migration because alias records are never cached by resolvers"
       ],
       "answerIndex": 0,
-      "explanation": "resolver จะ cache คำตอบตาม **TTL** ถ้า TTL เดิม 24 ชั่วโมง ผู้ใช้อาจเห็นปลายทางเก่านานถึง 24 ชั่วโมง จึงต้อง **ลด TTL ล่วงหน้า** (อย่างน้อยเท่าอายุ TTL เดิม) แล้วค่อยเปลี่ยนค่า record ทำให้ cache หมดอายุเร็วหลังย้าย · เปลี่ยนค่าทันทีโดยไม่ลด TTL ก่อน ผู้ใช้ที่ cache ไว้ยังเห็นของเก่านาน · เพิ่ม TTL ยิ่งทำให้ cache อยู่นานขึ้น · Alias ไม่มีค่า TTL ให้ตั้ง (Route 53 กำหนดเอง) ไม่ได้ปิด cache ฝั่ง client และ Alias ไปยัง endpoint ภายนอก AWS ไม่ได้ด้วย"
+      "explanation": "Resolvers cache answers according to the **TTL**. With an original TTL of 24 hours, users might see the old destination for up to 24 hours, so the team must **lower the TTL in advance** (by at least the original TTL period) and then change the record value, so that caches expire quickly after the migration · Changing the value without lowering the TTL first leaves users with cached answers pointing to the old destination for a long time · Increasing the TTL makes caches last even longer · Alias records have no TTL to set (Route 53 determines it), do not disable caching on the client side, and cannot point to endpoints outside AWS"
     },
     {
-      "q": "ทีมของบริษัทสื่อต้องการ rollout เว็บไซต์เวอร์ชันใหม่แบบ canary โดยให้ผู้ใช้ 10% เข้า ALB ใหม่และ 90% เข้า ALB เดิม ภายใต้ชื่อโดเมนเดียวกัน `www.example.com` และสามารถปรับสัดส่วนได้ภายหลังตามผลการ monitor โดย **ไม่ต้องเพิ่มบริการอื่นนอกจาก Route 53** ควรใช้ routing policy ใด?",
+      "q": "A media company wants to roll out a new version of its website as a canary release. 10% of users must reach a new ALB and 90% must reach the existing ALB, under the same domain name `www.example.com`. The team must be able to adjust the proportions later based on monitoring results, **without adding any service other than Route 53**. Which routing policy should the team use?",
       "options": [
-        "Latency-based routing โดยตั้งค่า record ของ ALB ใหม่ให้อยู่ใน Region ที่ latency สูงกว่า",
-        "Weighted routing โดยสร้างสอง record ชื่อเดียวกันที่มี weight 10 และ 90",
-        "Multi-Value Answer routing โดยใส่ ALB ทั้งสองตัวไว้ในชุดคำตอบของ record เดียวกัน",
-        "Failover routing โดยตั้ง ALB ใหม่เป็น secondary ของ ALB เดิมและผูก health check ไว้"
+        "Latency-based routing, with the record for the new ALB placed in a Region that has higher latency",
+        "Weighted routing, with two records of the same name that have weights of 10 and 90",
+        "Multi-value answer routing, with both ALBs in the answer set of a single record",
+        "Failover routing, with the new ALB configured as the secondary of the existing ALB and a health check attached"
       ],
       "answerIndex": 1,
-      "explanation": "**Weighted routing** กระจาย traffic ตามสัดส่วน weight ของแต่ละ record (10:90) และปรับได้ภายหลัง เหมาะกับ canary/A-B test · Latency-based เลือกตาม latency ที่วัดได้ของผู้ใช้ ไม่ใช่สัดส่วนที่กำหนด และปรับ latency เองไม่ได้ · Multi-Value Answer คืนหลายค่าให้ client เลือกเอง ไม่ควบคุมสัดส่วน · Failover ส่ง traffic ไป secondary เฉพาะเมื่อ primary unhealthy ไม่ใช่ 10% ตลอดเวลา"
+      "explanation": "**Weighted routing** distributes traffic in proportion to the weight of each record (10:90) and can be adjusted later, which suits canary releases and A/B testing · Latency-based routing selects the endpoint based on measured latency to the user, not on a specified proportion, and you cannot tune the latency yourself · Multi-value answer routing returns multiple values and lets the client choose, so it does not control proportions · Failover routing sends traffic to the secondary only when the primary is unhealthy, not 10% of the time"
     },
     {
-      "q": "ทีมตั้ง Weighted routing ให้ record ชื่อ `app.example.com` สามตัวชี้ไปสาม Region ระหว่างการทดสอบ เผลอตั้ง weight เป็น **0 ให้ทั้งสามตัว** ผู้ใช้ที่ query ชื่อนี้จะได้รับผลอย่างไรจาก Route 53?",
+      "q": "A team configures weighted routing with three records named `app.example.com` that point to three Regions. During testing, the team accidentally sets the weight to **0 for all three records**. How does Route 53 respond to users who query this name?",
       "options": [
-        "Route 53 ตอบ NXDOMAIN เพราะไม่มี record ใดที่มี weight มากกว่า 0",
-        "Route 53 ตอบเฉพาะ record แรกที่สร้างในชุดนี้เป็นค่า default",
-        "Route 53 ตอบโดยกระจาย traffic ไปทั้งสาม record เท่า ๆ กัน",
-        "Route 53 ตอบ record ที่ latency ต่ำสุดจากตำแหน่งของผู้ใช้โดยอัตโนมัติ"
+        "Route 53 returns NXDOMAIN because no record has a weight greater than 0",
+        "Route 53 returns only the first record created in this set as the default",
+        "Route 53 responds by distributing traffic equally across all three records",
+        "Route 53 automatically returns the record with the lowest latency from the user's location"
       ],
       "answerIndex": 2,
-      "explanation": "ใน Weighted routing ถ้า record ทั้งหมดมี weight เป็น 0 Route 53 จะ **ตอบโดยกระจายเท่า ๆ กันทุก record** (weight 0 ของ record เดียวหมายถึงหยุดส่ง traffic ไปตัวนั้น แต่ถ้าทุกตัวเป็น 0 จะถือว่าเท่ากัน) · NXDOMAIN คือชื่อไม่มีอยู่จริง ซึ่งไม่ใช่กรณีนี้ · ไม่มีการเลือก record แรกเป็น default · การเลือกตาม latency เป็นพฤติกรรมของ Latency-based routing"
+      "explanation": "In weighted routing, if all records have a weight of 0, Route 53 **responds by distributing traffic equally across all records** (a weight of 0 on a single record stops traffic to that record, but when every record is 0 they are treated as equal) · NXDOMAIN means the name does not exist, which is not the case here · Route 53 does not pick the first record as a default · Selecting by latency is the behavior of latency-based routing"
     },
     {
-      "q": "แอปของบริษัทเกมถูก deploy ใน us-east-1 และ ap-southeast-1 ผู้ใช้ทั่วโลกบ่นว่าตอบสนองช้า ทีมต้องการให้ DNS ตอบ endpoint ที่ **ให้ response time ดีที่สุดสำหรับผู้ใช้แต่ละราย** โดยไม่ผูกตายตัวกับประเทศหรือทวีปของผู้ใช้ และไม่ต้องกำหนดสัดส่วนเอง ควรใช้ routing policy ใด?",
+      "q": "A gaming company deploys its application in us-east-1 and ap-southeast-1. Users around the world report slow responses. The team wants DNS to return the endpoint that provides the **best response time for each individual user**, without being fixed to the user's country or continent and without defining the proportions manually. Which routing policy should the team use?",
       "options": [
-        "Geolocation routing โดยแยก record ตามประเทศของผู้ใช้แต่ละราย",
-        "Weighted routing โดยตั้ง weight เท่ากันให้ทั้งสอง Region",
-        "Geoproximity routing โดยตั้ง bias เป็นค่าบวกให้ทั้งสอง Region",
-        "Latency-based routing โดยสร้าง record ต่อ Region ที่มี endpoint"
+        "Geolocation routing, with separate records for each user's country",
+        "Weighted routing, with equal weights for both Regions",
+        "Geoproximity routing, with a positive bias for both Regions",
+        "Latency-based routing, with one record for each Region that has an endpoint"
       ],
       "answerIndex": 3,
-      "explanation": "**Latency-based routing** ส่งผู้ใช้ไปยัง Region ที่ให้ latency ต่ำสุดตามการวัดของ AWS ระหว่างผู้ใช้กับ Region · Geolocation ตัดสินจากตำแหน่งที่ตั้ง (ประเทศ/ทวีป) ไม่ใช่ latency ที่แท้จริง ผู้ใช้ในประเทศใกล้อาจ latency สูงกว่า Region อื่นได้ · Weighted กระจายตามสัดส่วน ไม่คำนึงถึงตำแหน่งหรือความเร็ว · Geoproximity ใช้ระยะทางภูมิศาสตร์ + bias ไม่ใช่ latency ที่วัดจริง (เดิมต้องใช้ Traffic Flow ปัจจุบันสร้าง record โดยตรงได้ แต่แผนที่ visual ต้องใช้ Traffic Flow)"
+      "explanation": "**Latency-based routing** sends users to the Region that provides the lowest latency, based on AWS measurements between users and Regions · Geolocation decides based on location (country or continent), not actual latency, so a user in a nearby country might get higher latency than from another Region · Weighted routing distributes by proportion and ignores location and speed · Geoproximity routing uses geographic distance plus a bias, not measured latency (it previously required Traffic Flow; you can now create these records directly, but the visual map still requires Traffic Flow)"
     },
     {
-      "q": "เว็บไซต์ของบริษัทประกันใช้ ALB หลักใน us-east-1 และต้องสลับไปใช้ ALB สำรองใน us-west-2 อัตโนมัติเมื่อ ALB หลักไม่ตอบสนอง (active-passive) โดย ALB สำรองต้องไม่รับ traffic ปกติเลยตราบใดที่ตัวหลักยังปกติ ทีมจะตั้งค่า Route 53 อย่างไร?",
+      "q": "An insurance company's website uses a primary ALB in us-east-1 and must automatically switch to a standby ALB in us-west-2 when the primary ALB stops responding (active-passive). The standby ALB must receive no regular traffic as long as the primary is healthy. How should the team configure Route 53?",
       "options": [
-        "ใช้ Failover routing โดยตั้ง primary และ secondary record และผูก health check กับ primary",
-        "ใช้ Weighted routing โดยตั้ง weight ของ ALB หลัก 90 และ ALB สำรอง 10 และผูก health check กับทั้งสอง",
-        "ใช้ Latency-based routing โดยผูก health check กับ record ของทั้งสอง Region",
-        "ใช้ Geolocation routing โดยตั้ง default record เป็น ALB สำรองและผูก health check กับตัวหลัก"
+        "Use failover routing with primary and secondary records, and associate a health check with the primary record",
+        "Use weighted routing with a weight of 90 for the primary ALB and 10 for the standby ALB, and associate health checks with both",
+        "Use latency-based routing and associate health checks with the records in both Regions",
+        "Use geolocation routing with the default record set to the standby ALB and a health check associated with the primary"
       ],
       "answerIndex": 0,
-      "explanation": "**Failover routing** ออกแบบมาสำหรับ active-passive: Route 53 ตอบ primary ตราบใดที่ health check ผ่าน และสลับไป secondary เมื่อ primary unhealthy · Weighted ส่ง traffic ไปสำรองตามสัดส่วนตลอดเวลา ทำให้ ALB สำรองรับ traffic ปกติ ซึ่งขัดกับเงื่อนไข · Latency-based ส่งผู้ใช้ไป Region ที่ latency ต่ำสุด ทั้งสอง Region จึงรับ traffic ปกติ (active-active) · Geolocation แบ่งตามประเทศ ไม่ใช่ failover"
+      "explanation": "**Failover routing** is designed for active-passive setups: Route 53 returns the primary as long as its health check passes and switches to the secondary when the primary is unhealthy · Weighted routing always sends a proportion of traffic to the standby, so the standby ALB would receive regular traffic, which violates the requirement · Latency-based routing sends users to the lowest-latency Region, so both Regions receive regular traffic (active-active) · Geolocation routing splits traffic by country and is not a failover mechanism"
     },
     {
-      "q": "บริษัทต้องแสดงเว็บภาษาไทยให้ผู้ใช้ในประเทศไทย ภาษาญี่ปุ่นให้ผู้ใช้ในญี่ปุ่น และต้องมีเวอร์ชันภาษาอังกฤษสำหรับผู้ใช้จากประเทศอื่นทั้งหมดที่ไม่ตรงกับสองประเทศนี้ และต้องแน่ใจว่าไม่มีผู้ใช้คนใดได้รับ no-answer จาก DNS ควรตั้งค่า Route 53 อย่างไร?",
+      "q": "A company must show a Thai-language website to users in Thailand and a Japanese-language website to users in Japan. It must also serve an English version to users from all other countries that do not match these two, and it must ensure that no user receives a no-answer response from DNS. How should the team configure Route 53?",
       "options": [
-        "ใช้ Geolocation routing สร้าง record เฉพาะไทยและญี่ปุ่น โดยผู้ใช้ประเทศอื่นจะถูกส่งไปเวอร์ชันที่ใกล้ที่สุด",
-        "ใช้ Geolocation routing สร้าง record ของไทยและญี่ปุ่น และเพิ่ม default record สำหรับตำแหน่งอื่นทั้งหมด",
-        "ใช้ Latency-based routing แล้ววาง endpoint ของแต่ละภาษาไว้ใน Region ใกล้ผู้ใช้ของประเทศนั้น",
-        "ใช้ Geoproximity routing โดยตั้ง bias สูงให้ endpoint ภาษาอังกฤษเพื่อให้รองรับผู้ใช้อื่น"
+        "Use geolocation routing with records only for Thailand and Japan, so that users from other countries are sent to the nearest version",
+        "Use geolocation routing with records for Thailand and Japan, and add a default record for all other locations",
+        "Use latency-based routing and place the endpoint for each language in a Region close to the users of that country",
+        "Use geoproximity routing with a high bias for the English endpoint so that it serves all other users"
       ],
       "answerIndex": 1,
-      "explanation": "**Geolocation routing** ส่งผู้ใช้ตามประเทศ/ทวีป และต้องมี **default record** สำหรับตำแหน่งที่ไม่มี record ตรงกัน ไม่เช่นนั้นผู้ใช้เหล่านั้นจะได้ no answer · ไม่มีใน Geolocation ที่ส่ง 'ไปเวอร์ชันที่ใกล้ที่สุด' ให้เอง หากไม่มี record และ default จะไม่ตอบ · Latency-based ตัดสินจากความเร็ว ไม่ใช่ประเทศ ผู้ใช้ในไทยอาจไม่ได้ endpoint ภาษาไทย · Geoproximity อิงระยะทางและ bias ไม่ใช่ประเทศของผู้ใช้ (เดิมต้องใช้ Traffic Flow ปัจจุบันสร้าง record โดยตรงได้ แต่แผนที่ visual ต้องใช้ Traffic Flow)"
+      "explanation": "**Geolocation routing** routes users by country or continent and requires a **default record** for locations that match no record, or those users receive no answer · Geolocation does not automatically send users to the nearest version; without a matching record and a default record, Route 53 returns no answer · Latency-based routing decides on speed, not country, so users in Thailand might not receive the Thai endpoint · Geoproximity routing is based on distance and bias, not the user's country (it previously required Traffic Flow; you can now create these records directly, but the visual map still requires Traffic Flow)"
     },
     {
-      "q": "บริษัท SaaS มี endpoint ใน eu-west-1 และ us-east-1 ต้องการส่งผู้ใช้ไปยัง Region ที่ **ใกล้ที่สุดในเชิงภูมิศาสตร์** และต้องการ **ขยายพื้นที่ที่ eu-west-1 รับดูแลให้กว้างขึ้น** เพราะ capacity มากกว่า โดยปรับค่าได้ภายหลังจากการดูผล ควรใช้อะไร?",
+      "q": "A SaaS company has endpoints in eu-west-1 and us-east-1. The company wants to route users to the **geographically closest** Region and to **expand the area that eu-west-1 serves** because it has more capacity. The company must be able to adjust the setting later based on the results. What should the company use?",
       "options": [
-        "Geolocation routing แล้วเพิ่ม default record ที่ชี้ไปยัง eu-west-1",
-        "Weighted routing โดยตั้ง weight ของ eu-west-1 ให้สูงกว่า us-east-1 มาก ๆ",
-        "Geoproximity routing โดยตั้ง bias เป็นค่าบวกให้ eu-west-1",
-        "Latency-based routing แล้วปรับค่า latency ของ eu-west-1 ให้ต่ำลงด้วยตนเองใน record"
+        "Geolocation routing with a default record that points to eu-west-1",
+        "Weighted routing with a much higher weight for eu-west-1 than for us-east-1",
+        "Geoproximity routing with a positive bias for eu-west-1",
+        "Latency-based routing with the latency value for eu-west-1 manually lowered in the record"
       ],
       "answerIndex": 2,
-      "explanation": "**Geoproximity routing** (เดิมต้องใช้ Traffic Flow ปัจจุบันสร้าง record โดยตรงได้ แต่แผนที่ visual ต้องใช้ Traffic Flow) route ตามระยะทางภูมิศาสตร์ และใช้ **bias** ขยาย (ค่าบวก) หรือหดพื้นที่ที่แต่ละ resource รับดูแลได้ ตรงกับโจทย์ · Geolocation แบ่งตามประเทศ/ทวีปแบบตายตัว ไม่มีแนวคิดขยายพื้นที่ตามระยะ · Weighted แบ่งตามสัดส่วน ไม่ได้คำนึงถึงที่ตั้งผู้ใช้ · Latency-based ใช้ latency ที่ AWS วัดเอง ไม่มีพารามิเตอร์ให้ปรับ latency ตนเอง"
+      "explanation": "**Geoproximity routing** (it previously required Traffic Flow; you can now create these records directly, but the visual map still requires Traffic Flow) routes based on geographic distance and uses a **bias** to expand (positive value) or shrink the area that each resource serves, which matches the requirement · Geolocation splits traffic by fixed country or continent and has no concept of expanding an area by distance · Weighted routing splits by proportion and does not consider the user's location · Latency-based routing uses latency measured by AWS and has no parameter for adjusting latency manually"
     },
     {
-      "q": "บริษัทโทรคมนาคมรู้ช่วง CIDR ของ ISP พันธมิตรหลายราย และมีการทำ peering เชื่อมตรงกับ endpoint ใน Region หนึ่งเท่านั้นเพื่อลดต้นทุน network ทีมต้องการให้ผู้ใช้ที่มาจาก CIDR ของ ISP เหล่านั้นถูกส่งไป endpoint นั้นเสมอ โดยกำหนดตามช่วง IP ของผู้ใช้ ควรใช้ routing policy ใด?",
+      "q": "A telecommunications company knows the CIDR ranges of several partner ISPs and has a direct peering connection to an endpoint in only one Region to reduce network costs. The team wants users who originate from those ISP CIDR ranges to always be sent to that endpoint, based on the user's IP address range. Which routing policy should the team use?",
       "options": [
-        "Geolocation routing โดยเลือกประเทศของ ISP พันธมิตรเป็นเงื่อนไขหลักของ record",
-        "Geoproximity routing โดยตั้ง bias สูงให้ endpoint ที่ peering ไว้กับ ISP เหล่านั้น",
-        "Weighted routing โดยตั้ง weight ของ endpoint ที่ peering ไว้ให้สูงที่สุดเมื่อเทียบกับตัวอื่น",
-        "IP-based routing โดยสร้าง CIDR collection และ map CIDR block ของ ISP ไปยัง endpoint ดังกล่าว"
+        "Geolocation routing, with the countries of the partner ISPs as the main record condition",
+        "Geoproximity routing, with a high bias for the endpoint that is peered with those ISPs",
+        "Weighted routing, with the highest weight for the peered endpoint compared with the others",
+        "IP-based routing, with a CIDR collection that maps the ISP CIDR blocks to that endpoint"
       ],
       "answerIndex": 3,
-      "explanation": "**IP-based routing** ให้ map ช่วง CIDR ของผู้ใช้ (client IP) ไปยัง endpoint ที่ต้องการ เหมาะกับกรณีรู้ network ต้นทางของผู้ใช้ เช่น ISP ที่ peering ไว้ · Geolocation ใช้ประเทศ ซึ่งกว้างเกินไปและครอบคลุมผู้ใช้ที่ไม่ได้อยู่กับ ISP นั้น · Geoproximity อิงระยะทางภูมิศาสตร์ ไม่ใช่ช่วง IP · Weighted แบ่งสัดส่วนทั่วไป ไม่แยกตามต้นทางของผู้ใช้"
+      "explanation": "**IP-based routing** maps the CIDR ranges of users (client IP addresses) to the desired endpoints, which suits cases where the origin network is known, such as peered ISPs · Geolocation uses the country, which is too broad and also covers users who are not on those ISPs · Geoproximity is based on geographic distance, not IP ranges · Weighted routing splits traffic by general proportion and does not separate users by origin"
     },
     {
-      "q": "ทีมมี web server 12 ตัวที่มี public IP คนละตัว และต้องการให้ DNS ตอบเฉพาะ IP ของตัวที่ **ผ่าน health check** กลับไปให้ client หลายค่าในครั้งเดียวเพื่อกระจายโหลดฝั่ง client โดยไม่ต้องมี load balancer ควรใช้ routing policy ใด และตอบได้สูงสุดกี่ค่าต่อ query?",
+      "q": "A team has 12 web servers, each with its own public IP address. The team wants DNS to return only the IP addresses of servers that **pass health checks**, returning multiple values to the client in a single response to distribute load on the client side, without using a load balancer. Which routing policy should the team use, and how many values can be returned per query?",
       "options": [
-        "Multi-Value Answer ซึ่งตอบได้สูงสุด 8 healthy records ต่อ query",
-        "Simple routing ที่ใส่หลายค่าใน record เดียวและผูก health check กับแต่ละค่า",
-        "Weighted routing ที่ตอบ healthy record ได้ถึง 12 ค่าต่อ query",
-        "Failover routing ที่ตอบ healthy record ได้ครั้งละ 8 ค่า"
+        "Multi-value answer routing, which returns up to 8 healthy records per query",
+        "Simple routing with multiple values in a single record and a health check associated with each value",
+        "Weighted routing, which can return up to 12 healthy records per query",
+        "Failover routing, which returns 8 healthy records at a time"
       ],
       "answerIndex": 0,
-      "explanation": "**Multi-Value Answer** คืน record หลายค่า (สูงสุด **8 healthy records** ต่อ query) โดยกรองเฉพาะค่าที่ผ่าน health check ใช้เป็น client-side load balancing แบบง่ายและไม่แทน ELB · Simple routing คืนทุกค่าใน record เดียวและ **ผูก health check ไม่ได้** · Weighted คืนค่าเดียวต่อ query ตาม weight · Failover คืน primary หรือ secondary ทีละชุด ไม่ใช่หลายค่าพร้อมกัน"
+      "explanation": "**Multi-value answer routing** returns multiple records (up to **8 healthy records** per query) and filters out values that fail health checks. It acts as simple client-side load balancing and is not a replacement for ELB · Simple routing returns all values in a single record and **cannot be associated with a health check** · Weighted routing returns a single value per query based on weight · Failover routing returns the primary or the secondary set, not multiple values at once"
     },
     {
-      "q": "แอปพลิเคชันของบริษัทบัญชีรันบน EC2 ใน private subnet ที่ไม่มี public endpoint ทีมต้องการให้ Route 53 failover ไปยัง endpoint สำรองเมื่อแอปล่ม โดย **ไม่เปิด endpoint นี้สู่ internet** และต้องการให้สถานะสุขภาพมาจาก metric ที่วัดภายใน VPC ควรทำอย่างไร?",
+      "q": "An accounting company runs an application on EC2 in a private subnet that has no public endpoint. The team wants Route 53 to fail over to a standby endpoint when the application goes down, **without exposing this endpoint to the internet**, and wants the health status to be based on a metric measured inside the VPC. What should the team do?",
       "options": [
-        "สร้าง health check แบบ endpoint ที่ชี้ไปยัง private IP ของ instance โดยตรงตามปกติ",
-        "สร้าง CloudWatch metric และ alarm แล้วสร้าง Route 53 health check ที่อิง CloudWatch alarm นั้น",
-        "สร้าง Calculated health check ที่รวม child health check ซึ่งเป็น private endpoint ภายใน VPC",
-        "เปิด Fast interval 10 วินาทีให้ health checker เข้าถึง private IP ใน VPC ได้เร็วขึ้น"
+        "Create a standard endpoint health check that points directly to the private IP address of the instance",
+        "Create a CloudWatch metric and alarm, and then create a Route 53 health check that is based on that CloudWatch alarm",
+        "Create a calculated health check that combines child health checks that are private endpoints inside the VPC",
+        "Enable the Fast interval of 10 seconds so that the health checkers can reach the private IP address in the VPC faster"
       ],
       "answerIndex": 1,
-      "explanation": "สร้าง **CloudWatch alarm** บน metric ที่สะท้อนสุขภาพแอป แล้วสร้าง **health check แบบ CloudWatch Alarm** ให้ Route 53 ดูสถานะ alarm นั้น โดยไม่ต้องเปิด endpoint สู่ internet · endpoint health check แบบดั้งเดิมตรวจจากภายนอก VPC จึงขัดกับเงื่อนไขไม่เปิด endpoint · Calculated health check รวมผลของ health check อื่น ไม่ได้ให้แหล่ง metric ภายใน VPC · Fast interval เปลี่ยนเพียงความถี่ ไม่เปลี่ยนแหล่งข้อมูลของสถานะ"
+      "explanation": "Create a **CloudWatch alarm** on a metric that reflects the application's health, and then create a **CloudWatch alarm health check** so that Route 53 monitors the state of that alarm, with no need to expose an endpoint to the internet · A traditional endpoint health check probes from outside the VPC, which conflicts with the requirement not to expose the endpoint · A calculated health check combines the results of other health checks and does not provide a metric source inside the VPC · The Fast interval changes only the frequency and does not change the source of the status data"
     },
     {
-      "q": "ทีมต้องทำ maintenance เว็บไซต์ที่มี health check หลายตัว (web, API, database) แยกกัน และไม่ต้องการให้ Route 53 failover ทั้งไซต์เมื่อมีเพียงบริการย่อยหนึ่งตัวปิดชั่วคราว แต่ต้อง failover เมื่อสถานะโดยรวมแย่เกินเกณฑ์ที่กำหนด เช่น ผ่านน้อยกว่า 2 จาก 3 ควรใช้ health check ประเภทใด?",
+      "q": "A team must perform maintenance on a website that has separate health checks for the web tier, the API, and the database. The team does not want Route 53 to fail over the entire site when only one sub-service is temporarily down, but it must fail over when the overall status falls below a defined threshold, for example when fewer than 2 of 3 checks pass. Which type of health check should the team use?",
       "options": [
-        "Endpoint health check เดี่ยวหนึ่งตัวที่ผูกกับ record หลักและตรวจ URL ของเว็บไซต์อย่างเดียว",
-        "CloudWatch Alarm based health check ที่ตั้ง alarm ของบริการทั้งสามให้รวมเป็น metric เดียว",
-        "Calculated health check ที่รวมผล child health checks ด้วย logic AND, OR หรือจำนวนที่ต้อง pass",
-        "Endpoint health check ที่ตั้ง failure threshold สูงมากเพื่อกันไม่ให้เกิด failover"
+        "A single endpoint health check associated with the main record that checks only the URL of the website",
+        "A CloudWatch alarm health check, with alarms for all three services combined into a single metric",
+        "A calculated health check that combines the results of child health checks by using AND, OR, or a minimum number that must pass",
+        "An endpoint health check with a very high failure threshold to prevent failover from occurring"
       ],
       "answerIndex": 2,
-      "explanation": "**Calculated health check** รวมผลของ child health checks ด้วย AND/OR หรือกำหนดจำนวนขั้นต่ำที่ต้อง pass ตรงกับโจทย์ผ่าน 2 จาก 3 และปิดบริการย่อยได้โดยไม่ failover ทั้งไซต์ · endpoint เดี่ยวสะท้อนเฉพาะ URL เดียว ไม่รวมสถานะบริการอื่น · CloudWatch alarm-based ต้องสร้าง metric รวมเอง ซับซ้อนกว่าและไม่ใช่เครื่องมือสำหรับรวมหลาย health check · การตั้ง failure threshold สูงมากทำให้ตรวจพบความล้มเหลวจริงช้าลง ไม่ใช่การควบคุมแบบมีเงื่อนไข"
+      "explanation": "A **calculated health check** combines the results of child health checks by using AND/OR or a minimum number that must pass, which matches the requirement of 2 out of 3 and allows a sub-service to be taken down without failing over the entire site · A single endpoint check reflects only one URL and does not combine the status of other services · A CloudWatch alarm-based check requires you to build the combined metric yourself, which is more complex and is not the tool for combining multiple health checks · A very high failure threshold delays detection of real failures and is not conditional control"
     },
     {
-      "q": "บริษัทต้องการ hostname `db.corp.internal` ที่ resolve ได้เฉพาะจาก EC2 ภายใน VPC ของตนเท่านั้น และไม่เปิดเผยให้เห็นบนอินเทอร์เน็ตสาธารณะ ทีมใช้ enableDnsHostnames และ enableDnsSupport ของ VPC เปิดอยู่แล้ว ควรสร้างอะไรใน Route 53?",
+      "q": "A company needs the hostname `db.corp.internal` to resolve only from EC2 instances inside its own VPC and not be visible on the public internet. The team already has enableDnsHostnames and enableDnsSupport turned on for the VPC. What should the team create in Route 53?",
       "options": [
-        "Public Hosted Zone แล้วสร้าง record ที่ชี้ไปยัง private IP ของ database",
-        "Public Hosted Zone พร้อม Geolocation record ที่จำกัดเฉพาะ Region ของ VPC",
-        "Private Hosted Zone ที่ไม่ต้อง associate กับ VPC ใดเลยเพราะใช้ได้ทั้ง account",
-        "Private Hosted Zone ที่ associate กับ VPC แล้วสร้าง record ในนั้น"
+        "A public hosted zone with a record that points to the private IP address of the database",
+        "A public hosted zone with a geolocation record that is limited to the Region of the VPC",
+        "A private hosted zone that does not need to be associated with any VPC because it works for the whole account",
+        "A private hosted zone that is associated with the VPC, and then create the record in it"
       ],
       "answerIndex": 3,
-      "explanation": "**Private Hosted Zone** resolve ได้เฉพาะจาก VPC ที่ associate ไว้ จึงไม่เปิดเผยบน internet · Public Hosted Zone เปิดเผยทุก record บน internet แม้ค่าเป็น private IP ก็ตาม (ชื่อยังถูก resolve ได้จากทุกที่) · Geolocation ตัดสินจากตำแหน่งผู้ใช้ ไม่ใช่การจำกัดเฉพาะ VPC · Private Hosted Zone ที่ไม่ associate กับ VPC จะไม่ resolve จากที่ใดเลย"
+      "explanation": "A **private hosted zone** resolves only from the VPCs that are associated with it, so it is not exposed on the internet · A public hosted zone exposes every record on the internet, even if the value is a private IP address (the name can still be resolved from anywhere) · Geolocation decides based on the user's location and does not restrict resolution to a VPC · A private hosted zone that is not associated with a VPC does not resolve from anywhere"
     },
     {
-      "q": "บริษัทจดโดเมน `example.com` ไว้กับ registrar ภายนอกที่ไม่ใช่ Route 53 และต้องการให้ Route 53 จัดการ DNS records ทั้งหมดของโดเมนนั้น ทีมสร้าง Public Hosted Zone ชื่อ `example.com` และเพิ่ม records ครบแล้ว แต่ผู้ใช้ยังไม่ได้รับ record จาก Route 53 ต้องทำอะไรต่อจึงจะให้ Route 53 รับหน้าที่ตอบ DNS ของโดเมนนี้?",
+      "q": "A company registered the domain `example.com` with an external registrar other than Route 53 and wants Route 53 to manage all DNS records for the domain. The team created a public hosted zone named `example.com` and added all the records, but users are still not receiving records from Route 53. What must the team do next so that Route 53 answers DNS queries for this domain?",
       "options": [
-        "นำ NS records ทั้ง 4 ค่าที่ Route 53 ให้มาไปตั้งค่าเป็น name servers ที่ registrar ภายนอก",
-        "ย้ายการจดทะเบียนโดเมนมายัง Route 53 Registrar ก่อน เพราะ hosted zone ใช้ได้เฉพาะโดเมนที่จดกับ Route 53",
-        "สร้าง Private Hosted Zone ชื่อเดียวกันแล้ว associate กับ VPC เพื่อให้ผู้ใช้จาก internet resolve ได้",
-        "คัดลอกค่า A record ทั้งหมดไปตั้งที่ registrar ภายนอกเพื่อให้ registrar ตอบแทน Route 53"
+        "Take the 4 NS record values that Route 53 provides and set them as the name servers at the external registrar",
+        "Transfer the domain registration to Route 53 first, because hosted zones work only for domains registered with Route 53",
+        "Create a private hosted zone with the same name and associate it with a VPC so that users from the internet can resolve it",
+        "Copy all the A record values to the external registrar so that the registrar answers on behalf of Route 53"
       ],
       "answerIndex": 0,
-      "explanation": "การให้ Route 53 รับหน้าที่ DNS ของโดเมนที่จดกับ registrar อื่น ต้อง **ตั้งค่า name servers ของโดเมนที่ registrar ให้ตรงกับ NS records ของ hosted zone** (ปกติ 4 ค่า) ไม่จำเป็นต้องย้าย registration · Hosted zone ใช้ได้กับโดเมนจากทุก registrar ไม่ต้องย้ายมาจดกับ Route 53 · Private Hosted Zone resolve ได้เฉพาะภายใน VPC ไม่ใช่จาก internet · การคัดลอก A record ไปที่ registrar ไม่ได้ทำให้ Route 53 เป็นผู้ตอบ DNS"
+      "explanation": "To make Route 53 handle DNS for a domain registered with another registrar, you must **set the domain's name servers at the registrar to match the NS records of the hosted zone** (normally 4 values). You do not need to transfer the registration · A hosted zone works with domains from any registrar and does not require registration with Route 53 · A private hosted zone resolves only inside the VPC, not from the internet · Copying A records to the registrar does not make Route 53 the DNS responder"
     },
     {
-      "q": "ทีมใช้ Alias record ชี้ `app.example.com` ไปยัง ALB หลักและมี ALB สำรองอยู่อีก Region ทีมต้องการให้ Route 53 ตอบ endpoint สำรองอัตโนมัติเมื่อ ALB หลักไม่มี target ที่ healthy โดย **ไม่ต้องสร้าง Route 53 health check แยก** และไม่ต้องเขียนโค้ดเพิ่ม ควรตั้งค่าอย่างไร?",
+      "q": "A team uses an alias record to point `app.example.com` to a primary ALB and has a standby ALB in another Region. The team wants Route 53 to automatically return the standby endpoint when the primary ALB has no healthy targets, **without creating a separate Route 53 health check** and without writing additional code. How should the team configure this?",
       "options": [
-        "ตั้ง TTL ของ Alias record เป็น 5 วินาที เพื่อให้ failover ทำงานเร็วขึ้นเมื่อ ALB ไม่ healthy",
-        "เปิด Evaluate Target Health บน Alias record ของ ALB หลัก และตั้ง Failover routing",
-        "เปลี่ยน Alias record เป็น CNAME แล้วผูก health check แบบ endpoint ตามปกติ",
-        "เปิด Fast interval 10 วินาทีบน Alias record นี้โดยตรงเพื่อให้ตรวจ ALB ได้ถี่ขึ้น"
+        "Set the TTL of the alias record to 5 seconds so that failover occurs faster when the ALB is unhealthy",
+        "Enable Evaluate Target Health on the alias record for the primary ALB and configure failover routing",
+        "Change the alias record to a CNAME record and associate a standard endpoint health check with it",
+        "Enable the Fast interval of 10 seconds directly on this alias record so that the ALB is checked more frequently"
       ],
       "answerIndex": 1,
-      "explanation": "Alias record มี health check ในตัวผ่าน **Evaluate Target Health** ซึ่งใช้สถานะ target ของ ALB (มี healthy target หรือไม่) ร่วมกับ Failover routing จึงสลับไป secondary ได้โดยไม่ต้องสร้าง health check แยก · TTL ของ Alias ไม่เกี่ยวกับการตรวจ health และ Alias ใช้ TTL ของ resource เป้าหมาย · เปลี่ยนเป็น CNAME ไม่ได้ผลเพราะ apex ใช้ CNAME ไม่ได้ และเป็นการสร้าง health check แยกตามที่ไม่ต้องการ · Fast interval เป็นตัวเลือกของ endpoint health check ไม่ใช่ Alias record"
+      "explanation": "An alias record has a built-in health check through **Evaluate Target Health**, which uses the ALB's target status (whether it has healthy targets) together with failover routing to switch to the secondary, with no separate health check needed · The TTL of an alias record is unrelated to health checking, and an alias record uses the TTL of the target resource · Changing to a CNAME does not work because a CNAME cannot be used at the apex, and it would mean creating the separate health check the team wants to avoid · The Fast interval is an option of endpoint health checks, not of alias records"
     },
     {
-      "q": "แอปชำระเงินของบริษัท fintech ใช้ Route 53 failover health check แบบ endpoint ที่ตรวจทุก 30 วินาที (ค่าเริ่มต้น) ทีมพบว่าการตรวจจับ endpoint ล่มและสลับ failover ช้าเกินกว่า SLA และยอมจ่ายเพิ่มเพื่อให้ failover เกิดเร็วขึ้น ควรตั้ง health check อย่างไร?",
+      "q": "A fintech company's payment application uses a Route 53 failover endpoint health check that probes every 30 seconds (the default). The team finds that detecting a failed endpoint and failing over takes longer than the SLA allows, and the team is willing to pay more to make failover happen sooner. How should the team configure the health check?",
       "options": [
-        "เลือก request interval 5 วินาที ซึ่งไม่มีค่าใช้จ่ายเพิ่มจากค่าเริ่มต้น",
-        "ลด TTL ของ health check เป็น 5 วินาที เพื่อให้ตรวจพบความล้มเหลวเร็วขึ้นมาก",
-        "เลือก request interval แบบ Fast (10 วินาที) ตอนสร้าง health check ซึ่งมีค่าใช้จ่ายเพิ่ม",
-        "เพิ่ม failure threshold เป็น 10 ครั้ง เพื่อให้ตรวจจับความล้มเหลวได้แม่นและไวขึ้น"
+        "Choose a request interval of 5 seconds, which has no additional charge compared with the default",
+        "Reduce the TTL of the health check to 5 seconds so that failures are detected much faster",
+        "Choose the Fast request interval (10 seconds) when creating the health check, which incurs an additional charge",
+        "Increase the failure threshold to 10 so that failures are detected more accurately and sooner"
       ],
       "answerIndex": 2,
-      "explanation": "health check ของ Route 53 ตรวจทุก **30 วินาที** เป็นค่าเริ่มต้น หรือเลือก **Fast = 10 วินาที** (คิดค่าใช้จ่ายเพิ่ม) เพื่อตรวจจับเร็วขึ้น · ไม่มีตัวเลือก 5 วินาที ตัวเลือกมีเพียง 10 หรือ 30 วินาที · TTL เป็นแนวคิดของ DNS record ไม่ใช่พารามิเตอร์ของ health check · การเพิ่ม failure threshold (จำนวนครั้งที่ล้มเหลวติดกัน) ทำให้ใช้เวลาตรวจพบนานขึ้น ไม่ใช่เร็วขึ้น"
+      "explanation": "Route 53 health checks probe every **30 seconds** by default, or you can choose **Fast = 10 seconds** (at an additional charge) to detect failures sooner · There is no 5-second option; the only choices are 10 or 30 seconds · TTL is a DNS record concept, not a health check parameter · Increasing the failure threshold (the number of consecutive failures) makes detection take longer, not shorter"
     },
     {
-      "q": "health check แบบ HTTPS ของ Route 53 ชี้ไปที่ public endpoint ของ API บริษัทค้าปลีกซึ่งอยู่หลัง firewall ของ on-premises แต่สถานะเป็น unhealthy ตลอดเวลา แม้ทีมทดสอบเรียก endpoint เดียวกันจากเครื่องภายในแล้ว API ตอบ 200 ปกติ ทั้งที่ DNS และ certificate ถูกต้อง สาเหตุที่น่าจะเป็นที่สุดคืออะไร?",
+      "q": "A Route 53 HTTPS health check points to the public endpoint of a retail company's API, which sits behind an on-premises firewall. The health check always reports unhealthy, even though the team called the same endpoint from an internal machine and the API returned 200 normally. DNS and the certificate are both correct. What is the MOST likely cause?",
       "options": [
-        "health check แบบ HTTPS ต้องใช้ certificate ที่ออกโดย ACM บน endpoint จึงจะผ่านการตรวจ",
-        "ต้องเปิด string matching กับ response body ทุกครั้ง จึงจะนับว่า endpoint เป็น healthy",
-        "ต้องใช้ Alias record เท่านั้นจึงจะตรวจสอบ HTTPS ของ endpoint ได้",
-        "firewall ยังไม่ได้อนุญาต IP ranges ของ Route 53 health checkers"
+        "An HTTPS health check requires the endpoint to use a certificate issued by ACM to pass the check",
+        "String matching on the response body must always be enabled for the endpoint to be considered healthy",
+        "Only an alias record can be used to check the HTTPS endpoint",
+        "The firewall does not yet allow the IP address ranges of the Route 53 health checkers"
       ],
       "answerIndex": 3,
-      "explanation": "Route 53 health checkers เป็น IP ranges ที่ AWS กำหนดจากหลาย Region ถ้า firewall/security group ของ endpoint ไม่อนุญาต IP เหล่านี้ health check จะ fail แม้แอปปกติ ต้องเปิดอนุญาตตามช่วง IP ที่ AWS เผยแพร่ · ชนิดของ certificate ไม่ใช่เงื่อนไขของการผ่าน health check · string matching เป็นตัวเลือกเสริม ไม่บังคับ และ healthy ปกติหมายถึงตอบ 2xx/3xx · health check ไม่เกี่ยวกับชนิด record และไม่ต้องใช้ Alias"
+      "explanation": "Route 53 health checkers use IP address ranges that AWS publishes, from multiple Regions. If the endpoint's firewall or security group does not allow these IP addresses, the health check fails even though the application is healthy, so you must allow the published IP ranges · The type of certificate is not a condition for passing a health check · String matching is an optional setting, not required, and a healthy endpoint normally means a 2xx/3xx response · Health checks are unrelated to the record type and do not require an alias record"
     },
     {
-      "q": "บริษัทบริการสตรีมมิ่งต้องการ routing หลายชั้นสำหรับโดเมนของตน: แยกตามประเทศก่อนด้วย Geolocation แล้วภายในแต่ละประเทศให้มี Failover ระหว่าง primary และ secondary พร้อมเก็บการตั้งค่าเป็น version เพื่อ rollback ได้เมื่อแก้ผิด ทีมไม่ต้องการสร้าง record ซ้อนกันด้วยมือหลายสิบรายการ ควรใช้เครื่องมือใด?",
+      "q": "A streaming company needs multi-layer routing for its domain: route by country first with geolocation, and then within each country fail over between a primary and a secondary endpoint. The configuration must be versioned so that it can be rolled back if it is changed incorrectly. The team does not want to create dozens of nested records by hand. Which tool should the team use?",
       "options": [
-        "Route 53 Traffic Flow สร้าง traffic policy แบบ visual ที่มี versioning",
-        "สร้าง record แบบ Geolocation และ Failover แยกกันด้วยมือแล้วอ้างอิงกันผ่าน Alias ซ้อนหลายชั้น",
-        "ใช้ Multi-Value Answer ร่วมกับ health check ในทุก record ของโดเมน",
-        "ใช้ Latency-based record ซ้อนกันหลายชั้นเพื่อจำลองการแยกตามประเทศและ failover"
+        "Route 53 Traffic Flow, by creating a visual traffic policy that has versioning",
+        "Create geolocation and failover records separately by hand and reference them through multiple layers of alias records",
+        "Use multi-value answer routing with a health check on every record in the domain",
+        "Use multiple layers of nested latency-based records to simulate country-based routing and failover"
       ],
       "answerIndex": 0,
-      "explanation": "**Route 53 Traffic Flow** ให้สร้าง **traffic policy** แบบ visual ผสมหลาย routing policy ได้ (เช่น Geolocation → Failover) และมี **versioning** เพื่อ rollback ได้ ใช้ผ่าน policy record ผูกกับโดเมน · การสร้างด้วยมือแล้วซ้อน Alias ทำได้ในทางทฤษฎีแต่ดูแลยากและไม่มี version ตามโจทย์ที่ไม่ต้องการ · Multi-Value Answer ไม่แยกตามประเทศและไม่ให้ failover แบบ primary/secondary · Latency-based ตัดสินจากความเร็ว ไม่ใช่ประเทศ"
+      "explanation": "**Route 53 Traffic Flow** lets you create a visual **traffic policy** that combines multiple routing policies (for example geolocation to failover) and provides **versioning** for rollback. You attach it to the domain through a policy record · Building it by hand with nested alias records is possible in theory but is hard to maintain and has no versioning, which the team does not want · Multi-value answer routing does not separate by country and does not provide primary/secondary failover · Latency-based routing decides on speed, not country"
     },
     {
-      "q": "ทีมของบริษัทอีคอมเมิร์ซต้องชี้ `www.example.com` ไปที่ CloudFront distribution ที่ใช้ cname alias ตรงกัน และต้องการ **ลดค่า query ของ Route 53 ให้ต่ำที่สุด** โดยชื่อนี้ไม่ใช่ zone apex ควรสร้าง record ใด?",
+      "q": "An e-commerce company needs to point `www.example.com` to a CloudFront distribution that has a matching alternate domain name (CNAME). The company wants to **minimize Route 53 query charges**, and this name is not the zone apex. Which record should the company create?",
       "options": [
-        "CNAME record ที่ชี้ไปยัง domain name `dxxxx.cloudfront.net` ของ distribution นั้น",
-        "Alias record (type A และ AAAA) ที่ชี้ไปยัง CloudFront distribution",
-        "A record ที่ชี้ไปยัง IP ของ edge location ที่อยู่ใกล้ผู้ใช้ที่สุดซึ่งหาได้จาก nslookup",
-        "NS record ที่ชี้ไปยัง domain name ของ CloudFront distribution"
+        "A CNAME record that points to the distribution's domain name `dxxxx.cloudfront.net`",
+        "An alias record (type A and AAAA) that points to the CloudFront distribution",
+        "An A record that points to the IP address of the nearest edge location to users, found by using nslookup",
+        "An NS record that points to the domain name of the CloudFront distribution"
       ],
       "answerIndex": 1,
-      "explanation": "**Alias record** ไปยัง AWS resource อย่าง CloudFront **ไม่คิดค่า query** และเป็น record ชนิด A/AAAA ที่ resolve เป็น IP ของ edge ให้อัตโนมัติ · CNAME ใช้ชี้ไป CloudFront ได้ทางเทคนิค (เพราะไม่ใช่ apex) แต่คิดค่า query ตามปกติ จึงไม่ใช่ตัวเลือกที่ประหยัดที่สุด · IP ของ edge location เปลี่ยนตามผู้ใช้และตามเวลา ใส่ใน A record ตายตัวไม่ได้ · NS record ใช้ delegate ไม่ใช่ชี้ไป distribution"
+      "explanation": "An **alias record** to an AWS resource such as CloudFront has **no query charge** and is an A/AAAA record that automatically resolves to edge IP addresses · A CNAME record can technically point to CloudFront (because this is not the apex), but its queries are charged as usual, so it is not the most cost-effective option · Edge location IP addresses vary by user and over time, so they cannot be hard-coded in an A record · An NS record is used for delegation, not for pointing to a distribution"
     }
   ]
 };
