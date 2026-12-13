@@ -106,6 +106,7 @@ export function topicsByCategory(): { category: Category; items: Topic[] }[] {
 }
 
 export const totalQuestions = topics.reduce(
-  (sum, t) => sum + t.questions.length + (t.examQuestions?.length ?? 0),
+  (sum, t) =>
+    sum + t.questions.length + (t.midQuestions?.length ?? 0) + (t.examQuestions?.length ?? 0),
   0,
 );

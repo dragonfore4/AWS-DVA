@@ -1019,16 +1019,16 @@ const topic: Topic = {
       "explanation": "Global Accelerator เหมาะกับ gaming ที่ใช้ UDP, ต้องการ static anycast IP สำหรับ whitelist บน firewall และให้ low latency ผ่าน AWS global network ส่วน CloudFront เป็น CDN สำหรับ HTTP/HTTPS caching ไม่รองรับ UDP gaming traffic"
     }
   ],
-  "examQuestions": [
+  "midQuestions": [
     {
       "q": "บริษัทเก็บรูปสินค้าใน S3 bucket และให้บริการผ่าน CloudFront ทีม security ต้องการให้ผู้ใช้เข้าถึง object ได้ **เฉพาะผ่าน CloudFront เท่านั้น** และ bucket ใช้ SSE-KMS อยู่ ควรใช้กลไกใดตามที่ AWS แนะนำ?",
       "options": [
         "Origin Access Identity (OAI) พร้อม bucket policy ที่ให้ canonical user ของ OAI นั้นอ่านได้",
-        "Origin Access Control (OAC) พร้อม bucket policy สำหรับ cloudfront.amazonaws.com",
         "เปิด bucket เป็น public แล้วใส่ custom header ลับที่ CloudFront ส่งไป origin",
+        "Origin Access Control (OAC) พร้อม bucket policy สำหรับ cloudfront.amazonaws.com",
         "สร้าง pre-signed URL ของ S3 ให้ทุก request ที่ผ่านมาจาก CloudFront"
       ],
-      "answerIndex": 1,
+      "answerIndex": 2,
       "explanation": "**OAC** เป็นวิธีที่ AWS แนะนำ ทดแทน OAI และ **รองรับ SSE-KMS** โดย bucket policy อนุญาต service principal ของ CloudFront ตาม `AWS:SourceArn` ของ distribution · OAI เป็น legacy และไม่รองรับ KMS · bucket public ทำให้ใครก็เข้าตรงได้ ผิดเงื่อนไข · pre-signed URL ของ S3 ใช้สิทธิ์ IAM ผู้สร้าง ไม่ได้ล็อกให้ผ่าน CloudFront เท่านั้น"
     },
     {
@@ -1036,175 +1036,175 @@ const topic: Topic = {
       "options": [
         "ใช้ ALB แบบ public และตั้ง Security Group ให้รับเฉพาะ IP range ของ CloudFront",
         "สร้าง Global Accelerator ชี้ไป ALB แล้วให้ CloudFront ใช้ static IP นั้นเป็น origin",
-        "ใช้ CloudFront VPC Origin ชี้ไปที่ ALB ใน private subnet",
-        "ใช้ VPC peering ระหว่าง CloudFront edge location กับ VPC ของ ALB"
+        "ติดตั้ง NAT Gateway ให้ ALB แล้วเปิดให้ CloudFront เข้าผ่าน NAT",
+        "ใช้ CloudFront VPC Origin ชี้ไปที่ ALB ใน private subnet"
       ],
-      "answerIndex": 2,
-      "explanation": "**VPC Origin** ให้ CloudFront ส่ง traffic ไป ALB/NLB/EC2 ใน private subnet ได้โดยตรง ไม่ต้องเปิด origin เป็น public · ALB public + SG จำกัด IP ใช้ได้แต่ต้องเปิด public และดูแล IP range เอง ซึ่งโจทย์ไม่ต้องการ · Global Accelerator เป็นบริการอีกตัวและ ALB ยังต้อง public · VPC peering กับ edge location ไม่มีอยู่จริง"
+      "answerIndex": 3,
+      "explanation": "**VPC Origin** ให้ CloudFront ส่ง traffic ไป ALB/NLB/EC2 ใน private subnet ได้โดยตรง ไม่ต้องเปิด origin เป็น public · ALB public + SG จำกัด IP ใช้ได้แต่ต้องเปิด public และดูแล IP range เอง ซึ่งโจทย์ไม่ต้องการ · Global Accelerator เป็นบริการอีกตัวและ ALB ยังต้อง public · NAT Gateway ใช้สำหรับ traffic ขาออกจาก private subnet ไม่ใช่ทางเข้า"
     },
     {
       "q": "ผู้ใช้ในหลายประเทศเรียกเว็บเดียวกันแต่ origin ส่งเนื้อหาคนละภาษาตาม header `Accept-Language` ปัจจุบันทุกคนได้หน้าภาษาเดียวกันจาก cache ทีมต้องการแก้ปัญหาโดยยังคง **cache hit ratio ให้สูงที่สุด** ควรทำอย่างไร?",
       "options": [
+        "เพิ่มเฉพาะ header `Accept-Language` เข้า cache key ผ่าน cache policy",
         "ใช้ managed cache policy CachingDisabled เพื่อให้ทุก request ไปถึง origin",
         "ตั้ง cache policy ให้ใส่ headers ทั้งหมดของ viewer เข้า cache key แบบ All",
-        "ส่ง `Accept-Language` ผ่าน origin request policy โดยไม่ใส่ใน cache key",
-        "เพิ่มเฉพาะ header `Accept-Language` เข้า cache key ผ่าน cache policy"
+        "ส่ง `Accept-Language` ผ่าน origin request policy โดยไม่ใส่ใน cache key"
       ],
-      "answerIndex": 3,
+      "answerIndex": 0,
       "explanation": "เนื้อหาต่างกันตามภาษา จึงต้องใส่ **เฉพาะ header ที่ทำให้ response ต่างกัน** เข้า **cache key** ผ่าน cache policy เพื่อแยก cache ตามภาษาโดยยังมี hit ratio ดี · CachingDisabled ทำให้ hit ratio เป็นศูนย์ · ใส่ headers ทั้งหมดทำให้ cache แตกมากจน hit ratio ตก · origin request policy ส่งค่าไป origin แต่ไม่อยู่ใน cache key จึงยังได้ object เดียวกันให้ทุกภาษา"
     },
     {
-      "q": "origin ของเว็บต้องการอ่านค่า `User-Agent` และ `CloudFront-Viewer-Country` เพื่อทำ analytics แต่เนื้อหาที่ตอบกลับเหมือนกันทุกคน ทีมต้องการส่งค่าเหล่านี้ไป origin **โดยไม่ทำให้ cache แตกเป็นหลายเวอร์ชัน** ควรใช้อะไร?",
+      "q": "origin ของเว็บต้องการอ่านค่า `User-Agent` และ `CloudFront-Viewer-Country` เพื่อทำ analytics แต่เนื้อหาที่ตอบกลับเหมือนกันทุกคน ทีมต้องการส่งค่าเหล่านี้ไป origin โดย **ยังคง cache ได้และไม่ทำให้ cache แตกเป็นหลายเวอร์ชัน** ควรใช้อะไร?",
       "options": [
-        "ตั้งค่าใน origin request policy ให้ส่ง header เหล่านั้นไป origin",
         "เพิ่ม header เหล่านั้นเข้า cache key ใน cache policy ให้ origin ได้รับค่า",
-        "ใช้ Lambda@Edge ที่ origin response เพื่อใส่ header ลง response กลับไปยัง viewer",
-        "เปลี่ยน Viewer Protocol Policy เป็น HTTPS Only เพื่อให้ header ถูกส่งต่อ"
+        "ตั้งค่าใน origin request policy ให้ส่ง header เหล่านั้นไป origin",
+        "ใช้ managed cache policy CachingDisabled เพื่อให้ header ถูกส่งไป origin ทุก request",
+        "ใช้ Lambda@Edge ที่ origin response เพื่อใส่ header ลง response กลับไปยัง viewer"
       ],
-      "answerIndex": 0,
-      "explanation": "**Origin Request Policy** ระบุค่า (headers/cookies/query strings และ CloudFront headers เช่น `CloudFront-Viewer-Country`) ที่ส่งไป origin **โดยไม่เข้า cache key** จึงไม่ทำให้ cache แตก · ใส่ใน cache key จะแตก cache และทำให้ hit ratio ลดลง · Lambda@Edge ที่ origin response ปรับ response ไม่ใช่การส่งค่าไป origin · Viewer Protocol Policy ควบคุม HTTP/HTTPS เท่านั้น"
+      "answerIndex": 1,
+      "explanation": "**Origin Request Policy** ระบุค่า (headers/cookies/query strings และ CloudFront headers เช่น `CloudFront-Viewer-Country`) ที่ส่งไป origin **โดยไม่เข้า cache key** จึงไม่ทำให้ cache แตก · ใส่ใน cache key จะแตก cache และทำให้ hit ratio ลดลง · CachingDisabled ทำให้ไม่มีการ cache เลย ผิดเงื่อนไข · Lambda@Edge ที่ origin response ปรับ response ไม่ใช่การส่งค่าไป origin"
     },
     {
       "q": "ไฟล์ `app.js` ถูก cache ที่ edge ด้วย default TTL ตลอด 1 วัน ทีม deploy เวอร์ชันใหม่แล้วต้องการให้ผู้ใช้เห็นไฟล์ใหม่ **ทันที** โดยไม่ต้องรอ TTL หมด และไม่ต้องเปลี่ยน cache policy ควรทำอย่างไร?",
       "options": [
         "ลด Maximum TTL ของ distribution เป็น 0 แล้ว deploy ใหม่",
+        "ให้ origin ส่ง Cache-Control: no-cache ในไฟล์เวอร์ชันใหม่",
         "สร้าง CloudFront invalidation สำหรับ path `/app.js` หรือ `/*`",
-        "สร้าง Origin Group เพื่อให้ failover ไป origin ที่มีไฟล์ใหม่",
-        "เปลี่ยน Price Class เป็น PriceClass_All เพื่อให้ edge ทุกจุดรีเฟรชไฟล์"
+        "เปิด Origin Shield ใน Region ของ origin เพื่อให้ edge ดึงไฟล์ใหม่"
       ],
-      "answerIndex": 1,
-      "explanation": "**Invalidation** ลบ object ออกจาก edge ทันที ครั้งถัดไป CloudFront ดึงจาก origin ใหม่ ระบุได้ทั้งเฉพาะ path และ `/*` (อีกทางคือใช้ versioned file name) · การเปลี่ยน Max TTL ไม่ล้าง object ที่ cache ไปแล้วและเป็นการแก้ cache policy · Origin Group ทำ failover เมื่อ origin error ไม่เกี่ยวกับ cache เก่า · Price Class เลือกกลุ่ม edge ตามค่าใช้จ่าย ไม่ล้าง cache"
+      "answerIndex": 2,
+      "explanation": "**Invalidation** ลบ object ออกจาก edge ทันที ครั้งถัดไป CloudFront ดึงจาก origin ใหม่ ระบุได้ทั้งเฉพาะ path และ `/*` (อีกทางคือใช้ versioned file name) · การเปลี่ยน Max TTL ไม่ล้าง object ที่ cache ไปแล้วและเป็นการแก้ cache policy · header ใหม่ไม่มีผลกับสำเนาที่ edge เก็บไว้แล้วจนกว่าจะหมด TTL · Origin Shield เป็นชั้น cache เพิ่ม ไม่ได้ล้าง object"
     },
     {
       "q": "origin ส่ง `Cache-Control: max-age=60` มากับ response แต่ distribution ใช้ cache policy ที่ Minimum TTL = 300 วินาที ที่ edge CloudFront จะ cache object นี้นานเท่าใด และเพราะอะไร?",
       "options": [
         "60 วินาที เพราะ CloudFront ทำตาม `max-age` ของ origin เสมอ",
         "86400 วินาที เพราะเมื่อค่า max-age น้อยกว่า Min TTL จะใช้ Default TTL แทน",
-        "300 วินาที เพราะค่าจาก origin ถูกบีบให้ไม่ต่ำกว่า Minimum TTL",
-        "0 วินาที เพราะ max-age น้อยกว่า Min TTL จึงไม่ cache เลย"
+        "0 วินาที เพราะ max-age น้อยกว่า Min TTL จึงไม่ cache เลย",
+        "300 วินาที เพราะค่าจาก origin ถูกบีบให้ไม่ต่ำกว่า Minimum TTL"
       ],
-      "answerIndex": 2,
+      "answerIndex": 3,
       "explanation": "ค่า `max-age` ของ origin ถูก **บีบให้อยู่ระหว่าง Minimum และ Maximum TTL** ถ้าน้อยกว่า Min จะใช้ Min จึงได้ 300 วินาที · การทำตาม max-age ตรง ๆ เกิดเฉพาะเมื่ออยู่ในช่วง Min–Max · Default TTL ใช้เมื่อ origin ไม่ส่ง Cache-Control/Expires เลย ไม่ใช่กรณีนี้ · การไม่ cache เกิดเมื่อ TTL ทั้งหมดเป็น 0 เช่น CachingDisabled"
     },
     {
       "q": "เว็บอีคอมเมิร์ซมี `/images/*` เป็นไฟล์ static บน S3 และ `/api/*` เป็น dynamic บน ALB ทีมต้องการให้ path ต่างกันไปคนละ origin และใช้ cache policy คนละแบบ (static cache นาน, API ไม่ cache) ภายใน **distribution เดียว** ควรทำอย่างไร?",
       "options": [
+        "สร้าง cache behavior ตาม path pattern แต่ละ path แล้วผูก origin และ cache policy ของตัวเอง",
         "สร้าง distribution สองตัวแล้วใช้ Route 53 weighted routing แยก path ไปแต่ละตัว",
         "ใช้ Origin Group ให้ S3 เป็น primary และ ALB เป็น secondary แยกตาม path ที่ต่างกัน",
-        "ใช้ Lambda@Edge ที่ viewer request เขียน cache key ใหม่เพื่อเลือก origin",
-        "สร้าง cache behavior ตาม path pattern แต่ละ path แล้วผูก origin และ cache policy ของตัวเอง"
+        "ใช้ Lambda@Edge ที่ viewer request เขียน cache key ใหม่เพื่อเลือก origin"
       ],
-      "answerIndex": 3,
+      "answerIndex": 0,
       "explanation": "**Cache Behaviors** ตั้ง origin, cache policy, signed URL ฯลฯ ต่างกันตาม **path pattern** ในหนึ่ง distribution; default `*` ประมวลผลเป็นอันสุดท้ายและมีได้อันเดียว · Route 53 weighted ไม่แยกตาม path (และต้องใช้สอง distribution) · Origin Group ใช้ failover เมื่อ primary error ไม่ใช่แยกตาม path · Lambda@Edge ทำได้บางส่วนแต่ซับซ้อนเกินจำเป็นเมื่อมี behavior รองรับอยู่แล้ว"
     },
     {
       "q": "บริษัทต้องการใช้ domain `www.example.com` กับ CloudFront ผ่าน HTTPS โดย origin เป็น ALB ใน Region ap-southeast-1 ทีมขอ certificate จาก ACM ใน ap-southeast-1 แต่ไม่พบให้เลือกใน CloudFront console ควรทำอย่างไร?",
       "options": [
-        "ขอหรือ import certificate ใหม่ใน ACM ที่ Region us-east-1",
         "ย้าย ALB ไปอยู่ us-east-1 เพื่อให้ certificate ปรากฏในรายการ",
+        "ขอหรือ import certificate ใหม่ใน ACM ที่ Region us-east-1",
         "ใช้ certificate ที่สร้างจาก IAM server certificate store ใน ap-southeast-1",
         "ตั้ง Origin Protocol Policy เป็น Match Viewer เพื่อให้ใช้ certificate ของ ALB"
       ],
-      "answerIndex": 0,
+      "answerIndex": 1,
       "explanation": "CloudFront เป็น global service ดังนั้น **ACM certificate ของ custom domain ต้องอยู่ที่ us-east-1** ไม่ว่า origin อยู่ Region ใด · การย้าย ALB ไม่จำเป็นเพราะ certificate ของ viewer ไม่ขึ้นกับ Region ของ origin · certificate ที่อยู่ใน Region อื่นจะไม่ถูกแสดงให้เลือก · Origin Protocol Policy ควบคุมการคุยกับ origin ไม่ใช่ certificate ฝั่ง viewer"
     },
     {
       "q": "แพลตฟอร์มวิดีโอสอนออนไลน์มีไฟล์ HLS หลายร้อยไฟล์ต่อบทเรียน ผู้ใช้ที่ชำระเงินแล้วต้องเข้าถึงทั้งหมดได้โดย **ไม่ต้องเปลี่ยน URL ของแต่ละไฟล์** และเนื้อหาอยู่หลัง CloudFront ควรใช้อะไร?",
       "options": [
         "CloudFront signed URL ที่สร้างแยกให้ทุกไฟล์ในบทเรียน",
-        "CloudFront signed cookies ที่ sign ด้วย private key ของ trusted key group",
         "S3 pre-signed URL ที่สร้างด้วย SDK ให้ทุกไฟล์ในบทเรียน",
-        "Geo restriction แบบ allowlist ตามประเทศของผู้เรียนที่ชำระเงิน"
+        "CloudFront signed cookies ที่ sign ด้วย private key ของ trusted key group",
+        "Origin custom header ลับที่ CloudFront ส่งไป origin พร้อมทุก request"
       ],
-      "answerIndex": 1,
-      "explanation": "**Signed Cookies** ให้สิทธิ์หลายไฟล์พร้อมกันโดยไม่ต้องเปลี่ยน URL แต่ละไฟล์ จึงเหมาะกับ HLS หลายร้อย segment · Signed URL ให้สิทธิ์ทีละไฟล์ ต้องสร้าง URL ใหม่ทุกไฟล์ · S3 pre-signed URL ก็ทีละ object และใช้สิทธิ์ IAM ของผู้สร้าง ไม่ใช่กลไกของ CloudFront · Geo restriction จำกัดตามประเทศ ไม่แยกว่าใครจ่ายเงินแล้ว"
+      "answerIndex": 2,
+      "explanation": "**Signed Cookies** ให้สิทธิ์หลายไฟล์พร้อมกันโดยไม่ต้องเปลี่ยน URL แต่ละไฟล์ จึงเหมาะกับ HLS หลายร้อย segment · Signed URL ให้สิทธิ์ทีละไฟล์ ต้องสร้าง URL ใหม่ทุกไฟล์ · S3 pre-signed URL ก็ทีละ object และใช้สิทธิ์ IAM ของผู้สร้าง ไม่ใช่กลไกของ CloudFront · custom header ลับพิสูจน์ว่า request มาจาก CloudFront แต่ไม่แยกว่าผู้ชมคนไหนจ่ายเงินแล้ว"
     },
     {
       "q": "ทีมกำลังจัดการ key สำหรับ CloudFront signed URL และไม่ต้องการให้ต้องใช้ root account ในการสร้างหรือหมุน key ตามแนวปฏิบัติที่ AWS แนะนำ ควรเลือกวิธีใด?",
       "options": [
         "ใช้ CloudFront key pair ที่สร้างจาก root account แล้วเก็บ private key ไว้",
         "ใช้ IAM access key ของนักพัฒนาเป็นตัว sign URL ที่ CloudFront ตรวจสอบ",
-        "สร้าง public key แล้วจัดกลุ่มเป็น trusted key group ที่ผูกกับ cache behavior",
-        "ใช้ KMS key ของ account เป็นตัว sign แล้วผูกไว้กับ OAC"
+        "ใช้ IAM role ของ backend ที่ assume ผ่าน STS เป็นตัว sign URL",
+        "สร้าง public key แล้วจัดกลุ่มเป็น trusted key group ที่ผูกกับ cache behavior"
       ],
-      "answerIndex": 2,
-      "explanation": "**Trusted Key Group** เป็นวิธีที่แนะนำ ใช้ public key ที่อัปโหลดไว้ และสร้าง/หมุน key ได้โดยไม่ต้องใช้ root · CloudFront Key Pair เป็น legacy ที่ต้องใช้ root account · IAM access key ใช้ sign request ต่อ AWS API ไม่ใช่ signed URL ของ CloudFront · KMS key และ OAC ไม่ใช่กลไก sign URL ของ CloudFront"
+      "answerIndex": 3,
+      "explanation": "**Trusted Key Group** เป็นวิธีที่แนะนำ ใช้ public key ที่อัปโหลดไว้ และสร้าง/หมุน key ได้โดยไม่ต้องใช้ root · CloudFront Key Pair เป็น legacy ที่ต้องใช้ root account · IAM access key ใช้ sign request ต่อ AWS API ไม่ใช่ signed URL ของ CloudFront · STS credentials ของ role ไม่ใช่ key ที่ CloudFront ใช้ตรวจ signed URL"
     },
     {
       "q": "แอปมีเนื้อหา premium ที่ต้องแจก URL อายุสั้นให้ผู้ใช้ และมีไฟล์ถูกเก็บบน origin หลายแบบ (S3 และ EC2) ทีมงานสับสนระหว่าง CloudFront signed URL กับ S3 pre-signed URL ข้อใดคือเหตุผลที่ถูกต้องในการเลือก CloudFront signed URL เมื่อเนื้อหาให้บริการผ่าน CloudFront?",
       "options": [
+        "ใช้ได้กับทุก origin ผ่าน edge และยังได้ประโยชน์จากการ cache",
         "ใช้สิทธิ์ IAM ของผู้สร้าง URL เข้าถึง S3 โดยตรงโดยข้าม CloudFront",
         "รองรับเฉพาะ origin ที่เป็น S3 และต้องเปิด bucket เป็น public ก่อน",
-        "ไม่ต้องมี key ใด ๆ เพราะ CloudFront ตรวจสิทธิ์จาก IAM ของผู้เรียก",
-        "ใช้ได้กับทุก origin ผ่าน edge และยังได้ประโยชน์จากการ cache"
+        "ไม่ต้องมี key ใด ๆ เพราะ CloudFront ตรวจสิทธิ์จาก IAM ของผู้เรียก"
       ],
-      "answerIndex": 3,
+      "answerIndex": 0,
       "explanation": "**CloudFront Signed URL** ให้สิทธิ์ที่ edge ครอบคลุม **ทุก origin** และ leverage caching โดย sign ด้วย key ของ trusted key group · การใช้สิทธิ์ IAM ของผู้สร้าง URL เข้า S3 โดยตรงคือพฤติกรรมของ **S3 pre-signed URL** ไม่ใช่ของ CloudFront · CloudFront signed URL ไม่จำกัดแค่ S3 และไม่ต้องเปิด bucket เป็น public · ต้องมี private key sign เสมอ ไม่ได้ตรวจจาก IAM ของผู้เรียก"
     },
     {
       "q": "บริษัทสื่อมีสิทธิ์เผยแพร่ซีรีส์เฉพาะในญี่ปุ่นและเกาหลีใต้ และต้องการให้ CloudFront **ปฏิเสธ request จากประเทศอื่นทั้งหมด** โดยไม่แก้โค้ดของ origin ควรตั้งค่าอย่างไร?",
       "options": [
-        "เปิด CloudFront geo restriction แบบ allowlist ระบุ JP และ KR",
         "ใช้ Route 53 geolocation routing ส่งประเทศอื่นไปหน้า error บน origin",
+        "เปิด CloudFront geo restriction แบบ allowlist ระบุ JP และ KR",
         "ใช้ signed cookies ที่ออกให้เฉพาะผู้ใช้ที่ IP อยู่ในญี่ปุ่นและเกาหลีใต้",
         "ตั้ง Security Group ของ origin ให้รับเฉพาะ IP range ของสองประเทศนั้น"
       ],
-      "answerIndex": 0,
+      "answerIndex": 1,
       "explanation": "**Geo Restriction** ที่ระดับ distribution มี allowlist/blocklist ตามประเทศ โดยไม่ต้องแก้ origin · Route 53 geolocation ควบคุมการตอบ DNS ไม่ได้บล็อกการเข้า CloudFront โดยตรง และต้องมี origin รองรับ · signed cookies ต้องเขียน logic ออกสิทธิ์เพิ่มเอง ซับซ้อนเกินจำเป็น · Security Group ของ origin เห็นแค่ IP ของ CloudFront ไม่ใช่ผู้ใช้จริง"
     },
     {
       "q": "ทีมการตลาดต้องการลดค่าใช้จ่าย CloudFront ของเว็บที่ผู้ใช้ส่วนใหญ่อยู่ในอเมริกาเหนือและยุโรป โดยยอมรับ latency ที่สูงขึ้นสำหรับผู้ใช้ในเอเชียและอเมริกาใต้ได้ ควรปรับตั้งค่าใด?",
       "options": [
         "เลือก PriceClass_All เพื่อให้ทุก edge location ช่วยกระจาย traffic ให้ถูกลง",
+        "เปิด Origin Shield ที่ us-east-1 เพื่อลดค่า data transfer ของ CloudFront",
         "เลือก Price Class 100 เพื่อใช้ edge เฉพาะ region ที่ราคาถูกที่สุด",
-        "ปิด Regional Edge Caches เพื่อให้ edge ดึงจาก origin โดยตรงน้อยลง",
         "ตั้ง geo restriction แบบ blocklist ที่ block เอเชียและอเมริกาใต้"
       ],
-      "answerIndex": 1,
-      "explanation": "ค่า CloudFront ต่างกันตาม region ของ edge; **Price Class 100/200** จำกัดการใช้ edge ในกลุ่มที่ถูกกว่า แลกกับ latency ของบางพื้นที่ ตรงกับที่โจทย์ยอมรับ · PriceClass_All ใช้ edge ทุกจุดและแพงที่สุด · Regional Edge Cache ไม่ใช่ตัวเลือกคุมราคาและช่วยเพิ่ม hit ratio · geo blocklist บล็อกผู้ใช้ทิ้ง ซึ่งไม่ใช่เจตนา (ยอมรับแค่ latency สูงขึ้น)"
+      "answerIndex": 2,
+      "explanation": "ค่า CloudFront ต่างกันตาม region ของ edge; **Price Class 100/200** จำกัดการใช้ edge ในกลุ่มที่ถูกกว่า แลกกับ latency ของบางพื้นที่ ตรงกับที่โจทย์ยอมรับ · PriceClass_All ใช้ edge ทุกจุดและแพงที่สุด · Origin Shield เป็นชั้น cache เพิ่มที่คิดค่าบริการเพิ่ม ไม่ใช่ตัวคุมราคา edge · geo blocklist บล็อกผู้ใช้ทิ้ง ซึ่งไม่ใช่เจตนา (ยอมรับแค่ latency สูงขึ้น)"
     },
     {
-      "q": "เว็บ static ให้บริการจาก S3 bucket ใน us-east-1 ผ่าน CloudFront ทีมต้องการให้ site ยังใช้งานได้ **เมื่อ S3 ของ Region หลักตอบ 5xx** โดยไม่ต้องเปลี่ยน URL และมี bucket สำรองใน eu-west-1 ที่ sync ด้วย Cross-Region Replication แล้ว ควรทำอย่างไร?",
+      "q": "เว็บ static ให้บริการจาก S3 bucket ใน us-east-1 ผ่าน CloudFront ทีมต้องการให้ site ยังใช้งานได้ **เมื่อ S3 ของ Region หลักตอบ 5xx** โดยไม่ต้องเปลี่ยน URL และต้องใช้ฟีเจอร์ failover ของ CloudFront เอง มี bucket สำรองใน eu-west-1 ที่ sync ด้วย Cross-Region Replication แล้ว ควรทำอย่างไร?",
       "options": [
         "สร้าง cache behavior แยกอีกอันที่ชี้ไป bucket eu-west-1 สำหรับ path เดียวกันนี้",
         "ใช้ Global Accelerator ชี้ไป bucket ทั้งสองแล้วให้ health check สลับให้",
-        "สร้าง Origin Group โดยให้ bucket us-east-1 เป็น primary และ eu-west-1 เป็น secondary",
-        "เพิ่ม Default TTL เป็น 1 ปีเพื่อให้ edge เก็บไฟล์ไว้ก่อนที่ origin จะล่ม"
+        "ตั้ง custom error response ให้เปลี่ยน 5xx เป็นการดึงไฟล์จาก bucket eu-west-1",
+        "สร้าง Origin Group โดยให้ bucket us-east-1 เป็น primary และ eu-west-1 เป็น secondary"
       ],
-      "answerIndex": 2,
-      "explanation": "**Origin Group** ทำ origin failover: เมื่อ primary ตอบ status ที่กำหนด (เช่น 500, 502, 503, 504) CloudFront ไปใช้ secondary อัตโนมัติ โดยรวมกับ S3 CRR ได้ · cache behavior ที่ path เดียวกันซ้ำกันไม่สลับอัตโนมัติ · Global Accelerator รองรับ ALB/NLB/EC2/EIP ไม่ใช่ S3 bucket · TTL ยาวช่วยเฉพาะ object ที่ cache แล้ว ไม่ครอบคลุม object ที่ยังไม่ถูก cache"
+      "answerIndex": 3,
+      "explanation": "**Origin Group** ทำ origin failover: เมื่อ primary ตอบ status ที่กำหนด (เช่น 500, 502, 503, 504) CloudFront ไปใช้ secondary อัตโนมัติ โดยรวมกับ S3 CRR ได้ · cache behavior ที่ path เดียวกันซ้ำกันไม่สลับอัตโนมัติ · Global Accelerator รองรับ ALB/NLB/EC2/EIP ไม่ใช่ S3 bucket · custom error response แสดงหน้า error ที่กำหนด ไม่ใช่การสลับไป origin อื่น"
     },
     {
       "q": "หน้า checkout ส่งเลขบัตรเครดิตผ่าน HTTP POST ผ่าน CloudFront ไปยัง ALB และ web server ก่อนถึง payment service ฝ่าย security ต้องการให้ข้อมูลเลขบัตร **ไม่ถูกเห็นเป็น plaintext** โดย ALB, web server และ log ใด ๆ ระหว่างทาง มีเพียง payment service ที่อ่านได้ ควรใช้อะไร?",
       "options": [
+        "CloudFront field-level encryption (public key ที่ edge, private key ที่ payment service)",
         "บังคับ Viewer Protocol Policy เป็น HTTPS Only และ origin protocol เป็น HTTPS Only ตลอดเส้นทาง",
         "เปิด SSE-KMS บน S3 และ DynamoDB ที่ payment service ใช้เก็บผลธุรกรรมทั้งหมด",
-        "ผูก AWS WAF web ACL ที่ CloudFront เพื่อ block request ที่มีเลขบัตร",
-        "CloudFront field-level encryption (public key ที่ edge, private key ที่ payment service)"
+        "ผูก AWS WAF web ACL ที่ CloudFront เพื่อ block request ที่มีเลขบัตร"
       ],
-      "answerIndex": 3,
+      "answerIndex": 0,
       "explanation": "**Field-Level Encryption** เข้ารหัสเฉพาะ field ที่กำหนดตั้งแต่ edge ด้วย public key และถอดรหัสได้เฉพาะ component ที่ถือ private key (payment service) แม้ผ่าน ALB/web server/log ก็ยังเป็น ciphertext · HTTPS ป้องกันแค่ระหว่างทางและถูกถอดที่ ALB/web server · SSE-KMS เข้ารหัสข้อมูลที่เก็บ ไม่ใช่ form field ที่ edge · WAF กรอง request แต่ไม่ได้เข้ารหัสข้อมูล"
     },
     {
       "q": "ทีมต้องการ rewrite URL และเพิ่ม security header (เช่น HSTS) ให้ทุก response ของเว็บที่มี traffic หลายล้าน request ต่อวินาที โดยต้องการ **latency ต่ำสุดและต้นทุนต่ำ** และโค้ดไม่ต้องเรียกบริการภายนอก ควรเลือกอะไร?",
       "options": [
-        "CloudFront Functions ที่ viewer request/response ด้วย JavaScript",
         "Lambda@Edge ที่ origin response ด้วย Node.js",
-        "Lambda ธรรมดาหลัง API Gateway แล้วให้ CloudFront เรียกแต่ละ request",
+        "CloudFront Functions ที่ viewer request/response ด้วย JavaScript",
+        "CloudFront response headers policy ที่ตั้ง HSTS และ rewrite URL",
         "AWS WAF custom rule ที่ใส่ header ให้ทุก response"
       ],
-      "answerIndex": 0,
-      "explanation": "**CloudFront Functions** รันที่ edge location มี sub-millisecond startup scale ถึงล้าน req/sec เหมาะ header manipulation, URL rewrite/redirect, JWT validation แบบเบา และ viewer request/response เท่านั้น · Lambda@Edge รันที่ regional edge cache scale ต่ำกว่าและแพงกว่า เหมาะงานที่ต้อง network access · Lambda ผ่าน API Gateway เพิ่ม hop และต้นทุน · WAF กรอง request ไม่ได้แก้ response header"
+      "answerIndex": 1,
+      "explanation": "**CloudFront Functions** รันที่ edge location มี sub-millisecond startup scale ถึงล้าน req/sec เหมาะ header manipulation, URL rewrite/redirect และ viewer request/response เท่านั้น · Lambda@Edge รันที่ regional edge cache scale ต่ำกว่าและแพงกว่า เหมาะงานที่ต้อง network access · response headers policy เพิ่ม security header ได้ แต่ rewrite URL ไม่ได้ · WAF กรอง request ไม่ได้แก้ response header ของเว็บ"
     },
     {
       "q": "ทีมต้องการให้ CloudFront เรียก DynamoDB เพื่อตรวจสอบสิทธิ์ผู้ใช้ก่อนส่งต่อ request ไป origin (ที่ origin request) โดยใช้ Python และต้องมี network access ควรเลือกอะไร?",
       "options": [
         "CloudFront Functions ที่ trigger viewer request",
-        "Lambda@Edge ที่ trigger origin request",
         "CloudFront Functions ที่ trigger origin request พร้อมเรียก DynamoDB SDK",
+        "Lambda@Edge ที่ trigger origin request",
         "Origin request policy ที่ส่ง header ผู้ใช้ไปให้ DynamoDB ตรวจสอบ"
       ],
-      "answerIndex": 1,
+      "answerIndex": 2,
       "explanation": "**Lambda@Edge** มี network access, ใช้ Node.js/Python ได้ และรองรับทั้ง 4 จุด (viewer/origin request/response) จึงเหมาะกับงานที่ต้องเรียก DynamoDB · CloudFront Functions ไม่มี network/file access และทำงานได้แค่ viewer request/response · origin request policy กำหนดแค่ค่าที่ส่งไป origin ไม่รันโค้ดหรือเรียก DynamoDB"
     },
     {
@@ -1212,55 +1212,299 @@ const topic: Topic = {
       "options": [
         "Amazon CloudFront พร้อม cache policy แบบ CachingDisabled",
         "Route 53 latency-based routing พร้อม health check",
-        "AWS Global Accelerator ที่ให้ static anycast IP 2 ตัว",
-        "Application Load Balancer ที่เปิด cross-zone load balancing"
+        "Network Load Balancer ที่เปิด cross-zone load balancing",
+        "AWS Global Accelerator ที่ให้ static anycast IP 2 ตัว"
       ],
-      "answerIndex": 2,
-      "explanation": "**Global Accelerator** ให้ **2 static anycast IP**, รองรับ TCP/UDP, route ผ่าน AWS backbone และ health check พร้อม failover ภายในไม่กี่วินาที ไม่ cache · CloudFront เน้น HTTP content caching และใช้ DNS name ไม่มี static IP ตายตัว · Route 53 ทำงานระดับ DNS ซึ่งโดน DNS cache หน่วง failover และไม่ให้ static IP · cross-zone ALB ไม่รองรับ UDP และไม่ข้าม Region"
+      "answerIndex": 3,
+      "explanation": "**Global Accelerator** ให้ **2 static anycast IP**, รองรับ TCP/UDP, route ผ่าน AWS backbone และ health check พร้อม failover ภายในไม่กี่วินาที ไม่ cache · CloudFront เน้น HTTP/HTTPS content delivery ไม่รองรับ UDP ตามโจทย์ · Route 53 ทำงานระดับ DNS ซึ่งโดน DNS cache หน่วง failover และไม่ให้ static IP · NLB รองรับ UDP แต่ cross-zone ทำงานภายใน Region เดียว ไม่ข้าม Region"
     },
     {
       "q": "ทีมมีเว็บข่าวที่ต้องแสดงภาพและวิดีโอ HLS ให้ผู้ชมทั่วโลกโหลดเร็วและลดภาระ origin แต่ผู้บริหารเข้าใจผิดว่าควรใช้ Global Accelerator แทน CloudFront เพราะ \"วิ่งผ่าน AWS backbone เหมือนกัน\" ข้อใดอธิบายเหตุผลที่ควรเลือก CloudFront ได้ถูกต้อง?",
       "options": [
-        "Global Accelerator รองรับเฉพาะ UDP จึงใช้กับเว็บ HTTP ไม่ได้เลยในทางปฏิบัติ",
-        "CloudFront ให้ static IP คงที่ จึงเหมาะกับการ whitelist บน firewall ของผู้ชมทุกคน",
-        "Global Accelerator มี DDoS protection ส่วน CloudFront ไม่มี AWS Shield",
-        "CloudFront cache เนื้อหาที่ edge ลด load ที่ origin ส่วน Global Accelerator ไม่ cache"
+        "CloudFront cache เนื้อหาที่ edge ลด load ที่ origin ส่วน Global Accelerator ไม่ cache",
+        "Global Accelerator ไม่รองรับ HTTP/HTTPS traffic ไปยัง ALB จึงใช้กับเว็บไม่ได้",
+        "CloudFront ใช้ AWS backbone ส่วน Global Accelerator ไม่ใช้",
+        "Global Accelerator มี DDoS protection ส่วน CloudFront ไม่มี AWS Shield"
       ],
-      "answerIndex": 3,
-      "explanation": "สำหรับ **cacheable web content** (static, media HLS/DASH) เลือก **CloudFront** เพราะ cache ที่ edge ลด latency และ load ที่ origin · Global Accelerator เป็น network proxy ไม่ cache · Global Accelerator รองรับทั้ง TCP และ UDP ไม่ใช่เฉพาะ UDP · CloudFront ไม่มี static IP ตายตัว (Global Accelerator ต่างหากที่มี) · ทั้งคู่มี DDoS protection ผ่าน AWS Shield"
+      "answerIndex": 0,
+      "explanation": "สำหรับ **cacheable web content** (static, media HLS/DASH) เลือก **CloudFront** เพราะ cache ที่ edge ลด latency และ load ที่ origin · Global Accelerator เป็น network proxy ไม่ cache · Global Accelerator รองรับ TCP/UDP รวมถึง HTTP/HTTPS ไปยัง ALB ใช้ได้ แต่ไม่มีประโยชน์ด้านการ cache · ทั้งคู่ใช้ AWS global network · ทั้งคู่ได้ DDoS protection พื้นฐานจาก AWS Shield Standard"
     },
     {
       "q": "ทีม DevOps ต้องการติดตาม request ที่เข้า CloudFront แบบเกือบ real-time เพื่อวิเคราะห์ประสิทธิภาพและตอบสนองทันที โดยต้องการเลือก sampling rate และเฉพาะ cache behavior ที่สนใจเพื่อคุมต้นทุน ควรใช้อะไร?",
       "options": [
-        "CloudFront real-time logs ส่งไป Kinesis Data Streams",
         "CloudFront standard logs ที่ส่งไป S3 bucket ปลายทาง",
-        "AWS Config rule ที่ตรวจ distribution เป็นระยะ",
+        "CloudFront real-time logs ส่งไป Kinesis Data Streams",
+        "CloudWatch metrics ของ distribution ที่เปิด additional metrics",
         "S3 server access logs ของ bucket ที่เป็น origin"
       ],
-      "answerIndex": 0,
-      "explanation": "**Real-Time Logs** ส่ง log ไป **Kinesis Data Streams** แบบเกือบ real-time เลือก sampling rate (1–100%) fields และ cache behavior ได้ (ต้องมี IAM role ให้ CloudFront เขียนลง stream) · standard logs ส่งไป S3 แบบหน่วงเวลา · AWS Config ตรวจ configuration ไม่ใช่ request log · S3 access logs เห็นเฉพาะ request ที่มาถึง S3 (cache hit ที่ edge จะไม่เห็น)"
+      "answerIndex": 1,
+      "explanation": "**Real-Time Logs** ส่ง log ไป **Kinesis Data Streams** แบบเกือบ real-time เลือก sampling rate (1–100%) fields และ cache behavior ได้ (ต้องมี IAM role ให้ CloudFront เขียนลง stream) · standard logs ส่งไป S3 แบบหน่วงเวลา และไม่มีตัวเลือก sampling · CloudWatch metrics เป็นค่ารวม ไม่ใช่ log รายคำขอ · S3 access logs เห็นเฉพาะ request ที่มาถึง S3 (cache hit ที่ edge จะไม่เห็น)"
     },
     {
       "q": "ผู้ดูแลตั้ง S3 bucket เป็น origin ผ่าน **S3 static website endpoint** แล้วต้องการให้ CloudFront ติดต่อกับ origin ผ่าน HTTPS และล็อก bucket ให้เข้าได้ผ่าน CloudFront เท่านั้น แต่ทำไม่ได้ ควรแก้อย่างไร?",
       "options": [
         "คง website endpoint แล้วตั้ง Origin Protocol Policy เป็น HTTPS Only",
-        "เปลี่ยนไปใช้ S3 REST endpoint เป็น origin พร้อม OAC",
         "คง website endpoint แล้วเพิ่ม OAI ให้ bucket policy อนุญาต",
-        "คง website endpoint แล้วให้ ACM certificate ที่ us-east-1 ผูกกับ bucket"
+        "เปลี่ยนไปใช้ S3 REST endpoint เป็น origin พร้อม OAC",
+        "คง website endpoint แล้วจำกัดการอ่านด้วย Referer header ลับใน bucket policy"
       ],
-      "answerIndex": 1,
-      "explanation": "S3 **static website endpoint** ไม่รองรับ HTTPS ฝั่ง origin จึงเป็น custom origin ที่คุยด้วย HTTP เท่านั้น ถ้าต้องการ HTTPS และล็อกการเข้าถึง ให้ใช้ **S3 REST endpoint + OAC** · ตั้ง HTTPS Only กับ website endpoint จะเชื่อมต่อไม่ได้ · OAI/OAC ใช้กับ REST endpoint ไม่ใช่ website endpoint · ACM certificate ไม่ผูกกับ bucket"
+      "answerIndex": 2,
+      "explanation": "S3 **static website endpoint** ไม่รองรับ HTTPS ฝั่ง origin จึงเป็น custom origin ที่คุยด้วย HTTP เท่านั้น ถ้าต้องการ HTTPS และล็อกการเข้าถึง ให้ใช้ **S3 REST endpoint + OAC** · ตั้ง HTTPS Only กับ website endpoint จะเชื่อมต่อไม่ได้ · OAI/OAC ใช้กับ REST endpoint ไม่ใช่ website endpoint · การจำกัดด้วย Referer ลับแม้ล็อกการเข้าถึงได้บางส่วนแต่ยังเป็น HTTP จึงไม่ตอบโจทย์ HTTPS"
     },
     {
       "q": "ทีมตั้ง Minimum TTL = 3600 วินาที ใน cache policy แล้วพบว่าหน้าบางหน้าที่ origin ส่ง `Cache-Control: no-store` ยังถูก cache ที่ edge นานหนึ่งชั่วโมง ทีมต้องการให้ CloudFront **เคารพ no-store ของ origin** สำหรับหน้าเหล่านั้น ควรทำอย่างไร?",
       "options": [
         "ตั้ง Maximum TTL เป็น 0 และคง Minimum TTL เดิมไว้ที่ 3600",
         "ตั้ง Default TTL เป็น 0 และคง Minimum TTL เดิมไว้ที่ 3600",
-        "ตั้ง Minimum TTL เป็น 0 ใน cache policy ของ behavior นั้น",
-        "สร้าง invalidation `/*` ทุกชั่วโมงเพื่อล้างหน้าที่ถูก cache"
+        "สร้าง invalidation `/*` ทุกชั่วโมงเพื่อล้างหน้าที่ถูก cache",
+        "ตั้ง Minimum TTL เป็น 0 ใน cache policy ของ behavior นั้น"
+      ],
+      "answerIndex": 3,
+      "explanation": "ถ้า **Min TTL > 0** CloudFront จะ cache อย่างน้อยเท่า Min TTL **แม้ origin ส่ง no-cache/no-store/private** ดังนั้นต้องตั้ง Min TTL = 0 จึงจะเคารพ header ของ origin · Max TTL = 0 ขัดกับ Min และไม่ใช่วิธีที่ทำให้เคารพ origin (Min ยังบังคับอยู่) · Default TTL ใช้เฉพาะเมื่อ origin ไม่ส่ง header · invalidation เป็นการแก้ปลายเหตุและเสียค่าใช้จ่ายเมื่อเกินโควต้าฟรี"
+    }
+  ],
+  "examQuestions": [
+    {
+      "q": "บริษัทแฟชั่นออนไลน์เก็บรูปสินค้าใน bucket `fashion-img` ซึ่งเข้ารหัสด้วย SSE-KMS ด้วย customer managed key และให้บริการผ่าน CloudFront ปัจจุบันทีม security พบว่าผู้ใช้บางคนเรียก URL ของ S3 ตรงได้ จึงต้องการ **ล็อก bucket ให้ถูกอ่านผ่าน CloudFront เท่านั้น** ตามแนวปฏิบัติที่ AWS แนะนำในปัจจุบัน และไม่ต้องการเปลี่ยนการเข้ารหัสของ bucket ควรใช้อะไร?",
+      "options": [
+        "Origin Access Identity (OAI) แล้วตั้ง bucket policy อนุญาต canonical user ของ OAI พร้อมให้สิทธิ์ใช้ KMS key ในนาม OAI",
+        "Origin Access Control (OAC) แล้วตั้ง bucket policy อนุญาต `cloudfront.amazonaws.com` ตาม `AWS:SourceArn` ของ distribution",
+        "คง bucket เป็น public แล้วให้ CloudFront ส่ง custom header ลับไป origin และให้ bucket policy ตรวจ header นั้นก่อนอนุญาต",
+        "สร้าง S3 pre-signed URL ให้ทุก request ที่ผ่านมาจาก CloudFront แล้วปิด public access ของ bucket ทั้งหมด"
+      ],
+      "answerIndex": 1,
+      "explanation": "**OAC** เป็นวิธีที่ AWS แนะนำและทดแทน OAI โดย **รองรับ SSE-KMS** ใช้ bucket policy อนุญาต service principal ของ CloudFront ตาม `AWS:SourceArn` ของ distribution (และให้สิทธิ์ key policy แก่ CloudFront) · OAI เป็น legacy และไม่รองรับ SSE-KMS จึงอ่านไม่ได้ต่อให้ให้สิทธิ์ key · bucket public ที่ตรวจ header ลับยังเปิดช่องให้คนที่รู้ค่า header เข้าตรงได้ และขัดกับการล็อกเข้าถึง · pre-signed URL ของ S3 ไม่ใช่กลไกให้ CloudFront อ่าน origin และเพิ่มภาระสร้าง URL ทุก request"
+    },
+    {
+      "q": "บริษัทธนาคารเปิดเว็บ internet banking บน ALB ที่อยู่ใน private subnet ของ VPC ซึ่งกำลังเตรียมใช้ CloudFront นำหน้าเพื่อกระจาย traffic และลดภาระ origin ทีม security ไม่อนุญาตให้ ALB มี public IP และไม่ต้องการดูแลการ sync รายการ IP range ของ CloudFront ใน Security Group ให้ทันสมัยตลอดเวลา แต่ต้องการให้ CloudFront เป็นทางเข้า **เพียงทางเดียว** ควรออกแบบอย่างไร?",
+      "options": [
+        "เปลี่ยน ALB เป็นแบบ internet-facing และตั้ง Security Group ให้รับเฉพาะ managed prefix list ของ CloudFront origin-facing",
+        "สร้าง AWS Global Accelerator ชี้ไปที่ ALB แล้วตั้งให้ CloudFront ใช้ static anycast IP ของ accelerator เป็น origin",
+        "ใช้ CloudFront VPC Origin ชี้ไปที่ ALB ใน private subnet โดยให้ Security Group ของ ALB อนุญาตการเชื่อมต่อจาก CloudFront",
+        "สร้าง Site-to-Site VPN จาก CloudFront edge location เข้า VPC แล้วอ้างอิง private IP ของ ALB เป็น origin"
       ],
       "answerIndex": 2,
-      "explanation": "ถ้า **Min TTL > 0** CloudFront จะ cache อย่างน้อยเท่า Min TTL **แม้ origin ส่ง no-cache/no-store/private** ดังนั้นต้องตั้ง Min TTL = 0 จึงจะเคารพ header ของ origin · Max TTL = 0 ขัดกับ Min และไม่ใช่วิธีที่ทำให้เคารพ origin (Min ยังบังคับอยู่) · Default TTL ใช้เฉพาะเมื่อ origin ไม่ส่ง header · invalidation เป็นการแก้ปลายเหตุและเสียค่าใช้จ่ายเมื่อเกินโควต้าฟรี"
+      "explanation": "**VPC Origin** ให้ CloudFront ส่ง traffic ไป ALB/NLB/EC2 ใน private subnet ได้โดยตรง จึงไม่ต้องเปิด origin เป็น public และ CloudFront เป็นจุดเข้าเดียว · ALB internet-facing + prefix list จำกัดการเข้าถึงได้ แต่ ALB ต้องมี public IP ซึ่งขัดกับเงื่อนไข · Global Accelerator ไม่ใช่ทางเข้าแบบ private ของ CloudFront origin และต้องเปิด ALB ให้เข้าถึงได้ผ่าน endpoint อื่นเพิ่มเติม · CloudFront edge ไม่ได้อยู่ใน VPC ของลูกค้าและไม่มี VPN ฝั่ง edge ให้ตั้ง จึงใช้ private IP ตรง ๆ ไม่ได้"
+    },
+    {
+      "q": "เว็บข่าวใช้ CloudFront นำหน้า origin ที่ตอบเนื้อหาคนละภาษาตามค่า header `Accept-Language` (th, en, ja) แต่หลังเปิดใช้ CloudFront ผู้ใช้ทุกภาษากลับได้หน้าภาษาเดียวกันตามผู้เข้าชมรายแรกที่ถูก cache ไว้ ปัจจุบันใช้ managed policy `CachingOptimized` ทีมต้องการแก้ปัญหานี้โดยยัง **รักษา cache hit ratio ให้สูงที่สุดเท่าที่เป็นไปได้** ควรทำอย่างไร?",
+      "options": [
+        "เปลี่ยนเป็น managed policy `CachingDisabled` เพื่อให้ทุก request ไปถึง origin และได้ภาษาตรงกับผู้ใช้เสมอ",
+        "สร้าง cache policy ที่ใส่ viewer headers ทั้งหมดเข้า cache key เพื่อให้ cache แยกตามผู้ใช้อย่างครบถ้วน",
+        "ส่ง `Accept-Language` ไป origin ผ่าน origin request policy โดยคง cache key เดิมไว้ไม่เปลี่ยน",
+        "สร้าง cache policy ที่ใส่เฉพาะ header `Accept-Language` และ normalize ค่าให้เหลือไม่กี่ภาษาเข้า cache key"
+      ],
+      "answerIndex": 3,
+      "explanation": "เนื้อหาต่างกันตามภาษา จึงต้องใส่ **เฉพาะ header ที่ทำให้ response ต่างกัน** เข้า **cache key** ผ่าน cache policy เพื่อแยก cache ตามภาษาโดยยังมี hit ratio ดี (ควร normalize ค่า header ดิบที่หลากหลายให้เหลือไม่กี่ค่า เช่น ด้วย CloudFront Function เพื่อไม่ให้ cache แตกเป็นจำนวนมาก) · CachingDisabled ทำให้ hit ratio เป็นศูนย์ · ใส่ headers ทั้งหมดทำให้ cache แตกเป็นจำนวนมาก hit ratio ตก · origin request policy ส่งค่าไป origin แต่ไม่เข้า cache key จึงยังคง cache ตัวเดียวและปัญหาเดิมไม่หาย"
+    },
+    {
+      "q": "แอปของบริษัทสื่อต้องการให้ origin ได้รับค่า `User-Agent` และ `CloudFront-Viewer-Country` เพื่อบันทึก analytics โดยเนื้อหาที่ตอบกลับเหมือนกันสำหรับทุกผู้ใช้ ปัจจุบัน cache hit ratio ดีมากและทีมไม่ต้องการให้ตัวเลขนี้ลดลง ต้องการส่งค่าทั้งสองไป origin ใน request ที่เป็น cache miss ควรตั้งค่าอย่างไร?",
+      "options": [
+        "สร้าง origin request policy ที่ส่ง header ทั้งสองไป origin และคง cache key เดิมไว้",
+        "เพิ่ม header ทั้งสองเข้า cache key ใน cache policy เพื่อให้ CloudFront ส่งต่อค่าไปยัง origin ได้",
+        "ใช้ Lambda@Edge ที่ viewer response เพื่อใส่ header ทั้งสองลงใน response กลับไปยังผู้ใช้ให้ origin เห็น",
+        "ตั้ง origin custom headers ในค่า origin config เป็น `User-Agent` และ `CloudFront-Viewer-Country` เพื่อให้ origin ได้ค่าของผู้ใช้แต่ละราย"
+      ],
+      "answerIndex": 0,
+      "explanation": "**Origin Request Policy** ระบุ headers/cookies/query strings (รวม CloudFront headers เช่น `CloudFront-Viewer-Country`) ที่ส่งไป origin **โดยไม่เข้า cache key** จึงไม่ทำให้ cache แตก · ใส่ใน cache key จะส่งค่าไป origin ได้ แต่ทำให้ cache แยกเป็นหลายเวอร์ชันและ hit ratio ลดลง · Lambda@Edge ที่ viewer response ทำงานหลัง origin ตอบแล้ว ไม่ได้ส่งค่าไป origin · origin custom headers เป็นค่าคงที่ที่ตั้งไว้ ไม่ใช่ค่าจริงของผู้ใช้แต่ละราย"
+    },
+    {
+      "q": "บริษัทขายตั๋วคอนเสิร์ตให้บริการ `app.js` ผ่าน CloudFront โดย cache policy ตั้ง Default TTL 1 วัน ทีมเพิ่ง deploy เวอร์ชันใหม่ที่แก้บั๊กชำระเงินและต้องการให้ผู้ใช้ได้รับไฟล์ใหม่ **ทันที** โดยไม่รอ TTL หมด และไม่ต้องแก้ cache policy หรือเปลี่ยนชื่อไฟล์ใน HTML ที่ deploy ไปแล้ว ควรทำอย่างไร?",
+      "options": [
+        "ลด Maximum TTL ของ cache policy เป็น 0 แล้ว deploy ใหม่ เพื่อให้ edge ทุกแห่งทิ้งสำเนาเก่าที่ cache ไว้",
+        "สร้าง CloudFront invalidation สำหรับ path `/app.js`",
+        "เพิ่ม origin ตัวที่สองใน Origin Group ที่มีไฟล์ใหม่ เพื่อให้ CloudFront failover ไปดึงไฟล์เวอร์ชันล่าสุดทันที",
+        "เปลี่ยน Price Class เป็น `PriceClass_All` เพื่อให้ edge location ทุกแห่งรีเฟรชไฟล์จาก origin ใหม่"
+      ],
+      "answerIndex": 1,
+      "explanation": "**Invalidation** ลบ object ออกจาก edge ทันที ครั้งถัดไป CloudFront ดึงจาก origin ใหม่ ระบุได้ทั้งเฉพาะ path และ `/*` (อีกทางคือใช้ versioned file name ซึ่งเงื่อนไขนี้ไม่อนุญาตให้เปลี่ยนชื่อไฟล์) · การลด Max TTL มีผลกับ object ที่ cache ใหม่ ไม่ล้างสำเนาที่อยู่ใน cache แล้ว · Origin Group ทำ failover เมื่อ origin ตอบ error ไม่ได้บังคับรีเฟรชไฟล์ที่ cache ไว้ · Price Class กำหนดว่าใช้ edge กลุ่มใดเพื่อเรื่องค่าใช้จ่าย ไม่เกี่ยวกับการล้าง cache"
+    },
+    {
+      "q": "origin ของเว็บบริษัทหนึ่งตอบ `Cache-Control: max-age=60` กลับมากับ response ของ `/promo.json` ขณะที่ distribution ใช้ cache policy ที่ Minimum TTL = 300 วินาที, Default TTL = 86400 วินาที และ Maximum TTL = 31536000 วินาที ทีมต้องการทราบว่า CloudFront จะเก็บ object นี้ไว้ที่ edge นานเท่าใด เพื่อวางแผนการอัปเดตโปรโมชัน ผลเป็นอย่างไร?",
+      "options": [
+        "60 วินาที เพราะ CloudFront ทำตามค่า `max-age` ที่ origin ส่งมาเสมอโดยไม่คำนึงถึง Minimum TTL",
+        "86400 วินาที เพราะเมื่อ `max-age` ต่ำกว่า Minimum TTL CloudFront จะกลับไปใช้ Default TTL แทน",
+        "300 วินาที เพราะค่าจาก origin ที่ต่ำกว่า Minimum TTL ถูกปรับขึ้นเป็น Minimum TTL",
+        "31536000 วินาที เพราะเมื่อ `max-age` ต่ำกว่า Minimum TTL CloudFront จะเลือกใช้ Maximum TTL แทน"
+      ],
+      "answerIndex": 2,
+      "explanation": "ค่า `max-age` จาก origin ถูก **บีบให้อยู่ระหว่าง Minimum และ Maximum TTL** ถ้าน้อยกว่า Min จะใช้ Min จึงได้ **300 วินาที** · การทำตาม max-age ตรง ๆ เกิดเฉพาะเมื่ออยู่ในช่วง Min-Max · Default TTL ใช้เฉพาะเมื่อ origin ไม่ส่ง Cache-Control/Expires เลย และ Maximum TTL เป็นเพดานบนเท่านั้น · ค่าที่ต่ำกว่า Min ไม่ได้ทำให้ไม่ cache แต่ถูกปรับขึ้นเป็น Min"
+    },
+    {
+      "q": "แพลตฟอร์มอีคอมเมิร์ซมีรูปสินค้าอยู่ใน S3 ที่ path `/images/*` และ API สั่งซื้ออยู่หลัง ALB ที่ path `/api/*` ทีมต้องการให้ผู้ใช้เข้าถึงทุกอย่างผ่านโดเมนเดียว โดยรูปภาพ cache นานหลายวัน แต่ API ต้องไม่ถูก cache และใช้ origin คนละตัว ภายใต้ **distribution เดียว** เพื่อลดจำนวน certificate และการจัดการ ควรตั้งค่าอย่างไร?",
+      "options": [
+        "สร้าง distribution สองตัวแยก origin แล้วให้ผู้ใช้เรียกผ่านสอง subdomain ต่างกัน เช่น `img.` และ `api.` ของโดเมนเดียวกัน",
+        "สร้าง Origin Group ที่ตั้ง S3 เป็น primary และ ALB เป็น secondary โดยแยกตาม path ที่ต่างกัน",
+        "ใช้ CloudFront Function ที่ viewer request เลือก origin ตาม path ภายใต้ behavior เดียวที่ใช้ cache policy ชุดเดียว",
+        "สร้าง cache behavior ตาม path pattern แต่ละแบบ แล้วผูก origin และ cache policy ของตัวเอง"
+      ],
+      "answerIndex": 3,
+      "explanation": "**Cache Behaviors** ตั้ง origin, cache policy, signed URL ฯลฯ ต่างกันตาม **path pattern** ภายใน distribution เดียว โดย default `*` ประมวลผลเป็นอันสุดท้ายและมีได้อันเดียว · สอง distribution ขัดกับเงื่อนไข distribution เดียวและโดเมนเดียว · Origin Group เป็นกลไก failover เมื่อ primary ล้มเหลว ไม่ใช่การแยก path ตามประเภท · CloudFront Function เลือก origin ได้ที่ viewer request แต่ cache policy มีได้ชุดเดียวต่อ behavior จึงตั้งให้รูป cache นานและ API ไม่ cache แยกกันไม่ได้ และต้องเขียนโค้ดเพิ่มโดยไม่จำเป็น"
+    },
+    {
+      "q": "บริษัทค้าปลีกมี ALB อยู่ใน ap-southeast-1 และต้องการใช้โดเมน `www.example.com` ผ่าน HTTPS บน CloudFront ทีมขอ certificate จาก AWS Certificate Manager ใน ap-southeast-1 ให้โดเมนนี้แล้ว (สถานะ Issued) แต่เมื่อตั้งค่า alternate domain name ใน CloudFront console ไม่พบ certificate นี้ให้เลือก ทีมไม่ต้องการย้าย ALB ควรทำอย่างไร?",
+      "options": [
+        "ขอหรือ import certificate ใหม่ใน ACM ที่ Region us-east-1 แล้วเลือกใน CloudFront",
+        "ย้าย ALB ไปอยู่ us-east-1 เพื่อให้ certificate เดิมใน ap-southeast-1 ปรากฏเป็นตัวเลือกใน CloudFront",
+        "ส่งออก certificate จาก ACM ใน ap-southeast-1 ไปอัปโหลดที่ IAM certificate store ด้วย path ทั่วไป แล้วเลือกใช้กับ CloudFront",
+        "ตั้ง Origin Protocol Policy เป็น Match Viewer เพื่อให้ CloudFront ใช้ certificate ของ ALB กับผู้ชมแทน"
+      ],
+      "answerIndex": 0,
+      "explanation": "CloudFront เป็น global service ดังนั้น **ACM certificate ของ custom domain ต้องอยู่ที่ us-east-1** ไม่ว่า origin จะอยู่ Region ใด ต้องขอ/import certificate ใหม่ที่นั่น · การย้าย ALB ไม่จำเป็นและขัดกับเงื่อนไขของทีม · ACM public certificate ส่งออกไม่ได้ · IAM certificate store ไม่ใช่ทางที่ AWS แนะนำ ต้องใช้ path `/cloudfront/` และใช้ได้เฉพาะ certificate จาก CA ภายนอก · Origin Protocol Policy ควบคุมการเชื่อมต่อไป origin ไม่ใช่ certificate ที่แสดงต่อผู้ชม"
+    },
+    {
+      "q": "แพลตฟอร์มคอร์สออนไลน์เก็บวิดีโอสตรีมแบบ HLS ซึ่งแต่ละบทเรียนประกอบด้วยไฟล์ `.m3u8` และ segment `.ts` หลายร้อยไฟล์ที่อยู่ใต้ path เดียวกันบน CloudFront ผู้ใช้ที่ชำระเงินแล้วต้องเข้าถึงทุกไฟล์ของบทเรียนได้ **โดยไม่ต้องเปลี่ยน URL ที่ player เรียกในแต่ละไฟล์** ควรใช้อะไร?",
+      "options": [
+        "CloudFront signed URL ที่สร้างแยกให้ทุกไฟล์ใน playlist โดยให้ backend ส่ง URL ทีละไฟล์ให้ player",
+        "CloudFront signed cookies ที่ sign ด้วย private key ของ trusted key group",
+        "S3 pre-signed URL ที่สร้างด้วย SDK ให้ทุกไฟล์ในบทเรียน แล้วฝัง URL ทั้งหมดลงใน playlist",
+        "Geo restriction แบบ allowlist ตามประเทศของผู้เรียนที่ชำระเงิน เพื่อให้เข้าถึงได้เฉพาะผู้ที่ซื้อคอร์ส"
+      ],
+      "answerIndex": 1,
+      "explanation": "**Signed Cookies** ให้สิทธิ์เข้าถึงหลายไฟล์พร้อมกันโดยไม่ต้องเปลี่ยน URL ของแต่ละไฟล์ จึงเหมาะกับ HLS ที่มีหลายร้อย segment · Signed URL ต้องแนบ signature (query string) ในทุก URL ที่ player เรียก ซึ่งขัดกับเงื่อนไขไม่เปลี่ยน URL · S3 pre-signed URL ก็เป็นราย object และไม่ผ่านการให้สิทธิ์ที่ edge ของ CloudFront · Geo restriction ควบคุมตามประเทศ ไม่ได้แยกผู้ที่ชำระเงินกับไม่ชำระเงิน"
+    },
+    {
+      "q": "ทีมความปลอดภัยของบริษัทสตรีมมิงต้องการจัดการ key สำหรับ CloudFront signed URL ตามแนวปฏิบัติที่ AWS แนะนำ โดยเงื่อนไขคือ **ผู้ดูแลที่เป็น IAM user ต้องสร้างและหมุน key ได้เอง** ไม่ต้องขอใช้ root user ของ account ทุกครั้ง และให้ผูก key กับ behavior ที่ต้องการเท่านั้น ควรเลือกวิธีใด?",
+      "options": [
+        "ใช้ CloudFront key pair ที่สร้างจาก root user ของ account แล้วเก็บ private key ไว้ใน Secrets Manager",
+        "ใช้ IAM access key ของนักพัฒนาเป็นตัว sign URL แล้วให้ CloudFront ตรวจสอบกับ IAM ตอนผู้ใช้เปิด URL",
+        "อัปโหลด public key แล้วจัดกลุ่มเป็น trusted key group ที่ผูกกับ cache behavior",
+        "ใช้ KMS asymmetric key ของ account เป็นตัว sign แล้วผูก key กับ OAC ของ distribution"
+      ],
+      "answerIndex": 2,
+      "explanation": "**Trusted Key Group** เป็นวิธีที่แนะนำ ใช้ public key ที่อัปโหลดไว้ และ IAM user ที่มีสิทธิ์สร้าง/หมุน key ได้โดยไม่ต้องใช้ root · CloudFront key pair เป็นแบบ legacy ที่ต้องสร้างด้วย root account (เก็บ private key ใน Secrets Manager ไม่เปลี่ยนข้อเท็จจริงนี้) · IAM access key ใช้ sign request ของ AWS API ไม่ใช่ signed URL ของ CloudFront · KMS key ไม่ใช่กลไก sign ของ CloudFront signed URL และ OAC ใช้ควบคุมการเข้าถึง S3 origin ไม่ใช่การตรวจ signed URL"
+    },
+    {
+      "q": "แอปสตรีมมิงมีเนื้อหา premium อยู่ใน origin หลายแบบ ทั้ง S3 และ EC2 ที่ให้บริการผ่าน CloudFront ทีมต้องการแจก URL อายุสั้นให้ผู้ใช้ แต่สับสนระหว่าง CloudFront signed URL กับ S3 pre-signed URL ข้อใดคือเหตุผลที่ถูกต้องที่ควรเลือก CloudFront signed URL เมื่อเนื้อหาถูกให้บริการผ่าน CloudFront?",
+      "options": [
+        "ใช้สิทธิ์ IAM ของผู้สร้าง URL เข้าถึง S3 โดยตรงและข้ามการ cache ที่ edge ของ CloudFront",
+        "รองรับเฉพาะ origin ที่เป็น S3 และต้องเปิด bucket เป็น public ก่อน CloudFront จึงตรวจ URL ได้",
+        "จำกัดให้ URL มีอายุได้ไม่เกิน 1 ชั่วโมงเท่านั้น จึงเหมาะกว่า S3 pre-signed URL สำหรับเนื้อหาอายุสั้น",
+        "ตรวจสิทธิ์ที่ edge ได้กับทุกประเภท origin และยังใช้ประโยชน์จาก cache ของ CloudFront ได้"
+      ],
+      "answerIndex": 3,
+      "explanation": "**CloudFront Signed URL** ตรวจสิทธิ์ที่ edge ครอบคลุม **ทุก origin** และยังใช้ประโยชน์จาก cache โดย sign ด้วย key ใน trusted key group · พฤติกรรมใช้สิทธิ์ IAM ของผู้สร้างเข้าถึง S3 โดยตรงเป็นของ **S3 pre-signed URL** · CloudFront signed URL ไม่จำกัดเฉพาะ S3 และไม่ต้องเปิด bucket เป็น public (ใช้ร่วมกับ OAC ได้) · CloudFront signed URL ไม่มีเพดานอายุ 1 ชั่วโมง กำหนดเวลาหมดอายุเองได้ใน policy"
+    },
+    {
+      "q": "บริษัทสื่อได้สิทธิ์เผยแพร่ซีรีส์เฉพาะในญี่ปุ่นและเกาหลีใต้ ปัจจุบันให้บริการผ่าน CloudFront โดย origin เป็น S3 ทีมกฎหมายต้องการให้ผู้ใช้จากประเทศอื่นถูกปฏิเสธที่ edge ทันที และ **ไม่ต้องแก้โค้ดหรือการตั้งค่าของ origin** ควรตั้งค่าอย่างไร?",
+      "options": [
+        "เปิด CloudFront geo restriction แบบ allowlist ระบุประเทศ JP และ KR",
+        "ใช้ Route 53 geolocation routing ส่งประเทศอื่นไปยังหน้า error ที่เก็บบน bucket อีกใบ",
+        "ออก signed cookies ให้เฉพาะผู้ใช้ที่ IP อยู่ในญี่ปุ่นและเกาหลีใต้ โดยให้ backend ตรวจ IP ก่อนออก cookie",
+        "ตั้ง bucket policy ที่มี condition `aws:SourceIp` อนุญาตเฉพาะช่วง IP ของสองประเทศนั้น"
+      ],
+      "answerIndex": 0,
+      "explanation": "**Geo Restriction** ที่ระดับ distribution มี allowlist/blocklist ตามประเทศ ทำงานที่ edge โดยไม่ต้องแก้ origin · Route 53 geolocation ควบคุมการตอบ DNS ไม่ได้บล็อกการเข้า CloudFront ที่ถูกเรียกด้วย DNS name เดิม · signed cookies ต้องเขียนโค้ด backend เพิ่มเกินจำเป็นและยังไม่ใช่การบล็อกที่ edge · bucket policy จำกัด IP ที่เข้าถึง S3 ซึ่งเป็น IP ของ CloudFront ไม่ใช่ IP ของผู้ใช้ปลายทาง"
+    },
+    {
+      "q": "ทีมการตลาดของเว็บท่องเที่ยวสังเกตว่าผู้ใช้เกือบทั้งหมดอยู่ในอเมริกาเหนือและยุโรป ส่วนผู้ใช้จากเอเชียและอเมริกาใต้มีเพียงไม่กี่เปอร์เซ็นต์ ซึ่งยอมรับ latency ที่สูงขึ้นได้ ฝ่ายการเงินต้องการลดค่า CloudFront ลงโดยไม่ลดฟีเจอร์ของ distribution และไม่บล็อกผู้ใช้ในภูมิภาคอื่น ควรปรับตั้งค่าใด?",
+      "options": [
+        "เลือก `PriceClass_All` เพื่อให้ทุก edge location รองรับ traffic และได้ราคาต่อหน่วยที่ถูกลง",
+        "เปลี่ยน Price Class ของ distribution เป็น Price Class 100",
+        "เปิด Origin Shield ในทุก Region เพื่อลดค่าใช้จ่ายต่อหน่วยของ edge location",
+        "เปิด geo restriction แบบ blocklist ระบุภูมิภาคเอเชียและอเมริกาใต้เพื่อตัด traffic ที่แพงออก"
+      ],
+      "answerIndex": 1,
+      "explanation": "ค่า CloudFront ต่างกันตาม region ของ edge; **Price Class 100/200** จำกัดการใช้ edge เฉพาะกลุ่มที่ถูกกว่า แลกกับ latency ของบางพื้นที่ ตรงกับที่ยอมรับได้ โดยผู้ใช้ภูมิภาคอื่นยังเข้าถึงได้ผ่าน edge ที่ใกล้ที่สุดในกลุ่มที่เลือก · `PriceClass_All` ใช้ edge ทุกจุดและแพงที่สุด · Origin Shield มีค่าใช้จ่ายเพิ่มและไม่ได้ลดราคาต่อหน่วยของ edge · geo blocklist บล็อกผู้ใช้ ซึ่งขัดกับเงื่อนไขไม่บล็อกผู้ใช้ภูมิภาคอื่น"
+    },
+    {
+      "q": "เว็บไซต์ข่าวให้บริการเนื้อหา static จาก bucket หลักใน us-east-1 ผ่าน CloudFront และมี bucket สำรองใน eu-west-1 ที่ sync ด้วย Cross-Region Replication อยู่แล้ว ทีมต้องการให้ผู้ใช้ยังเปิดเว็บได้เมื่อ S3 ใน us-east-1 ตอบ 5xx ในช่วงที่ cache miss **โดยไม่เปลี่ยน URL และให้ CloudFront สลับไปใช้ bucket สำรองเองโดยอัตโนมัติ** ควรตั้งค่าอย่างไร?",
+      "options": [
+        "เพิ่ม cache behavior อีกอันที่ path เดียวกันชี้ไป bucket eu-west-1 เพื่อให้ CloudFront ลองอันที่สองเมื่ออันแรกล้ม",
+        "สร้าง AWS Global Accelerator ชี้ไปที่ bucket ทั้งสองใบ แล้วให้ health check สลับ endpoint ที่ใช้งานได้ให้",
+        "สร้าง origin group โดยตั้ง bucket us-east-1 เป็น primary และ bucket eu-west-1 เป็น secondary ตาม status code ที่กำหนด",
+        "ตั้ง Default TTL เป็น 1 ปีเพื่อให้ edge เก็บไฟล์ไว้ก่อนที่ origin หลักจะล่ม แล้วไม่ต้องไปที่ origin อีก"
+      ],
+      "answerIndex": 2,
+      "explanation": "**Origin Group** ทำ origin failover: เมื่อ primary ตอบ status ที่กำหนด (เช่น 500, 502, 503, 504) CloudFront จะใช้ secondary อัตโนมัติ และใช้ร่วมกับ S3 CRR ได้ · cache behavior ซ้ำที่ path เดียวกันไม่มีกลไก failover (CloudFront ใช้ behavior ที่ตรงอันแรกเท่านั้น) · Global Accelerator ไม่ใช้ S3 bucket เป็น endpoint โดยตรง · TTL ยาวช่วยเฉพาะ object ที่ cache ไว้แล้วและทำให้เนื้อหาใหม่ไม่อัปเดต ไม่ใช่การ failover"
+    },
+    {
+      "q": "หน้า checkout ของร้านค้าออนไลน์ส่งเลขบัตรเครดิตผ่าน HTTP POST ไปยัง CloudFront แล้วต่อไปยัง ALB, web server และ log ก่อนถึง payment service ซึ่งทุกช่วงใช้ HTTPS อยู่แล้ว ฝ่าย security ต้องการให้ **เลขบัตรไม่ปรากฏเป็น plaintext ใน ALB, web server หรือ log ใด ๆ** มีเพียง payment service เท่านั้นที่ถอดรหัสได้ ควรใช้อะไร?",
+      "options": [
+        "ตั้ง Viewer Protocol Policy เป็น HTTPS Only และ Origin Protocol Policy เป็น HTTPS Only เพื่อให้ข้อมูลเข้ารหัสตลอดทาง",
+        "เปิด SSE-KMS ที่ S3 และ DynamoDB ที่ payment service ใช้เก็บผลธุรกรรม เพื่อให้เลขบัตรถูกเข้ารหัสเมื่อถูกเก็บ",
+        "ผูก AWS WAF web ACL กับ distribution เพื่อบล็อก request ที่ body มีรูปแบบเลขบัตรที่ไม่ได้เข้ารหัส",
+        "CloudFront field-level encryption โดยใช้ public key ที่ edge และเก็บ private key ไว้ที่ payment service"
+      ],
+      "answerIndex": 3,
+      "explanation": "**Field-Level Encryption** เข้ารหัสเฉพาะ field ที่กำหนดตั้งแต่ edge ด้วย public key และถอดรหัสได้เฉพาะ component ที่ถือ private key (payment service) แม้ผ่าน ALB/web server/log ก็ยังเป็น ciphertext · HTTPS ป้องกัน in-transit แต่ถูกถอดรหัสที่ ALB/web server จึงยังเห็น plaintext · SSE-KMS เข้ารหัสข้อมูลที่จัดเก็บ ไม่ได้ปกป้อง field ระหว่างผ่าน stack · WAF ตรวจ/บล็อก request ไม่ได้เข้ารหัส field ให้"
+    },
+    {
+      "q": "เว็บไซต์ที่มี traffic หลายล้าน request ต่อวินาทีต้องการให้ทุก response ที่ผ่าน CloudFront มี security header `Strict-Transport-Security` และต้อง rewrite URL เดิมบางรูปแบบให้เป็นรูปแบบใหม่ก่อนถึง cache โดยโค้ดไม่ต้องเรียก API ภายนอก ทีมต้องการ **latency ต่ำที่สุดและต้นทุนต่ำที่สุด** ควรเลือกอะไร?",
+      "options": [
+        "CloudFront Functions ที่ trigger viewer request และ viewer response ด้วย JavaScript",
+        "Lambda@Edge ที่ trigger viewer request และ viewer response ด้วย Node.js ที่ Regional Edge Cache",
+        "Lambda ธรรมดาที่อยู่หลัง API Gateway แล้วให้ CloudFront เรียกก่อนส่งต่อทุก request ไปยัง origin",
+        "AWS WAF custom rule ที่เพิ่ม header และ rewrite URL ให้ทุก request ก่อนถึง cache ของ CloudFront"
+      ],
+      "answerIndex": 0,
+      "explanation": "**CloudFront Functions** รันที่ edge location มี sub-millisecond startup scale ถึงระดับล้าน req/sec ต้นทุนต่ำ เหมาะกับ header manipulation และ URL rewrite/redirect ที่ viewer request/response · Lambda@Edge ทำได้แต่ช้ากว่า แพงกว่า และ scale ต่ำกว่าสำหรับงานเบา · Lambda หลัง API Gateway เพิ่ม hop และต้นทุนต่อ request มาก · WAF ตรวจ/บล็อก request ไม่ใช่เครื่องมือ rewrite URL หรือเพิ่ม response header"
+    },
+    {
+      "q": "ระบบ SaaS ของบริษัทหนึ่งต้องตรวจสิทธิ์ผู้ใช้ก่อนที่ CloudFront ส่ง request ต่อไปยัง origin โดยโค้ดต้องเรียก DynamoDB เพื่ออ่านรายการ tenant ที่ผู้ใช้เข้าถึงได้ และทีมนักพัฒนาถนัด Python มากกว่า JavaScript และต้องการให้ตรรกะทำงานเฉพาะตอน cache miss เท่านั้น ควรเลือกอะไร?",
+      "options": [
+        "CloudFront Functions ที่ trigger viewer request แล้วเรียก DynamoDB ผ่าน SDK ใน function",
+        "Lambda@Edge ที่ trigger origin request",
+        "CloudFront Functions ที่ viewer request แล้วเรียก DynamoDB ผ่าน KeyValueStore",
+        "Origin request policy ที่ส่ง header ผู้ใช้ไปให้ DynamoDB ตรวจสอบสิทธิ์ก่อนส่งต่อไป origin"
+      ],
+      "answerIndex": 1,
+      "explanation": "**Lambda@Edge** มี network access, ใช้ Node.js หรือ Python ได้ และรองรับทั้ง 4 จุด (viewer request/response, origin request/response) จึงเหมาะกับงานที่ต้องเรียก DynamoDB · CloudFront Functions ไม่มี network access และรองรับเฉพาะ viewer request/response ดังนั้นเรียก DynamoDB ไม่ได้ · KeyValueStore ของ CloudFront Functions เป็นที่เก็บ key-value ขนาดเล็กใน CloudFront เอง ไม่ใช่การอ่าน DynamoDB และ function ทำงานที่ viewer ทุก request (ไม่ใช่เฉพาะ cache miss) ใช้ JavaScript เท่านั้น · origin request policy กำหนดแค่ค่าที่ส่งไป origin ไม่ใช่ตรรกะตรวจสิทธิ์"
+    },
+    {
+      "q": "สตูดิโอเกมมือถือใช้ UDP สื่อสารกับ game server ที่อยู่หลัง NLB ใน 3 Region ลูกค้าองค์กรบางรายต้อง whitelist IP ของบริการบน firewall ของตัวเอง และทีมต้องการให้ผู้เล่นถูกส่งไปยัง endpoint ที่ healthy ที่ใกล้ที่สุดและ failover ภายในไม่กี่วินาที เกมไม่มีเนื้อหาที่ต้อง cache ควรเลือกบริการใด?",
+      "options": [
+        "Amazon CloudFront พร้อม cache policy แบบ `CachingDisabled` เพื่อไม่ให้ cache ข้อมูลของเกม",
+        "Amazon Route 53 latency-based routing พร้อม health check ไปยัง NLB ของแต่ละ Region",
+        "AWS Global Accelerator ที่ให้ static anycast IP จำนวน 2 ตัว",
+        "Application Load Balancer ข้าม Region ที่เปิด cross-zone load balancing ให้กระจาย traffic ของผู้เล่น"
+      ],
+      "answerIndex": 2,
+      "explanation": "**Global Accelerator** ให้ **2 static anycast IP**, รองรับ TCP/UDP, route ผ่าน AWS backbone และมี health check พร้อม failover ภายในไม่กี่วินาที ไม่ cache · CloudFront รองรับ Anycast static IP แบบเสริม แต่เป็น HTTP/HTTPS เท่านั้น ไม่รองรับ UDP จึงใช้กับเกมนี้ไม่ได้ · Route 53 ใช้ DNS ซึ่งไม่ให้ static IP ชุดเดียวและ failover ช้ากว่าเพราะติด TTL/cache ของ DNS · ALB เป็น Regional และไม่รองรับ UDP จึงไม่ข้าม Region"
+    },
+    {
+      "q": "สำนักข่าวระดับโลกมีเว็บที่ต้องแสดงรูปภาพและวิดีโอ HLS ให้ผู้ชมทั่วโลกโหลดเร็ว และต้องการลดภาระที่ origin ที่เป็น S3 ผู้บริหารเสนอให้ใช้ Global Accelerator แทน CloudFront เพราะ \"ใช้ AWS backbone เหมือนกันและมี static IP\" ข้อใดอธิบายเหตุผลที่ควรเลือก CloudFront สำหรับกรณีนี้ได้ถูกต้องที่สุด?",
+      "options": [
+        "Global Accelerator ไม่รองรับ HTTP จึงใช้ส่งเว็บไม่ได้เลย ต่างจาก CloudFront ที่รองรับ HTTP",
+        "CloudFront ให้บริการ TCP/UDP ทุกพอร์ต จึงใช้แทน Global Accelerator ได้ทุกกรณี",
+        "Global Accelerator ให้ cache แบบ regional ที่ edge ได้เช่นกัน จึงลดภาระ origin ได้เท่ากับ CloudFront",
+        "CloudFront cache เนื้อหาที่ edge ลด latency และภาระ origin ส่วน Global Accelerator เป็น network proxy ที่ไม่ cache"
+      ],
+      "answerIndex": 3,
+      "explanation": "สำหรับ **cacheable web content** (static, media HLS/DASH) เลือก **CloudFront** เพราะ cache ที่ edge ลด latency และภาระ origin · Global Accelerator เป็น network proxy ไม่ cache และรองรับทั้ง TCP และ UDP (รวม HTTP) · CloudFront ไม่ได้ให้บริการ TCP/UDP ทุกพอร์ต (เน้น HTTP/HTTPS และ WebSocket) แม้จะมี Anycast static IP แบบเสริม (คิดเงินเพิ่ม) แต่ประเด็นหลักของโจทย์คือ caching · Global Accelerator ไม่มี cache ที่ edge"
+    },
+    {
+      "q": "ทีม DevOps ของแพลตฟอร์มอีคอมเมิร์ซต้องการเฝ้าดู request ที่เข้า CloudFront แบบเกือบ real-time เพื่อตรวจจับ error rate สูงและตอบสนองในไม่กี่วินาที โดยต้องการเลือก **สัดส่วนของ request ที่เก็บ** และเฉพาะ cache behavior ที่สนใจเพื่อควบคุมต้นทุนและปริมาณข้อมูล ควรใช้อะไร?",
+      "options": [
+        "CloudFront real-time logs ส่งไป Kinesis Data Streams",
+        "CloudFront standard logs ที่ส่งไป S3 แล้วใช้ Athena query ทุกไม่กี่นาทีเพื่อดู error rate",
+        "AWS Config rule ที่ตรวจ distribution เป็นระยะเพื่อประเมินสถานะการทำงานของ request ที่เข้ามา",
+        "S3 server access logs ของ bucket ที่เป็น origin เพื่อดู request ที่ CloudFront ส่งมายัง origin"
+      ],
+      "answerIndex": 0,
+      "explanation": "**Real-Time Logs** ส่ง log ไป **Kinesis Data Streams** แบบเกือบ real-time เลือก sampling rate (1-100%), fields และ cache behavior ได้ (ต้องมี IAM role ให้ CloudFront เขียนลง stream) · standard logs ส่งไป S3 แบบหน่วงเวลา (ไม่ใช่เกือบ real-time) และไม่มี sampling ให้เลือก · AWS Config ตรวจการตั้งค่า resource ไม่ใช่ request log · S3 server access logs เห็นเฉพาะ request ที่ถึง origin (cache miss) ไม่ใช่ทุก request ที่เข้า CloudFront"
+    },
+    {
+      "q": "ทีมโฮสต์เว็บ static บน S3 โดยเปิด static website hosting แล้วใช้ website endpoint (`bucket.s3-website-<region>.amazonaws.com`) เป็น origin ของ CloudFront ฝ่าย security ต้องการให้การเชื่อมต่อระหว่าง CloudFront กับ origin ใช้ HTTPS และ **ล็อก bucket ให้เข้าถึงผ่าน CloudFront เท่านั้น** แต่ตั้งค่าไม่สำเร็จทั้งสองข้อ ควรแก้อย่างไร?",
+      "options": [
+        "คง website endpoint ไว้แล้วตั้ง Origin Protocol Policy เป็น HTTPS Only เพื่อให้ CloudFront เชื่อมต่อด้วย HTTPS",
+        "เปลี่ยนไปใช้ S3 REST endpoint เป็น origin และใช้ OAC พร้อม bucket policy ที่เหมาะสม",
+        "คง website endpoint ไว้แล้วเพิ่ม OAI ให้ bucket policy อนุญาตเฉพาะ OAI เพื่อล็อกการเข้าถึง",
+        "คง website endpoint ไว้แล้วผูก ACM certificate จาก us-east-1 กับ bucket เพื่อรองรับ HTTPS ฝั่ง origin"
+      ],
+      "answerIndex": 1,
+      "explanation": "S3 **static website endpoint** ไม่รองรับ HTTPS ฝั่ง origin จึงเป็น custom origin ที่คุยด้วย HTTP เท่านั้น และไม่รองรับ OAC/OAI หากต้องการ HTTPS และล็อกการเข้าถึง ให้ใช้ **S3 REST endpoint + OAC** · ตั้ง HTTPS Only กับ website endpoint จะทำให้การเชื่อมต่อล้มเหลวเพราะ origin ไม่รองรับ · OAI/OAC ใช้ได้กับ REST endpoint เท่านั้น · ACM certificate ผูกกับ CloudFront distribution ไม่ใช่ bucket"
+    },
+    {
+      "q": "ทีมแพลตฟอร์มตั้ง Minimum TTL = 3600 วินาที ใน cache policy ของ distribution เพื่อเพิ่ม cache hit ratio ต่อมาพบว่าหน้าบัญชีผู้ใช้บางหน้า ซึ่ง origin ส่ง `Cache-Control: no-store` ก็ยังถูก cache ที่ edge นานหนึ่งชั่วโมง ทำให้ผู้ใช้บางคนเห็นข้อมูลที่ไม่ใช่ปัจจุบัน ทีมต้องการให้ CloudFront **เคารพ `no-store` ของ origin** สำหรับ behavior ของหน้าเหล่านี้ ควรทำอย่างไร?",
+      "options": [
+        "ตั้ง Maximum TTL เป็น 0 และคง Minimum TTL เดิมไว้ที่ 3600 วินาที ใน cache policy ของ behavior นั้น",
+        "ตั้ง Default TTL เป็น 0 และคง Minimum TTL เดิมไว้ที่ 3600 วินาที ใน cache policy ของ behavior นั้น",
+        "ตั้ง Minimum TTL เป็น 0 ใน cache policy ของ behavior นั้น",
+        "สร้าง invalidation `/*` ทุกชั่วโมงด้วยกำหนดเวลาเพื่อล้างหน้าที่ถูก cache ออกจาก edge"
+      ],
+      "answerIndex": 2,
+      "explanation": "ถ้า **Min TTL > 0** CloudFront จะ cache อย่างน้อยเท่า Min TTL **แม้ origin ส่ง `no-cache`/`no-store`/`private`** ดังนั้นต้องตั้ง Min TTL = 0 จึงจะเคารพ header ของ origin · Max TTL = 0 ขัดกับ Min TTL ที่มากกว่า (ค่าที่ไม่สอดคล้องกัน) และ Min ยังคงบังคับ cache · Default TTL ใช้เฉพาะเมื่อ origin ไม่ส่ง Cache-Control จึงไม่เปลี่ยนพฤติกรรมเมื่อมี `no-store` · invalidation รายชั่วโมงทิ้งช่วงที่ข้อมูลเก่ายังถูกเสิร์ฟ และเสียค่าใช้จ่ายตามจำนวน path"
     }
   ]
 };

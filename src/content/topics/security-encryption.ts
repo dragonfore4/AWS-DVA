@@ -1106,126 +1106,126 @@ const topic: Topic = {
       "explanation": "ค่า env var ที่เข้ารหัสฝั่ง client ด้วย CMK ต้องถูก decrypt ในโค้ดด้วย KMS Decrypt ดังนั้น execution role ต้องมี kms:Decrypt บน key นั้น."
     }
   ],
-  "examQuestions": [
+  "midQuestions": [
     {
       "q": "ทีมต้องเข้ารหัสไฟล์วิดีโอขนาด 1 GB ที่ฝั่ง application ก่อนอัปโหลด โดยใช้ KMS key ที่ไม่ถูก export ออกจาก KMS และพบว่าเรียก `kms encrypt` ตรง ๆ ไม่ได้ ต้องการวิธีที่ **ถูกต้องตามหลัก KMS** ควรทำอย่างไร?",
       "options": [
+        "เรียก GenerateDataKey แล้วใช้ plaintext data key เข้ารหัสไฟล์ในเครื่อง และเก็บ encrypted data key ไว้คู่กัน",
         "แบ่งไฟล์เป็นชิ้นละ 4 KB แล้วเรียก Encrypt ของ KMS ทีละชิ้นด้วย symmetric key ตัวเดียวกันทั้งหมด",
         "เรียก Encrypt ของ KMS กับ asymmetric RSA key เพราะรองรับข้อมูลขนาดใหญ่กว่า symmetric key มาก",
-        "export plaintext key material ออกจาก KMS แล้วเข้ารหัสไฟล์ในเครื่องด้วย key นั้นโดยตรงทั้งไฟล์",
-        "เรียก GenerateDataKey แล้วใช้ plaintext data key เข้ารหัสไฟล์ในเครื่อง และเก็บ encrypted data key ไว้คู่กัน"
+        "export plaintext key material ออกจาก KMS แล้วเข้ารหัสไฟล์ในเครื่องด้วย key นั้นโดยตรงทั้งไฟล์"
       ],
-      "answerIndex": 3,
+      "answerIndex": 0,
       "explanation": "Encrypt API จำกัด **4 KB** ต่อ call ข้อมูลใหญ่ต้องใช้ **envelope encryption**: GenerateDataKey ได้ plaintext + encrypted data key, เข้ารหัสไฟล์ในเครื่อง ทิ้ง plaintext key และเก็บ encrypted key ไว้กับ ciphertext · แบ่งทีละ 4 KB ทำได้ในทางทฤษฎีแต่ช้ามากและเรียก KMS จำนวนมหาศาล · RSA ยิ่งรับข้อมูลได้น้อยกว่า · KMS key ไม่ถูก export ออกจาก KMS"
     },
     {
       "q": "หลังเข้ารหัสไฟล์ด้วย envelope encryption ทีมเก็บเฉพาะ ciphertext และ encrypted data key ลง S3 ต่อมาต้องการถอดรหัสไฟล์ที่เครื่องอื่น ขั้นตอนใด **ถูกต้อง**?",
       "options": [
-        "เรียก KMS Decrypt กับ encrypted data key เพื่อได้ plaintext data key แล้วถอดไฟล์ในเครื่อง",
         "เรียก KMS Decrypt กับ ciphertext ของไฟล์ทั้งก้อนโดยส่งขนาด 1 GB ผ่าน API call เดียว",
+        "เรียก KMS Decrypt กับ encrypted data key เพื่อได้ plaintext data key แล้วถอดไฟล์ในเครื่อง",
         "เรียก GenerateDataKey ใหม่ แล้วใช้ plaintext data key ตัวใหม่ถอดรหัสไฟล์เดิมได้ทันทีเลย",
         "ดึง plaintext data key เดิมจาก CloudTrail log ของ KMS มาใช้ถอดรหัสไฟล์ในเครื่องใหม่"
       ],
-      "answerIndex": 0,
+      "answerIndex": 1,
       "explanation": "ตอนถอดรหัสให้เรียก **Decrypt บน Encrypted Data Key** เพื่อได้ plaintext data key กลับมา แล้วถอดไฟล์ในเครื่อง · ส่งไฟล์ทั้งก้อนให้ KMS ไม่ได้เพราะติดเพดาน 4 KB · GenerateDataKey ให้ key ใหม่ ซึ่งไม่ตรงกับ key ที่ใช้เข้ารหัสไฟล์เดิม · CloudTrail บันทึก API call ไม่เก็บ plaintext key"
     },
     {
       "q": "แอปที่เข้ารหัสข้อความขนาดเล็กจำนวนมากด้วย AWS Encryption SDK เจอ ThrottlingException จาก KMS ตอนโหลดสูง ทีมต้องการ **ลดจำนวน KMS API calls** โดยยอมแลกความปลอดภัยเล็กน้อย ควรทำอย่างไร?",
       "options": [
-        "เปลี่ยนไปเรียก GenerateDataKeyWithoutPlaintext ทุกครั้ง เพราะไม่มีข้อจำกัด request quota ใด ๆ",
-        "เปิด Data Key Caching ใน Encryption SDK ด้วย LocalCryptoMaterialsCache เพื่อ reuse data key",
+        "เปลี่ยนไปเรียก GenerateDataKeyWithoutPlaintext ทุกครั้ง ซึ่งไม่ต้องเรียก KMS ซ้ำอีก",
         "เปลี่ยนเป็น AWS owned key ซึ่งไม่นับ request ใน shared quota ของ KMS ต่อ region ของบัญชี",
-        "สร้าง symmetric KMS key เพิ่มอีกหลายตัว เพราะ quota นับแยกต่อ key แต่ละตัว"
+        "เปิด Data Key Caching ใน Encryption SDK ด้วย LocalCryptoMaterialsCache เพื่อ reuse data key",
+        "สร้าง symmetric KMS key เพิ่มอีกหลายตัวเพื่อกระจาย request ให้แต่ละ key"
       ],
-      "answerIndex": 1,
-      "explanation": "**Data Key Caching** (LocalCryptoMaterialsCache ตั้ง max age/bytes/messages) reuse data key จึงลดจำนวน call ไป KMS ได้ แลกกับ security ที่ลดลงเล็กน้อย · GenerateDataKeyWithoutPlaintext ก็นับใน shared quota และไม่ได้ลด call · AWS owned key ใช้เองใน application ไม่ได้ · quota เป็น shared ต่อ region ต่อ account ไม่ใช่ต่อ key"
+      "answerIndex": 2,
+      "explanation": "**Data Key Caching** (LocalCryptoMaterialsCache ตั้ง max age/bytes/messages) reuse data key จึงลดจำนวน call ไป KMS ได้ แลกกับ security ที่ลดลงเล็กน้อย · GenerateDataKeyWithoutPlaintext ยังต้องเรียก KMS ทุกครั้ง จึงไม่ได้ลด call · AWS owned key ใช้เองใน application ไม่ได้ · การสร้าง key เพิ่มไม่ได้ลดจำนวน call ไป KMS และเพิ่มภาระจัดการ"
     },
     {
       "q": "บริษัทมี S3 bucket ที่ใช้ SSE-KMS และมีหลายล้าน object ทีมพบว่าค่าใช้จ่าย KMS request สูงและโดน throttle ต้องการ **ลดการเรียก KMS** โดยไม่แก้โค้ดฝั่ง client ควรทำอย่างไร?",
       "options": [
-        "เปลี่ยน default encryption เป็น SSE-S3 โดยยังคงใช้ KMS key เดิมสำหรับ object เดิมทั้งหมดไว้",
+        "เปลี่ยน default encryption เป็น SSE-S3 สำหรับ object ที่อัปโหลดใหม่",
         "เปลี่ยนเป็น DSSE-KMS พร้อมเปิด Bucket Key เพื่อลดการเรียก KMS ให้มากที่สุดเท่าที่ทำได้",
-        "เปิด S3 Bucket Key ที่ระดับ bucket ให้ S3 ใช้ bucket-level key สร้าง data key ราย object",
-        "เปลี่ยนไปใช้ client-side encryption ด้วย Encryption SDK โดยเปิด Data Key Caching ในทุก client"
+        "เปลี่ยนไปใช้ client-side encryption ด้วย Encryption SDK โดยเปิด Data Key Caching ในทุก client",
+        "เปิด S3 Bucket Key ที่ระดับ bucket ให้ S3 ใช้ bucket-level key สร้าง data key ราย object"
       ],
-      "answerIndex": 2,
+      "answerIndex": 3,
       "explanation": "**S3 Bucket Key** ให้ S3 ขอ bucket-level key อายุสั้นจาก KMS แล้วสร้าง data key ของแต่ละ object เอง ลดการเรียก KMS ได้สูงสุด ~99% โดยไม่แก้โค้ด client · SSE-S3 เลิกใช้ KMS key ซึ่งเปลี่ยนข้อกำหนดเดิม · **DSSE-KMS ไม่รองรับ Bucket Key** · client-side encryption ต้องแก้โค้ดทุก client"
     },
     {
       "q": "ทีมเปิด S3 Bucket Key บน bucket ที่มี object SSE-KMS เก่าอยู่จำนวนมาก แล้วพบว่า object เดิมยังเรียก KMS เหมือนเดิม ต้องการให้ object เดิมใช้ Bucket Key ด้วย ควรทำอย่างไร?",
       "options": [
+        "ใช้ CopyObject ทับ object เดิมให้เข้ารหัสใหม่ภายใต้การตั้งค่า Bucket Key",
         "รอให้ S3 แปลง object เดิมเป็น Bucket Key อัตโนมัติตามรอบ lifecycle ประจำสัปดาห์ของ bucket",
         "ปิดแล้วเปิด Bucket Key ใหม่อีกครั้ง เพื่อให้ S3 ใช้กับ object เดิมทั้งหมดได้ทันทีเลย",
-        "เปลี่ยน key policy ให้ S3 ใช้ bucket ARN เป็น encryption context กับ object เดิมทั้งหมด",
-        "ใช้ CopyObject ทับ object เดิมให้เข้ารหัสใหม่ภายใต้การตั้งค่า Bucket Key"
+        "เปลี่ยน key policy ให้ S3 ใช้ bucket ARN เป็น encryption context กับ object เดิมทั้งหมด"
       ],
-      "answerIndex": 3,
+      "answerIndex": 0,
       "explanation": "Bucket Key มีผลกับ **object ใหม่เท่านั้น** object เดิมต้อง **CopyObject** ใหม่จึงจะใช้ Bucket Key · ไม่มีการแปลงอัตโนมัติตาม lifecycle · การปิด/เปิดไม่ย้อนหลังไปยัง object เดิม · encryption context เปลี่ยนจาก object ARN เป็น bucket ARN เมื่อใช้ Bucket Key แต่แก้ policy ไม่ได้ทำให้ object เดิมถูกเข้ารหัสใหม่"
     },
     {
       "q": "ทีมความปลอดภัยต้องการ **หยุดการใช้งาน** KMS key ที่สงสัยว่าถูกใช้ผิดปกติทันที แต่ยังไม่แน่ใจว่าจะมีข้อมูลที่ต้องถอดรหัสด้วย key นี้อีกหรือไม่ และต้องการ **กู้คืนกลับมาใช้ได้** ถ้าจำเป็น ควรทำอย่างไร?",
       "options": [
-        "Disable key ซึ่งมีผลทันทีและ enable กลับมาได้ภายหลัง",
         "Schedule key deletion ด้วย waiting period 7 วัน แล้วกู้ข้อมูลที่เข้ารหัสไว้กลับมาได้หลังครบกำหนด",
+        "Disable key ซึ่งมีผลทันทีและ enable กลับมาได้ภายหลัง",
         "Delete key ทันทีผ่าน console เพราะลบแล้วสามารถกู้คืนได้ภายใน 30 วันหลังลบ",
-        "Rotate key แบบ on-demand เพื่อให้ backing key เดิมถูกยกเลิกการใช้งานทันที"
+        "Revoke grants ทั้งหมดของ key นั้น แล้วคง key policy เดิมไว้"
       ],
-      "answerIndex": 0,
-      "explanation": "**Disable** key มีผลทันทีและ enable กลับได้ · schedule deletion ต้องรอ waiting period **7–30 วัน** (default 30) และเมื่อลบแล้วข้อมูลถอดรหัสไม่ได้ตลอดกาล กู้กลับไม่ได้ · KMS **ไม่อนุญาตลบทันที** · rotation ไม่ยกเลิก backing key เก่า เพราะ KMS เก็บไว้ถอด ciphertext เดิม"
+      "answerIndex": 1,
+      "explanation": "**Disable** key มีผลทันทีและ enable กลับได้ · schedule deletion ต้องรอ waiting period **7–30 วัน** และเมื่อลบแล้วข้อมูลถอดรหัสไม่ได้ตลอดกาล กู้กลับไม่ได้ · การ revoke grants ไม่หยุดการใช้งานที่ได้สิทธิ์จาก key policy หรือ IAM policy · rotation ไม่ยกเลิก backing key เก่า เพราะ KMS เก็บไว้ถอด ciphertext เดิม"
     },
     {
       "q": "บริษัทใช้ customer managed symmetric key ที่ KMS สร้างเอง และต้องการเปิด automatic rotation โดย **ไม่ต้องแก้ application** ที่อ้างอิง key ID และ ARN เดิม ผลหลังหมุน key เป็นอย่างไร?",
       "options": [
         "ได้ key ID ใหม่ทุกครั้งที่หมุน ต้องอัปเดต application ให้ชี้ key ใหม่ทุกรอบ",
-        "key ID และ ARN เดิมไม่เปลี่ยน และ KMS เก็บ backing key เก่าไว้ถอด ciphertext เดิม",
         "ciphertext เดิมถูก re-encrypt อัตโนมัติด้วย key ใหม่ และ backing key เก่าถูกลบ",
+        "key ID และ ARN เดิมไม่เปลี่ยน และ KMS เก็บ backing key เก่าไว้ถอด ciphertext เดิม",
         "ต้องสร้าง alias ใหม่ทุกครั้งที่หมุน เพื่อให้ application ใช้ key material ล่าสุดได้"
       ],
-      "answerIndex": 1,
-      "explanation": "เมื่อหมุน key **key ID และ ARN เดิมไม่เปลี่ยน** และ KMS เก็บ **backing key เก่า** ไว้ถอด ciphertext เดิม จึงไม่ต้องแก้ application · ข้อที่ว่า ID ใหม่ผิด เพราะ ID คงเดิม · KMS ไม่ re-encrypt ข้อมูลเดิมและไม่ลด backing key เก่า · alias ใหม่ต้องใช้เฉพาะ manual rotation (imported/asymmetric)"
+      "answerIndex": 2,
+      "explanation": "เมื่อหมุน key **key ID และ ARN เดิมไม่เปลี่ยน** และ KMS เก็บ **backing key เก่า** ไว้ถอด ciphertext เดิม จึงไม่ต้องแก้ application · ID ไม่เปลี่ยน ข้อที่ว่าได้ ID ใหม่จึงผิด · KMS ไม่ re-encrypt ข้อมูลเดิมและไม่ลบ backing key เก่า · การสร้าง alias ใหม่เป็นขั้นตอนของ manual rotation (สร้าง key ใหม่) ไม่ใช่ automatic rotation"
     },
     {
       "q": "ทีมนำเข้า key material ของตัวเองเข้า KMS (imported key material) และต้องการหมุน key เป็นระยะ จะ **เลือกวิธีหมุน key อย่างไร** ถึงจะถูกต้อง?",
       "options": [
         "เปิด automatic rotation ของ KMS ซึ่งหมุน imported key material ทุก 1 ปีให้อัตโนมัติ",
         "ตั้ง automatic rotation แบบ custom period 90 วัน ซึ่งรองรับ imported key material",
-        "นำเข้า key material ชุดใหม่แล้วเรียก on-demand rotation (หรือหมุนแบบ manual)",
-        "เรียก on-demand rotation โดยไม่นำเข้าอะไรเพิ่ม ให้ KMS สร้าง key material ใหม่แทน"
+        "เรียก on-demand rotation โดยไม่นำเข้าอะไรเพิ่ม ให้ KMS สร้าง key material ใหม่แทน",
+        "นำเข้า key material ชุดใหม่แล้วเรียก on-demand rotation (หรือหมุนแบบ manual)"
       ],
-      "answerIndex": 2,
+      "answerIndex": 3,
       "explanation": "symmetric key ที่ใช้ **imported key material** หมุนได้ด้วย **on-demand rotation**: นำเข้า key material ชุดใหม่ (สถานะ `PENDING_ROTATION`) แล้วเรียก `RotateKeyOnDemand` โดย key ID เดิมไม่เปลี่ยน หรือหมุนแบบ **manual** (สร้าง key ใหม่ + เปลี่ยน alias) · automatic rotation ใช้กับ imported key material ไม่ได้ · custom period (90–2560 วัน) ก็เป็นส่วนหนึ่งของ automatic rotation จึงใช้ไม่ได้เช่นกัน · on-demand rotation ของ imported key ไม่ได้ให้ KMS สร้าง material เอง ต้องนำเข้าชุดใหม่ก่อน"
     },
     {
       "q": "บริษัทใช้ DynamoDB global tables ใน 2 region และต้องการเข้ารหัสด้วย KMS key ที่ ciphertext เข้ารหัสใน region หนึ่ง **ถอดรหัสได้ใน region อื่นโดยไม่ต้องเรียก API ข้าม region** ควรใช้อะไร?",
       "options": [
+        "KMS Multi-Region Key ที่ key ID เดียวกัน (prefix mrk-) และ key material เหมือนกันทุก replica",
         "สร้าง customer managed key ใน region เดียวแล้วให้ทุก region เรียกข้าม region ไปใช้ key นั้น",
         "สร้าง key แยกกันในแต่ละ region โดยตั้ง alias ชื่อเดียวกันเพื่อให้ถอดรหัสข้ามกันได้ทุกที่",
-        "ใช้ AWS managed key ของแต่ละ region ซึ่งมี key material เหมือนกันในทุก region ที่ใช้งาน",
-        "KMS Multi-Region Key ที่ key ID เดียวกัน (prefix mrk-) และ key material เหมือนกันทุก replica"
+        "ใช้ AWS managed key ของแต่ละ region ซึ่งมี key material เหมือนกันในทุก region ที่ใช้งาน"
       ],
-      "answerIndex": 3,
+      "answerIndex": 0,
       "explanation": "**Multi-Region Keys** (prefix `mrk-`) เป็นชุด key ที่ key ID เดียวกัน และ **key material เดียวกัน** ในแต่ละ region จึงถอดรหัสข้าม region ได้โดยไม่เรียก cross-region API เหมาะกับ global tables/DR · เรียกข้าม region คือสิ่งที่โจทย์ต้องการเลี่ยง · alias ชื่อเดียวกันแต่ key material ต่างกัน ถอดไม่ได้ · AWS managed key ของแต่ละ region ไม่ได้แชร์ key material"
     },
     {
       "q": "ทีมต้องการให้ partner นอก AWS ที่ **เรียก KMS API ไม่ได้** เข้ารหัสข้อมูลส่งให้ทีม โดยให้ทีมเท่านั้นที่ถอดรหัสได้ด้วย private key ที่อยู่ใน KMS ควรใช้ key ชนิดใด?",
       "options": [
-        "Asymmetric KMS key (RSA) โดยแจก public key ที่ download ได้ให้ partner",
         "Symmetric KMS key โดยแจก plaintext key ที่ export ออกมาให้ partner ใช้เข้ารหัส",
+        "Asymmetric KMS key (RSA) โดยแจก public key ที่ download ได้ให้ partner",
         "Asymmetric KMS key (ECC) โดยแจก public key ให้ partner เพื่อเข้ารหัสข้อมูล",
         "AWS managed key ของ S3 โดยให้ partner ใช้ผ่าน S3 SSE-KMS ของ bucket ทีม"
       ],
-      "answerIndex": 0,
+      "answerIndex": 1,
       "explanation": "**Asymmetric RSA key** มี public key ที่ **download ได้** ให้ partner นอก AWS เข้ารหัส ส่วน private key อยู่ใน KMS และใช้ถอดรหัส · symmetric key ไม่มี plaintext ให้ export · **ECC ใช้ได้เฉพาะ sign/verify** ไม่ใช่ encrypt/decrypt · AWS managed key ปรับ policy ไม่ได้และ partner ต้องเข้า S3 ซึ่งไม่ตรงโจทย์"
     },
     {
       "q": "บริษัทต้องการควบคุม key policy, ตั้งรอบ rotation เอง และ audit การใช้ key อย่างละเอียดใน CloudTrail สำหรับการเข้ารหัสข้อมูลใน RDS ขณะที่ **ยอมจ่ายค่า key รายเดือนได้** ควรเลือก key ประเภทใด?",
       "options": [
-        "AWS managed key (aws/rds) ซึ่งปรับ key policy ได้และตั้งรอบ rotation เองได้",
-        "Customer managed key ที่ปรับ key policy และตั้งค่า rotation ได้เต็มที่",
+        "AWS managed key (aws/rds) ซึ่งปรับ key policy ได้ตามต้องการ",
         "AWS owned key ซึ่งแสดงอยู่ในบัญชีและใช้ audit ผ่าน CloudTrail ได้ละเอียด",
+        "Customer managed key ที่ปรับ key policy และตั้งค่า rotation ได้เต็มที่",
         "AWS managed key ที่เปิด automatic rotation ทุก 90 วันตามนโยบายของบริษัท"
       ],
-      "answerIndex": 1,
+      "answerIndex": 2,
       "explanation": "**Customer managed key** ปรับ key policy ได้เต็มที่ ตั้ง automatic/on-demand rotation และ audit ละเอียด (มีค่า key ต่อเดือน) · **AWS managed key** เห็นได้แต่ปรับ policy ไม่ได้ และหมุนอัตโนมัติทุก 1 ปีแก้ไม่ได้ · AWS owned key ไม่เห็นในบัญชีคุณ · ตั้ง rotation 90 วันกับ AWS managed key ไม่ได้"
     },
     {
@@ -1233,43 +1233,43 @@ const topic: Topic = {
       "options": [
         "คง AWS managed key `aws/ebs` ไว้ และแก้ key policy ของมันให้อนุญาตบัญชี B",
         "แก้ key policy ให้ root ของบัญชีเท่านั้นใช้ key ได้ แล้วให้ IAM policy ของ principal Allow ซ้ำ",
-        "เข้ารหัสด้วย customer managed key แล้วเพิ่มบัญชี B ใน key policy ให้ใช้ key ได้",
-        "ใช้ AWS managed key ของ service แทน เพราะ key policy ของมันอนุญาตทุก principal ในบัญชีเสมอ"
+        "เข้ารหัสด้วย customer managed key แล้วแชร์ snapshot ให้บัญชี B โดยไม่แก้ key policy",
+        "เข้ารหัสด้วย customer managed key แล้วเพิ่มบัญชี B ใน key policy ให้ใช้ key ได้"
       ],
-      "answerIndex": 2,
-      "explanation": "snapshot ที่จะแชร์ข้ามบัญชีต้องเข้ารหัสด้วย **customer managed key** แล้วเพิ่ม target account ใน **key policy** · AWS managed key **แชร์ไม่ได้** และแก้ key policy ไม่ได้ · AWS owned key ไม่ใช่ key ที่ใช้เข้ารหัส snapshot ในบัญชีคุณ · IAM policy ฝั่ง B อย่างเดียวไม่พอ ต้องมี key policy ฝั่งเจ้าของ key ด้วย"
+      "answerIndex": 3,
+      "explanation": "snapshot ที่จะแชร์ข้ามบัญชีต้องเข้ารหัสด้วย **customer managed key** แล้วเพิ่ม target account ใน **key policy** (และให้ principal ฝั่ง B มีสิทธิ์ใช้ key) · AWS managed key **แชร์ไม่ได้** และแก้ key policy ไม่ได้ · IAM policy ฝั่ง B อย่างเดียวไม่พอ ต้องมี key policy ฝั่งเจ้าของ key ด้วย · แชร์ snapshot โดยไม่ให้บัญชี B ใช้ key ได้ จะ copy/ใช้ไม่ได้"
     },
     {
       "q": "ผู้ดูแล key ในบัญชี A มี IAM policy อนุญาต `kms:Decrypt` แล้ว แต่ key policy ไม่มี statement ที่ให้ root ของบัญชีหรือ principal นี้ใช้ key และถูกปฏิเสธ ข้อใดอธิบายสาเหตุได้ **ถูกต้อง**?",
       "options": [
+        "KMS ควบคุมด้วย key policy เป็นหลัก ถ้า key policy ไม่อนุญาต IAM policy อย่างเดียวไม่พอ",
         "KMS ประเมินเฉพาะ IAM policy ดังนั้นต้องมี explicit Allow ซ้ำใน IAM policy ของ root ด้วย",
         "KMS ต้องการ grant ทุกครั้ง ดังนั้น IAM policy จึงไม่มีผลถ้ายังไม่มี grant ให้ principal",
-        "KMS อนุญาตเฉพาะ principal ที่อยู่ใน VPC เดียวกับ key ดังนั้น IAM policy จึงถูกข้าม",
-        "KMS ควบคุมด้วย key policy เป็นหลัก ถ้า key policy ไม่อนุญาต IAM policy อย่างเดียวไม่พอ"
+        "KMS ต้องมี explicit Allow ใน SCP ของ Organizations ก่อน IAM policy จึงจะมีผล"
       ],
-      "answerIndex": 3,
-      "explanation": "**Key policy** เป็น gatekeeper หลักของ KMS — ถ้า key policy ไม่อนุญาต จะไม่มีใครเข้าถึง key ได้ แม้ IAM policy จะ Allow (default key policy ให้ root ของ account ซึ่งทำให้ IAM policy ใช้ควบคุมได้) · KMS ไม่ได้ดูเฉพาะ IAM policy · grant เป็นอีกกลไกหนึ่ง ไม่ใช่ข้อบังคับ · KMS ไม่ผูกกับ VPC ในแบบนั้น"
+      "answerIndex": 0,
+      "explanation": "**Key policy** เป็น gatekeeper หลักของ KMS — ถ้า key policy ไม่อนุญาต จะไม่มีใครเข้าถึง key ได้ แม้ IAM policy จะ Allow (default key policy ให้ root ของ account ซึ่งทำให้ IAM policy ใช้ควบคุมได้) · KMS ไม่ได้ดูเฉพาะ IAM policy · grant เป็นอีกกลไกหนึ่ง ไม่ใช่ข้อบังคับ · SCP เป็นเพดานสิทธิ์ ไม่ได้ให้สิทธิ์ และไม่ใช่สาเหตุในโจทย์นี้"
     },
     {
       "q": "บริษัทมี AWS service ที่ต้อง encrypt/decrypt แทนผู้ใช้เป็นช่วงสั้น ๆ ทีมต้องการ **มอบสิทธิ์ใช้ key แบบชั่วคราว** ให้ service โดยไม่แก้ key policy และเพิกถอนได้ภายหลัง ควรใช้อะไร?",
       "options": [
-        "KMS Grants ที่ delegate การใช้ key และเพิกถอนได้ด้วย RetireGrant หรือ RevokeGrant",
         "แก้ key policy เพิ่ม principal ของ service แล้วลบ statement นั้นออกเมื่อใช้งานเสร็จเรียบร้อย",
+        "KMS Grants ที่ delegate การใช้ key และเพิกถอนได้ด้วย RetireGrant หรือ RevokeGrant",
         "สร้าง IAM user ใหม่ให้ service แล้วหมุน access key ของ user นั้นทุกครั้งที่มีการใช้งาน key",
         "ใช้ Multi-Region Key replica ที่ให้ service ใช้ได้ชั่วคราวผ่าน key ID ซึ่งต่างจาก key หลัก"
       ],
-      "answerIndex": 0,
+      "answerIndex": 1,
       "explanation": "**Grants** ให้สิทธิ์แบบ temporary/programmatic ให้ principal อื่นใช้ key ได้ **โดยไม่ต้องแก้ key policy** และลบด้วย RetireGrant/RevokeGrant · การแก้ key policy ขัดโจทย์ที่ไม่ต้องแก้ · IAM user + access key เป็นวิธีที่ไม่จำเป็นและไม่ใช่กลไกของ KMS · Multi-Region Key ใช้เพื่อ replicate key ข้าม region ไม่ใช่ให้สิทธิ์ชั่วคราว"
     },
     {
       "q": "นักพัฒนาตั้ง Lambda function ให้ใช้ customer managed key กับ environment variables และต้องการ **ซ่อนค่า env var** จากผู้ใช้บางคนที่ยังจัดการ function ได้ แต่ไม่ควรเห็นค่า ควรทำอย่างไร?",
       "options": [
         "Deny `lambda:GetFunctionConfiguration` ให้ผู้ใช้กลุ่มนั้น ซึ่งยังทำให้จัดการ function ต่อได้",
-        "Deny `kms:Decrypt` บน key นั้นให้ผู้ใช้กลุ่มดังกล่าว",
         "Deny `kms:Encrypt` บน key นั้นให้ผู้ใช้กลุ่มนั้น เพื่อไม่ให้เห็นค่า env var",
+        "Deny `kms:Decrypt` บน key นั้นให้ผู้ใช้กลุ่มดังกล่าว",
         "เปิด encryption helpers ให้ env var ทุกตัวเพื่อซ่อนค่าจากผู้ใช้ที่ไม่มีสิทธิ์"
       ],
-      "answerIndex": 1,
+      "answerIndex": 2,
       "explanation": "ผู้ใช้ที่ **ไม่มี `kms:Decrypt`** ยังจัดการ function ได้ แต่ **ดูค่า env var ไม่ได้** จึง Deny `kms:Decrypt` บน CMK ที่ใช้ · Deny GetFunctionConfiguration ทำให้จัดการ function ไม่ได้ ซึ่งขัดโจทย์ · `kms:Encrypt` เกี่ยวกับการเข้ารหัสไม่ใช่การอ่านค่า · encryption helpers เป็นการเข้ารหัสฝั่ง client ที่โค้ดต้อง decrypt เอง ไม่ได้ซ่อนค่าจากผู้ใช้"
     },
     {
@@ -1277,43 +1277,43 @@ const topic: Topic = {
       "options": [
         "ให้ผู้ deploy มี `kms:Decrypt` เพราะ Lambda จะ decrypt ให้โค้ดโดยอัตโนมัติตอนเริ่มรัน",
         "เปลี่ยนไปใช้ AWS managed key `aws/lambda` เพราะ helpers ทำงานได้เฉพาะกับ key นี้",
-        "ให้ execution role ของ function มี `kms:Decrypt` บน CMK แล้วให้โค้ด decrypt ค่าเอง",
-        "ย้ายค่าไปไว้ใน env var ที่ไม่เข้ารหัส เพราะ encryption helpers ไม่รองรับ DB_PASSWORD"
+        "ย้ายค่าไปไว้ใน env var ที่ไม่เข้ารหัส เพราะ encryption helpers ไม่รองรับ DB_PASSWORD",
+        "ให้ execution role ของ function มี `kms:Decrypt` บน CMK แล้วให้โค้ด decrypt ค่าเอง"
       ],
-      "answerIndex": 2,
+      "answerIndex": 3,
       "explanation": "เมื่อเปิด **encryption helpers** ค่าถูกเข้ารหัสฝั่ง client และ **โค้ดต้อง decrypt เอง** ด้วย KMS Decrypt จึงต้องให้ **execution role** มี `kms:Decrypt` · Lambda ไม่ decrypt ให้เองสำหรับ helpers · helpers ใช้ CMK ไม่ใช่ aws/lambda · ย้ายไป plaintext ลดความปลอดภัย และทางที่ AWS แนะนำคือ Secrets Manager"
     },
     {
       "q": "ทีมต้องการเก็บ database password ของ RDS ที่ต้อง **หมุนอัตโนมัติทุก 30 วัน** โดยไม่เขียน logic rotation เอง และเชื่อมกับ RDS ได้โดยตรง ควรเลือกอะไร?",
       "options": [
+        "AWS Secrets Manager ที่ใช้ Lambda rotation template สำหรับ RDS ที่มีให้",
         "SSM Parameter Store SecureString แบบ Advanced tier ที่ตั้ง rotation ในตัวทุก 30 วัน",
         "SSM Parameter Store Standard tier พร้อม parameter policy ที่ตั้ง expiration ทุก 30 วัน",
-        "Lambda environment variables ที่เข้ารหัสด้วย CMK และอัปเดตค่าโดยโค้ดของทีมเอง",
-        "AWS Secrets Manager ที่ใช้ Lambda rotation template สำหรับ RDS ที่มีให้"
+        "Lambda environment variables ที่เข้ารหัสด้วย CMK และอัปเดตค่าโดยโค้ดของทีมเอง"
       ],
-      "answerIndex": 3,
+      "answerIndex": 0,
       "explanation": "**Secrets Manager** มี **automatic rotation** ผ่าน Lambda และ **native integration กับ RDS/Aurora** พร้อม rotation template ไม่ต้องเขียน logic เอง · Parameter Store **ไม่มี rotation ในตัว** (ต้องทำเองด้วย Lambda + EventBridge) แม้ Advanced tier มี parameter policy แค่ TTL/expiration · Standard tier ไม่มี parameter policies · env var ต้องเขียนกลไก rotation เองทั้งหมด"
     },
     {
       "q": "ทีมมี application config และ API key จำนวนมาก (หลายพันค่า) ที่ไม่ต้องหมุน และต้องการเก็บแบบเข้ารหัสด้วย KMS บางค่า โดยเน้น **ค่าใช้จ่ายต่ำที่สุด** ควรเลือกอะไร?",
       "options": [
-        "SSM Parameter Store ใช้ SecureString สำหรับค่าลับ และ String สำหรับ config ทั่วไป",
         "Secrets Manager สำหรับทุกค่า เพราะเข้ารหัสด้วย KMS เสมอและคิดราคาถูกกว่า Parameter Store",
+        "SSM Parameter Store ใช้ SecureString สำหรับค่าลับ และ String สำหรับ config ทั่วไป",
         "Lambda environment variables ทุกค่า เพราะรวมได้ไม่จำกัดขนาดและไม่มีค่าใช้จ่ายเพิ่ม",
         "Secrets Manager กับ rotation ทุก 30 วัน เพราะเป็นวิธีที่ถูกที่สุดสำหรับ API key ทั้งหมด"
       ],
-      "answerIndex": 0,
+      "answerIndex": 1,
       "explanation": "โจทย์เน้น **cost** และ **ไม่ต้อง rotate** → **Parameter Store** (Standard tier ฟรีที่ storage) ใช้ **SecureString** เข้ารหัสด้วย KMS สำหรับค่าลับ · Secrets Manager แพงกว่า (จ่ายต่อ secret/เดือน) และเป็นกับดักเมื่อไม่มีเรื่อง rotation · env var จำกัดรวม **4 KB** ใส่หลายพันค่าไม่ได้ · rotation ที่ไม่ต้องการไม่ใช่เหตุผลเลือก Secrets Manager"
     },
     {
-      "q": "นักพัฒนาอ่าน SecureString ด้วย `aws ssm get-parameter --name /my-app/prod/db-password` แล้วได้ค่าเป็น ciphertext ต้องการได้ค่าจริง และต้องแน่ใจว่า role มีสิทธิ์ครบ ควรทำอย่างไร?",
+      "q": "นักพัฒนาอ่าน SecureString ที่เข้ารหัสด้วย customer managed key ด้วย `aws ssm get-parameter --name /my-app/prod/db-password` แล้วได้ค่าเป็น ciphertext ต้องการได้ค่าจริง และต้องแน่ใจว่า role มีสิทธิ์ครบ ควรทำอย่างไร?",
       "options": [
         "เพิ่ม `--with-decryption` โดยไม่ต้องให้สิทธิ์ KMS เพราะ SSM decrypt ด้วยสิทธิ์ของตัวเอง",
-        "เพิ่ม `--with-decryption` และให้ principal มี `kms:Decrypt` บน key ที่เกี่ยวข้อง",
         "เปลี่ยนเป็น `get-parameters-by-path` เพราะคืนค่า plaintext ของ SecureString โดยอัตโนมัติ",
+        "เพิ่ม `--with-decryption` และให้ principal มี `kms:Decrypt` บน CMK ที่ใช้เข้ารหัสค่านั้น",
         "เปลี่ยน parameter เป็นชนิด String เพื่อให้ได้ค่าจริง โดย KMS ยังเข้ารหัสไว้ตามเดิม"
       ],
-      "answerIndex": 1,
+      "answerIndex": 2,
       "explanation": "SecureString ต้องส่ง **`--with-decryption`** และ caller ต้องมีสิทธิ์ **`kms:Decrypt`** บน key ที่ใช้ ไม่งั้น AccessDenied · SSM ไม่ได้ decrypt ด้วยสิทธิ์ตัวเองแทน caller · GetParametersByPath ไม่ใช่ทางลัดและก็ต้องใช้ WithDecryption เช่นกัน · ชนิด String ไม่เข้ารหัส จึงเปลี่ยนแล้วค่าไม่ปลอดภัย"
     },
     {
@@ -1321,88 +1321,387 @@ const topic: Topic = {
       "options": [
         "GetParameter ทีละตัวต่อ key แล้ววนลูปในโค้ดเพื่อรวมค่าทั้งหมดเข้าด้วยกัน",
         "DescribeParameters กับ filter path เพื่อรับค่า plaintext ของทุก parameter กลับมา",
-        "GetParametersByPath กับ path `/my-app/prod/` เพื่อดึงทั้ง branch",
-        "GetParameterHistory กับ path `/my-app/prod/` เพื่อดึงทุกค่าปัจจุบันในครั้งเดียว"
+        "GetParameterHistory กับ path `/my-app/prod/` เพื่อดึงทุกค่าปัจจุบันในครั้งเดียว",
+        "GetParametersByPath กับ path `/my-app/prod/` เพื่อดึงทั้ง branch"
       ],
-      "answerIndex": 2,
+      "answerIndex": 3,
       "explanation": "**GetParametersByPath** ดึงทั้ง branch ของ hierarchy ได้ในครั้งเดียว และ IAM กำหนด policy ตาม path ได้ · GetParameter ต้องเรียกทีละตัวซึ่งขัดโจทย์ที่ต้องการครั้งเดียว · DescribeParameters คืน metadata ไม่ใช่ค่า · GetParameterHistory คืนประวัติ version ของ parameter เดียว ไม่ใช่ค่าของทั้ง path"
     },
     {
       "q": "ทีมสร้าง CloudFormation template สำหรับ RDS และต้องการให้ master password **ไม่ปรากฏใน template** โดย password อยู่ใน Secrets Manager แล้ว และใช้ version ที่หมุนล่าสุด ควรเขียนอย่างไร?",
       "options": [
+        "ใช้ dynamic reference `{{resolve:secretsmanager:...}}` ใน property ของ password",
         "ใช้ dynamic reference `{{resolve:ssm:...}}` ชี้ไปที่ secret ใน Secrets Manager",
         "ประกาศ parameter แบบ `NoEcho: true` แล้วพิมพ์ password ตอนสร้าง stack",
-        "ใส่ password เป็น plaintext ใน template แล้วจำกัดสิทธิ์อ่าน S3 bucket ของ template",
-        "ใช้ dynamic reference `{{resolve:secretsmanager:...}}` ใน property ของ password"
+        "ใส่ password เป็น plaintext ใน template แล้วจำกัดสิทธิ์อ่าน S3 bucket ของ template"
       ],
-      "answerIndex": 3,
+      "answerIndex": 0,
       "explanation": "**dynamic reference `{{resolve:secretsmanager:...}}`** ดึงค่าตอน create/update stack โดยไม่เก็บค่าใน template และใช้ version `AWSCURRENT` (ล่าสุด) ถ้าไม่ระบุ · `{{resolve:ssm:...}}` ใช้กับ Parameter Store ไม่ใช่ Secrets Manager · `NoEcho` แค่ซ่อนการแสดงผล แต่ค่ายังต้องถูกส่งเข้ามาเองทุกครั้ง · plaintext ใน template คือสิ่งที่โจทย์ห้าม"
     },
     {
       "q": "ทีมใช้ CloudFormation เพื่อสร้าง IAM user และต้องการตั้ง LoginProfile password จาก Parameter Store SecureString ที่ version 10 โดยค่า **ไม่ถูกเก็บใน template** ควรเลือก dynamic reference แบบใด?",
       "options": [
-        "`{{resolve:ssm-secure:IAMUserPassword:10}}` เพราะ SecureString ใช้ ssm-secure",
         "`{{resolve:ssm:IAMUserPassword:10}}` เพราะใช้ได้กับ SecureString ทุก property",
+        "`{{resolve:ssm-secure:IAMUserPassword:10}}` เพราะ SecureString ใช้ ssm-secure",
         "`{{resolve:secretsmanager:IAMUserPassword:10}}` เพราะ version ระบุแบบเดียวกัน",
         "`{{resolve:ssm-secure:IAMUserPassword}}` เพราะระบุ version ไม่ได้กับ ssm-secure"
       ],
-      "answerIndex": 0,
+      "answerIndex": 1,
       "explanation": "**`ssm-secure`** ใช้กับ Parameter Store **SecureString** (`{{resolve:ssm-secure:name:version}}`) และรองรับ property เช่น `AWS::IAM::User` LoginProfile.Password · `ssm` ใช้กับ String/StringList (plaintext) · `secretsmanager` ใช้กับ Secrets Manager ซึ่งโจทย์ไม่ได้เก็บไว้ที่นั่น · ssm-secure ระบุ version ได้ ถ้าไม่ระบุจะใช้ล่าสุดทุกครั้ง"
     },
     {
       "q": "CodeBuild project ต้องใช้ database password ระหว่าง integration test และทีมไม่ต้องการให้ค่า password ถูกเปิดเผยในหน้า project config หรือ CLI ที่ใครดูก็เห็น ควรทำอย่างไร?",
       "options": [
         "ใส่ password เป็น plaintext environment variable ใน CodeBuild project",
-        "ใช้ buildspec `env` mapping แบบ `secrets-manager` และให้ service role มีสิทธิ์อ่าน secret",
         "ประกาศ password ไว้ในส่วน `variables` ของ buildspec โดยตรง",
+        "ใช้ buildspec `env` mapping แบบ `secrets-manager` และให้ service role มีสิทธิ์อ่าน secret",
         "เก็บ password ในไฟล์ `.env` ใน repository แล้วให้ build อ่านไฟล์นั้น"
       ],
-      "answerIndex": 1,
+      "answerIndex": 2,
       "explanation": "ใช้ buildspec `env` แบบ **`secrets-manager`** (หรือ `parameter-store`) และให้ **service role** มี `secretsmanager:GetSecretValue` (และ `kms:Decrypt` ถ้าจำเป็น) ค่าจะถูก mask ใน build log · plaintext env var เห็นได้ในคอนโซล/CLI เป็นกับดัก · `variables` ใน buildspec เก็บค่า plaintext · ไฟล์ใน repo ทำให้ secret อยู่ใน source control ซึ่งไม่ปลอดภัย"
     },
     {
-      "q": "ทีมต้องการเข้ารหัส CloudWatch Logs ของ log group เดิมด้วย customer managed KMS key และพบว่าการ associate ผ่าน console ทำกับ log group เดิมไม่ได้ ควรทำอย่างไร?",
+      "q": "ทีมต้องการเข้ารหัส CloudWatch Logs ของ log group ที่สร้างไว้แล้วด้วย customer managed KMS key โดยไม่สร้าง log group ใหม่ ควรทำอย่างไร?",
       "options": [
         "ใช้ `aws logs create-log-group --kms-key-id` กับ log group เดิม",
         "เปิด KMS encryption ในหน้า Logs settings ระดับ account ให้ทุก log group",
-        "ใช้ `aws logs associate-kms-key` และอนุญาต `logs.<region>.amazonaws.com` ใน key policy",
-        "ให้ Lambda execution role มีสิทธิ์ `kms:Encrypt` บน key แล้ว log จะถูกเข้ารหัส"
+        "ให้ Lambda execution role มีสิทธิ์ `kms:Encrypt` บน key แล้ว log จะถูกเข้ารหัส",
+        "ใช้ `aws logs associate-kms-key` และอนุญาต `logs.<region>.amazonaws.com` ใน key policy"
       ],
-      "answerIndex": 2,
-      "explanation": "กับ **log group เดิม** ต้องใช้ CLI/API **`associate-kms-key`** และ key policy ต้องอนุญาต service principal **`logs.<region>.amazonaws.com`** ด้วย (symmetric key เท่านั้น) · การผูกทำที่ระดับ log group ไม่ใช่ทั้ง account · `create-log-group --kms-key-id` ใช้ตอนสร้างใหม่เท่านั้น · ปัญหามักอยู่ที่ key policy ไม่ใช่สิทธิ์ของ Lambda"
+      "answerIndex": 3,
+      "explanation": "กับ **log group เดิม** ใช้ CLI/API **`associate-kms-key`** และ key policy ต้องอนุญาต service principal **`logs.<region>.amazonaws.com`** ด้วย (symmetric key เท่านั้น) · การผูกทำที่ระดับ log group ไม่ใช่ทั้ง account · `create-log-group --kms-key-id` ใช้ตอนสร้างใหม่เท่านั้น · สิทธิ์ของ Lambda ไม่ได้ทำให้ log ถูกเข้ารหัสด้วย key นี้"
     },
     {
       "q": "ทีมประมวลผลข้อมูลลับสุดยอดบน EC2 และต้องการให้ **แม้แต่ root ของ parent instance** ก็อ่านข้อมูลที่กำลังประมวลผลไม่ได้ และให้ KMS ถอดรหัสให้เฉพาะโค้ดที่ผ่าน attestation ควรเลือกอะไร?",
       "options": [
+        "AWS Nitro Enclaves ที่ใช้ attestation และ condition `kms:RecipientAttestation` ใน key policy",
         "EC2 Dedicated Host ที่จำกัด host ให้ทีมใช้เพียงผู้เดียวแล้วตั้ง key policy ตาม instance ID",
         "AWS CloudHSM ที่เก็บ key ไว้ใน HSM ของทีมเอง แล้วให้ instance เรียกใช้ผ่าน PKCS#11",
-        "KMS Grants ที่ให้ instance profile ใช้ key ได้เฉพาะตอนประมวลผลข้อมูลลับ",
-        "AWS Nitro Enclaves ที่ใช้ attestation และ condition `kms:RecipientAttestation` ใน key policy"
+        "KMS Grants ที่ให้ instance profile ใช้ key ได้เฉพาะตอนประมวลผลข้อมูลลับ"
       ],
-      "answerIndex": 3,
+      "answerIndex": 0,
       "explanation": "**Nitro Enclaves** แยก VM ที่ไม่มี SSH/persistent storage/network ภายนอก แม้ root ของ parent เข้าไม่ได้ และมี **cryptographic attestation** ให้ KMS key policy ตรวจด้วย `kms:RecipientAttestation:*` · Dedicated Host แยกฮาร์ดแวร์แต่ root ใน instance ยังเห็นข้อมูล · CloudHSM คุม key ไม่ได้แยกการประมวลผล · Grants ให้สิทธิ์ใช้ key ไม่ได้ซ่อนข้อมูลจาก root"
     },
     {
-      "q": "องค์กรที่มีข้อกำหนด compliance เข้มต้องการ HSM แบบ **single-tenant** ที่ AWS ไม่มีสิทธิ์เข้าถึง key เลย แต่ยังอยากใช้ KMS API ตามปกติสำหรับบริการอื่นด้วย ควรออกแบบอย่างไร?",
+      "q": "องค์กรที่มีข้อกำหนด compliance เข้มต้องการ HSM แบบ **single-tenant** ที่ AWS ไม่มีสิทธิ์เข้าถึง key เลย โดยให้ AWS ดูแลฮาร์ดแวร์ HSM ใน data center ของ AWS และยังอยากใช้ KMS API ตามปกติสำหรับบริการอื่นด้วย ควรออกแบบอย่างไร?",
       "options": [
-        "ใช้ CloudHSM เป็น backing ของ KMS Custom Key Store เพื่อเก็บ key material ใน HSM ของตนเอง",
         "ใช้ customer managed key ปกติของ KMS เพราะ key material อยู่ใน HSM ของทีมอยู่แล้ว",
+        "ใช้ CloudHSM เป็น backing ของ KMS Custom Key Store เพื่อเก็บ key material ใน HSM ของตนเอง",
         "ใช้ AWS managed key (`aws/...`) ซึ่งเป็น single-tenant และ AWS เข้าถึง key ไม่ได้",
-        "ใช้ CloudHSM แยกต่างหากเท่านั้น เพราะ KMS เชื่อมต่อกับ CloudHSM ไม่ได้"
-      ],
-      "answerIndex": 0,
-      "explanation": "**CloudHSM** เป็น dedicated single-tenant HSM (FIPS 140-2 Level 3) ที่ทีมคุม key เอง และเชื่อมกับ KMS ผ่าน **Custom Key Store** ได้ ทำให้ใช้ KMS API เดิมแต่ key material อยู่ใน HSM ของเรา · KMS ปกติเป็น multi-tenant และ AWS managed key ทีมไม่ได้ควบคุม · customer managed key ปกติ key material ไม่ได้อยู่ใน HSM ของทีม · ข้อสุดท้ายผิดเพราะ KMS เชื่อมกับ CloudHSM ได้"
-    },
-    {
-      "q": "ทีมสร้าง HTTPS endpoint ให้ลูกค้า และต้องการป้องกันข้อมูลระหว่างทางจาก man-in-the-middle พร้อมให้ certificate ต่ออายุอัตโนมัติ **โดยไม่จัดการ key เอง** ควรเลือกบริการใดสำหรับ certificate?",
-      "options": [
-        "AWS KMS สำหรับออก TLS certificate ซึ่งใช้เข้ารหัส in-flight ได้โดยตรง",
-        "AWS Certificate Manager (ACM) สำหรับ TLS certificate ที่ใช้เข้ารหัส in-flight",
-        "AWS Secrets Manager เพื่อเก็บ certificate พร้อม rotation ให้ลูกค้าที่เชื่อมต่อ",
-        "AWS CloudHSM เพื่อออก TLS certificate ให้ endpoint โดย AWS เป็นผู้ดูแล key"
+        "ใช้ KMS External Key Store (XKS) กับ HSM ใน data center ของบริษัทเอง"
       ],
       "answerIndex": 1,
-      "explanation": "**ACM** = certificate สำหรับ **in-flight (TLS)** และต่ออายุอัตโนมัติได้ · **KMS** คือ key สำหรับ at-rest (server-side) ไม่ได้ออก TLS certificate · Secrets Manager เก็บ secret ไม่ใช่ CA ที่ออก certificate · CloudHSM คุม key โดยผู้ใช้เอง ซึ่งขัดโจทย์ที่ไม่ต้องการจัดการ key"
+      "explanation": "**CloudHSM** เป็น dedicated single-tenant HSM ที่ทีมคุม key เอง และเชื่อมกับ KMS ผ่าน **Custom Key Store** ได้ ทำให้ใช้ KMS API เดิมแต่ key material อยู่ใน HSM ของเรา · customer managed key ปกติ key material ไม่ได้อยู่ใน HSM ของทีม · AWS managed key ทีมไม่ได้ควบคุม · XKS ใช้ HSM นอก AWS ซึ่งทีมต้องดูแลฮาร์ดแวร์เอง ขัดโจทย์"
+    },
+    {
+      "q": "ทีมสร้าง HTTPS endpoint สาธารณะที่เบราว์เซอร์ทั่วไปเชื่อถือ ให้ลูกค้า และต้องการป้องกันข้อมูลระหว่างทางจาก man-in-the-middle พร้อมให้ certificate ต่ออายุอัตโนมัติ **โดยไม่จัดการ key เอง** ควรเลือกบริการใดสำหรับ certificate?",
+      "options": [
+        "AWS KMS สำหรับออก TLS certificate ซึ่งใช้เข้ารหัส in-flight ได้โดยตรง",
+        "AWS Secrets Manager เพื่อเก็บ certificate พร้อม rotation ให้ลูกค้าที่เชื่อมต่อ",
+        "AWS Certificate Manager (ACM) สำหรับ TLS certificate ที่ใช้เข้ารหัส in-flight",
+        "AWS Private CA สำหรับออก certificate ให้ endpoint"
+      ],
+      "answerIndex": 2,
+      "explanation": "**ACM** = certificate สำหรับ **in-flight (TLS)** และต่ออายุอัตโนมัติได้ · **KMS** คือ key สำหรับ at-rest (server-side) ไม่ได้ออก TLS certificate · Secrets Manager เก็บ secret ไม่ใช่ CA ที่ออก certificate · AWS Private CA ออก certificate ภายในองค์กรซึ่งเบราว์เซอร์สาธารณะไม่เชื่อถือ และมีค่าใช้จ่ายเพิ่ม"
+    }
+  ],
+  "examQuestions": [
+    {
+      "q": "บริษัทผลิตสื่อต้องเข้ารหัสไฟล์วิดีโอขนาด 1 GB ที่ฝั่ง application ก่อนอัปโหลดขึ้น S3 โดยต้องใช้ symmetric KMS key ที่ไม่ถูก export ออกจาก KMS ทีมลองเรียก `aws kms encrypt` กับไฟล์ทั้งก้อนแล้ว request ล้มเหลว และต้องการแนวทางที่ **ถูกต้องตามหลักการของ KMS** ที่ยังคงใช้ key เดิมเป็นตัวปกป้อง ควรทำอย่างไร?",
+      "options": [
+        "แบ่งไฟล์เป็นชิ้นละไม่เกิน 4 KB แล้วเรียก `Encrypt` ของ KMS ทีละชิ้นด้วย key เดิมแล้วต่อ ciphertext เข้าด้วยกัน",
+        "เรียก `Encrypt` กับ asymmetric RSA KMS key เพราะ RSA key รองรับ plaintext ขนาดใหญ่กว่า symmetric key มาก",
+        "เรียก `GenerateDataKeyWithoutPlaintext` แล้วนำ encrypted data key ที่ได้ไปเข้ารหัสไฟล์ในเครื่องโดยตรง",
+        "เรียก `GenerateDataKey` แล้วใช้ plaintext data key เข้ารหัสไฟล์ในเครื่อง ลบ plaintext ทิ้ง และเก็บ encrypted data key ไว้คู่กับ ciphertext"
+      ],
+      "answerIndex": 3,
+      "explanation": "Envelope encryption: `GenerateDataKey` คืน plaintext data key ไว้เข้ารหัสไฟล์ใหญ่ในเครื่อง และ encrypted data key ที่เก็บคู่กับไฟล์ ใช้ KMS key เดิมปกป้อง data key · แบ่งชิ้น 4 KB ทำได้ในทางทฤษฎีแต่เรียก KMS นับล้านครั้ง ช้า แพง และเสี่ยง throttle ซึ่งไม่ใช่หลักที่ถูกต้อง · RSA key ยิ่งรองรับ plaintext เล็กกว่า (ขึ้นกับขนาด key) ไม่ใช่ใหญ่กว่า · `GenerateDataKeyWithoutPlaintext` ไม่คืน plaintext key จึงนำมาเข้ารหัสไฟล์ตอนนี้ไม่ได้"
+    },
+    {
+      "q": "ทีมเข้ารหัสไฟล์ข้อมูลขนาดใหญ่ด้วย envelope encryption แล้วเก็บเฉพาะ ciphertext กับ encrypted data key ไว้ใน S3 ส่วน plaintext data key ถูกลบทิ้งตั้งแต่ตอนเข้ารหัส ต่อมาต้องถอดรหัสไฟล์ที่เครื่อง worker อีกเครื่องที่มีสิทธิ์ใช้ KMS key นั้นแล้ว ขั้นตอนใด **ถูกต้อง**?",
+      "options": [
+        "เรียก `Decrypt` ของ KMS กับ encrypted data key เพื่อได้ plaintext data key แล้วถอดรหัสไฟล์ในเครื่อง",
+        "ส่ง ciphertext ของไฟล์ทั้งก้อนไปที่ `Decrypt` ของ KMS ผ่าน API call เดียวแล้วรับ plaintext กลับมา",
+        "เรียก `GenerateDataKey` ใหม่ด้วย key เดิม แล้วใช้ plaintext data key ตัวใหม่ถอดรหัสไฟล์เดิม",
+        "เรียก `ReEncrypt` กับ ciphertext ของไฟล์เพื่อเปลี่ยนเป็น data key ใหม่ แล้วถอดด้วย key ที่ได้"
+      ],
+      "answerIndex": 0,
+      "explanation": "ถอดรหัส encrypted data key ด้วย `Decrypt` (KMS รู้จาก metadata ว่าใช้ KMS key ตัวใด) แล้วใช้ plaintext data key ถอดไฟล์ฝั่ง client · ส่งไฟล์ทั้งก้อนเกินขีดจำกัด 4 KB ของ API และไฟล์ไม่ได้ถูก encrypt ด้วย KMS key ตรง ๆ · `GenerateDataKey` ใหม่ได้ key ใหม่ที่ไม่ตรงกับ key ที่ใช้เข้ารหัสไฟล์เดิม · `ReEncrypt` ทำงานกับ ciphertext ที่ KMS สร้าง (ขนาดเล็ก) ไม่ใช่ไฟล์ ciphertext ที่เข้ารหัสด้วย data key"
+    },
+    {
+      "q": "แอปของทีม IoT ใช้ AWS Encryption SDK เข้ารหัสข้อความขนาดเล็กหลายแสนข้อความต่อนาที โดยทุกข้อความขอ data key ใหม่จาก KMS ทำให้เจอ `ThrottlingException` ตอนโหลดสูงและค่า KMS request สูง ทีมต้องการ **ลดจำนวน KMS API calls** ยอมแลกกับความปลอดภัยที่ลดลงเล็กน้อย โดยไม่เปลี่ยน key ที่ใช้ ควรทำอย่างไร?",
+      "options": [
+        "เปลี่ยนมาเรียก `GenerateDataKeyWithoutPlaintext` ทุกครั้ง แล้วเก็บ encrypted data key ไว้ใช้ภายหลังเพื่อไม่ต้องเรียก Decrypt",
+        "เปิด Data Key Caching ใน Encryption SDK ด้วย caching CMM เพื่อ reuse data key ภายในเพดานอายุและจำนวนครั้งที่กำหนด",
+        "สร้าง symmetric KMS key เพิ่มอีกหลายตัวแล้วกระจาย request ไปแต่ละ key เพราะ quota นับแยกต่อ key",
+        "เปลี่ยนไปใช้ AWS managed key ของ service เพื่อให้ request ไม่นับรวมใน quota ของ customer managed key"
+      ],
+      "answerIndex": 1,
+      "explanation": "Data Key Caching reuse data key ข้ามหลายข้อความ ลดการเรียก `GenerateDataKey` ไปยัง KMS แลกกับความเสี่ยงที่ key เดียวเข้ารหัสข้อมูลมากขึ้น · `GenerateDataKeyWithoutPlaintext` ก็ยังเรียก KMS ทุกครั้งและไม่ให้ plaintext key ไว้เข้ารหัส · request quota ของ KMS เป็นแบบ shared ต่อ region ต่อ account (สำหรับ symmetric operations) ไม่ได้นับแยกต่อ key · การใช้ AWS managed key ก็นับ request ใน quota เดียวกัน"
+    },
+    {
+      "q": "แพลตฟอร์ม media ของบริษัทเก็บ object หลายร้อยล้านชิ้นใน S3 bucket เดียวที่เปิด SSE-KMS ด้วย customer managed key ทีมพบว่าค่า KMS request สูงมากและมี throttling เป็นช่วง ๆ ตอน batch job อ่านไฟล์จำนวนมาก ทีมต้องการ **ลดการเรียก KMS** โดยไม่แก้โค้ดฝั่ง client และคง KMS key เดิมไว้ ควรทำอย่างไร?",
+      "options": [
+        "เปลี่ยน default encryption ของ bucket เป็น SSE-S3 และคง KMS key เดิมไว้สำหรับ object ที่อัปโหลดก่อนหน้า",
+        "เปลี่ยนเป็น client-side encryption ด้วย AWS Encryption SDK พร้อมเปิด Data Key Caching ในทุก client ที่เข้าถึง bucket",
+        "เปิด S3 Bucket Key ที่ระดับ bucket เพื่อให้ S3 ใช้ bucket-level key อายุสั้นสร้าง data key ราย object",
+        "เพิ่ม key policy ให้ `s3.amazonaws.com` ใช้ key ได้โดยตรง แล้วสร้าง KMS grant ให้ S3 เพื่อลดการประเมิน policy ทุกครั้ง"
+      ],
+      "answerIndex": 2,
+      "explanation": "S3 Bucket Key ให้ S3 ขอ bucket-level key จาก KMS แล้วสร้าง data key ราย object เอง ลดการเรียก KMS ได้มาก โดยไม่ต้องแก้ client · SSE-S3 เลิกใช้ KMS ซึ่งทิ้ง requirement เรื่อง key เดิมและ audit ผ่าน KMS · client-side encryption ต้องแก้โค้ดทุก client ขัดโจทย์ · grant/key policy กำหนดสิทธิ์ ไม่ได้ลดจำนวน request ไปยัง KMS"
+    },
+    {
+      "q": "ทีม data เปิดใช้ S3 Bucket Key บน bucket ที่ใช้ SSE-KMS ซึ่งมี object เดิมกว่า 50 ล้านชิ้นอยู่แล้ว หลังเปิดสัปดาห์ถัดมาพบว่าค่า KMS request สำหรับการอ่าน object เก่าแทบไม่ลดลง ส่วน object ที่อัปโหลดใหม่ลดลงมาก ทีมต้องการให้ object เดิมใช้ประโยชน์จาก Bucket Key ด้วย ควรทำอย่างไร?",
+      "options": [
+        "สร้าง S3 Lifecycle rule ให้แปลง object เดิมเป็น storage class ใหม่เพื่อให้ S3 ใช้ Bucket Key กับ object นั้นอัตโนมัติ",
+        "ปิดแล้วเปิด Bucket Key ที่ระดับ bucket อีกครั้ง เพื่อให้ S3 สแกนและปรับ object เดิมให้ใช้ bucket-level key",
+        "เปลี่ยน key policy ของ KMS key ให้เพิ่ม encryption context เป็น bucket ARN สำหรับ object เดิมทั้งหมด",
+        "ใช้ `CopyObject` (เช่น S3 Batch Operations Copy) คัดลอก object เดิมทับตัวเองเพื่อให้เข้ารหัสใหม่ภายใต้การตั้งค่า Bucket Key"
+      ],
+      "answerIndex": 3,
+      "explanation": "Bucket Key มีผลกับ object ที่เข้ารหัสหลังเปิด ส่วน object เดิมต้องเขียนใหม่ เช่น `CopyObject` ทับตัวเอง (ทำจำนวนมากด้วย S3 Batch Operations) จึงจะใช้ Bucket Key · lifecycle transition เปลี่ยน storage class ไม่ได้เข้ารหัสใหม่ · สลับเปิด/ปิดไม่ได้ย้อนกลับไปแก้ object เดิม · encryption context เป็นข้อมูลประกอบการเข้ารหัสและไม่แปลง object เดิมไปใช้ Bucket Key"
+    },
+    {
+      "q": "ทีม security สงสัยว่า customer managed KMS key ตัวหนึ่งถูกใช้งานผิดปกติจาก principal ที่ไม่รู้จัก จึงต้องการ **หยุดการใช้งาน key ทันที** แต่ยังไม่แน่ใจว่ามี object หรือ snapshot ที่ต้องถอดรหัสด้วย key นี้อีกหรือไม่ และต้องการ **เปิดกลับมาใช้ได้** โดยหลีกเลี่ยงการเข้าสู่กระบวนการลบ key (เช่น Pending deletion) ทั้งหมด ถ้าตรวจสอบแล้วพบว่าจำเป็น ควรทำอย่างไร?",
+      "options": [
+        "Disable key ซึ่งมีผลทันที และสามารถ enable กลับมาใช้ภายหลังได้",
+        "Schedule key deletion ด้วย waiting period ขั้นต่ำ 7 วัน แล้วยกเลิกการลบถ้าพบว่ายังต้องใช้ key ภายในช่วงนั้น",
+        "ลบ key ทันทีผ่าน console แล้วกู้คืนจาก backup ที่ KMS เก็บไว้ให้ 30 วันหลังลบ",
+        "เปิด on-demand rotation ของ key เพื่อให้ key material เดิมถูกยกเลิกและ principal ที่ไม่รู้จักใช้ key ไม่ได้"
+      ],
+      "answerIndex": 0,
+      "explanation": "Disable ทำให้ key ใช้เข้ารหัส/ถอดรหัสไม่ได้ทันทีและ enable กลับได้ จึงตรงกับความต้องการหยุดทันทีแต่กู้คืนได้ · schedule deletion มีช่วงรอ 7-30 วัน ระหว่างนั้น key อยู่ในสถานะ Pending deletion ใช้งานไม่ได้เช่นกัน และเมื่อยกเลิกการลบ key กลับมาอยู่สถานะ Disabled ต้อง enable เองอีกครั้ง เป้าหมายของตัวเลือกนี้คือการลบ ไม่ใช่การหยุดชั่วคราว · KMS ลบ key ทันทีไม่ได้และไม่มี backup ให้กู้ · rotation ไม่ทำให้ key material เดิมถูกยกเลิก KMS เก็บไว้ถอด ciphertext เดิมต่อ"
+    },
+    {
+      "q": "บริษัทมี application หลายตัวที่เรียก customer managed symmetric key ที่ KMS สร้าง key material ให้เอง โดยอ้างอิงด้วย key ID และ ARN ที่ฝังอยู่ในโค้ดและ config ทีม compliance ต้องการเปิด automatic rotation และกำหนดว่า **ห้ามแก้ application** หลังเปิด rotation ผลที่เกิดขึ้นเป็นอย่างไร?",
+      "options": [
+        "key ได้ ARN ใหม่ทุกรอบการหมุน จึงต้องอัปเดต application ให้ชี้ ARN ล่าสุดภายหลังทุกครั้ง",
+        "key ID และ ARN เดิมไม่เปลี่ยน และ KMS เก็บ backing key เก่าไว้เพื่อถอด ciphertext เดิม",
+        "KMS re-encrypt ciphertext เดิมทั้งหมดด้วย key material ใหม่โดยอัตโนมัติ แล้วลบ backing key เก่าออก",
+        "ต้องสร้าง alias ใหม่ชี้ไปยัง key ที่หมุนแล้วทุกครั้ง แล้วให้ application เปลี่ยนไปอ้างอิง alias นั้นแทน"
+      ],
+      "answerIndex": 1,
+      "explanation": "Automatic rotation เพิ่ม key material ใหม่ภายใต้ key ID/ARN เดิม KMS เก็บ key material เก่าไว้ถอด ciphertext เดิมได้ จึงไม่ต้องแก้ application · ARN ไม่เปลี่ยนเมื่อหมุนอัตโนมัติ · KMS ไม่ re-encrypt ข้อมูลเดิมและไม่ลด backing key เก่าที่ยังต้องใช้ถอดรหัส · ไม่จำเป็นต้องสร้าง alias ใหม่ เพราะ key ID/ARN เดิมยังใช้ได้"
+    },
+    {
+      "q": "ทีม compliance ของธนาคารนำเข้า key material ของตัวเอง (imported key material) เข้า symmetric KMS key เพื่อควบคุม origin ของ key และมีนโยบายให้หมุน key เป็นระยะ ทีมรู้ว่า key ประเภทนี้เปิด automatic rotation ไม่ได้ และต้อง **เลือกวิธีหมุน key ที่ถูกต้อง** โดยยังใช้ key ID เดิมได้ ควรทำอย่างไร?",
+      "options": [
+        "เปิด automatic rotation แบบ custom period 90 วัน ซึ่งรองรับ key ที่ใช้ imported key material",
+        "เรียก on-demand rotation โดยไม่นำเข้าอะไรเพิ่ม เพื่อให้ KMS สร้าง key material ใหม่ภายใน key เดิมให้เอง",
+        "นำเข้า key material ชุดใหม่ (`ImportKeyMaterial`) แล้วเรียก on-demand rotation เพื่อคง key ID เดิม",
+        "ลบ key material เดิมด้วย `DeleteImportedKeyMaterial` แล้วนำเข้าชุดเดิมซ้ำเพื่อให้ถือว่าเป็นการหมุน"
+      ],
+      "answerIndex": 2,
+      "explanation": "Imported key material เปิด automatic rotation ไม่ได้ ต้องนำเข้า key material ใหม่แล้วใช้ on-demand rotation (key ID เดิม) ส่วนการหมุนแบบ manual (สร้าง key ใหม่ + เปลี่ยน alias) ทำได้เช่นกันแต่ key ID จะเปลี่ยน · automatic rotation รวมถึง custom period ไม่รองรับ key ประเภทนี้ · KMS สร้าง key material ใหม่ให้ imported key เองไม่ได้ เพราะ material มาจากภายนอก · ลบแล้วนำเข้าชุดเดิมคือ material เดิม ไม่ใช่การหมุน"
+    },
+    {
+      "q": "บริษัทเข้ารหัสข้อมูลลูกค้าด้วย AWS Encryption SDK ที่ฝั่ง application แล้วเก็บ ciphertext ไว้ใน 2 region เพื่อ DR ciphertext ที่เข้ารหัสใน region หนึ่งต้อง **ถอดรหัสได้ใน region อื่นโดยไม่ต้องเรียก API ข้าม region** ทีมต้องการลด latency และไม่ต้อง re-encrypt เมื่อ failover ควรใช้อะไร?",
+      "options": [
+        "สร้าง customer managed key ใน region หลักแล้วให้ region อื่นเรียก KMS ข้าม region มาใช้ key เดิม",
+        "สร้าง key แยกกันในแต่ละ region แล้วตั้ง alias ชื่อเดียวกัน เพื่อให้แอปเลือก key ตาม region อัตโนมัติ",
+        "ใช้ AWS managed key ของบริการในแต่ละ region ซึ่ง AWS ทำให้ key material เหมือนกันทุก region",
+        "KMS Multi-Region key ที่มี key ID เดียวกัน (prefix `mrk-`) และ key material เหมือนกันในทุก replica"
+      ],
+      "answerIndex": 3,
+      "explanation": "Multi-Region key คือชุด key ที่ key ID เดียวกันและ key material เดียวกันใน primary กับ replica ทำให้ ciphertext ถอดรหัสได้ในอีก region โดยไม่เรียกข้าม region · เรียกข้าม region ใช้ได้แต่ขัดข้อกำหนดและเพิ่ม latency/dependency · key แยก region ที่ใช้ alias ชื่อเดียวกันมี key material ต่างกัน ถอดรหัสข้ามกันไม่ได้ · AWS managed key ของแต่ละ region แยกกัน key material ต่างกันและไม่ใช่ multi-Region key"
+    },
+    {
+      "q": "ทีม integration ต้องรับไฟล์ข้อมูลลับจาก partner ภายนอกที่ใช้ระบบ on-premises และ **เรียก KMS API ไม่ได้** partner ต้องเข้ารหัสไฟล์ส่งให้ทีม โดยให้ทีมเท่านั้นที่ถอดรหัสได้ด้วย private key ที่ไม่ถูก export ออกจาก KMS ควรใช้ key ชนิดใด?",
+      "options": [
+        "Asymmetric KMS key (RSA) สำหรับ encrypt/decrypt โดยแจก public key ที่ download ออกมาให้ partner",
+        "Symmetric KMS key โดย export key material ในรูปที่ห่อด้วย wrapping key ให้ partner ใช้เข้ารหัสเอง",
+        "Asymmetric KMS key (ECC) โดยแจก public key ให้ partner เพื่อเข้ารหัสข้อมูลส่งกลับมา",
+        "Symmetric KMS key พร้อมสร้าง grant ให้ IAM role ของ partner เรียก `Encrypt` ผ่าน KMS endpoint ที่เปิดไว้"
+      ],
+      "answerIndex": 0,
+      "explanation": "Asymmetric RSA key: public key ดาวน์โหลดแจกได้ partner เข้ารหัสนอก AWS ส่วน private key อยู่ใน KMS ถอดรหัสด้วย `Decrypt` ได้ · symmetric key ไม่สามารถ export key material ได้ · ECC key ใช้ sign/verify (และ key agreement) ไม่ใช่ encrypt/decrypt ข้อมูล · grant ให้ partner เรียก KMS ขัดข้อกำหนดว่า partner เรียก KMS API ไม่ได้"
+    },
+    {
+      "q": "บริษัทต้องเข้ารหัสฐานข้อมูล RDS ของระบบ payment และต้องการควบคุม key policy เอง ตั้งรอบ rotation เอง และ audit การใช้ key อย่างละเอียดใน CloudTrail สำหรับ auditor ทีมยอมรับค่าบริการ key รายเดือนได้ เพราะ compliance สำคัญกว่าค่าใช้จ่าย ควรเลือก key ประเภทใด?",
+      "options": [
+        "AWS managed key (`aws/rds`) ซึ่งปรับ key policy และตั้งรอบ rotation ให้สั้นกว่า 1 ปีได้",
+        "Customer managed key ที่ปรับ key policy และตั้งค่า rotation ได้เต็มที่",
+        "AWS owned key ซึ่งแสดงอยู่ในบัญชีและมี CloudTrail event การใช้ key ให้ตรวจสอบได้ละเอียด",
+        "AWS managed key (`aws/rds`) ที่เปิด on-demand rotation ทุก 90 วันตามนโยบายบริษัท"
+      ],
+      "answerIndex": 1,
+      "explanation": "Customer managed key ให้ควบคุม key policy, rotation (รวมถึง custom period) และ audit ใน CloudTrail ได้ครบ แลกกับค่า key รายเดือน · AWS managed key แก้ key policy ไม่ได้และหมุนทุก 1 ปีตายตัว · AWS owned key ไม่ปรากฏในบัญชีและไม่มี CloudTrail ให้ audit · on-demand rotation ไม่รองรับ AWS managed key"
+    },
+    {
+      "q": "ทีม infra ในบัญชี A ต้องแชร์ encrypted EBS snapshot ให้บัญชี B copy ไปสร้าง volume ใช้งาน ปัจจุบัน snapshot เข้ารหัสด้วย AWS managed key `aws/ebs` และบัญชี B ทำ copy ไม่ได้ ทีมต้องแก้ให้แชร์ข้ามบัญชีได้ **โดยทำให้บัญชี B ใช้ key ได้ด้วย** ควรทำอย่างไร?",
+      "options": [
+        "คง AWS managed key `aws/ebs` ไว้ แล้วแก้ key policy ของมันให้เพิ่มบัญชี B เป็น principal",
+        "แก้ key policy ของ customer managed key ให้ root ของบัญชี A เท่านั้นใช้ key ได้ แล้วให้บัญชี B ใช้ผ่าน IAM policy ของตน",
+        "เข้ารหัสด้วย customer managed key แล้วเพิ่มบัญชี B ใน key policy ให้ใช้ key ได้ (และแชร์ snapshot)",
+        "สร้าง snapshot แบบไม่เข้ารหัสแล้วแชร์ให้บัญชี B เพื่อให้ B เข้ารหัสใหม่ด้วย key ของตัวเอง"
+      ],
+      "answerIndex": 2,
+      "explanation": "AWS managed key แชร์ข้าม account ไม่ได้และแก้ key policy ไม่ได้ ต้องใช้ customer managed key แล้วอนุญาตบัญชี B ใน key policy · แก้ policy ของ `aws/ebs` ทำไม่ได้ · ถ้า key policy ให้ root บัญชี A อย่างเดียว บัญชี B ได้เพียง IAM policy ของตัวเองไม่พอ เพราะ KMS ต้องให้ key policy อนุญาต · การทำ snapshot ใหม่แบบไม่เข้ารหัสละเมิดข้อกำหนดการเข้ารหัสและไม่ใช่การแก้ key access"
+    },
+    {
+      "q": "ผู้ดูแลระบบของทีม data มี IAM policy ที่อนุญาต `kms:Decrypt` บน KMS key ตัวหนึ่งแล้ว แต่เมื่อเรียก Decrypt กลับได้ AccessDenied ตรวจพบว่า key policy ของ key นี้ถูกแก้ให้ไม่มี statement ที่ให้ root ของบัญชีหรือ principal นี้ใช้ key เลย และไม่มี explicit Deny ใด ข้อใดอธิบายสาเหตุได้ **ถูกต้อง**?",
+      "options": [
+        "KMS ประเมินเฉพาะ IAM policy ดังนั้นต้องเพิ่ม Allow ซ้ำใน IAM policy ของ root user ด้วย",
+        "KMS ต้องการ grant ทุกครั้งสำหรับ principal ที่ไม่ใช่ root ดังนั้น IAM policy จะไม่มีผลถ้ายังไม่มี grant",
+        "KMS ปฏิเสธเพราะ key policy ขาด condition `aws:SourceVpce` ซึ่งจำเป็นเมื่อเรียกจากบัญชีเดียวกัน",
+        "KMS ใช้ key policy เป็นตัวควบคุมหลัก ถ้า key policy ไม่อนุญาต root ของบัญชีหรือ principal นี้ IAM policy อย่างเดียวไม่พอ"
+      ],
+      "answerIndex": 3,
+      "explanation": "Key policy เป็น gatekeeper ของ KMS key ถ้าไม่มี statement ที่เปิดให้ root ของบัญชี (หรือ principal) IAM policy จะไม่ถูกนำมาพิจารณา · KMS ไม่ได้ใช้เฉพาะ IAM policy · grant เป็นทางเลือกในการมอบสิทธิ์ ไม่ใช่ข้อบังคับ · `aws:SourceVpce` ไม่ใช่เงื่อนไขบังคับของ KMS"
+    },
+    {
+      "q": "บริษัทมีบริการภายในที่ต้องให้ AWS service ตัวหนึ่ง encrypt และ decrypt ข้อมูลแทนผู้ใช้เป็นช่วงสั้น ๆ ระหว่าง workflow ทีมต้องการ **มอบสิทธิ์ใช้ key แบบชั่วคราว** ให้ service โดยไม่ต้องแก้ key policy ที่ควบคุมโดยทีม security และต้องเพิกถอนสิทธิ์ได้ทันทีที่งานเสร็จ ควรใช้อะไร?",
+      "options": [
+        "KMS Grants ที่ delegate การใช้ key ให้ principal และเพิกถอนได้ด้วย `RetireGrant` หรือ `RevokeGrant`",
+        "เพิ่ม statement ให้ service principal ใน key policy แล้วลบออกเมื่อใช้งานเสร็จ",
+        "สร้าง IAM role ใหม่ให้ service และแนบ policy `kms:*` บน key นั้น แล้วลบ role เมื่อเสร็จงาน",
+        "ตั้งค่า Multi-Region replica key สำหรับ service นั้นเพื่อให้ใช้ key ชั่วคราวโดยไม่กระทบ key หลัก"
+      ],
+      "answerIndex": 0,
+      "explanation": "KMS Grants ให้สิทธิ์แบบ programmatic/ชั่วคราวโดยไม่แก้ key policy และเพิกถอนได้ด้วย RetireGrant/RevokeGrant · การแก้ key policy ขัดข้อกำหนดว่าไม่แก้ และเป็นการเปลี่ยน policy ที่ทีม security ควบคุม · สร้าง role พร้อม `kms:*` เกินสิทธิ์จำเป็นและเพิ่มงานดูแล · replica key ไม่ได้ช่วยให้สิทธิ์ชั่วคราว เป็นแค่สำเนา key ใน region อื่น"
+    },
+    {
+      "q": "Lambda function ของทีม payment ใช้ customer managed KMS key เข้ารหัส environment variables ที่เก็บค่า configuration ละเอียดอ่อน ทีมต้องการ **ซ่อนค่า env var** จากผู้ดูแลกลุ่มหนึ่งที่ต้องยังอัปเดต code และ configuration อื่นของ function ได้ แต่ไม่ควรเห็นค่า env var ในคอนโซลหรือ CLI ควรทำอย่างไร?",
+      "options": [
+        "Deny `lambda:GetFunctionConfiguration` ให้ผู้ดูแลกลุ่มนั้น เพื่อให้ยังเรียก `UpdateFunctionCode` ได้ตามเดิม",
+        "Deny `kms:Decrypt` บน key นั้นให้ผู้ดูแลกลุ่มดังกล่าว",
+        "Deny `kms:Encrypt` บน key นั้นให้ผู้ดูแลกลุ่มดังกล่าว เพื่อไม่ให้เปลี่ยนหรืออ่านค่า env var",
+        "เปิด encryption helpers สำหรับ env var ทุกตัว เพื่อให้ค่าถูกเข้ารหัสฝั่ง client ตั้งแต่ตอนที่ผู้ดูแลตั้งค่า"
+      ],
+      "answerIndex": 1,
+      "explanation": "ค่า env var ถูกเข้ารหัสด้วย KMS key และคอนโซล/CLI ต้องใช้ `kms:Decrypt` เพื่อแสดงค่า การ Deny Decrypt จึงซ่อนค่าได้ โดยยังจัดการ function อื่นได้ · Deny `GetFunctionConfiguration` ทำให้ผู้ดูแลมองไม่เห็น configuration ทั้งหมดและกระทบการจัดการ function ที่ต้องทำ · Deny Encrypt ไม่กระทบการอ่านค่า · encryption helpers ไม่ได้ซ่อนค่าจากคนที่มีสิทธิ์ Decrypt"
+    },
+    {
+      "q": "ทีมเปิด Lambda encryption helpers (in-transit) สำหรับ env var `DB_PASSWORD` ให้ค่าถูกเข้ารหัสฝั่ง client ด้วย customer managed key แล้ว deploy แต่โค้ดของ function ได้ค่า `DB_PASSWORD` เป็น ciphertext และเมื่อเรียก `kms:Decrypt` ในโค้ดกลับได้ AccessDenied สิ่งที่ **ต้องแก้** คืออะไร?",
+      "options": [
+        "ให้ผู้ deploy function มี `kms:Decrypt` เพราะ Lambda runtime จะ decrypt ให้โค้ดโดยอัตโนมัติตอนเริ่มรัน",
+        "เปลี่ยน key เป็น AWS managed key `aws/lambda` เพราะ encryption helpers ทำงานกับ key นี้เท่านั้น",
+        "ให้ execution role ของ function มี `kms:Decrypt` บน key นั้น แล้วให้โค้ดเรียก Decrypt กับค่า env var ด้วยตัวเอง",
+        "เพิ่ม `kms:Decrypt` ใน resource policy ของ function ให้ `lambda.amazonaws.com` แทนการแก้ execution role"
+      ],
+      "answerIndex": 2,
+      "explanation": "ด้วย encryption helpers ค่าถูกเข้ารหัสฝั่ง client ก่อน deploy โค้ดต้อง decrypt เอง จึงต้องให้ execution role มี `kms:Decrypt` บน key · Lambda ไม่ decrypt ค่านี้ให้อัตโนมัติ และสิทธิ์ของผู้ deploy ไม่เกี่ยวกับตอนรัน · helpers ใช้กับ customer managed key ได้ ไม่ได้จำกัดเฉพาะ `aws/lambda` · resource policy ของ function กำหนดว่าใครเรียก function ได้ ไม่ใช่สิทธิ์ที่ function ใช้เรียก KMS"
+    },
+    {
+      "q": "ทีมต้องเก็บ master password ของฐานข้อมูล RDS MySQL ที่ใช้โดยหลาย Lambda function และต้อง **หมุนค่าอัตโนมัติทุก 30 วัน** โดยไม่เขียน logic rotation เอง และต้องเชื่อมกับ RDS โดยตรงเพื่ออัปเดต password ที่ฐานข้อมูลด้วย ควรเลือกอะไร?",
+      "options": [
+        "SSM Parameter Store SecureString แบบ Advanced tier ที่ตั้ง rotation schedule ทุก 30 วันในตัว",
+        "SSM Parameter Store พร้อม parameter policy แบบ Expiration และ EventBridge rule ที่ trigger Lambda ของทีมเพื่อหมุนค่า",
+        "Lambda environment variables ที่เข้ารหัสด้วย CMK แล้วใช้ EventBridge Scheduler เรียก function ทุก 30 วันเพื่ออัปเดตค่า",
+        "AWS Secrets Manager ที่ตั้ง automatic rotation ด้วย Lambda rotation template สำหรับ RDS ที่ AWS มีให้"
+      ],
+      "answerIndex": 3,
+      "explanation": "Secrets Manager มี automatic rotation ผ่าน Lambda และมี template สำหรับ RDS ที่อัปเดตทั้ง secret และฐานข้อมูลให้ จึงไม่ต้องเขียน logic เอง · Parameter Store Advanced tier ไม่มี rotation ในตัว · parameter policy แบบ Expiration จะลบ parameter เมื่อครบเวลา ส่วน ExpirationNotification แค่แจ้งเตือน ไม่มีการหมุนค่าให้ ต้องเขียน logic เอง ขัดโจทย์ · env var + scheduler ต้องเขียนและดูแล logic เองทั้งหมด"
+    },
+    {
+      "q": "ทีมมี application config และ API key หลายพันค่าที่ใช้ร่วมกันหลายบริการ โดยค่าเหล่านี้ไม่ต้องหมุนอัตโนมัติ บางค่าต้องเข้ารหัสด้วย KMS บางค่าเป็น config ธรรมดา ทีมต้องการเก็บแบบจัดระเบียบเป็นลำดับชั้นและเลือก **บริการที่ค่าใช้จ่ายต่ำที่สุด** ควรเลือกอะไร?",
+      "options": [
+        "SSM Parameter Store ใช้ SecureString สำหรับค่าลับและ String สำหรับ config ทั่วไป",
+        "AWS Secrets Manager ทุกค่า เพราะเข้ารหัสด้วย KMS เสมอและมีบริการ rotation พร้อมใช้งานสำหรับทุก secret",
+        "Lambda environment variables ของแต่ละ function เพื่อไม่ต้องเรียก API เพิ่ม และเข้ารหัสด้วย KMS ได้ในตัว",
+        "AWS AppConfig ที่เก็บ config เป็น profile พร้อม feature flags และ deployment strategy สำหรับทุกค่า"
+      ],
+      "answerIndex": 0,
+      "explanation": "Parameter Store คิดค่าใช้จ่ายต่ำ (Standard tier ฟรี) รองรับ String และ SecureString (KMS) และจัด hierarchy ด้วย path จึงเหมาะกับ config/secret จำนวนมากที่ไม่ต้อง rotate · Secrets Manager คิดค่าต่อ secret จึงแพงกว่าอย่างมากเมื่อมีหลายพันค่า และ rotation ไม่ได้ใช้ · env var ผูกกับแต่ละ function จัดการหลายพันค่าข้ามบริการยากและไม่แชร์ · AppConfig ออกแบบเพื่อ deploy config แบบควบคุม ไม่ใช่ที่เก็บ secret ราคาประหยัด"
+    },
+    {
+      "q": "developer ของทีม backend รัน `aws ssm get-parameter --name /my-app/prod/db-password` เพื่อดึงค่า SecureString แล้วได้ค่าเป็น ciphertext ที่อ่านไม่ออก parameter นี้เข้ารหัสด้วย customer managed KMS key และ role ที่ใช้อยู่มีสิทธิ์ `ssm:GetParameter` แล้ว เขาต้องการ **ได้ค่ารหัสผ่านจริงแบบ plaintext** ควรทำอย่างไร?",
+      "options": [
+        "เพิ่ม `--with-decryption` ได้เลยโดยไม่ต้องให้สิทธิ์ KMS เพราะ SSM จะ decrypt ด้วยสิทธิ์ของ service เอง",
+        "เพิ่ม `--with-decryption` และให้ principal มี `kms:Decrypt` บน KMS key ที่ใช้เข้ารหัส parameter",
+        "เปลี่ยนไปใช้ `aws ssm get-parameters-by-path` ซึ่งคืนค่า plaintext ของ SecureString โดยอัตโนมัติ",
+        "ให้ role มี `ssm:GetParameterHistory` และ `kms:Encrypt` บน key เพื่อให้ได้ค่าล่าสุดแบบ plaintext"
+      ],
+      "answerIndex": 1,
+      "explanation": "SecureString จะคืน ciphertext ถ้าไม่ใส่ `--with-decryption` และเมื่อใส่ caller ต้องมี `kms:Decrypt` บน key ที่ใช้ด้วย · SSM ไม่ decrypt ด้วยสิทธิ์ของตัวเองแทน caller · `get-parameters-by-path` ก็ต้องระบุ `--with-decryption` เช่นกัน · GetParameterHistory ไม่คืนค่าที่ถอดรหัสโดยไม่มี flag และ Encrypt ไม่ช่วยถอดรหัส"
+    },
+    {
+      "q": "แอปของทีม platform เก็บ config ทั้งหมดของ production ใน SSM Parameter Store ภายใต้ path `/my-app/prod/` (หลายสิบค่าทั้ง String และ SecureString) ทีมต้องการดึงทั้งชุดตอน startup ด้วยการเรียกน้อยที่สุด และคุมสิทธิ์ด้วย IAM ที่ผูกกับ path เดียวกัน ควรใช้ API ใด?",
+      "options": [
+        "`GetParameters` โดยส่งรายชื่อ parameter ที่ hardcode ไว้ในโค้ดทุกครั้งที่เริ่มทำงาน",
+        "`DescribeParameters` กับ filter ตาม path เพื่อรับค่าของทุก parameter กลับมาในครั้งเดียว",
+        "`GetParametersByPath` กับ path `/my-app/prod/` แบบ Recursive และ WithDecryption",
+        "`GetParameterHistory` กับ path `/my-app/prod/` เพื่อดึงค่าปัจจุบันของทุก parameter ที่อยู่ใต้ path นั้น"
+      ],
+      "answerIndex": 2,
+      "explanation": "`GetParametersByPath` ดึงทั้ง hierarchy โดยแบ่งหน้า (สูงสุด 10 รายการต่อหน้า) และ IAM คุมสิทธิ์ตาม path ได้ ต่างจาก `GetParameters` ที่ต้องระบุชื่อเองและรับได้สูงสุด 10 ชื่อต่อ call ทำให้เพิ่ม config ใหม่ต้องแก้โค้ด · `DescribeParameters` คืน metadata ไม่ใช่ค่า · `GetParameterHistory` ทำงานกับ parameter เดียวและคืนประวัติ ไม่ใช่ค่าของทั้ง path"
+    },
+    {
+      "q": "ทีม DevOps ใช้ CloudFormation สร้าง RDS MySQL instance และต้องการให้ master password **ไม่ปรากฏใน template** หรือ parameter ของ stack password ถูกเก็บและหมุนอยู่ใน AWS Secrets Manager อยู่แล้ว และทีมต้องการให้ stack ดึง version ปัจจุบันตอน create/update ควรเขียนอย่างไร?",
+      "options": [
+        "ใช้ dynamic reference `{{resolve:ssm:...}}` โดยชี้ไปที่ชื่อ secret ใน Secrets Manager",
+        "ประกาศ parameter แบบ `NoEcho: true` แล้วให้ผู้ deploy พิมพ์ password ตอนสร้างและอัปเดต stack",
+        "ใช้ `Fn::ImportValue` ดึงค่าที่ stack อื่น export ไว้ ซึ่งมี password เก็บเป็น output ของ stack นั้น",
+        "ใช้ dynamic reference `{{resolve:secretsmanager:...}}` ใน property ของ master password"
+      ],
+      "answerIndex": 3,
+      "explanation": "Dynamic reference `{{resolve:secretsmanager:...}}` ให้ CloudFormation ดึงค่า secret ตอน deploy โดยไม่เก็บค่าใน template · `{{resolve:ssm:...}}` ใช้กับ Parameter Store ไม่ใช่ Secrets Manager · `NoEcho` เพียงซ่อนค่าในการแสดงผล ต้องให้คนพิมพ์และไม่ผูกกับ secret ที่หมุนอยู่ · output ที่ export ค่า password เปิดเผย secret ใน stack และ cross-stack reference ไม่ใช่วิธีเก็บ secret"
+    },
+    {
+      "q": "ทีมใช้ CloudFormation สร้าง IAM user สำหรับระบบ legacy และต้องตั้ง `LoginProfile` password จากค่า SecureString ใน Parameter Store ที่ชื่อ `IAMUserPassword` โดยต้องล็อก **version 10** ไว้ และไม่ให้ค่าถูกเก็บใน template ควรเลือก dynamic reference แบบใด?",
+      "options": [
+        "`{{resolve:ssm-secure:IAMUserPassword:10}}` เพราะ SecureString ต้องใช้ ssm-secure และระบุ version ได้",
+        "`{{resolve:ssm:IAMUserPassword:10}}` เพราะ `ssm` ใช้ได้กับ parameter ทุกชนิดรวมถึง SecureString",
+        "`{{resolve:secretsmanager:IAMUserPassword:10}}` เพราะ Secrets Manager ระบุ version เป็นตัวเลขแบบเดียวกัน",
+        "`{{resolve:ssm-secure:IAMUserPassword}}` เพราะ `ssm-secure` ไม่รองรับการระบุ version"
+      ],
+      "answerIndex": 0,
+      "explanation": "SecureString ต้องใช้ `ssm-secure` และสามารถระบุเลข version ต่อท้ายได้ · `ssm` ใช้กับ String และ StringList ไม่ถอดรหัส SecureString · `secretsmanager` ใช้กับ secret ใน Secrets Manager ซึ่งค่านี้ไม่ได้อยู่ที่นั่นและ version ของมันใช้ stage/ID ไม่ใช่เลขตามนี้ · `ssm-secure` รองรับ version จึงไม่ต้องละเว้น"
+    },
+    {
+      "q": "CodeBuild project ของทีม QA ต้องใช้ database password ระหว่างรัน integration test โดย password เก็บอยู่ใน AWS Secrets Manager ทีมต้องการให้ค่า **ไม่ถูกเปิดเผย** ในหน้า project config หรือผลของ CLI `batch-get-projects` ที่ใครมีสิทธิ์อ่าน project ก็เห็น และให้ build service role เป็นฝ่ายอ่านค่าเอง **โดยไม่ต้องเขียนสคริปต์ดึงค่าเอง** ควรตั้งค่าอย่างไร?",
+      "options": [
+        "กำหนด environment variable ของ project ชนิด plaintext แล้วใส่ password ในช่อง value",
+        "ใช้ buildspec `env` ส่วน `secrets-manager` map secret เป็น env var และให้ service role มีสิทธิ์อ่าน secret",
+        "กำหนดค่าใน `env.variables` ของ buildspec ที่ commit อยู่ใน repository ให้ build อ่านเป็น environment variable",
+        "เก็บ password ใน S3 bucket ที่เข้ารหัส SSE-KMS แล้วให้ build ดาวน์โหลดไฟล์มาอ่านตอนเริ่ม phase build"
+      ],
+      "answerIndex": 1,
+      "explanation": "`env.secrets-manager` (หรือ `parameter-store`) ใน buildspec ดึงค่าจาก Secrets Manager ตอน build โดยไม่เก็บค่าใน config ผ่าน service role ที่มีสิทธิ์อ่าน secret · plaintext env var มองเห็นได้ใน project config/CLI · `env.variables` เป็น plaintext และอยู่ใน source control · เก็บไฟล์ใน S3 ต้องเขียนสคริปต์ดาวน์โหลดและจัดการเอง ขัดข้อกำหนด และไม่ใช่ mechanism มาตรฐานของ CodeBuild สำหรับ secret"
+    },
+    {
+      "q": "ทีม security ต้องการเข้ารหัส CloudWatch Logs ของ log group ที่มีอยู่แล้วด้วย customer managed KMS key เพื่อให้ตรงกับ compliance แต่พบว่าไม่มีตัวเลือกเปลี่ยน key ใน log group เดิมผ่าน console ทีมใช้ log group นี้กับ Lambda หลายตัวที่ส่ง log อยู่ตลอด ควรทำอย่างไร?",
+      "options": [
+        "ใช้ `aws logs create-log-group --kms-key-id` กับชื่อ log group เดิม เพื่อเขียนทับการตั้งค่าเข้ารหัส",
+        "เปิดการเข้ารหัสด้วย KMS ที่หน้า settings ระดับ account เพื่อให้ทุก log group ถูกเข้ารหัสอัตโนมัติด้วย key นั้น",
+        "ใช้ `aws logs associate-kms-key` กับ log group เดิม และอนุญาต `logs.<region>.amazonaws.com` ใน key policy",
+        "ให้ execution role ของ Lambda มี `kms:GenerateDataKey` บน key แล้ว log ของ function จะถูกเข้ารหัสทันที"
+      ],
+      "answerIndex": 2,
+      "explanation": "การเข้ารหัสด้วย KMS ผูกที่ระดับ log group และ log group เดิมใช้ `associate-kms-key` ได้ โดย key policy ต้องอนุญาต CloudWatch Logs service principal ของ region นั้น · `create-log-group` กับชื่อเดิมล้มเหลวเพราะมีอยู่แล้ว · ไม่มีการตั้งค่าระดับ account ให้ทุก log group · สิทธิ์ของ Lambda execution role ไม่ได้กำหนดการเข้ารหัส เพราะ CloudWatch Logs service เป็นผู้ใช้ key"
+    },
+    {
+      "q": "ทีมประมวลผลข้อมูลลับของลูกค้าบน EC2 และต้องการให้ **แม้แต่ root ของ parent instance** ก็อ่านข้อมูลที่กำลังประมวลผลไม่ได้ และต้องการให้ KMS ถอดรหัสข้อมูลให้เฉพาะโค้ดที่ผ่านการ attestation ว่าเป็นอิมเมจที่ได้รับอนุญาต ควรเลือกอะไร?",
+      "options": [
+        "EC2 Dedicated Host ที่จำกัด physical host ให้ทีมใช้ผู้เดียว แล้วตั้ง condition ใน key policy ตาม instance ID",
+        "AWS CloudHSM ที่เก็บ key ใน HSM ของทีม แล้วให้ instance เรียกใช้ผ่าน PKCS#11 เพื่อป้องกัน key จาก root",
+        "KMS grants ที่ให้ instance profile ใช้ key ได้เฉพาะในช่วงประมวลผล แล้วเพิกถอนทันทีเมื่อเสร็จงาน",
+        "AWS Nitro Enclaves ที่ใช้ cryptographic attestation และ condition `kms:RecipientAttestation:ImageSha384` ใน key policy"
+      ],
+      "answerIndex": 3,
+      "explanation": "Nitro Enclaves แยก VM ที่ไม่มี network/storage ถาวรและแม้แต่ root ของ parent ก็เข้าไม่ได้ และ KMS ตรวจ attestation ผ่าน condition key `kms:RecipientAttestation:ImageSha384` (หรือ `PCR<n>`) · Dedicated Host แยกฮาร์ดแวร์ แต่ root ของ instance ยังอ่านหน่วยความจำของแอปได้ · CloudHSM ปกป้อง key แต่ไม่ได้ปกป้องข้อมูลที่ประมวลผลใน instance จาก root · grants จำกัดเวลาใช้ key แต่ไม่ได้แยกการประมวลผลหรือ attest โค้ด"
+    },
+    {
+      "q": "องค์กรการเงินที่มีข้อกำหนด compliance เข้มต้องการ HSM แบบ **single-tenant** ที่ AWS ไม่มีสิทธิ์เข้าถึง key material เลย แต่ต้องการให้บริการ AWS อื่น เช่น S3 และ EBS ยังคงใช้ KMS API ตามปกติในการเข้ารหัสโดยใช้ key ที่อยู่ใน HSM ดังกล่าว ควรออกแบบอย่างไร?",
+      "options": [
+        "ใช้ CloudHSM เป็น backing ของ KMS custom key store เพื่อเก็บ key material ใน HSM ของตนเอง",
+        "ใช้ customer managed key ปกติของ KMS เพราะ key material ถูกเก็บไว้ใน single-tenant HSM ของบัญชีลูกค้าอยู่แล้ว",
+        "ใช้ AWS managed key (`aws/s3`, `aws/ebs`) ซึ่ง AWS สร้างไว้ใน HSM เฉพาะของบัญชีและ AWS เข้าถึง key ไม่ได้",
+        "ใช้ CloudHSM แยกต่างหากเท่านั้น โดยให้ S3 และ EBS ใช้ client-side encryption ผ่าน PKCS#11 แทน KMS"
+      ],
+      "answerIndex": 0,
+      "explanation": "KMS custom key store ที่มี CloudHSM เป็น backing ให้ key material อยู่ใน HSM single-tenant ของลูกค้า แต่ยังเรียกผ่าน KMS API ให้บริการ AWS ใช้ได้ · KMS key ปกติเก็บใน HSM แบบ multi-tenant ที่ AWS ดูแล · AWS managed key ถูกจัดการโดย AWS ไม่ใช่ single-tenant ของลูกค้า · แยก CloudHSM อย่างเดียวทำให้บริการ AWS ใช้ server-side encryption กับ key นั้นไม่ได้"
+    },
+    {
+      "q": "ทีมสร้าง HTTPS endpoint ให้ลูกค้าเรียก API ผ่าน Application Load Balancer และต้องการป้องกันข้อมูลระหว่างทางจาก man-in-the-middle พร้อมให้ certificate ต่ออายุอัตโนมัติ **โดยไม่ต้องจัดการ private key เอง** ทีมไม่มีทีมที่ดูแล PKI ภายใน ควรเลือกบริการใดสำหรับ certificate?",
+      "options": [
+        "AWS KMS สร้าง asymmetric key pair แล้วนำ public key มาออก certificate ให้ ALB ใช้ใน HTTPS listener",
+        "AWS Certificate Manager (ACM) สำหรับ public TLS certificate ที่ผูกกับ ALB listener และต่ออายุอัตโนมัติ",
+        "AWS Secrets Manager เก็บ certificate และ private key พร้อม rotation แล้ว import เข้า ALB ด้วยตัวเอง",
+        "AWS CloudHSM ที่เก็บ private key ของ certificate และ ALB offload TLS handshake ไปยัง HSM ของทีม"
+      ],
+      "answerIndex": 1,
+      "explanation": "ACM ออกและต่ออายุ TLS certificate ให้โดยอัตโนมัติและผูกกับ ALB/CloudFront ได้โดยไม่ต้องจัดการ private key · KMS ไม่ออก TLS certificate (ไม่ใช่ CA) และไม่ได้ทำให้ ALB ใช้ key ใน TLS handshake · Secrets Manager เก็บ certificate ได้แต่ไม่ได้ออก/ต่ออายุ certificate ให้ และต้อง import เอง · CloudHSM ต้องดูแล HSM/PKI เองซึ่งขัดข้อกำหนด"
     }
   ]
 };

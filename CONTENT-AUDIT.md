@@ -413,3 +413,17 @@ Result: 29 topics, 740 questions; `npm run build` passes; structural check 0 pro
 - **Removed one Elastic Beanstalk exam question** (single-container Docker / `Dockerrun.aws.json` v1 vs `docker-compose.yml`): the current Docker platform on AL2023 supports Docker Compose directly, so the "correct" answer was out of date.
 
 **Not verified:** most of the remaining 690 exam questions were checked only by the linter and by the lesson text they were drawn from. A fact that is wrong in a lesson is wrong in its exam set too. Multiple-response ("Choose TWO") questions are not supported yet.
+
+---
+
+## Round 8 — Fixing wrong choices, mobile overflow, three difficulty levels (Dec 2026)
+
+**Wrong choices.** A full read of all 693 exam questions found 29 defects: choices copied from neighbouring questions (s3 #8/#10/#11, advanced-s3 #13, security-encryption #21/#23–26, cognito #12/#19, rds-aurora #12/#20/#22), questions with two defensible answers, and outdated facts. Facts corrected on docs.aws.amazon.com: Kinesis record max 10 MiB (was 1 MB), KMS on-demand rotation for imported key material, SNS FIFO topic → SQS standard queue allowed (Sep 2023), NLB dynamic port mapping. `lint.mjs` now also rejects two stems with the same correct answer and a correct option absent from the explanation.
+
+**Mobile zoom-out.** 34 of 59 pages were wider than a 375px screen (long unbroken tokens such as `CodeDeployDefault.LambdaCanary10Percent5Minutes`), so mobile browsers zoomed out. Fixed in `globals.css` (overflow-wrap + clip) and the search input is 16px (iOS zooms on smaller). Re-tested at 375px: 0 of 88 page/level combinations overflow.
+
+**Three levels.** The quiz now has พื้นฐาน (original 740), ระดับกลาง (`midQuestions`, 693: the previous exam-style set, revised) and แนวข้อสอบจริง (`examQuestions`, 693: rewritten with 3–5 sentence scenarios, plausible one-condition distractors, no answer-leaking stems).
+
+**Review of the hardest set.** Three reviewers read all 693 questions and checked claims on docs; fixes included: Elastic Beanstalk Custom Platform is retired; S3 Inventory has no user metadata (S3 Metadata tables do); `Fn::Map` does not exist; CloudFront has an optional Anycast static IP; Route 53 geoproximity records no longer require Traffic Flow; Lambda max timeout is 30 minutes; Function URLs need both InvokeFunctionUrl and InvokeFunction (Oct 2025); S3 server access logs can go to CloudWatch Logs (a reviewer claimed otherwise; docs checked and the question kept).
+
+**Mid set.** Re-reviewed per topic (235 of 693 questions edited). **Not verified:** several claims were only reviewed from lesson text or memory (see agent notes: Lambda@Edge cache behaviour, CloudFront OAC/KMS, Cognito threat-protection naming, SNS 1 MiB size, EB AL2 retirement date). Multiple-response ("Choose TWO") questions are still not supported. Mobile test used headless Chrome, not a real iPhone.

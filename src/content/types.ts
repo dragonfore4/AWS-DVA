@@ -77,10 +77,12 @@ export interface Topic {
   sections: Section[];
   /** Basic review questions (short recall / single concept). */
   questions: QuizQuestion[];
+  /** Optional intermediate set: scenario stems of medium length. */
+  midQuestions?: QuizQuestion[];
   /**
-   * Optional exam-style set: scenario stems with a deciding constraint,
-   * plausible distractors of similar length, and an explanation that
-   * rejects each wrong option. The quiz lets the reader switch sets.
+   * Optional exam-style set (hardest): long scenario stems with a deciding
+   * constraint, plausible distractors of similar length, and an explanation
+   * that rejects each wrong option. The quiz lets the reader switch sets.
    */
   examQuestions?: QuizQuestion[];
 }
