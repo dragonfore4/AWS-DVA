@@ -108,7 +108,7 @@ export default async function TopicPage({
                 </span>
                 <span className="flex items-center gap-1.5">
                   <ListChecks size={13} />{" "}
-                  {topic.questions.length + (topic.examQuestions?.length ?? 0)} คำถาม
+                  {topic.questions.length + (topic.midQuestions?.length ?? 0) + (topic.examQuestions?.length ?? 0)} คำถาม
                 </span>
               </div>
             </header>
@@ -154,6 +154,7 @@ export default async function TopicPage({
               </p>
               <Quiz
                 questions={topic.questions}
+                midQuestions={topic.midQuestions}
                 examQuestions={topic.examQuestions}
               />
             </section>

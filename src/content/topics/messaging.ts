@@ -953,38 +953,38 @@ const topic: Topic = {
       "explanation": "`MessageRetentionPeriod` ตั้งได้ **60 วินาที ถึง 14 วัน** (ค่า default **4 วัน**) ส่วน 365 วันเป็น retention สูงสุดของ Kinesis Data Streams"
     }
   ],
-  "examQuestions": [
+  "midQuestions": [
     {
       "q": "ระบบสั่งซื้อออนไลน์ส่ง order ไปยัง SQS standard queue แล้ว worker บน EC2 ประมวลผล ทีมพบว่าบาง order ถูกประมวลผลสองครั้งและลำดับสลับกัน ทีมต้องการให้ **แต่ละ order ของลูกค้าคนเดียวกันเรียงตามลำดับและไม่ซ้ำ** โดยลูกค้าต่างคนยังประมวลผลขนานกันได้ ควรทำอย่างไร?",
       "options": [
+        "สร้าง FIFO queue และใช้ customer ID เป็น MessageGroupId",
         "เพิ่ม visibility timeout ของ standard queue ให้ยาวกว่าเวลาประมวลผล",
         "ตั้ง DelaySeconds บน standard queue เพื่อให้ message เรียงตามเวลาที่ส่ง",
-        "เปลี่ยนไปใช้ Kinesis Data Streams โดยตั้ง partition key เป็นเลขลูกค้า",
-        "สร้าง FIFO queue และใช้ customer ID เป็น MessageGroupId"
+        "เปลี่ยนไปใช้ Kinesis Data Streams โดยตั้ง partition key เป็นเลขลูกค้า"
       ],
-      "answerIndex": 3,
+      "answerIndex": 0,
       "explanation": "**FIFO queue** รับประกันลำดับภายใน **MessageGroupId** เดียวกันและ dedup ให้ ส่วนต่าง group ประมวลผลขนานกันได้ · visibility timeout ลดโอกาสซ้ำแต่ standard ยังเป็น at-least-once และไม่รับประกันลำดับ · DelaySeconds แค่หน่วงการมองเห็น ไม่ใช่การเรียงลำดับ · Kinesis เรียงลำดับได้ใน shard แต่เป็นการเปลี่ยนสถาปัตยกรรมเกินความจำเป็นและไม่ dedup ให้"
     },
     {
       "q": "Producer ส่ง message ไป SQS FIFO queue ซ้ำเมื่อ network timeout เพราะ retry เอง ทำให้ order เดียวกันเข้า queue สองครั้ง ภายในไม่กี่วินาที ทีมต้องการ **กัน message ซ้ำโดยไม่ต้องให้ producer สร้าง ID เอง** ควรตั้งค่าอย่างไร?",
       "options": [
-        "เปิด content-based deduplication บน FIFO queue",
         "ตั้ง DelaySeconds เป็น 900 วินาที เพื่อรอให้ message แรกถูกประมวลผลก่อน",
+        "เปิด content-based deduplication บน FIFO queue",
         "เปลี่ยน queue เป็น standard แล้วเปิด long polling เพื่อกัน message ซ้ำ",
         "ตั้ง maxReceiveCount เป็น 1 บน redrive policy เพื่อย้าย message ซ้ำไป DLQ"
       ],
-      "answerIndex": 0,
+      "answerIndex": 1,
       "explanation": "FIFO queue dedup ภายใน **deduplication interval 5 นาที** โดย **content-based deduplication** ให้ SQS คำนวณ SHA-256 ของ body เป็น dedup ID เอง · DelaySeconds ไม่ dedup ใด ๆ · standard queue เป็น at-least-once ซ้ำได้อยู่แล้ว และ long polling แค่ลด empty response · maxReceiveCount นับการรับ message ซ้ำจาก consumer ไม่ใช่การส่งซ้ำจาก producer"
     },
     {
       "q": "แอปบน EC2 ประมวลผล message จาก SQS แต่บางงานใช้เวลาถึง 90 วินาที ขณะที่ visibility timeout เป็นค่า default ทำให้ message เดิมกลับมา visible และถูกประมวลผลซ้ำโดย worker ตัวอื่น ทีมต้องการหยุดการซ้ำนี้ โดย **ไม่ต้องย้ายเข้า FIFO** ควรทำอย่างไร?",
       "options": [
         "ตั้ง DelaySeconds ของ queue ให้เกิน 90 วินาทีเพื่อให้ message ไม่ซ้ำ",
-        "เพิ่ม visibility timeout ให้เกินเวลาประมวลผลของงานนั้น",
         "เปิด long polling เป็น 20 วินาทีเพื่อให้ worker รับ message ได้นานขึ้น",
+        "เพิ่ม visibility timeout ให้เกินเวลาประมวลผลของงานนั้น",
         "เพิ่ม message retention period เป็น 14 วันเพื่อให้มีเวลาประมวลผลมากขึ้น"
       ],
-      "answerIndex": 1,
+      "answerIndex": 2,
       "explanation": "Default **visibility timeout 30 วินาที** สั้นกว่างาน 90 วินาที message จึงกลับมา visible ก่อนถูกลบ ต้องเพิ่ม timeout (สูงสุด 12 ชั่วโมง) หรือขยายด้วย **ChangeMessageVisibility** · DelaySeconds ซ่อน message ตั้งแต่ก่อน consume ครั้งแรก ไม่ใช่หลัง receive · long polling ไม่เกี่ยวกับเวลาซ่อน message · retention คือเวลาเก็บใน queue ไม่ใช่เวลาซ่อนหลังรับ"
     },
     {
@@ -992,43 +992,43 @@ const topic: Topic = {
       "options": [
         "ตั้ง visibility timeout ของ queue เป็น 300 วินาทีเพื่อซ่อน message ใหม่",
         "ตั้ง ReceiveMessageWaitTimeSeconds เป็น 300 วินาทีเพื่อให้ consumer รอ",
-        "ตั้ง DelaySeconds ของ queue เป็น 300 วินาที (delay queue)",
-        "ตั้ง message retention period เป็น 300 วินาทีเพื่อให้ message ค่อยปรากฏ"
+        "ตั้ง message retention period เป็น 300 วินาทีเพื่อให้ message ค่อยปรากฏ",
+        "ตั้ง DelaySeconds ของ queue เป็น 300 วินาที (delay queue)"
       ],
-      "answerIndex": 2,
+      "answerIndex": 3,
       "explanation": "**Delay queue (DelaySeconds)** ซ่อน message ตั้งแต่ถูกส่งเข้า queue สูงสุด **15 นาที** · visibility timeout ซ่อน message **หลังจาก consumer รับไปแล้ว** ไม่มีผลกับ message ใหม่ · long polling wait time สูงสุดแค่ 20 วินาที และเป็นการรอ message ไม่ใช่การหน่วง · retention คือเวลาที่ queue เก็บ message ก่อนลบทิ้ง ตั้ง 300 วินาทีจะทำให้ message หายไป"
     },
     {
       "q": "บริการแจ้งเตือนของบริษัท poll SQS ทุก 1 วินาทีแม้ช่วงดึกที่แทบไม่มี message ทำให้เสียค่า API request จำนวนมากกับ empty responses ทีมต้องการ **ลดค่าใช้จ่ายและจำนวน empty receive** โดยไม่เปลี่ยน queue ควรทำอย่างไร?",
       "options": [
+        "เปิด long polling โดยตั้ง ReceiveMessageWaitTimeSeconds เป็น 20 วินาที",
         "ตั้ง DelaySeconds เป็น 15 นาทีเพื่อลดจำนวน message ที่ต้อง poll ในช่วงดึก",
         "ลด visibility timeout เป็น 0 วินาทีเพื่อให้ message ว่างถูกรับไปได้เร็วขึ้น",
-        "เปลี่ยนจาก standard queue เป็น FIFO queue เพื่อลดจำนวน empty response",
-        "เปิด long polling โดยตั้ง ReceiveMessageWaitTimeSeconds เป็น 20 วินาที"
+        "เปลี่ยนจาก standard queue เป็น FIFO queue เพื่อลดจำนวน empty response"
       ],
-      "answerIndex": 3,
+      "answerIndex": 0,
       "explanation": "**Long polling** (wait time 1–20 วินาที) ให้ ReceiveMessage รอจนมี message หรือครบเวลา ลด empty responses และค่า API · short polling (WaitTimeSeconds = 0) return ทันทีแม้ไม่มี message · DelaySeconds หน่วง message ไม่ได้ลดการ poll · visibility timeout 0 ทำให้ message ซ้ำเร็วขึ้น · FIFO ไม่ลด empty response"
     },
     {
       "q": "Lambda ประมวลผล message จาก SQS standard queue (ผ่าน event source mapping) บาง message เป็น poison message ที่ fail ซ้ำ ๆ ทีมต้องการย้ายไป queue อื่นหลังลองแล้ว 3 ครั้งเพื่อวิเคราะห์ภายหลัง และให้ **ย้ายกลับ source queue ได้เมื่อแก้โค้ดแล้ว** ควรตั้งค่าอย่างไร?",
       "options": [
-        "ตั้ง DLQ แบบ standard บน source queue ด้วย maxReceiveCount = 3 แล้วใช้ redrive",
         "ตั้ง DLQ แบบ FIFO บน source queue ด้วย maxReceiveCount = 3 แล้วใช้ redrive",
+        "ตั้ง DLQ แบบ standard บน source queue ด้วย maxReceiveCount = 3 แล้วใช้ redrive",
         "ตั้ง on-failure destination ของ Lambda ไปยัง SQS queue ที่ใช้เก็บ message เสีย",
         "ตั้ง MaximumRetryAttempts เป็น 3 บน event source mapping ของ SQS queue"
       ],
-      "answerIndex": 0,
+      "answerIndex": 1,
       "explanation": "DLQ และ **redrive policy (maxReceiveCount)** ตั้งที่ **SQS source queue** และ DLQ ของ standard queue ต้องเป็น **standard** (ของ FIFO ต้องเป็น FIFO) จากนั้นใช้ redrive ส่งกลับ source ได้ · DLQ แบบ FIFO ใช้กับ source ที่เป็น standard ไม่ได้ · on-failure destination ของ Lambda ใช้กับ async invocation ไม่ใช่ SQS event source · MaximumRetryAttempts เป็นค่าของ stream source"
     },
     {
       "q": "Lambda มี timeout 60 วินาทีและอ่าน SQS queue ที่ตั้ง visibility timeout ไว้ 30 วินาที ทีมพบว่า message ถูก Lambda ประมวลผลซ้ำหลายครั้งโดยที่ function ไม่มี error ทีมต้องการแก้ปัญหานี้ตามคำแนะนำ **โดยไม่ลด timeout ของ function** ควรทำอย่างไร?",
       "options": [
         "ตั้ง visibility timeout ของ queue ให้เท่ากับ timeout ของ function (60 วินาที) พอดี",
-        "ตั้ง visibility timeout ของ queue อย่างน้อย 6 เท่าของ timeout function",
         "ตั้ง DelaySeconds เป็น 360 วินาทีเพื่อให้ function ประมวลผลได้ครบก่อน",
+        "ตั้ง visibility timeout ของ queue อย่างน้อย 6 เท่าของ timeout function",
         "ลด batch size ของ event source mapping เหลือ 1 เพื่อไม่ให้ message ซ้ำ"
       ],
-      "answerIndex": 1,
+      "answerIndex": 2,
       "explanation": "visibility timeout ของ queue ควรเป็น **อย่างน้อย 6 เท่าของ timeout function** (บวก batch window) เพราะ Lambda อาจ retry และ message ต้องไม่กลับมา visible ระหว่างประมวลผล · ตั้งเท่ากับ timeout ไม่มี buffer สำหรับ retry · DelaySeconds ซ่อนแค่ตอนเข้า queue · batch size ไม่ได้แก้ที่ visibility timeout สั้นกว่า timeout ของ function"
     },
     {
@@ -1036,43 +1036,43 @@ const topic: Topic = {
       "options": [
         "ตั้ง maximum message size ของ queue เป็น 50 MB ผ่าน SetQueueAttributes",
         "ใช้ SendMessageBatch แบ่ง payload เป็น 10 ส่วนใน call เดียวกันแล้วรวมฝั่ง worker",
-        "ใช้ SQS Extended Client Library เก็บ payload ใน S3 แล้วส่ง reference ผ่าน queue",
-        "เปลี่ยนไปใช้ SNS topic เพื่อส่ง payload 50 MB ถึง worker โดยตรง"
+        "เปลี่ยนไปใช้ SNS topic เพื่อส่ง payload 50 MB ถึง worker โดยตรง",
+        "ใช้ SQS Extended Client Library เก็บ payload ใน S3 แล้วส่ง reference ผ่าน queue"
       ],
-      "answerIndex": 2,
-      "explanation": "SQS รับ message ได้ **สูงสุด 1 MiB** (เดิม 256 KB ก่อนขยายเมื่อ ส.ค. 2025) payload ใหญ่กว่านั้นใช้ **SQS Extended Client Library (Java)** เก็บ payload ใน **S3** (รองรับถึง 2 GB) แล้วส่ง reference · ตั้ง max size เกิน 1 MiB ไม่ได้ · batch จำกัดที่ 10 message และขนาดรวมก็ยังติด limit · SNS จำกัด message ที่ 256 KB"
+      "answerIndex": 3,
+      "explanation": "SQS รับ message ได้ **สูงสุด 1 MiB** (เดิม 256 KB ก่อนขยายเมื่อ ส.ค. 2025) payload ใหญ่กว่านั้นใช้ **SQS Extended Client Library (Java)** เก็บ payload ใน **S3** (รองรับถึง 2 GB) แล้วส่ง reference · ตั้ง max size เกิน 1 MiB ไม่ได้ · batch จำกัดที่ 10 message และขนาดรวมก็ยังติด limit · SNS รับ message ปกติ 256 KiB (เพิ่มได้ถึง 1 MiB ด้วย MaximumMessageSize) จึงรับ 50 MB ไม่ได้"
     },
     {
       "q": "S3 bucket ในบัญชีเดียวกันต้องส่ง event `ObjectCreated` เข้า SQS queue ที่เข้ารหัสด้วย SSE-KMS แบบ customer managed key ทีมตั้ง queue policy อนุญาต `s3.amazonaws.com` ส่ง `sqs:SendMessage` แล้ว แต่ event ยังไม่เข้า queue ควรแก้ที่ใด?",
       "options": [
+        "เพิ่มสิทธิ์ kms:GenerateDataKey และ kms:Decrypt ให้ S3 ใน key policy",
         "เพิ่ม IAM role ให้ S3 bucket assume เพื่อส่ง message เข้า queue",
         "เปลี่ยน queue เป็น FIFO เพราะ S3 event ต้องการ ordering ในการส่งเข้า queue",
-        "เปิด long polling บน queue เพื่อให้รับ event ที่มาจาก S3 ได้ครบ",
-        "เพิ่มสิทธิ์ kms:GenerateDataKey และ kms:Decrypt ให้ S3 ใน key policy"
+        "เปิด long polling บน queue เพื่อให้รับ event ที่มาจาก S3 ได้ครบ"
       ],
-      "answerIndex": 3,
-      "explanation": "queue ที่ใช้ **SSE-KMS ด้วย customer managed key** ผู้ส่ง (เช่น S3, SNS) ต้องมีสิทธิ์ใช้ key (`kms:GenerateDataKey`, `kms:Decrypt`) ใน key policy ไม่เช่นนั้นส่งไม่ได้แม้ queue policy อนุญาต · การให้ S3 ส่งเข้า SQS ใช้ resource-based policy ไม่ใช่ IAM role · S3 event notification ส่งเข้า FIFO queue ไม่ได้ผลตามที่คิด และไม่ใช่ต้นเหตุ · long polling เป็นฝั่ง consumer"
+      "answerIndex": 0,
+      "explanation": "queue ที่ใช้ **SSE-KMS ด้วย customer managed key** ผู้ส่ง (เช่น S3, SNS) ต้องมีสิทธิ์ใช้ key (`kms:GenerateDataKey`, `kms:Decrypt`) ใน key policy ไม่เช่นนั้นส่งไม่ได้แม้ queue policy อนุญาต · การให้ S3 ส่งเข้า SQS ใช้ resource-based policy ไม่ใช่ IAM role · S3 event notification ส่งเข้า SQS FIFO queue ไม่ได้ จึงไม่ใช่ทางแก้ · long polling เป็นฝั่ง consumer"
     },
     {
       "q": "บริษัท A มี SQS queue ใน account 111122223333 และต้องการให้ IAM role `producer` ของ account 999988887777 ส่ง message เข้า queue นี้ได้ ทีมต้องการ **อนุญาตเฉพาะ role นั้นและ action `sqs:SendMessage` เท่านั้น** ควรตั้งค่าอย่างไร?",
       "options": [
-        "ตั้ง queue policy ให้ role `producer` ทำ `sqs:SendMessage` ได้",
-        "ตั้ง IAM policy ใน account 999988887777 อย่างเดียวโดยไม่แก้ queue policy ของ queue",
+        "ตั้ง IAM policy ใน account 999988887777 อย่างเดียวโดยไม่แก้ queue policy ของ queue ใน account 111122223333",
+        "ตั้ง queue policy ให้ role `producer` ทำ `sqs:SendMessage` และให้ IAM policy ของ role อนุญาต action เดียวกัน",
         "ตั้ง queue policy ให้ Principal เป็น `*` แล้วจำกัดสิทธิ์ด้วย IAM role ฝั่ง producer",
         "สร้าง queue ใหม่ใน account 999988887777 แล้วใช้ SNS ส่งข้ามไปที่ queue เดิม"
       ],
-      "answerIndex": 0,
-      "explanation": "**Cross-account access** ต้องใช้ **resource-based policy (SQS access policy)** ที่ระบุ principal ของอีก account และ action ที่อนุญาต · IAM policy ฝั่งเดียวไม่พอสำหรับ cross-account · Principal `*` เปิดกว้างเกินและขัด least privilege · การสร้าง queue ใหม่พร้อม SNS เพิ่มความซับซ้อนโดยไม่จำเป็น"
+      "answerIndex": 1,
+      "explanation": "**Cross-account access** ต้องใช้ **resource-based policy (SQS access policy)** ที่ระบุ principal ของอีก account และ action ที่อนุญาต โดยฝั่ง role ต้องมี IAM policy อนุญาตด้วย · IAM policy ฝั่งเดียวไม่พอสำหรับ cross-account · Principal `*` เปิดกว้างเกินและขัด least privilege · การสร้าง queue ใหม่พร้อม SNS เพิ่มความซับซ้อนโดยไม่จำเป็น"
     },
     {
       "q": "ทีมต้องการให้ order service publish event ครั้งเดียว แล้ว inventory, billing และ email service ได้รับ event เหมือนกันและ **message ไม่หายแม้ service ใดล่ม ณ ตอนนั้น** พร้อม retry และ DLQ ต่อ service ได้ ควรออกแบบอย่างไร?",
       "options": [
         "Publish ไป SNS topic แล้วให้แต่ละ service subscribe ผ่าน HTTP endpoint โดยตรง",
-        "Publish ไป SNS topic แล้วให้แต่ละ service มี SQS queue ของตัวเอง subscribe",
         "ส่งเข้า SQS queue เดียวแล้วให้ทั้งสาม service ช่วยกัน poll จาก queue นั้น",
+        "Publish ไป SNS topic แล้วให้แต่ละ service มี SQS queue ของตัวเอง subscribe",
         "ให้ order service เรียก API ของแต่ละ service แบบ synchronous ตามลำดับ"
       ],
-      "answerIndex": 1,
+      "answerIndex": 2,
       "explanation": "**SNS + SQS fan-out** ทำให้แต่ละ queue ได้สำเนา message ของตัวเอง persist ใน SQS retry/DLQ ได้ และเพิ่ม subscriber ภายหลังโดยไม่แตะ producer · HTTP endpoint ที่ล่มจะพลาด message เมื่อ retry หมด · queue เดียวทำให้ message ถูก **หนึ่ง consumer เท่านั้น** ไม่ใช่ทุก service · synchronous coupling ทำให้ service ล่มลามมาถึง producer"
     },
     {
@@ -1080,43 +1080,43 @@ const topic: Topic = {
       "options": [
         "เพิ่ม IAM role ให้ SNS service assume เพื่อส่ง message เข้า queue",
         "เปิด content-based deduplication บน queue เพื่อให้รับ message จาก topic ได้",
-        "เพิ่ม SQS access policy ให้ SNS ส่งเข้าได้ โดยจำกัด aws:SourceArn เป็น topic",
-        "เพิ่ม filter policy บน subscription เพื่อให้ message ถูกส่งเข้า queue ได้"
+        "เพิ่ม filter policy บน subscription เพื่อให้ message ถูกส่งเข้า queue ได้",
+        "เพิ่ม SQS access policy ให้ SNS ส่งเข้าได้ โดยจำกัด aws:SourceArn เป็น topic"
       ],
-      "answerIndex": 2,
+      "answerIndex": 3,
       "explanation": "SNS ส่งลง SQS ได้เมื่อ **SQS access policy (resource-based)** อนุญาต `sns.amazonaws.com` และใช้ **`aws:SourceArn`** จำกัดเฉพาะ topic เพื่อกัน confused deputy · IAM role ที่ SNS ไม่ใช่วิธีให้สิทธิ์นี้ · content-based dedup เกี่ยวกับ FIFO ไม่ใช่สิทธิ์ส่ง · filter policy ใช้เลือก message ที่จะรับ ไม่ใช่การให้สิทธิ์"
     },
     {
       "q": "Topic เดียวของระบบ e-commerce รับ event ทุกสถานะของ order (`placed`, `shipped`, `cancelled`) ทีม shipping ต้องการรับเฉพาะ `placed` และ `shipped` ผ่าน SQS queue ของตัวเอง ทีมต้องการ **ไม่สร้าง topic เพิ่มและไม่แก้โค้ด publisher** ควรทำอย่างไร?",
       "options": [
+        "ตั้ง filter policy บน subscription ให้รับเฉพาะ order_status ที่ต้องการ",
         "สร้าง SNS topic แยกสำหรับแต่ละสถานะแล้วให้ publisher ส่งแยกตามสถานะ",
         "ให้ queue รับ message ทั้งหมดแล้วให้ consumer ลบสถานะ cancelled ออกเอง",
-        "เปลี่ยน topic เป็น FIFO topic เพื่อให้กรอง message ตามสถานะได้",
-        "ตั้ง filter policy บน subscription ให้รับเฉพาะ order_status ที่ต้องการ"
+        "เปลี่ยน topic เป็น FIFO topic เพื่อให้กรอง message ตามสถานะได้"
       ],
-      "answerIndex": 3,
+      "answerIndex": 0,
       "explanation": "**SNS message filtering** ใช้ **filter policy** ระดับ subscription กรองตาม message attributes (หรือ body เมื่อตั้ง FilterPolicyScope เป็น MessageBody) โดยใช้ topic เดียวได้ · หลาย topic ต้องแก้ publisher และจัดการยากกว่า · กรองฝั่ง consumer เสีย throughput และเก็บ message ที่ไม่ต้องการ · FIFO topic ให้ ordering/dedup ไม่ได้ให้การกรอง"
     },
     {
       "q": "ระบบธนาคารต้องส่ง event การโอนเงินจาก SNS ไปยัง SQS โดยต้องการ **ลำดับตามบัญชีและไม่มีข้อความซ้ำ** ตลอดเส้นทางตั้งแต่ topic จนถึง queue ควรเลือกชนิด topic และ subscriber อย่างไร?",
       "options": [
-        "SNS FIFO topic ที่ subscribe ด้วย SQS FIFO queue โดยใช้ account ID เป็น MessageGroupId",
         "SNS FIFO topic ที่ subscribe ด้วย Lambda function โดยใช้ account ID เป็น MessageGroupId",
-        "SNS standard topic ที่ subscribe ด้วย SQS FIFO queue โดยใช้ account ID เป็นลำดับ",
+        "SNS FIFO topic ที่ subscribe ด้วย SQS FIFO queue โดยใช้ account ID เป็น MessageGroupId",
+        "SNS FIFO topic ที่ subscribe ด้วย SQS FIFO queue โดยให้แต่ละ message ใช้ UUID สุ่มเป็น MessageGroupId",
         "SNS FIFO topic ที่ subscribe ด้วย SQS standard queue พร้อมเปิด content-based dedup"
       ],
-      "answerIndex": 0,
-      "explanation": "**SNS FIFO topic** ให้ ordering + dedup โดยใช้ MessageGroupId และต้อง subscribe ด้วย **SQS FIFO queue** จึงรักษาลำดับและไม่ซ้ำได้ตลอดเส้นทาง · Lambda subscribe FIFO topic โดยตรงไม่ได้ (ต้องผ่าน SQS) · standard topic ไม่รับประกันลำดับ ต่อให้ปลายทางเป็น FIFO · SQS standard queue subscribe FIFO topic ได้ (ตั้งแต่ ก.ย. 2023) แต่ไม่รักษาลำดับและอาจได้ข้อความซ้ำ จึงไม่ตรงเงื่อนไข"
+      "answerIndex": 1,
+      "explanation": "**SNS FIFO topic** ให้ ordering + dedup โดยใช้ MessageGroupId และต้อง subscribe ด้วย **SQS FIFO queue** จึงรักษาลำดับและไม่ซ้ำได้ตลอดเส้นทาง · MessageGroupId สุ่มทำให้ message ของบัญชีเดียวกันอยู่คนละ group จึงไม่รับประกันลำดับต่อบัญชี · standard topic ไม่รับประกันลำดับและไม่ dedup ให้ แม้ปลายทางเป็น FIFO · SQS standard queue subscribe FIFO topic ได้ (ตั้งแต่ ก.ย. 2023) แต่ไม่รักษาลำดับและอาจได้ข้อความซ้ำ จึงไม่ตรงเงื่อนไข"
     },
     {
       "q": "ทีมมี Kinesis Data Stream 4 shard ที่ producer ใช้ partition key เป็น `deviceType` ซึ่งมีแค่ 3 ค่า ทีมเพิ่ม shard เป็น 8 แล้วแต่ยังเจอ `ProvisionedThroughputExceededException` อยู่ที่ shard เดิม ๆ ทีมต้องการแก้ปัญหา **โดยไม่เพิ่ม shard อีก** ควรทำอย่างไร?",
       "options": [
         "เปิด enhanced fan-out ให้ producer เพื่อเพิ่ม throughput ฝั่งเขียนต่อ shard",
-        "เปลี่ยน partition key เป็นค่าหลากหลายสูง เช่น deviceId",
         "เพิ่ม retention period เป็น 7 วันเพื่อให้ shard มีที่เก็บ record มากขึ้น",
+        "เปลี่ยน partition key เป็นค่าหลากหลายสูง เช่น deviceId",
         "เปลี่ยนจาก PutRecord เป็น PutRecords เพื่อส่งหลาย record ไปยัง shard ต่าง ๆ"
       ],
-      "answerIndex": 1,
+      "answerIndex": 2,
       "explanation": "partition key ที่มีค่าน้อย (3 ค่า) ทำให้เกิด **hot shard** record กองที่ shard ไม่กี่ตัวแม้เพิ่ม shard ต้องใช้ key ที่ **กระจายสูง** · enhanced fan-out ช่วยฝั่ง **อ่าน** ไม่ใช่ฝั่งเขียน · retention ไม่เกี่ยวกับ throughput (แต่ละ shard เขียนได้ 1 MB/s หรือ 1,000 records/s) · PutRecords ลด call แต่ record ที่ key เดียวกันก็ยังไป shard เดิม"
     },
     {
@@ -1124,43 +1124,43 @@ const topic: Topic = {
       "options": [
         "เพิ่ม retention period เป็น 365 วันเพื่อให้ consumer อ่านได้ทัน",
         "เปลี่ยนจาก Kinesis Data Streams เป็น Amazon Data Firehose ไปยัง S3",
-        "ลงทะเบียนแต่ละ consumer ให้ใช้ enhanced fan-out",
-        "เปลี่ยน stream เป็น on-demand mode เพื่อเพิ่ม read throughput ต่อ consumer"
+        "เปลี่ยน stream เป็น on-demand mode เพื่อเพิ่ม read throughput ต่อ consumer",
+        "ลงทะเบียนแต่ละ consumer ให้ใช้ enhanced fan-out"
       ],
-      "answerIndex": 2,
+      "answerIndex": 3,
       "explanation": "แบบ shared/classic read ได้ **2 MB/s ต่อ shard รวมทุก consumer** และ `GetRecords` 5 calls/s ต่อ shard จึงแย่งกัน · **Enhanced fan-out** ให้แต่ละ consumer ที่ลงทะเบียนได้ **2 MB/s ต่อ shard ต่อ consumer** แบบ push (SubscribeToShard) · retention ไม่เพิ่ม read throughput · Firehose ไม่รองรับ consumer แบบ custom หลายตัวและไม่เก็บ/replay · on-demand mode จัดการ capacity เขียน/shard ไม่ได้แก้การแย่ง read"
     },
     {
       "q": "ทีมต้องการโหลดข้อมูล clickstream จาก web app เข้า S3 แบบ near-real-time เพื่อให้ analyst query ด้วย Athena พร้อมแปลงเป็น Parquet ก่อนเก็บ ทีมไม่ต้องการบริหาร shard หรือเขียน consumer เอง **ค่าใช้จ่ายด้านการดูแลน้อยที่สุด** ควรใช้อะไร?",
       "options": [
+        "Amazon Data Firehose ส่งเข้า S3 พร้อมเปิด record format conversion",
         "Kinesis Data Streams ร่วมกับ KCL consumer บน EC2 ที่เขียนไฟล์ Parquet ลง S3",
         "Kinesis Data Streams ร่วมกับ Lambda consumer ที่เขียนไฟล์ Parquet ลง S3",
-        "Amazon Managed Service for Apache Flink ที่อ่านจาก Firehose แล้วเขียนลง S3",
-        "Amazon Data Firehose ส่งเข้า S3 พร้อมเปิด record format conversion"
+        "Amazon Managed Service for Apache Flink ที่อ่านจาก Firehose แล้วเขียนลง S3"
       ],
-      "answerIndex": 3,
+      "answerIndex": 0,
       "explanation": "**Amazon Data Firehose** (เดิม Kinesis Data Firehose) โหลดข้อมูลไป S3/Redshift/OpenSearch แบบ **near-real-time** fully managed ไม่ต้องจัดการ shard และแปลงเป็น Parquet/ORC ได้ · Data Streams + KCL/Lambda ต้องจัดการ shard และเขียน consumer เอง · Managed Flink **อ่านจาก Firehose โดยตรงไม่ได้** (source คือ Kinesis Data Streams และ MSK)"
     },
     {
       "q": "ทีมต้องการวิเคราะห์ stream ข้อมูลธุรกรรมแบบ real-time เพื่อนับจำนวนธุรกรรมต่อ 1 นาที (tumbling window) และตรวจจับความผิดปกติ ข้อมูลไหลเข้ามาที่ Kinesis Data Streams แล้ว ทีมต้องการใช้ **SQL/Flink โดยไม่ต้องจัดการ server** ควรใช้บริการใด?",
       "options": [
-        "Amazon Managed Service for Apache Flink อ่านจาก Kinesis Data Streams",
         "Amazon Data Firehose ส่งเข้า S3 แล้วใช้ Athena query ตาม window ทุกนาที",
+        "Amazon Managed Service for Apache Flink อ่านจาก Kinesis Data Streams",
         "Lambda ที่อ่าน stream ผ่าน ParallelizationFactor แล้วเก็บ state ไว้ใน memory",
         "SQS FIFO queue ที่รับข้อมูลจาก stream แล้วให้ EC2 ประมวลผลต่อ"
       ],
-      "answerIndex": 0,
+      "answerIndex": 1,
       "explanation": "**Managed Service for Apache Flink** (เดิม Kinesis Data Analytics) ประมวลผล stream แบบ real-time ด้วย Flink/SQL รองรับ window aggregation และ AWS จัดการ compute ให้ · Firehose + Athena เป็น near-real-time แบบ batch ไม่ใช่ window query ต่อเนื่อง · Lambda เก็บ state ข้าม invocation ไม่ได้ น่าเชื่อถือ · SQS + EC2 ต้องบริหาร server เองและ SQS ไม่ใช่ stream analytics"
     },
     {
       "q": "Lambda อ่าน Kinesis Data Stream 2 shard แต่ processing ช้ากว่าอัตราที่ record เข้ามา ทำให้ iterator age เพิ่มขึ้นเรื่อย ๆ ทีมต้องการเพิ่มความขนานในการประมวลผล **โดยไม่ต้อง reshard** และยังต้องรักษาลำดับของ record ใน partition key เดียวกัน ควรตั้งค่าอย่างไร?",
       "options": [
         "เปลี่ยนไปใช้ SQS standard queue คั่นกลางเพื่อให้ Lambda scale ได้ไม่จำกัด",
-        "เพิ่ม ParallelizationFactor บน event source mapping ของ stream",
         "ตั้ง MaximumRetryAttempts เป็น 0 เพื่อให้ batch ที่ช้าถูกข้ามไป",
+        "เพิ่ม ParallelizationFactor บน event source mapping ของ stream",
         "เพิ่ม provisioned concurrency ของ Lambda เป็นเท่าตัวของจำนวน shard"
       ],
-      "answerIndex": 1,
+      "answerIndex": 2,
       "explanation": "**ParallelizationFactor** ให้ Lambda ประมวลผลได้ถึง **10 batch พร้อมกันต่อ shard** และยังเรียงลำดับ record ต่อ partition key · SQS standard ไม่รับประกันลำดับ และเป็นการเปลี่ยนสถาปัตยกรรม · MaximumRetryAttempts = 0 ทำให้ข้าม batch และข้อมูลหาย ไม่ได้เพิ่มความขนาน · provisioned concurrency ลด cold start แต่ concurrency ต่อ shard ยังเป็น 1 batch ตาม default"
     },
     {
@@ -1168,14 +1168,280 @@ const topic: Topic = {
       "options": [
         "ทำ shard split กับ shard ที่ traffic ต่ำเพื่อลดภาระต่อ shard",
         "ลบ stream แล้วสร้างใหม่ด้วยจำนวน shard ที่น้อยลงเพื่อลดค่าใช้จ่าย",
-        "ทำ shard merge กับ shard ที่ traffic ต่ำที่อยู่ติดกัน",
-        "ลด retention period เหลือ 24 ชั่วโมงเพื่อให้จำนวน shard ลดลงอัตโนมัติ"
+        "ลด retention period เหลือ 24 ชั่วโมงเพื่อให้จำนวน shard ลดลงอัตโนมัติ",
+        "ทำ shard merge กับ shard ที่ traffic ต่ำที่อยู่ติดกัน"
       ],
-      "answerIndex": 2,
+      "answerIndex": 3,
       "explanation": "**Shard merge** รวม shard เย็น (cold) ลดค่าใช้จ่ายต่อ shard ส่วน **split** ใช้กับ shard ร้อน (hot) เพื่อเพิ่ม capacity · split เพิ่มจำนวน shard ทำให้จ่ายแพงขึ้น · ลบ stream ทำให้ข้อมูลใน stream หายและ consumer ต้องปรับ · retention ไม่เกี่ยวกับจำนวน shard"
     },
     {
       "q": "แอปต้องส่ง log event 5,000 รายการต่อวินาทีเข้า SQS queue ทีมพบว่าค่าใช้จ่ายจาก API request สูง และการ DeleteMessage ทีละตัวทำให้ throughput ไม่พอ ทีมต้องการ **ลดจำนวน API call และค่าใช้จ่าย** โดยไม่เปลี่ยนบริการ ควรทำอย่างไร?",
+      "options": [
+        "ใช้ SendMessageBatch และ DeleteMessageBatch ครั้งละสูงสุด 10 message",
+        "ตั้ง MaxNumberOfMessages เป็น 100 บน ReceiveMessage เพื่อรับครั้งละมาก ๆ",
+        "ใช้ PurgeQueue เป็นระยะเพื่อล้าง message ที่ประมวลผลแล้วทั้งหมดในครั้งเดียว",
+        "เปลี่ยนเป็น FIFO queue เพราะ throughput ต่อ API call สูงกว่า standard"
+      ],
+      "answerIndex": 0,
+      "explanation": "**SendMessageBatch / DeleteMessageBatch** รวมได้สูงสุด **10 ข้อความ** ต่อ call ลดจำนวน API call และค่าใช้จ่าย · `MaxNumberOfMessages` สูงสุดคือ **10** (default 1) ตั้ง 100 ไม่ได้ · PurgeQueue ลบทุก message รวมที่ยังไม่ประมวลผล ใช้ตอน test · FIFO throughput จำกัดกว่า standard ไม่ใช่ตัวเลือกที่เพิ่ม throughput"
+    },
+    {
+      "q": "ทีมต้องการ scale Auto Scaling group ของ worker ตามจำนวนงานที่ค้างใน SQS queue เพื่อให้ประมวลผลงานค้างทันในช่วง peak โดย **ไม่เขียนโค้ดเพิ่มเอง** ควรตั้งค่าอย่างไร?",
+      "options": [
+        "ตั้ง CloudWatch alarm บน NumberOfMessagesSent ที่ trigger scaling policy ของ ASG",
+        "ตั้ง CloudWatch alarm บน ApproximateNumberOfMessagesVisible ผูก scaling policy",
+        "ตั้ง EventBridge schedule rule เพิ่มจำนวน instance ทุกชั่วโมงในช่วง peak",
+        "ตั้ง SNS topic ที่ publish ทุก message แล้วให้ ASG subscribe เพื่อเพิ่ม instance"
+      ],
+      "answerIndex": 1,
+      "explanation": "scale ASG ตามความยาว queue คือส่ง **ApproximateNumberOfMessagesVisible** (หรือต่อ instance) ไปยัง **CloudWatch alarm** แล้วผูกกับ **scaling policy** ของ ASG · NumberOfMessagesSent วัดอัตราส่ง ไม่ใช่งานที่ค้างอยู่ · schedule rule ไม่ตอบสนองโหลดจริง · SNS ไม่ใช่กลไก trigger scaling ของ ASG โดยตรง"
+    },
+    {
+      "q": "ทีมมี S3 bucket ที่ต้องส่ง event `ObjectCreated` ไปยัง SQS queue ของ 3 ทีมที่แตกต่างกัน ทุกทีมต้องได้ event เหมือนกันสำหรับ prefix `uploads/` แต่ S3 ไม่ยอมให้ตั้ง notification สามตัวซ้อนกันที่ event และ prefix เดียวกัน ทีมต้องการแก้ด้วย S3 event notification โดยไม่เขียนโค้ดเพิ่ม ควรออกแบบอย่างไร?",
+      "options": [
+        "สร้าง S3 bucket สามใบแล้วให้ replicate object ไปทุกใบก่อนส่ง event เข้าแต่ละ queue",
+        "ตั้ง notification เข้า SQS queue เดียวแล้วให้ทีมอื่นดึง message ไป poll ซ้ำจาก queue นั้น",
+        "ส่ง S3 event เข้า SNS topic เดียว แล้วให้ 3 SQS queue subscribe topic นั้น",
+        "ตั้ง S3 event notification ไปที่ Lambda ที่เขียนโค้ดส่ง message ซ้ำเข้า queue ทั้งสามตัว"
+      ],
+      "answerIndex": 2,
+      "explanation": "S3 **ซ้ำ event + prefix เดียวกันไม่ได้** ใช้ **SNS fan-out**: S3 ส่งเข้า topic เดียว แล้ว topic แยกไปหลาย SQS queue · bucket สามใบเพิ่มต้นทุนและความซับซ้อนโดยไม่จำเป็น · queue เดียว message ถูก consumer เพียงตัวเดียวรับไป ทีมอื่นจะไม่ได้ event เหมือนกัน · Lambda forward ได้แต่ต้องเขียนและดูแลโค้ดเอง ขัดเงื่อนไขไม่เขียนโค้ดเพิ่ม"
+    },
+    {
+      "q": "แอปบน Lambda อ่านจาก SQS standard queue ที่ทีม **ยังไม่ได้ตั้งค่า concurrency ใด ๆ** ทีมพบว่าช่วง peak Lambda scale เร็วจนท่วม database ที่มี connection จำกัด ทีมต้องการ **จำกัดจำนวน Lambda ที่อ่านจาก queue นี้พร้อมกัน** โดยไม่กระทบ function อื่นในบัญชี ควรตั้งอะไร?",
+      "options": [
+        "ตั้ง reserved concurrency บนทุก function ในบัญชีเพื่อจำกัดการ scale ทั้งหมด",
+        "ลด visibility timeout ของ queue เพื่อให้ message ถูกส่งให้ Lambda ช้าลง",
+        "เปลี่ยน queue เป็น FIFO เพราะ FIFO จำกัด concurrency ตามจำนวน message group เสมอ",
+        "ตั้ง maximum concurrency บน event source mapping ของ SQS queue นี้"
+      ],
+      "answerIndex": 3,
+      "explanation": "**Maximum concurrency** บน event source mapping จำกัดจำนวน invoke พร้อมกันจาก SQS queue นั้นได้โดยเฉพาะ (standard queue เริ่ม 5 batch แล้ว scale เพิ่มตามอัตราที่กำหนด) · reserved concurrency บนทุก function กระทบ function อื่นและเกินความจำเป็น · visibility timeout ไม่ได้ควบคุม concurrency · FIFO scale ตามจำนวน message group ที่ active ซึ่งเป็นการเปลี่ยน queue และไม่ได้จำกัดตามต้องการ"
+    }
+  ],
+  "examQuestions": [
+    {
+      "q": "ระบบสั่งซื้อออนไลน์ของร้านค้าส่ง order ไปยัง SQS standard queue แล้ว worker บน EC2 Auto Scaling group ประมวลผล ทีมพบว่า order บางรายการถูกประมวลผลสองครั้งและบางครั้งลำดับของ order จากลูกค้าคนเดียวกันสลับกัน (เช่น แก้ไขก่อนสร้าง) ทีมต้องการให้ **order ของลูกค้าแต่ละคนเรียงตามลำดับและไม่ซ้ำ** โดยลูกค้าคนละคนยังประมวลผลขนานกันได้เต็มที่ ควรทำอย่างไร?",
+      "options": [
+        "สร้าง FIFO queue และใช้ค่าคงที่เดียวกันเป็น MessageGroupId ของทุก message",
+        "เพิ่ม visibility timeout ของ standard queue ให้ยาวกว่าเวลาประมวลผลของ worker",
+        "เปลี่ยนไปใช้ Kinesis Data Streams ที่ตั้ง partition key เป็นหมายเลขลูกค้า",
+        "สร้าง FIFO queue และใช้ customer ID เป็น MessageGroupId"
+      ],
+      "answerIndex": 3,
+      "explanation": "FIFO queue รับประกันลำดับภายใน message group และ exactly-once processing (dedup) ใช้ customer ID เป็น group จึงเรียงต่อลูกค้าและต่างลูกค้าขนานกันได้ · group ID เดียวกันทั้งหมดทำให้ลำดับรวมทั้ง queue และประมวลผลได้ทีละ message ซึ่งเสียความขนาน · visibility timeout ช่วยลดซ้ำจากการประมวลผลไม่ทันแต่ standard queue ไม่รับประกันลำดับและยัง at-least-once · Kinesis เรียงตาม shard ได้ แต่เป็นการเปลี่ยนสถาปัตยกรรมและต้องจัดการ shard/consumer ซึ่งเกินความจำเป็น"
+    },
+    {
+      "q": "Producer ของระบบ checkout ส่ง message ไป SQS FIFO queue และ retry เองเมื่อ network timeout ทำให้ order เดียวกันเข้า queue สองครั้งภายในไม่กี่วินาที บาง order ถูกหักเงินซ้ำ ทีมไม่ต้องการแก้โค้ด producer ให้สร้าง deduplication ID เอง และ body ของ message เหมือนกันทุกครั้งที่ retry ควรตั้งค่าอย่างไร **เพื่อกัน message ซ้ำ**?",
+      "options": [
+        "เปิด content-based deduplication บน FIFO queue",
+        "ตั้ง DelaySeconds บน queue เป็น 900 วินาที เพื่อให้ message แรกถูกประมวลผลก่อน",
+        "เปลี่ยน queue เป็น standard queue และเปิด long polling เพื่อให้ consumer เห็นซ้ำน้อยลง",
+        "ตั้ง maxReceiveCount เป็น 1 บน redrive policy เพื่อย้าย message ซ้ำไป DLQ"
+      ],
+      "answerIndex": 0,
+      "explanation": "content-based deduplication ให้ SQS สร้าง dedup ID จาก SHA-256 ของ body ภายในช่วง 5 นาที message ที่ซ้ำจะถูกทิ้งโดยไม่ต้องแก้ producer · DelaySeconds แค่หน่วงการมองเห็น ไม่ได้ตัด message ซ้ำ · standard queue ไม่มี deduplication และ long polling เกี่ยวกับการรับ ไม่ใช่การส่ง · maxReceiveCount นับการรับของ message เดียวกัน ไม่ใช่การตรวจ message สองตัวที่เนื้อหาเหมือนกัน"
+    },
+    {
+      "q": "แอปบน EC2 ของบริษัทประมวลผลภาพประมวลผล message จาก SQS standard queue บางงานใช้เวลาถึง 90 วินาที ขณะที่ visibility timeout เป็นค่า default (30 วินาที) ทำให้ message เดิมกลับมา visible และถูก worker ตัวอื่นรับไปประมวลผลซ้ำ ทีมต้องการหยุดการซ้ำนี้ **โดยไม่ต้องย้ายไป FIFO** ควรทำอย่างไร?",
+      "options": [
+        "ตั้ง DelaySeconds ของ queue ให้เกิน 90 วินาที เพื่อไม่ให้ message ซ้ำ",
+        "เพิ่ม visibility timeout ให้เกินเวลาประมวลผลของงานที่นานที่สุด",
+        "เปิด long polling เป็น 20 วินาที เพื่อให้ worker เก็บ message ไว้ได้นานขึ้น",
+        "เพิ่ม message retention period เป็น 14 วัน เพื่อให้มีเวลาประมวลผลมากขึ้น"
+      ],
+      "answerIndex": 1,
+      "explanation": "visibility timeout คือช่วงที่ message ที่ถูกรับแล้วถูกซ่อนจาก consumer อื่น ต้องยาวกว่าเวลาประมวลผล (หรือเรียก ChangeMessageVisibility ขยายระหว่างทำงาน) · DelaySeconds หน่วง message ใหม่ตอนเข้า queue ไม่มีผลกับ message ที่ถูกรับแล้ว · long polling ลด empty receive เท่านั้น ไม่ได้ซ่อน message · retention period กำหนดอายุ message ใน queue ไม่เกี่ยวกับการรับซ้ำ"
+    },
+    {
+      "q": "ระบบ onboarding ของบริษัท HR ต้องการให้ message ใหม่ที่ถูกส่งเข้า SQS standard queue **ยังไม่ถูก consumer เห็นเป็นเวลา 5 นาที** เพื่อรอให้ระบบ provisioning อื่นเตรียมข้อมูลให้พร้อมก่อน แล้วค่อยให้ consumer รับไปประมวลผล ข้อกำหนดนี้ใช้กับ message ทุกตัวใน queue ทีมไม่ต้องการแก้โค้ดของ consumer หรือ producer ควรตั้งค่าอย่างไร?",
+      "options": [
+        "ตั้ง visibility timeout ของ queue เป็น 300 วินาที",
+        "ตั้ง ReceiveMessageWaitTimeSeconds ของ queue เป็น 300 วินาที",
+        "ตั้ง DelaySeconds ของ queue เป็น 300 วินาที (delay queue)",
+        "ตั้ง message retention period ของ queue เป็น 300 วินาที"
+      ],
+      "answerIndex": 2,
+      "explanation": "Delay queue (DelaySeconds สูงสุด 15 นาที) ซ่อน message ใหม่จาก consumer ตามเวลาที่กำหนดทุก message โดยไม่ต้องแก้โค้ด · visibility timeout มีผลหลังจาก message ถูกรับแล้ว ไม่ใช่ตอนเข้า queue · ReceiveMessageWaitTimeSeconds (long polling) สูงสุด 20 วินาที และกำหนดเวลารอ message ของ request ไม่ใช่การซ่อน message · retention period 300 วินาทีจะลบ message ทิ้ง (ขั้นต่ำจริงคือ 60 วินาที) แทนที่จะหน่วงการมองเห็น"
+    },
+    {
+      "q": "บริการแจ้งเตือนของบริษัทอีคอมเมิร์ซ poll SQS standard queue ทุก 1 วินาทีด้วย short polling แม้ช่วงดึกที่แทบไม่มี message ทำให้เสียค่า API request จำนวนมากไปกับ empty responses ทีมต้องการ **ลดค่าใช้จ่ายและจำนวน empty receive** โดยไม่เปลี่ยนชนิดของ queue และไม่เปลี่ยนจำนวน consumer ควรทำอย่างไร?",
+      "options": [
+        "ตั้ง DelaySeconds ของ queue เป็น 15 นาที เพื่อลดจำนวน message ที่ต้อง poll",
+        "ตั้ง visibility timeout เป็น 0 วินาที เพื่อให้ message ว่างถูกรับไปได้เร็วขึ้น",
+        "เปลี่ยนจาก standard queue เป็น FIFO queue เพื่อลดจำนวน empty response",
+        "เปิด long polling โดยตั้ง ReceiveMessageWaitTimeSeconds เป็น 20 วินาที"
+      ],
+      "answerIndex": 3,
+      "explanation": "long polling ให้ ReceiveMessage รอจนมี message หรือครบเวลา (สูงสุด 20 วินาที) จึงลด empty response และจำนวน request · DelaySeconds หน่วง message ใหม่ ทำให้ได้ message ช้าลงและไม่ได้ลดจำนวน poll · visibility timeout 0 ทำให้ message ที่รับไปแล้วกลับมา visible ทันที เกิดการประมวลผลซ้ำ · FIFO ไม่ได้ลด empty response และเปลี่ยนชนิด queue ขัดกับข้อกำหนด"
+    },
+    {
+      "q": "Lambda ของบริษัทชำระเงินประมวลผล message จาก SQS standard queue ผ่าน event source mapping บาง message เป็น poison message ที่ fail ซ้ำ ๆ ทำให้ batch ถูกลองใหม่และ queue ติดขัด ทีมต้องการย้ายไป queue อื่นหลังลองแล้ว 5 ครั้งเพื่อวิเคราะห์ภายหลัง และต้อง **ย้ายกลับ source queue ได้เมื่อแก้โค้ดแล้ว** ควรตั้งค่าอย่างไร?",
+      "options": [
+        "ตั้ง DLQ แบบ standard บน source queue ด้วย maxReceiveCount = 5 แล้วใช้ DLQ redrive",
+        "ตั้ง DLQ แบบ FIFO บน source queue ด้วย maxReceiveCount = 5 แล้วใช้ DLQ redrive",
+        "ตั้ง on-failure destination ของ Lambda ไปยัง SQS queue ที่ใช้เก็บ message เสีย",
+        "ตั้ง DLQ บน Lambda function เองด้วย dead-letter config ไปยัง SQS queue"
+      ],
+      "answerIndex": 0,
+      "explanation": "redrive policy บน source queue (maxReceiveCount = 5 ซึ่งตรงกับคำแนะนำของ AWS ให้ตั้งอย่างน้อย 5 เพื่อเผื่อ retry จาก throttling) ย้าย message ที่รับเกินกำหนดไป DLQ ซึ่งต้องเป็น queue ชนิดเดียวกับ source (standard ↔ standard) และใช้ DLQ redrive ส่งกลับ source ได้ · DLQ แบบ FIFO ใช้กับ standard source ไม่ได้ · on-failure destination ไม่ใช่วิธีมาตรฐานสำหรับ SQS event source (ใช้ DLQ ของ queue) และไม่มีฟีเจอร์ redrive กลับ · DLQ ที่ตั้งบน function ใช้กับ async invocation เท่านั้น ไม่ครอบคลุม SQS polling ที่ Lambda เรียกแบบ sync"
+    },
+    {
+      "q": "ฟังก์ชัน Lambda ของบริษัท logistics มี timeout 60 วินาทีและอ่าน SQS standard queue ที่ตั้ง visibility timeout ไว้ 30 วินาที ทีมพบว่า message ถูกประมวลผลซ้ำหลายครั้งโดยที่ function ไม่มี error และ message ยังไม่ครบ retry ทีมต้องการแก้ตาม **คำแนะนำของ AWS โดยไม่ลด timeout ของ function** ควรทำอย่างไร?",
+      "options": [
+        "ตั้ง visibility timeout ให้เท่ากับ timeout ของ function (60 วินาที) พอดี",
+        "ตั้ง visibility timeout ของ queue อย่างน้อย 6 เท่าของ timeout ของ function",
+        "ตั้ง DelaySeconds เป็น 360 วินาที เพื่อให้ function ประมวลผลได้ครบก่อน",
+        "ลด batch size ของ event source mapping เหลือ 1 เพื่อไม่ให้ message ซ้ำ"
+      ],
+      "answerIndex": 1,
+      "explanation": "เอกสาร AWS แนะนำให้ตั้ง visibility timeout ของ source queue อย่างน้อย 6 เท่าของ function timeout (เผื่อ retry และ batch window) · เท่ากับ timeout พอดีไม่เผื่อ retry จึงยังเสี่ยง message กลับมา visible ก่อนประมวลผลเสร็จ · DelaySeconds หน่วงตอนเข้า queue ไม่มีผลกับ message ที่ถูกรับแล้ว · batch size 1 ไม่เปลี่ยนความจริงที่ visibility timeout สั้นกว่าเวลาทำงาน"
+    },
+    {
+      "q": "แอป Java ของบริษัทสำนักงานกฎหมายต้องส่งเอกสารขนาด 50 MB ผ่าน SQS ไปให้ worker ประมวลผล ปัจจุบัน SQS รับ message ได้สูงสุด 1 MiB ทีมต้องการ **ยังคงใช้ SQS เป็น queue** และแก้โค้ดให้น้อยที่สุด โดยไม่ย้ายระบบไปบริการอื่น ควรทำอย่างไร?",
+      "options": [
+        "ตั้ง maximum message size ของ queue เป็น 50 MB ผ่าน SetQueueAttributes",
+        "ใช้ SendMessageBatch แบ่ง payload เป็น 10 ส่วนใน call เดียวกันแล้วรวมฝั่ง worker",
+        "ใช้ SQS Extended Client Library เก็บ payload ใน S3 แล้วส่ง reference ผ่าน queue",
+        "ส่ง payload ผ่าน SNS topic ที่ subscribe โดย SQS queue ของ worker"
+      ],
+      "answerIndex": 2,
+      "explanation": "SQS Extended Client Library (Java) เก็บ payload ใน S3 (สูงสุด 2 GB) และส่งเฉพาะ reference ผ่าน queue จึงแก้โค้ดน้อย · MaximumMessageSize ตั้งได้สูงสุด 1 MiB (1,048,576 bytes) เกินไม่ได้ · SendMessageBatch รวมทั้ง batch ไม่เกิน 1 MiB เช่นกัน จึงไม่เพิ่มพื้นที่และต้องเขียนรวมเอง · ขีดจำกัดขนาด message ของ SNS ก็ยังเล็กกว่า 50 MB มาก"
+    },
+    {
+      "q": "S3 bucket ในบัญชีเดียวกันต้องส่ง event `ObjectCreated` เข้า SQS queue ที่เข้ารหัสด้วย SSE-KMS แบบ customer managed key ทีมตั้ง queue policy อนุญาต `s3.amazonaws.com` ส่ง `sqs:SendMessage` แล้ว (มี aws:SourceArn ของ bucket) และ notification configuration ของ bucket ถูกต้อง แต่ event ยังไม่เข้า queue ควรแก้ที่ใด?",
+      "options": [
+        "สร้าง IAM role ให้ S3 bucket assume เพื่อส่ง message เข้า queue",
+        "เพิ่ม statement ใน queue policy ให้ S3 ทำ `sqs:ReceiveMessage` บน queue",
+        "เปลี่ยน queue เป็น FIFO เพราะ S3 event ต้องการ ordering ในการส่งเข้า queue",
+        "เพิ่มสิทธิ์ `kms:GenerateDataKey` และ `kms:Decrypt` ให้ S3 service ใน key policy ของ KMS key"
+      ],
+      "answerIndex": 3,
+      "explanation": "เมื่อ queue เข้ารหัสด้วย customer managed key ผู้ส่งต้องใช้ key เข้ารหัส message ได้ ดังนั้น key policy ต้องอนุญาต S3 (`s3.amazonaws.com`) ใช้ `kms:GenerateDataKey` และ `kms:Decrypt` · S3 ส่ง event โดยใช้ resource policy ของ queue ไม่ใช้ IAM role ที่ assume · SendMessage คือ action ที่ถูกต้องอยู่แล้ว ReceiveMessage เป็นของ consumer · S3 event notification ใช้ได้กับ standard queue เท่านั้น ไม่ได้รองรับ FIFO"
+    },
+    {
+      "q": "บริษัท A มี SQS queue ใน account 111122223333 และต้องการให้ IAM role `producer` ใน account 999988887777 ส่ง message เข้า queue นี้ได้ โดย **อนุญาตเฉพาะ role นั้นและเฉพาะ action `sqs:SendMessage`** ตาม least privilege และไม่ต้องการสร้างทรัพยากรเพิ่มใน account เจ้าของ queue ควรตั้งค่าอย่างไร?",
+      "options": [
+        "ตั้ง queue policy ให้ Principal เป็น role `producer` ทำ `sqs:SendMessage` และเพิ่ม IAM policy ใน account ของ role",
+        "ตั้ง IAM policy ใน account 999988887777 อย่างเดียวโดยไม่แก้ queue policy ของ queue",
+        "ตั้ง queue policy ให้ Principal เป็น `*` แล้วจำกัดสิทธิ์ด้วย IAM role ฝั่ง producer",
+        "สร้าง IAM user ใน account 111122223333 แล้วให้ producer ใช้ access key ของ user นั้น"
+      ],
+      "answerIndex": 0,
+      "explanation": "การเข้าถึงข้าม account ต้องได้รับอนุญาตทั้งสองฝั่ง: resource policy ของ queue ระบุ Principal ของ role และ IAM policy ของ role อนุญาตการเรียก · IAM policy ฝั่ง producer อย่างเดียวไม่พอสำหรับ cross-account เพราะฝั่ง queue ไม่ได้อนุญาต · Principal `*` เปิดให้ทุก account ส่งได้ ขัด least privilege แม้มี IAM จำกัดฝั่ง producer ก็ไม่ควบคุมคนอื่น · IAM user + access key แบบ long-lived เพิ่มภาระและความเสี่ยงโดยไม่จำเป็น"
+    },
+    {
+      "q": "ระบบ order ของร้านค้าออนไลน์ต้องการให้ order service publish event ครั้งเดียว แล้ว inventory, billing และ email service ได้รับ event เหมือนกัน และ **message ไม่หายแม้ service ใดล่มอยู่ตอนนั้น** แต่ละ service ต้อง retry และมี DLQ ของตัวเองได้ และต้องไม่ผูกกับ endpoint ของ service อื่น ควรออกแบบอย่างไร?",
+      "options": [
+        "Publish ไป SNS topic แล้วให้แต่ละ service subscribe ผ่าน HTTPS endpoint โดยตรง",
+        "Publish ไป SNS topic แล้วให้แต่ละ service มี SQS queue ของตัวเอง subscribe",
+        "ส่งเข้า SQS queue เดียวแล้วให้ทั้งสาม service ช่วยกัน poll จาก queue นั้น",
+        "ให้ order service เรียก API Gateway ของแต่ละ service แบบ synchronous ตามลำดับ"
+      ],
+      "answerIndex": 1,
+      "explanation": "SNS fan-out ไป SQS ต่อ service ทำให้ทุก service ได้ event เหมือนกัน และ message ถูกเก็บใน queue จนกว่า service จะพร้อม พร้อม DLQ/retry แยกกัน · HTTPS subscription ผูกกับ endpoint ของ service อื่นและไม่มี buffer ถาวรแบบคิว (ต้องพึ่ง retry policy/DLQ ของ SNS) · queue เดียวทำให้แต่ละ message ถูก service เดียวรับไป ไม่ใช่ทุก service · เรียกแบบ synchronous ผูก availability กับทุก service และไม่มี buffer"
+    },
+    {
+      "q": "SNS topic ของระบบแจ้งเตือนถูกตั้งให้ส่ง message ไปยัง SQS queue ใน account เดียวกัน แต่ queue ไม่ได้รับ message เลย ทีมตรวจพบว่า subscription ถูกสร้างและยืนยันแล้ว queue ไม่ได้เข้ารหัส KMS และทีมต้องการ **อนุญาตเฉพาะ topic นี้ส่งเข้า queue ได้** ควรแก้อย่างไร?",
+      "options": [
+        "เพิ่ม IAM role ให้ SNS service assume เพื่อส่ง message เข้า queue",
+        "เปิด content-based deduplication บน queue เพื่อให้รับ message จาก topic ได้",
+        "เพิ่ม SQS access policy ให้ `sns.amazonaws.com` ส่งเข้าได้ โดยจำกัด `aws:SourceArn` เป็น topic นี้",
+        "เพิ่ม filter policy บน subscription ให้ผ่านทุก message ไปยัง queue"
+      ],
+      "answerIndex": 2,
+      "explanation": "SQS ต้องมี resource (access) policy ที่อนุญาต `sqs:SendMessage` จาก SNS และใส่ `aws:SourceArn` เป็น topic เพื่อจำกัดเฉพาะ topic นี้ · SNS ไม่ได้ assume IAM role เพื่อส่งเข้า SQS · content-based dedup เป็นฟีเจอร์ของ FIFO ไม่เกี่ยวกับสิทธิ์ · filter policy ใช้กรอง message ไม่ใช่ให้สิทธิ์ และถ้าไม่ตั้งก็ส่งทุกข้อความอยู่แล้ว"
+    },
+    {
+      "q": "Topic เดียวของระบบ e-commerce รับ event ทุกสถานะของ order (`placed`, `shipped`, `cancelled`) ทีม shipping ต้องการรับเฉพาะ `placed` และ `shipped` ผ่าน SQS queue ของตัวเอง ส่วนทีมอื่นยังรับทุกสถานะ ทีมต้องการ **ไม่สร้าง topic เพิ่มและไม่แก้โค้ด publisher** ซึ่งตอนนี้ส่ง attribute `order_status` มากับทุก message ควรทำอย่างไร?",
+      "options": [
+        "สร้าง SNS topic แยกสำหรับแต่ละสถานะแล้วให้ publisher ส่งแยกตามสถานะ",
+        "ให้ queue ของทีม shipping รับทั้งหมดแล้วให้ consumer ทิ้งสถานะ cancelled เอง",
+        "ตั้ง filter policy ที่ topic ระดับ publisher ให้ใช้กับทุก subscription พร้อมกัน",
+        "ตั้ง filter policy บน subscription ของ queue ทีม shipping ให้รับเฉพาะ order_status ที่ต้องการ"
+      ],
+      "answerIndex": 3,
+      "explanation": "filter policy ผูกกับ subscription จึงกรองเฉพาะ message ที่ตรงเงื่อนไขของแต่ละ subscriber โดยไม่ต้องแก้ publisher หรือสร้าง topic เพิ่ม · topic แยกต่อสถานะต้องแก้ publisher และเพิ่มทรัพยากร · ให้ consumer ทิ้งเองยังเสียค่า SQS/ประมวลผลของ message ที่ไม่ต้องการ · filter policy ไม่ได้ตั้งที่ topic แต่ตั้งต่อ subscription ทำให้ทีมอื่นยังได้ทุกสถานะ"
+    },
+    {
+      "q": "ระบบธนาคารต้องส่ง event การโอนเงินจาก SNS ไปยัง SQS โดยต้องการให้ **ลำดับตามบัญชีและไม่มีข้อความซ้ำ** ตลอดเส้นทางตั้งแต่ topic จนถึง queue ผู้บริโภคเป็นแอปบน EC2 ที่ poll queue ควรเลือกชนิด topic และ subscriber อย่างไร?",
+      "options": [
+        "SNS FIFO topic ที่ subscribe ด้วย SQS FIFO queue โดยใช้ account ID เป็น MessageGroupId",
+        "SNS FIFO topic ที่ subscribe ด้วย SQS FIFO queue โดยใช้ UUID แบบสุ่มเป็น MessageGroupId",
+        "SNS standard topic ที่ subscribe ด้วย SQS FIFO queue โดยใช้ account ID เป็น group",
+        "SNS standard topic ที่ subscribe ด้วย SQS standard queue แล้วให้ consumer เรียงตาม timestamp ของ message"
+      ],
+      "answerIndex": 0,
+      "explanation": "SNS FIFO topic รักษาลำดับตาม MessageGroupId และ dedup แล้วส่งต่อให้ SQS FIFO queue ที่รักษาลำดับต่อเนื่อง จึงเรียงต่อบัญชีตลอดเส้นทาง · UUID แบบสุ่มเป็น group ทำให้ message ของบัญชีเดียวกันอยู่คนละ group จึงไม่มีลำดับต่อบัญชี · SNS standard topic ใช้กับ SQS FIFO queue เป็น subscriber ไม่ได้ ส่วนเฉพาะ FIFO topic เท่านั้นที่ส่งให้ FIFO queue รักษาลำดับและ dedup ได้ · standard topic + standard queue ส่งซ้ำแบบ at-least-once และ timestamp ฝั่ง consumer ไม่รับประกันลำดับ/ไม่ซ้ำตลอดเส้นทาง"
+    },
+    {
+      "q": "ทีมของบริษัท ad-tech มี Kinesis Data Stream 4 shard ที่ producer ใช้ partition key เป็น `deviceType` ซึ่งมีค่าเพียง 3 แบบ ทีมเพิ่ม shard เป็น 8 แล้วแต่ยังเจอ `ProvisionedThroughputExceededException` ที่ shard เดิม ๆ อยู่ ทีมต้องการแก้ปัญหา **โดยไม่เพิ่ม shard อีก** ควรทำอย่างไร?",
+      "options": [
+        "เปิด enhanced fan-out ให้ producer เพื่อเพิ่ม throughput ฝั่งเขียนต่อ shard",
+        "เปลี่ยน partition key เป็นค่าที่มีความหลากหลายสูง เช่น deviceId",
+        "เพิ่ม retention period เป็น 7 วัน เพื่อให้ shard มีที่เก็บ record มากขึ้น",
+        "เปลี่ยนจาก PutRecord เป็น PutRecords เพื่อส่งหลาย record ไป shard ต่าง ๆ"
+      ],
+      "answerIndex": 1,
+      "explanation": "record ที่มี partition key เดียวกันไปลง shard เดียวกัน key ที่มีแค่ 3 ค่าทำให้เกิด hot shard ต้องใช้ key ที่กระจายสูง (deviceId) · enhanced fan-out เพิ่ม throughput ฝั่ง **อ่าน** ของ consumer ไม่เกี่ยวกับการเขียน · retention กำหนดระยะเวลาเก็บ ไม่เพิ่มอัตราเขียน (1 MB/s ต่อ shard) · PutRecords ลด round trip แต่ record ยังถูก hash ตาม partition key ไปที่ shard เดิม"
+    },
+    {
+      "q": "บริษัทวิเคราะห์ข้อมูลมี Kinesis Data Stream ที่ consumer application ตัวหนึ่งอ่านอยู่ เมื่อเพิ่ม consumer application ตัวที่ 2 และ 3 บน stream เดียวกัน (ใช้ shared throughput แบบ `GetRecords`) เพื่อทำ analytics ที่ต่างกัน พบว่าทุกตัวอ่านช้าลงและเจอ throttle ทีมต้องการให้ **แต่ละ consumer ได้ throughput เต็มของตัวเอง** ควรทำอย่างไร?",
+      "options": [
+        "เพิ่ม retention period เป็น 365 วัน เพื่อให้ consumer อ่านได้ทัน",
+        "เปลี่ยนจาก Kinesis Data Streams เป็น Amazon Data Firehose ไปยัง S3",
+        "ลงทะเบียนแต่ละ consumer ให้ใช้ enhanced fan-out",
+        "เปลี่ยน stream เป็น on-demand mode เพื่อเพิ่ม read throughput ต่อ consumer"
+      ],
+      "answerIndex": 2,
+      "explanation": "shared throughput คือ 2 MB/s ต่อ shard ที่แบ่งกันทุก consumer ส่วน enhanced fan-out ให้แต่ละ consumer ได้ 2 MB/s ต่อ shard แบบ push ผ่าน SubscribeToShard · retention ไม่เกี่ยวกับ throughput ในการอ่าน · Firehose ส่งไปปลายทางเดียวและไม่เหมาะกับหลาย consumer ที่ทำ analytics ต่างกัน · on-demand ปรับจำนวน shard แต่ยังแบ่ง read throughput ต่อ shard แบบ shared ให้ consumer ที่ไม่ได้ใช้ enhanced fan-out"
+    },
+    {
+      "q": "ทีมการตลาดของบริษัทสื่อต้องการโหลดข้อมูล clickstream จาก web app เข้า S3 แบบ near-real-time เพื่อให้ analyst query ด้วย Athena โดยแปลงเป็น Parquet ก่อนเก็บ ทีมมีวิศวกรจำกัด ไม่ต้องการบริหาร shard หรือเขียน consumer เอง และ latency ระดับหนึ่งนาทีรับได้ ควรเลือกวิธีที่ **ดูแลน้อยที่สุด** คืออะไร?",
+      "options": [
+        "Kinesis Data Streams ร่วมกับ KCL consumer บน EC2 ที่เขียนไฟล์ Parquet ลง S3",
+        "Kinesis Data Streams ร่วมกับ Lambda consumer ที่เขียนไฟล์ Parquet ลง S3",
+        "Amazon Managed Service for Apache Flink ที่อ่านจาก stream แล้วเขียนไฟล์ Parquet ลง S3",
+        "Amazon Data Firehose ส่งเข้า S3 พร้อมเปิด record format conversion"
+      ],
+      "answerIndex": 3,
+      "explanation": "Firehose เป็น fully managed ไม่ต้องจัดการ shard/consumer มีการ buffer และแปลง record เป็น Parquet/ORC ให้เองก่อนส่ง S3 · KCL บน EC2 ต้องดูแลเครื่อง/scale/checkpoint เอง · Lambda consumer ต้องเขียนโค้ดแปลง Parquet, จัดการ batch และ stream/shard เอง · Managed Flink ทำได้แต่ต้องพัฒนาแอป Flink และเป็นเครื่องมือเกินความจำเป็นสำหรับการโหลดอย่างง่าย"
+    },
+    {
+      "q": "ทีมความเสี่ยงของบริษัทบัตรเครดิตต้องการวิเคราะห์ stream ข้อมูลธุรกรรมแบบ real-time เพื่อนับจำนวนธุรกรรมต่อ 1 นาที (tumbling window) พร้อม sliding window หลายขนาด, join กับ stream อื่น และตรวจจับความผิดปกติด้วย SQL ข้อมูลไหลเข้า Kinesis Data Streams อยู่แล้ว ทีมคุ้นเคยกับ SQL และ Flink และ **ไม่ต้องการจัดการ server** ควรใช้บริการใด?",
+      "options": [
+        "Amazon Managed Service for Apache Flink อ่านจาก Kinesis Data Streams",
+        "Amazon Data Firehose ส่งเข้า S3 แล้วใช้ Athena query ตาม window ทุกนาที",
+        "Lambda ที่อ่าน stream ผ่าน ParallelizationFactor และเก็บ state ไว้ใน memory",
+        "SQS FIFO queue ที่รับข้อมูลจาก stream แล้วให้ EC2 ประมวลผลต่อ"
+      ],
+      "answerIndex": 0,
+      "explanation": "Managed Service for Apache Flink รัน SQL/Flink บน stream แบบ managed รองรับ windowing (tumbling/sliding) และ state ที่ทนทาน · Firehose + Athena เป็น batch ที่มี latency สูงและ window ไม่ real-time · Lambda tumbling window รองรับ state ได้เพียง 1 MB ต่อ shard และไม่มี sliding window, SQL หรือฟังก์ชันตรวจจับความผิดปกติในตัว · SQS FIFO + EC2 ต้องดูแลเครื่อง/scale เอง และ SQS ไม่ได้เชื่อมกับ Kinesis โดยตรง"
+    },
+    {
+      "q": "Lambda ของบริษัท IoT อ่าน Kinesis Data Stream 2 shard แต่ประมวลผลช้ากว่าอัตราที่ record เข้ามา ทำให้ iterator age เพิ่มขึ้นเรื่อย ๆ ทีมต้องการเพิ่มความขนานในการประมวลผล **โดยไม่ต้อง reshard** และยังต้องรักษาลำดับ record ของ partition key เดียวกันไว้ ควรตั้งค่าอย่างไร?",
+      "options": [
+        "สร้าง SQS standard queue คั่นกลางเพื่อให้ Lambda scale ได้ไม่จำกัด",
+        "เพิ่ม ParallelizationFactor บน event source mapping ของ stream",
+        "ตั้ง MaximumRetryAttempts เป็น 0 เพื่อให้ batch ที่ช้าถูกข้ามไป",
+        "เพิ่ม provisioned concurrency ของ Lambda เป็นเท่าตัวของจำนวน shard"
+      ],
+      "answerIndex": 1,
+      "explanation": "ParallelizationFactor (1-10) ให้ Lambda ประมวลผลหลาย batch พร้อมกันต่อ shard โดย record ที่มี partition key เดียวกันยังเรียงตามลำดับ · SQS standard ไม่รับประกันลำดับและต้องมี producer เพิ่ม · MaximumRetryAttempts 0 ทำให้ข้ามข้อมูลที่ล้มเหลวและไม่ได้เพิ่มความขนาน · provisioned concurrency ลด cold start แต่ concurrency ต่อ shard ยังเป็น 1 batch ถ้าไม่เพิ่ม ParallelizationFactor"
+    },
+    {
+      "q": "ทีมสตรีมมิงมี Kinesis Data Stream แบบ provisioned ที่มี shard เย็นหลายตัวนอกเวลาทำการ ทำให้จ่ายเงินต่อ shard-hour โดยไม่จำเป็น ทีมยังต้องใช้ stream เดิมต่อและมีข้อมูลที่ยังไม่หมดอายุอยู่ จึงต้องการ **ลดจำนวน shard โดยไม่สูญเสียข้อมูลที่มีอยู่** ควรทำอย่างไร?",
+      "options": [
+        "ทำ shard split กับ shard ที่ traffic ต่ำเพื่อลดภาระต่อ shard",
+        "ลบ stream แล้วสร้างใหม่ด้วยจำนวน shard ที่น้อยลง",
+        "ทำ shard merge กับสอง shard ที่อยู่ติดกันและมี traffic ต่ำ",
+        "ลด retention period เหลือ 24 ชั่วโมง เพื่อให้จำนวน shard ลดลงอัตโนมัติ"
+      ],
+      "answerIndex": 2,
+      "explanation": "MergeShards รวม shard ที่อยู่ติดกัน (hash key range ต่อกัน) สองตัวเป็นหนึ่งเดียว จึงลดจำนวน shard และค่าใช้จ่ายโดยข้อมูลเดิมยังอ่านได้ · split เพิ่มจำนวน shard ทำให้ค่าใช้จ่ายสูงขึ้น · ลบ stream ทำให้ข้อมูลที่ยังไม่หมดอายุหายไป · retention ไม่เกี่ยวกับจำนวน shard"
+    },
+    {
+      "q": "แอปของบริษัท logging ต้องส่ง log event 5,000 รายการต่อวินาทีเข้า SQS standard queue ทีมพบว่าค่าใช้จ่ายจากจำนวน API request สูง และการ DeleteMessage ทีละตัวทำให้ throughput ฝั่ง consumer ไม่พอ ทีมต้องการ **ลดจำนวน API call และค่าใช้จ่าย** โดยไม่เปลี่ยนบริการ ควรทำอย่างไร?",
       "options": [
         "ตั้ง MaxNumberOfMessages เป็น 100 บน ReceiveMessage เพื่อรับครั้งละมาก ๆ",
         "ใช้ PurgeQueue เป็นระยะเพื่อล้าง message ที่ประมวลผลแล้วทั้งหมดในครั้งเดียว",
@@ -1183,40 +1449,40 @@ const topic: Topic = {
         "ใช้ SendMessageBatch และ DeleteMessageBatch ครั้งละสูงสุด 10 message"
       ],
       "answerIndex": 3,
-      "explanation": "**SendMessageBatch / DeleteMessageBatch** รวมได้สูงสุด **10 ข้อความ** ต่อ call ลดจำนวน API call และค่าใช้จ่าย · `MaxNumberOfMessages` สูงสุดคือ **10** (default 1) ตั้ง 100 ไม่ได้ · PurgeQueue ลบทุก message รวมที่ยังไม่ประมวลผล ใช้ตอน test · FIFO throughput จำกัดกว่า standard ไม่ใช่ตัวเลือกที่เพิ่ม throughput"
+      "explanation": "Batch API (SendMessageBatch/DeleteMessageBatch) รวมสูงสุด 10 message ต่อ request จึงลดจำนวน request และค่าใช้จ่ายลงหลายเท่า · MaxNumberOfMessages สูงสุด 10 ต่อ ReceiveMessage ตั้ง 100 ไม่ได้ และไม่ช่วยลด DeleteMessage · PurgeQueue ลบ message ทั้งหมดรวมที่ยังไม่ประมวลผลและไม่ใช่การยืนยันว่างานเสร็จ · FIFO มี throughput ต่อ API ต่ำกว่า standard (ถ้าไม่ใช้ high throughput mode)"
     },
     {
-      "q": "ทีมต้องการ scale Auto Scaling group ของ worker ตามจำนวนงานที่ค้างใน SQS queue เพื่อให้ประมวลผลงานค้างทันในช่วง peak โดย **ไม่เขียนโค้ดเพิ่มเอง** ควรตั้งค่าอย่างไร?",
+      "q": "ทีมของบริษัทแปลงวิดีโอต้องการ scale Auto Scaling group ของ EC2 worker ตามจำนวนงานที่ค้างใน SQS queue เพื่อให้ประมวลผลงานค้างทันในช่วง peak โดยจำนวนงานไม่คงที่ตามเวลา ทีมต้องการ **ไม่เขียนโค้ดหรือ Lambda เพิ่มเอง** ควรตั้งค่าอย่างไร?",
       "options": [
-        "ตั้ง CloudWatch alarm บน ApproximateNumberOfMessages ผูก scaling policy",
-        "ตั้ง CloudWatch alarm บน NumberOfMessagesSent ที่ trigger scaling policy ของ ASG",
-        "ตั้ง EventBridge schedule rule เพิ่มจำนวน instance ทุกชั่วโมงในช่วง peak",
+        "สร้าง CloudWatch alarm บน ApproximateNumberOfMessagesVisible ของ queue แล้วผูกกับ scaling policy ของ ASG",
+        "สร้าง CloudWatch alarm บน NumberOfMessagesSent ของ queue แล้วผูกกับ scaling policy ของ ASG",
+        "ตั้ง EventBridge schedule เพิ่มจำนวน instance ทุกชั่วโมงในช่วง peak",
         "ตั้ง SNS topic ที่ publish ทุก message แล้วให้ ASG subscribe เพื่อเพิ่ม instance"
       ],
       "answerIndex": 0,
-      "explanation": "scale ASG ตามความยาว queue คือส่ง **ApproximateNumberOfMessages** (หรือต่อ instance) ไปยัง **CloudWatch alarm** แล้วผูกกับ **scaling policy** ของ ASG · NumberOfMessagesSent วัดอัตราส่ง ไม่ใช่งานที่ค้างอยู่ · schedule rule ไม่ตอบสนองโหลดจริง · SNS ไม่ใช่กลไก trigger scaling ของ ASG โดยตรง"
+      "explanation": "metric `ApproximateNumberOfMessagesVisible` (หรือ backlog per instance) สะท้อนงานที่ค้าง การผูก alarm/target tracking กับ ASG scale ตามโหลดจริง · NumberOfMessagesSent นับ message ที่ส่งเข้า ไม่ใช่งานที่ค้าง จึงไม่บอกว่า worker ตามทันหรือไม่ · schedule ไม่ตอบสนองต่อปริมาณจริง · ASG ไม่ได้ subscribe SNS เพื่อ scale และจะเป็น message ต่อ instance ซึ่งไม่ใช่กลไกของ ASG"
     },
     {
-      "q": "ทีมมี S3 bucket ที่ต้องส่ง event `ObjectCreated` ไปยัง SQS queue ของ 3 ทีมที่แตกต่างกัน ทุกทีมต้องได้ event เหมือนกันสำหรับ prefix `uploads/` แต่ S3 ไม่ยอมให้ตั้ง notification สามตัวซ้อนกันที่ event และ prefix เดียวกัน ควรออกแบบอย่างไร?",
+      "q": "ทีมมี S3 bucket ที่ต้องส่ง event `ObjectCreated` ไปยัง SQS queue ของ 3 ทีมที่แตกต่างกัน ทุกทีมต้องได้ event เหมือนกันสำหรับ prefix `uploads/` แต่ S3 ไม่อนุญาตให้ตั้ง notification หลายตัวที่ event type และ prefix ที่ทับซ้อนกันไปยัง destination ต่างกัน ทีมต้องการให้ทุกทีมรับ event ได้แยกกันโดยไม่กระทบกัน ควรออกแบบอย่างไร?",
       "options": [
         "สร้าง S3 bucket สามใบแล้วให้ replicate object ไปทุกใบก่อนส่ง event เข้าแต่ละ queue",
         "ส่ง S3 event เข้า SNS topic เดียว แล้วให้ 3 SQS queue subscribe topic นั้น",
-        "ตั้ง notification เข้า SQS queue เดียวแล้วให้ทีมอื่นดึง message ไป poll ซ้ำจาก queue นั้น",
-        "ใช้ S3 event notification สามตัวที่ prefix `uploads/` เดียวกันชี้ไปที่ queue ต่างกัน"
+        "ตั้ง notification เข้า SQS queue เดียวแล้วให้ทุกทีมช่วยกัน poll จาก queue นั้น",
+        "ตั้ง notification สามตัวที่ prefix `uploads/` เดียวกันแต่ต่าง event type เช่น Put, Post, Copy ให้แต่ละคิวรับคนละแบบ"
       ],
       "answerIndex": 1,
-      "explanation": "S3 **ซ้ำ event + prefix เดียวกันไม่ได้** ใช้ **SNS fan-out**: S3 ส่งเข้า topic เดียว แล้ว topic แยกไปหลาย SQS queue · bucket สามใบเพิ่มต้นทุนและความซับซ้อนโดยไม่จำเป็น · queue เดียว message ถูก consumer เพียงตัวเดียวรับไป ทีมอื่นจะไม่ได้ event เหมือนกัน · notification ซ้อนกันคือสิ่งที่ถูกจำกัดตั้งแต่ต้น"
+      "explanation": "SNS fan-out: S3 ส่งเข้า topic เดียว แล้ว topic กระจายสำเนาไปยังแต่ละ SQS queue ของแต่ละทีม จึงรับ event เหมือนกันแยกกัน · หลาย bucket + replication เพิ่มต้นทุนและความซับซ้อนโดยไม่จำเป็น · queue เดียวทำให้แต่ละ message ถูกทีมเดียวรับไป ไม่ใช่ทุกทีม · ตัวเลือกสุดท้ายทำให้แต่ละคิวได้ event แค่บางชนิด ไม่ครบเหมือนกันทุกทีม"
     },
     {
-      "q": "แอปบน Lambda อ่านจาก SQS standard queue ที่ทีม **ยังไม่ได้ตั้งค่า concurrency ใด ๆ** ทีมพบว่าช่วง peak Lambda scale เร็วจนท่วม database ที่มี connection จำกัด ทีมต้องการ **จำกัดจำนวน Lambda ที่อ่านจาก queue นี้พร้อมกัน** โดยไม่กระทบ function อื่นในบัญชี ควรตั้งอะไร?",
+      "q": "แอปบน Lambda ของบริษัทอีคอมเมิร์ซอ่านจาก SQS standard queue ผ่าน event source mapping ช่วง peak Lambda scale เร็วจนท่วม database ที่รองรับ connection จำกัด ทีมต้องการ **จำกัดจำนวน Lambda ที่อ่านจาก queue นี้พร้อมกัน** โดยไม่กระทบ function อื่นในบัญชีและไม่เสีย message ที่ถูก throttle ควรตั้งอะไร?",
       "options": [
-        "ตั้ง reserved concurrency บนทุก function ในบัญชีเพื่อจำกัดการ scale ทั้งหมด",
+        "ตั้ง reserved concurrency ให้ function ที่อ่าน queue นี้เป็นค่าต่ำ",
         "ลด visibility timeout ของ queue เพื่อให้ message ถูกส่งให้ Lambda ช้าลง",
         "ตั้ง maximum concurrency บน event source mapping ของ SQS queue นี้",
-        "เปลี่ยน queue เป็น FIFO เพราะ FIFO จำกัด concurrency ตามจำนวน message group เสมอ"
+        "เปลี่ยน queue เป็น FIFO เพราะ FIFO จำกัด concurrency ตามจำนวน message group"
       ],
       "answerIndex": 2,
-      "explanation": "**Maximum concurrency** บน event source mapping จำกัดจำนวน invoke พร้อมกันจาก SQS queue นั้นได้โดยเฉพาะ (standard queue เริ่ม 5 batch แล้ว scale เพิ่มตามอัตราที่กำหนด) · reserved concurrency บนทุก function กระทบ function อื่นและเกินความจำเป็น · visibility timeout ไม่ได้ควบคุม concurrency · FIFO scale ตามจำนวน message group ที่ active ซึ่งเป็นการเปลี่ยน queue และไม่ได้จำกัดตามต้องการ"
+      "explanation": "Maximum concurrency บน event source mapping ของ SQS จำกัดจำนวน concurrent invocation จาก queue นั้นโดยเฉพาะ และ message ที่ยังไม่ถูกรับจะรอใน queue ไม่ถูกทิ้ง · reserved concurrency ที่ต่ำกว่าการใช้งานทำให้ poller ถูก throttle ได้ ทำให้ message กลับ visible และอาจไปถึง DLQ ตาม maxReceiveCount · visibility timeout ไม่ควบคุมอัตราการส่งให้ Lambda · FIFO จำกัดตาม message group ซึ่งเปลี่ยนสถาปัตยกรรมโดยไม่จำเป็นและไม่ใช่การกำหนดเพดานตรง ๆ"
     }
   ]
 };

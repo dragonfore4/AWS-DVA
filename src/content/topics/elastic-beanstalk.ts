@@ -812,27 +812,27 @@ const topic: Topic = {
       "explanation": "EB ใช้ deletion policy ที่ active อยู่ ณ ตอน decouple ถ้า apply policy ใหม่พร้อมกันจะถูกเมินและ DB อาจถูกลบหรือ snapshot ตาม policy เดิม จึงต้องแยก 2 ขั้นตอน"
     }
   ],
-  "examQuestions": [
+  "midQuestions": [
     {
       "q": "บริษัทต้องการ deploy เว็บแอป Java ที่ upload เป็นไฟล์ WAR โดยไม่อยากจัดการเอง ทั้ง EC2, Auto Scaling และ Load Balancer แต่ยังต้องการ **เข้าไปปรับ instance type และ configuration ของ resource เบื้องหลังได้เต็มที่** ควรเลือกบริการใด?",
       "options": [
-        "AWS Elastic Beanstalk ที่ provision EC2, ASG และ ELB ให้อัตโนมัติ",
         "AWS Lambda ที่ deploy โค้ดเป็น function โดยไม่มี server ให้ปรับ",
+        "AWS Elastic Beanstalk ที่ provision EC2, ASG และ ELB ให้อัตโนมัติ",
         "AWS App Runner ที่ build และรัน container จาก source โดยซ่อน infrastructure",
         "AWS CloudFormation ที่เขียน template ของ EC2, ASG และ ELB ขึ้นมาเองทั้งหมด"
       ],
-      "answerIndex": 0,
+      "answerIndex": 1,
       "explanation": "**Elastic Beanstalk** เป็น PaaS แบบ developer-centric: upload code แล้ว EB จัดการ EC2/ASG/ELB ให้ แต่ยังเข้าไปควบคุม resource เบื้องหลังได้เต็มที่ · Lambda และ App Runner ซ่อน infrastructure จึงปรับ instance ไม่ได้ · CloudFormation ต้องเขียน template เองทั้งหมด ซึ่งไม่ใช่การ upload code แล้วให้บริการจัดการให้"
     },
     {
       "q": "ทีม finance ถามว่าถ้าใช้ Elastic Beanstalk รันแอป production บน EC2 + ALB + RDS จะมีค่าบริการของ Elastic Beanstalk เองเพิ่มจากค่า resource เหล่านั้นหรือไม่ ข้อใดตอบถูกต้อง?",
       "options": [
         "มี คิดเป็นค่า platform fee รายเดือนต่อ environment ตามขนาด instance",
-        "ไม่มี จ่ายเฉพาะ underlying resources เช่น EC2, ELB, RDS และ S3",
         "มี คิดค่าธรรมเนียมต่อ application version ที่เก็บไว้ใน S3 เกินโควต้า",
+        "ไม่มี จ่ายเฉพาะ underlying resources เช่น EC2, ELB, RDS และ S3",
         "ไม่มี แต่ต้องจ่ายค่า CloudFormation stack ที่ EB สร้างต่อ environment"
       ],
-      "answerIndex": 1,
+      "answerIndex": 2,
       "explanation": "Elastic Beanstalk **ไม่มีค่าบริการของตัวมันเอง** จ่ายเฉพาะ underlying resources (EC2, ELB, RDS, S3) · ไม่มี platform fee ต่อ environment · version ที่เก็บใน S3 คิดตามค่า storage ของ S3 ไม่ใช่ค่าบริการของ EB · CloudFormation ที่ EB ใช้เบื้องหลังก็ไม่คิดค่าบริการ stack ในกรณีนี้ (จ่ายเฉพาะ resource ที่สร้าง)"
     },
     {
@@ -840,43 +840,43 @@ const topic: Topic = {
       "options": [
         "เพิ่ม instance ใน Web Server environment แล้วให้ ALB ตั้ง idle timeout เป็น 1 ชั่วโมง",
         "ใช้ Web Server environment เดิมและตั้ง `cron.yaml` ให้ประมวลผลวิดีโอทุกนาที",
-        "ใช้ Worker environment ที่ดึงงานจาก SQS ผ่าน sqsd daemon แล้ว POST ไปยังแอปในเครื่อง",
-        "ใช้ single instance environment ที่ผูก Elastic IP แล้วรันงานแปลงไฟล์ใน thread แยก"
+        "ใช้ single instance environment ที่ผูก Elastic IP แล้วรันงานแปลงไฟล์ใน thread แยก",
+        "ใช้ Worker environment ที่ดึงงานจาก SQS ผ่าน sqsd daemon แล้ว POST ไปยังแอปในเครื่อง"
       ],
-      "answerIndex": 2,
+      "answerIndex": 3,
       "explanation": "**Worker environment** ดึง message จาก **SQS** ด้วย **sqsd daemon** แล้ว HTTP POST ไปยังแอปในเครื่อง เหมาะกับงาน background/long-running และ scale ตามจำนวน message ได้ (web tier push message เข้า SQS) · ขยาย Web Server tier ยังผูกกับ HTTP request-response · cron.yaml ใช้กำหนด periodic task ของ worker ไม่ใช่ตัวส่งงานจาก web · single instance ไม่ scale ตามจำนวนงาน"
     },
     {
       "q": "ทีมต้องการให้ Elastic Beanstalk worker environment เรียก URL `/cleanup` ของแอปทุกคืนเที่ยงคืนเพื่อล้างข้อมูลชั่วคราว โดยไม่ต้องเพิ่ม scheduler ภายนอก ควรกำหนดอย่างไร?",
       "options": [
+        "เพิ่มไฟล์ `cron.yaml` ที่ root ของ source bundle เพื่อกำหนด periodic task",
         "เพิ่มไฟล์ `Dockerrun.aws.json` v2 ที่ root ของ source bundle เพื่อกำหนด periodic task",
         "เพิ่มไฟล์ `.ebextensions/cron.config` ที่ตั้ง option_settings ของ aws:autoscaling:asg",
-        "ตั้ง lifecycle policy ของ application version ให้เรียก URL ตามรอบเวลา",
-        "เพิ่มไฟล์ `cron.yaml` ที่ root ของ source bundle เพื่อกำหนด periodic task"
+        "ตั้ง lifecycle policy ของ application version ให้เรียก URL ตามรอบเวลา"
       ],
-      "answerIndex": 3,
+      "answerIndex": 0,
       "explanation": "**`cron.yaml`** ที่ root ของ source bundle กำหนด **periodic task** ให้ worker เรียก URL ตามเวลาเป็นรอบ ๆ · Dockerrun.aws.json ใช้กำหนด container ไม่ใช่ scheduling · option_settings ของ ASG ปรับ min/max size ไม่ใช่ตั้ง job ตามเวลา · lifecycle policy ใช้ลบ application version เก่า ไม่ใช่ตัวเรียก URL"
     },
     {
       "q": "แอป production ใน Elastic Beanstalk มี EC2 หลายตัวหลัง ALB ทีมต้อง deploy เวอร์ชันใหม่โดย **ไม่มี downtime และ capacity ห้ามลดระหว่าง deploy** ยอมให้มีค่าใช้จ่ายเพิ่มเล็กน้อยจาก instance เพิ่มอีกหนึ่ง batch ควรเลือก deployment policy ใด?",
       "options": [
-        "Rolling with additional batch ที่เพิ่ม batch ใหม่ก่อนแทนที่",
         "Rolling ที่ deploy ทีละ batch บน instance เดิมที่มีอยู่",
+        "Rolling with additional batch ที่เพิ่ม batch ใหม่ก่อนแทนที่",
         "All at once ที่ deploy ทุก instance พร้อมกันในครั้งเดียว",
         "Immutable ที่สร้าง instance ใหม่ทั้งชุดบน temporary ASG"
       ],
-      "answerIndex": 0,
+      "answerIndex": 1,
       "explanation": "**Rolling with additional batch** เพิ่ม batch ใหม่ก่อนเพื่อรักษา full capacity ตลอด ไม่มี downtime มี cost เพิ่มเล็กน้อย (1 batch) · **Rolling** ไม่มี downtime แต่ capacity ลดลงชั่วคราว · **All at once** deploy ทุก instance พร้อมกันจึงมี downtime · **Immutable** ไม่ลด capacity เช่นกันแต่สร้าง instance ใหม่ทั้งชุดบน ASG ชั่วคราว ใช้เวลานานและ cost สูงกว่าที่โจทย์ยอมรับ"
     },
     {
       "q": "ทีมต้องการ deploy ที่ **rollback เร็วและปลอดภัยที่สุด** ไม่มี 2 version ปนกันบน instance เดิม และยอมจ่ายแพงกว่าและรอนานกว่าได้ เพราะ production เป็นระบบการเงิน ควรเลือก deployment policy ใด?",
       "options": [
         "Rolling ที่ deploy ทีละ batch บน instance เดิม",
-        "Immutable ที่สร้าง instance ใหม่ทั้งหมดบน temporary ASG",
         "All at once ที่ deploy ทุก instance พร้อมกันเพื่อให้จบเร็ว",
+        "Immutable ที่สร้าง instance ใหม่ทั้งหมดบน temporary ASG",
         "Rolling with additional batch ที่เพิ่ม batch ใหม่ก่อนแล้วแทนที่ทีละ batch"
       ],
-      "answerIndex": 1,
+      "answerIndex": 2,
       "explanation": "**Immutable** สร้าง instance ชุดใหม่ใน temporary ASG ถ้า healthy จึงย้ายเข้า ASG เดิม — zero downtime, rollback เร็วและปลอดภัยสุด (แค่ทิ้งชุดใหม่) แต่ใช้เวลานานและ cost สูงสุด · Rolling และ Rolling with additional batch มี 2 version ปนกันระหว่าง deploy และ rollback ต้อง deploy ซ้ำ · All at once มี downtime และ rollback ต้อง redeploy"
     },
     {
@@ -884,43 +884,43 @@ const topic: Topic = {
       "options": [
         "Immutable ที่สร้าง instance ชุดใหม่บน temporary ASG",
         "Rolling with additional batch ที่เพิ่ม batch ใหม่ก่อน",
-        "All at once ที่ deploy ทุก instance พร้อมกัน",
-        "Traffic splitting ที่ส่ง traffic บางส่วนไปเวอร์ชันใหม่"
+        "Traffic splitting ที่ส่ง traffic บางส่วนไปเวอร์ชันใหม่",
+        "All at once ที่ deploy ทุก instance พร้อมกัน"
       ],
-      "answerIndex": 2,
+      "answerIndex": 3,
       "explanation": "**All at once** deploy ทุก instance พร้อมกัน เร็วที่สุด ไม่มี cost เพิ่ม แต่มี downtime เหมาะ dev · Immutable สร้าง instance ใหม่ทั้งชุด ช้าและแพงที่สุด · Rolling with additional batch มี cost เพิ่มจาก batch ใหม่และช้ากว่า · Traffic splitting ต้องสร้าง temporary ASG และส่ง traffic บางส่วน ใช้ ALB ซับซ้อนเกินจำเป็นสำหรับ dev"
     },
     {
       "q": "ทีมต้องการทดสอบเวอร์ชันใหม่ด้วย **traffic จริงเพียงส่วนน้อย** (canary) ก่อนย้ายทั้งหมด โดยให้ Elastic Beanstalk ติดตามสุขภาพและ shift traffic เป็น 100% อัตโนมัติถ้าผ่าน ใช้ ALB และต้องการ policy ที่ตั้งได้ในตัว EB เอง ควรเลือกอะไร?",
       "options": [
+        "Traffic splitting deployment policy ที่ส่งเปอร์เซ็นต์ traffic เล็กน้อยไป temporary ASG",
         "Rolling update แบบ batch size 10% ที่เปลี่ยนทีละ batch",
         "Blue/Green ด้วย Swap URLs ที่ย้าย traffic ทั้งหมดทันที",
-        "Immutable ที่สร้าง ASG ใหม่และ move เข้า ASG เดิมเมื่อ healthy",
-        "Traffic splitting deployment policy ที่ส่งเปอร์เซ็นต์ traffic เล็กน้อยไป temporary ASG"
+        "Immutable ที่สร้าง ASG ใหม่และ move เข้า ASG เดิมเมื่อ healthy"
       ],
-      "answerIndex": 3,
+      "answerIndex": 0,
       "explanation": "**Traffic Splitting (Canary)** deploy บน temporary ASG และส่ง % traffic เล็กน้อยผ่าน ALB เพื่อ monitor health แล้ว shift 100% อัตโนมัติถ้าผ่าน rollback เร็ว · Rolling เปลี่ยนทีละ batch ของ instance ไม่ได้ควบคุมสัดส่วน traffic · Blue/Green swap CNAME ย้าย traffic ทั้งหมดทันทีไม่ใช่ canary · Immutable ไม่ได้ทดสอบกับ traffic บางส่วนก่อน"
     },
     {
       "q": "ทีมต้องการ deploy เวอร์ชันใหม่ไปยัง environment ใหม่ (green) ทดสอบให้เสร็จ แล้ว **ย้าย traffic ทั้งหมดทันทีแบบ zero downtime** และ rollback ได้โดยสลับกลับ ผู้จัดการถามว่าเลือกจาก dropdown ของ deployment policy ได้เลยหรือไม่ ข้อใดถูกต้อง?",
       "options": [
-        "ไม่ได้ ต้องสร้าง environment ใหม่แล้วใช้ Swap Environment URLs (CNAME swap)",
         "ได้ เลือก Blue/Green จาก dropdown deployment policy ของ environment เดิม",
+        "ไม่ได้ ต้องสร้าง environment ใหม่แล้วใช้ Swap Environment URLs (CNAME swap)",
         "ได้ เลือก Immutable จาก dropdown เพราะมี environment ใหม่ถูกสร้างให้อัตโนมัติ",
         "ไม่ได้ ต้องใช้ clone แล้ว deploy ทับ environment เดิมด้วย All at once"
       ],
-      "answerIndex": 0,
+      "answerIndex": 1,
       "explanation": "**Blue/Green ไม่ใช่ deployment policy ใน dropdown** ต้องสร้าง environment ใหม่ (green) แล้วใช้ **Swap URLs (CNAME swap)** ย้าย traffic ทันที rollback = swap กลับ · ไม่มีตัวเลือก Blue/Green ใน dropdown · Immutable สร้างแค่ temporary ASG ใน environment เดิม ไม่ใช่ environment ใหม่ · การ deploy All at once ทับเป็นคนละแนวทางและมี downtime"
     },
     {
       "q": "นักพัฒนาต้องการสร้าง environment ใหม่ใน Elastic Beanstalk, deploy โค้ดปัจจุบันของโปรเจกต์ และดู health ของ instance จากเทอร์มินัลใน pipeline CI/CD ครั้งแรกในโฟลเดอร์ที่ยังไม่เคยตั้งค่า ลำดับคำสั่ง EB CLI ใดถูกต้อง?",
       "options": [
         "`eb create` แล้ว `eb init` แล้ว `eb deploy` และใช้ `eb status` ดู health ของ instance",
-        "`eb init` แล้ว `eb create` แล้ว `eb deploy` และใช้ `eb health` ดูสถานะ",
         "`eb deploy` แล้ว `eb create` โดยไม่ต้องใช้ `eb init` และใช้ `eb logs` ดู health",
+        "`eb init` แล้ว `eb create` แล้ว `eb deploy` และใช้ `eb health` ดูสถานะ",
         "`eb init` แล้ว `eb open` เพื่อสร้าง environment และ deploy โค้ดในคำสั่งเดียว"
       ],
-      "answerIndex": 1,
+      "answerIndex": 2,
       "explanation": "`eb init` ตั้งค่าโปรเจกต์ (สร้าง `.elasticbeanstalk/config.yml` เก็บ region/application/platform) · `eb create` สร้าง environment · `eb deploy` deploy version ใหม่เข้า environment ที่มีอยู่ · `eb health` ดู health ของ instances · การสลับลำดับ init/create ผิด · `eb deploy` ต้องมี environment อยู่ก่อน · `eb open` แค่เปิด URL ของแอป ไม่ได้สร้างหรือ deploy"
     },
     {
@@ -928,43 +928,43 @@ const topic: Topic = {
       "options": [
         "เปลี่ยน deployment policy เป็น Immutable เพื่อให้ health ละเอียดขึ้น",
         "เปิด X-Ray daemon ผ่าน `aws:elasticbeanstalk:xray` แทน health reporting",
-        "เปิด Enhanced Health Reporting ของ environment",
-        "ตั้ง lifecycle policy ของ application version เพื่อเก็บ log ของ version"
+        "ตั้ง lifecycle policy ของ application version เพื่อเก็บ log ของ version",
+        "เปิด Enhanced Health Reporting ของ environment"
       ],
-      "answerIndex": 2,
+      "answerIndex": 3,
       "explanation": "**Enhanced Health Reporting** ให้เมตริกละเอียดกว่า Basic (เช่น HTTP status, latency, CPU) สีเหลืองหมายถึงบาง request fail · Immutable เป็น deployment policy ไม่เกี่ยวกับรายละเอียด health · X-Ray daemon ใช้ trace request ไม่ใช่ health reporting (ต้องใช้ X-Ray SDK ด้วย) · lifecycle policy ใช้ลบ application version เก่า"
     },
     {
       "q": "ทีมพบว่า deploy เวอร์ชันใหม่ใน Elastic Beanstalk ไม่ได้ และได้ error ว่าจำนวน application version เกิน limit ของ Region ทีมต้องการ **ป้องกันไม่ให้เกิดซ้ำโดยอัตโนมัติ** ควรทำอย่างไร?",
       "options": [
+        "ตั้ง Application Version Lifecycle Policy ให้ลบ version เก่าตามจำนวนหรืออายุ",
         "เปิด Enhanced Health Reporting เพื่อให้ EB ลบ version ที่ไม่ healthy ทิ้ง",
         "ตั้ง S3 lifecycle rule บน bucket ของ EB เพื่อลบ source bundle เก่า",
-        "เปลี่ยน deployment policy เป็น Immutable เพื่อไม่ให้สร้าง version ใหม่",
-        "ตั้ง Application Version Lifecycle Policy ให้ลบ version เก่าตามจำนวนหรืออายุ"
+        "เปลี่ยน deployment policy เป็น Immutable เพื่อไม่ให้สร้าง version ใหม่"
       ],
-      "answerIndex": 3,
+      "answerIndex": 0,
       "explanation": "quota default คือ **1,000 versions ต่อ Region** ถ้าชนจะสร้างใหม่ไม่ได้ จึงตั้ง **Lifecycle Policy** ลบ version เก่าตามจำนวนรวมหรืออายุ (ไม่ลบ version ที่ environment ใช้อยู่ และลบได้ครั้งละไม่เกิน 100) · Enhanced Health ไม่เกี่ยวกับ version · ลบไฟล์ใน S3 ไม่ลบ record ของ version ใน EB จึงไม่ลดจำนวน · deployment policy ไม่เปลี่ยนการสร้าง version ทุกครั้งที่ deploy"
     },
     {
       "q": "ทีมตั้ง Application Version Lifecycle Policy ให้ลบ version เก่าเกิน 200 รายการ แต่ผู้ดูแลกังวลว่า **source bundle ที่ S3 จะถูกลบไปด้วย** จนกู้ version เก่าไม่ได้ ข้อใดอธิบายพฤติกรรม default ได้ถูกต้อง?",
       "options": [
-        "default คือเก็บ source bundle ไว้ใน S3 และเลือกให้ลบด้วยได้เป็นทางเลือก",
         "default คือลบ source bundle ใน S3 ทันทีที่ version ถูกลบออกจาก EB",
+        "default คือเก็บ source bundle ไว้ใน S3 และเลือกให้ลบด้วยได้เป็นทางเลือก",
         "ลบ source bundle ใน S3 ไม่ได้เลย เพราะ EB ไม่มีสิทธิ์ลบ object ใน bucket",
         "ลบ source bundle ใน S3 เฉพาะของ version ที่ environment กำลังใช้อยู่"
       ],
-      "answerIndex": 0,
+      "answerIndex": 1,
       "explanation": "ใน lifecycle policy สามารถเลือกว่าจะ **ลบ source bundle ใน S3 ด้วยหรือไม่** โดย **default คือเก็บไว้ใน S3** เพื่อกันข้อมูลหาย (policy ใช้ service role ที่มีสิทธิ์ลบ version) · ไม่ได้ลบ bundle อัตโนมัติเป็นค่า default · ลบได้ถ้าเลือกตัวเลือกและมีสิทธิ์ · policy จะไม่ลบ version ที่ environment กำลังใช้อยู่ จึงไม่มีการลบ bundle ของ version นั้น"
     },
     {
       "q": "ทีมต้องการเพิ่ม SQS queue และ CloudWatch alarm เข้าไปใน Elastic Beanstalk environment ด้วยโค้ดที่ version control ได้ และให้ resource ถูกสร้างพร้อมกับ environment อัตโนมัติ ควรทำอย่างไร?",
       "options": [
         "เพิ่มไฟล์ `cron.yaml` ที่ root ที่ประกาศ SQS queue และ alarm ภายใต้ key resources",
-        "เพิ่มไฟล์ `.ebextensions/*.config` ที่มี key `Resources` เขียนด้วยรูปแบบ CloudFormation",
         "เพิ่มไฟล์ `Dockerrun.aws.json` ที่ประกาศ SQS queue และ alarm ในส่วน Resources",
+        "เพิ่มไฟล์ `.ebextensions/*.config` ที่มี key `Resources` เขียนด้วยรูปแบบ CloudFormation",
         "แก้ CloudFormation stack ชื่อ `awseb-e-xxxx-stack` โดยตรงใน CloudFormation console"
       ],
-      "answerIndex": 1,
+      "answerIndex": 2,
       "explanation": "**.ebextensions** (ไฟล์ `.config` YAML/JSON ใน directory `.ebextensions/` ที่ root) ใช้ key **Resources** เพื่อเพิ่ม resource ด้วย CloudFormation syntax ซึ่ง EB merge เข้า stack ของ environment · `cron.yaml` ใช้ตั้ง periodic task ของ worker ไม่ใช่ประกาศ resource · Dockerrun.aws.json กำหนด container · การแก้ stack ที่ EB สร้างโดยตรงเสี่ยง drift และถูก EB เขียนทับ"
     },
     {
@@ -972,43 +972,43 @@ const topic: Topic = {
       "options": [
         "table ยังอยู่เพราะ EB ไม่ลบ resource ประเภทฐานข้อมูลที่สร้างผ่าน .ebextensions",
         "table ถูกลบพร้อม environment ควรย้ายไปประกาศใน `cron.yaml` แทน",
-        "table ถูกลบพร้อม environment ควรแยกไปไว้ใน CloudFormation stack ของตัวเอง",
-        "table ยังอยู่ แต่ต้องลบเองใน DynamoDB console ก่อนจึงจะ terminate ได้"
+        "table ยังอยู่ แต่ต้องลบเองใน DynamoDB console ก่อนจึงจะ terminate ได้",
+        "table ถูกลบพร้อม environment ควรแยกไปไว้ใน CloudFormation stack ของตัวเอง"
       ],
-      "answerIndex": 2,
+      "answerIndex": 3,
       "explanation": "resource ที่สร้างผ่าน `.ebextensions` **ถูกลบเมื่อ terminate environment** จึงไม่ควรใส่ resource ที่ต้องเก็บถาวร (เช่น production DB, ข้อมูลสำคัญ) ให้แยกไปไว้ใน CloudFormation stack ของตัวเอง · EB ไม่ได้ยกเว้น resource ประเภทฐานข้อมูล · `cron.yaml` ไม่ใช่ที่ประกาศ resource · EB ไม่ได้บังคับให้ลบ resource เองก่อน terminate"
     },
     {
-      "q": "ทีมสร้าง environment ที่ใช้ RDS ซึ่ง **สร้างภายใน Elastic Beanstalk environment** ต่อมาต้องการ terminate environment ทดสอบเมื่อโปรเจกต์จบ แต่ **ต้องเก็บข้อมูลในฐานข้อมูลไว้** ควรทำอย่างไรก่อน?",
+      "q": "ทีมสร้าง environment ที่ใช้ RDS ซึ่ง **สร้างภายใน Elastic Beanstalk environment** โดยตั้ง database deletion policy เป็น Delete ต่อมาต้องการ terminate environment ทดสอบเมื่อโปรเจกต์จบ แต่ **ต้องเก็บข้อมูลในฐานข้อมูลไว้** ควรทำอย่างไรก่อน?",
       "options": [
-        "clone environment เพื่อให้ข้อมูล RDS ถูกคัดลอกไปยัง environment ใหม่",
-        "swap CNAME ไป environment อื่นก่อน เพราะ RDS จะย้ายตามไปให้อัตโนมัติ",
-        "terminate ได้เลย เพราะ RDS ใน environment จะถูกเก็บไว้เป็นค่า default",
-        "ตั้ง database deletion policy เป็น Retain หรือ Create snapshot แล้ว apply ก่อนจึง terminate"
+        "ตั้ง database deletion policy เป็น Retain หรือ Create snapshot แล้ว apply ก่อน terminate",
+        "clone environment เพื่อให้ข้อมูล RDS ถูกคัดลอกไปยัง environment ใหม่ก่อน terminate",
+        "swap CNAME ไป environment อื่นก่อน เพราะ RDS จะย้ายตามไปให้อัตโนมัติเสมอ",
+        "terminate ได้เลย เพราะ EB จะเก็บ DB instance ไว้ทำงานต่อหลัง environment ถูกลบ"
       ],
-      "answerIndex": 3,
-      "explanation": "RDS ที่สร้างใน environment **ผูกกับ lifecycle ของ environment** — terminate แล้ว DB หาย (data loss) ต้องตั้ง **Database deletion policy** (Create snapshot / Retain / Delete) และ apply ก่อน แล้วค่อย terminate · clone คัดลอกแค่ configuration ไม่ copy ข้อมูล RDS · การ swap CNAME ไม่ย้าย DB · default ไม่ได้เก็บ RDS ไว้"
+      "answerIndex": 0,
+      "explanation": "RDS ที่สร้างใน environment **ผูกกับ lifecycle ของ environment** — policy เป็น Delete แล้ว terminate จะลบ DB (data loss) ต้องตั้ง **Database deletion policy** เป็น Create snapshot หรือ Retain และ apply ก่อน แล้วค่อย terminate · clone คัดลอกแค่ configuration ไม่ copy ข้อมูล RDS · การ swap CNAME ไม่ย้าย DB · EB ไม่เก็บ DB instance ไว้เองเมื่อ policy เป็น Delete"
     },
     {
       "q": "ทีมต้องการ decouple RDS ออกจาก Elastic Beanstalk environment production ที่ deletion policy ปัจจุบันเป็น Delete โดยไม่ให้เสียข้อมูล และผู้ดูแลเสนอให้เปลี่ยน deletion policy เป็น Retain พร้อมกดปุ่ม Decouple database ในครั้งเดียว ข้อใดคือขั้นตอนที่ถูกต้อง?",
       "options": [
-        "apply deletion policy เป็น Retain ให้เสร็จก่อน แล้วค่อย decouple แยกอีกรอบ",
         "เปลี่ยน deletion policy และ decouple พร้อมกันได้ เพราะ EB ใช้ policy ใหม่ทันที",
+        "apply deletion policy เป็น Retain ให้เสร็จก่อน แล้วค่อย decouple แยกอีกรอบ",
         "decouple ก่อนโดยไม่ต้องสนใจ policy เพราะ DB จะถูก snapshot ให้เสมอ",
         "ลบ environment เดิมแล้วสร้างใหม่ เพราะ decouple ผ่านปุ่มไม่รองรับ production"
       ],
-      "answerIndex": 0,
+      "answerIndex": 1,
       "explanation": "ต้อง **apply deletion policy ให้เสร็จก่อน แล้วค่อย decouple แยกอีกรอบ** เพราะถ้าทำพร้อมกัน EB จะใช้ policy เดิมที่ active (Delete) ทำให้อาจเสีย DB · ไม่ใช่การใช้ policy ใหม่ทันที · EB ไม่ได้ snapshot ให้เสมอเมื่อ decouple (ขึ้นกับ policy) · มีปุ่ม Decouple database ที่ทำได้โดย environment ไม่กระทบ ไม่จำเป็นต้องลบแล้วสร้างใหม่"
     },
     {
       "q": "ทีมสร้าง environment ที่ใช้ Classic Load Balancer แล้วต้องการเปลี่ยนเป็น Application Load Balancer ให้แอปรองรับ path routing และต้อง **ไม่มี downtime** ควรทำอย่างไร?",
       "options": [
         "เปลี่ยน load balancer type ในหน้า Configuration ของ environment เดิม",
-        "สร้าง environment ใหม่ที่ใช้ ALB แล้ว swap CNAME",
         "clone environment เดิมแล้วเลือก ALB ตอน clone เพื่อให้ได้ environment ใหม่",
+        "สร้าง environment ใหม่ที่ใช้ ALB แล้ว swap CNAME",
         "ใช้ eb deploy กับ source bundle ใหม่ที่ระบุ ALB ใน `.ebextensions`"
       ],
-      "answerIndex": 1,
+      "answerIndex": 2,
       "explanation": "ชนิด Load Balancer (Classic/ALB/NLB) **เปลี่ยนไม่ได้หลังสร้าง environment** ต้องสร้าง environment ใหม่ด้วย LB ที่ต้องการแล้ว **swap CNAME** เพื่อย้าย traffic แบบไม่มี downtime · แก้ใน environment เดิมไม่ได้ · clone ได้ LB type เดิมกลับมา จึงเปลี่ยนไม่ได้ · `eb deploy` เปลี่ยนโค้ดไม่ใช่ชนิด load balancer"
     },
     {
@@ -1016,43 +1016,43 @@ const topic: Topic = {
       "options": [
         "clone คัดลอกทั้ง configuration และข้อมูลใน RDS ของ production ไปยัง staging",
         "clone คัดลอกเฉพาะ application version โดยไม่คัดลอก instance type หรือ env vars",
-        "clone คัดลอก configuration/resources แต่ไม่คัดลอกข้อมูลใน RDS",
-        "clone คัดลอกข้อมูล RDS เฉพาะเมื่อเปิด Multi-AZ ไว้ที่ production"
+        "clone คัดลอกข้อมูล RDS เฉพาะเมื่อเปิด Multi-AZ ไว้ที่ production",
+        "clone คัดลอก configuration/resources แต่ไม่คัดลอกข้อมูลใน RDS"
       ],
-      "answerIndex": 2,
+      "answerIndex": 3,
       "explanation": "**Clone** สร้าง environment ใหม่โดย copy configuration/resources (instance type, version, env vars, security groups) แต่ **RDS data ไม่ถูก clone** เหมาะสร้าง staging/test ที่เหมือน production · clone ไม่ได้ copy ข้อมูล RDS · ไม่ได้คัดลอกแค่ version · Multi-AZ ไม่เกี่ยวกับการคัดลอกข้อมูลของ clone"
     },
     {
       "q": "ทีมเปิด HTTPS ให้ Elastic Beanstalk environment ที่มี ALB และต้องการใช้ certificate ที่ **AWS แนะนำ** พร้อมตั้ง redirect HTTP ไป HTTPS แต่หลังตั้งค่า environment health กลายเป็น Red ทั้งที่แอปปกติ สาเหตุที่น่าจะเป็นที่สุดคืออะไร?",
       "options": [
+        "health check path ตอบ redirect แทนที่จะตอบ 200 เมื่อเปิด redirect HTTP -> HTTPS",
         "ใช้ ACM certificate ที่ listener port 443 ซึ่งทำให้ instance ถูกมองว่า unhealthy",
         "ต้องติดตั้ง certificate บน EC2 ทุกตัวเอง ไม่ใช่ที่ ALB จึงทำให้ health check ล้มเหลว",
-        "ต้องเปิด Elastic IP ให้ instance เพราะ ALB ไม่รองรับ HTTPS redirect",
-        "health check path ตอบ redirect แทนที่จะตอบ 200 เมื่อเปิด redirect HTTP -> HTTPS"
+        "ต้องเปิด Elastic IP ให้ instance เพราะ ALB ไม่รองรับ HTTPS redirect"
       ],
-      "answerIndex": 3,
+      "answerIndex": 0,
       "explanation": "ใส่ certificate จาก **ACM** (แนะนำ) ที่ listener **443** ของ load balancer ได้ตามปกติ แต่ถ้าตั้ง **redirect HTTP -> HTTPS** health check ต้อง **ตอบ 200** (ห้ามตอบ redirect) ไม่เช่นนั้น environment จะถูกมองว่า unhealthy · ACM ที่ 443 เป็นวิธีที่ถูก · ไม่จำเป็นต้องติดตั้ง certificate ที่ EC2 เมื่อ terminate ที่ ALB · Elastic IP เป็นของ single instance ไม่เกี่ยวกับ redirect"
     },
     {
       "q": "ทีมใช้ Elastic Beanstalk แบบ single instance สำหรับ dev และต้องการเปิด HTTPS โดยตรงที่ instance เพราะไม่มี load balancer ข้อใดคือสิ่งที่ต้องทำ?",
       "options": [
-        "เปิดพอร์ต 443 ใน security group และตั้ง proxy ที่ instance เอง",
         "เปิดเฉพาะ listener port 443 บน ALB ที่ EB สร้างให้ใน single instance",
+        "เปิดพอร์ต 443 ใน security group และตั้ง proxy ที่ instance เอง",
         "ใส่ ACM certificate ที่ environment แล้ว EB จะ terminate TLS ที่ instance ให้",
         "เปลี่ยนเป็น Classic Load Balancer เพราะ single instance รองรับ HTTPS ไม่ได้"
       ],
-      "answerIndex": 0,
+      "answerIndex": 1,
       "explanation": "**Single instance** ไม่มี load balancer จึงต้อง **เปิดพอร์ต 443 ใน security group และตั้ง proxy ที่ instance เอง** (ผ่านไฟล์ config ของ web server/ebextensions) · ไม่มี ALB listener ใน single instance · ACM certificate ผูกกับ load balancer ไม่ใช่ instance ตรง ๆ · ไม่จำเป็นต้องเปลี่ยนเป็น Classic LB ก็เปิด HTTPS บน instance ได้"
     },
     {
-      "q": "ทีมใช้ platform Amazon Linux 2 บน Elastic Beanstalk และต้องการรันสคริปต์ **ก่อนและหลัง deploy** (prebuild, predeploy, postdeploy) รวมถึงปรับ config ของ nginx ควรใช้อะไรเป็นแนวทางแนะนำเสริมจาก .ebextensions?",
+      "q": "ทีมใช้ platform ตระกูล Amazon Linux 2 ขึ้นไป (เช่น Amazon Linux 2023) บน Elastic Beanstalk และต้องการรันสคริปต์ **ก่อนและหลัง deploy** (prebuild, predeploy, postdeploy) รวมถึงปรับ config ของ nginx ควรใช้อะไรเป็นแนวทางแนะนำเสริมจาก .ebextensions?",
       "options": [
         "ไฟล์ `cron.yaml` ที่ root ของ source bundle สำหรับ hook ก่อนและหลัง deploy",
-        "directory `.platform/` สำหรับ platform hooks และ config ของ web server",
         "directory `.elasticbeanstalk/` ที่ EB CLI สร้างไว้จาก `eb init`",
+        "directory `.platform/` สำหรับ platform hooks และ config ของ web server",
         "ไฟล์ `Dockerrun.aws.json` ที่ระบุ command ก่อนและหลัง deploy"
       ],
-      "answerIndex": 1,
+      "answerIndex": 2,
       "explanation": "บน **Amazon Linux 2 ขึ้นไป** ใช้ directory **.platform/** สำหรับ **platform hooks** (prebuild/predeploy/postdeploy) และ config ของ web server เช่น nginx เป็นแนวทางเสริมจาก .ebextensions · cron.yaml ใช้กำหนด periodic task ของ worker · `.elasticbeanstalk/` เก็บ config.yml ของ EB CLI ไม่ใช่ hook · Dockerrun.aws.json กำหนด container"
     },
     {
@@ -1060,22 +1060,288 @@ const topic: Topic = {
       "options": [
         "เปลี่ยน deployment policy เป็น Immutable เพื่อให้ instance ใหม่โหลดเร็วกว่าเดิม",
         "เพิ่ม batch size ของ Rolling เป็น 100% เพื่อให้ทุก instance ติดตั้งพร้อมกัน",
-        "bundle dependency เข้าไปใน source bundle ที่ zip ก่อน upload",
-        "ย้าย source bundle ไป bucket S3 ใน Region ที่ใกล้ instance กว่า"
+        "ย้าย source bundle ไป bucket S3 ใน Region ที่ใกล้ instance กว่า",
+        "bundle dependency เข้าไปใน source bundle ที่ zip ก่อน upload"
       ],
-      "answerIndex": 2,
+      "answerIndex": 3,
       "explanation": "instance แต่ละตัวจะ resolve dependency เอง (ช้า) จึงควร **bundle dependency มาในแพ็กเกจ** เพื่อ deploy เร็วขึ้น · Immutable ไม่ลดเวลาติดตั้ง dependency ต่อ instance (ยังช้าและแพงกว่า) · Rolling ที่ batch 100% ลดความปลอดภัยแต่ไม่ลดงานติดตั้งต่อ instance · EB เก็บ source bundle ใน S3 ของ Region เดียวกับ environment อยู่แล้ว"
     },
     {
-      "q": "ทีมต้องการรัน Haskell application บน Elastic Beanstalk ซึ่งไม่มี managed platform ที่รองรับโดยตรง และต้องการให้ EB สร้างและจัดการ environment ให้ตามปกติ ควรทำอย่างไร?",
+      "q": "ทีมต้องการรันแอปที่เขียนด้วย Haskell บน Elastic Beanstalk ซึ่งไม่มี managed platform ของภาษานี้ และต้องการให้ EB สร้างและจัดการ environment ให้ตามปกติ ควรทำอย่างไร?",
       "options": [
-        "ใช้ Single Container Docker platform พร้อม Dockerrun.aws.json v2 โดยไม่ต้องมี Dockerfile",
-        "ใช้ Worker environment ซึ่งรองรับภาษาใดก็ได้โดยไม่ต้องมี platform",
-        "ใช้ `.ebextensions` ติดตั้ง Haskell runtime บน platform Node.js ที่มีอยู่เดิมทุกครั้ง",
-        "สร้าง Custom Platform ด้วย Packer (`platform.yaml`) แล้วใช้กับ environment"
+        "ใช้ Docker platform ของ EB โดยแพ็กแอปและ Haskell runtime ไว้ใน Dockerfile",
+        "สร้าง Custom Platform ด้วย Packer (`platform.yaml`) แล้วใช้กับ environment",
+        "ใช้ Multicontainer Docker platform พร้อม Dockerrun.aws.json v2 โดยไม่มี Dockerfile",
+        "ใช้ `.ebextensions` ติดตั้ง Haskell runtime บน platform Node.js ที่มีอยู่เดิมทุกครั้ง"
+      ],
+      "answerIndex": 0,
+      "explanation": "ถ้าไม่มี platform ของภาษานั้น ให้ใช้ **Docker platform** ของ EB แล้วใส่ runtime และแอปไว้ใน **Dockerfile** — EB ยังสร้างและจัดการ environment (ASG, ELB, health) ให้ตามปกติ · **Custom Platform (Packer) ถูกยกเลิกแล้ว** (platform ที่อิง Amazon Linux AMI ถูก retire เมื่อ 18 ก.ค. 2022) จึงใช้ไม่ได้ · Dockerrun.aws.json v2 เป็นของ multi-container platform รุ่นเก่า และไม่แทน Dockerfile · ebextensions ติดตั้งซ้ำทุกครั้งเป็น workaround ที่ช้าและไม่เสถียร ไม่ใช่การให้ platform รองรับภาษา"
+    }
+  ],
+  "examQuestions": [
+    {
+      "q": "บริษัทค้าปลีกมีเว็บแอป Java ที่ build เป็นไฟล์ WAR อยู่แล้ว ทีม operation มีคนน้อยและไม่อยากเขียน template หรือดูแล Auto Scaling group กับ load balancer เอง แต่ฝ่าย performance ต้องการปรับ instance type, ขนาด disk และค่า option ของ resource เบื้องหลังได้เองภายหลัง เพื่อจูนระบบ JVM ที่รันบน instance หลายตัว ควรเลือกบริการใดที่ **ลดภาระดูแลแต่ยังเข้าถึงการตั้งค่า resource เบื้องหลังได้**?",
+      "options": [
+        "AWS Elastic Beanstalk ที่รับไฟล์ WAR แล้วสร้าง EC2, Auto Scaling group และ load balancer ให้ โดยปรับ option ของ resource เหล่านั้นได้",
+        "AWS App Runner ที่ build container จากซอร์ส แล้วรันบน managed service โดยไม่ต้องเห็นหรือปรับ instance เบื้องหลัง",
+        "AWS CloudFormation ที่เขียน template ของ EC2, Auto Scaling group และ load balancer ขึ้นมาทั้งหมดด้วยตนเอง",
+        "AWS Lambda ที่ deploy WAR เป็น function และใช้ API Gateway เป็นหน้าด่านให้ทำงานแบบ serverless"
+      ],
+      "answerIndex": 0,
+      "explanation": "Elastic Beanstalk รับ WAR แล้ว provision EC2, ASG และ ELB ให้ โดยยังปรับ option ของ instance type และ resource เบื้องหลังได้ ตรงทั้งสองเงื่อนไข · App Runner ซ่อน infrastructure ทั้งหมดและไม่รับ WAR โดยตรง จึงปรับ instance ไม่ได้ · CloudFormation ยืดหยุ่นที่สุดแต่ทีมต้องเขียน template เองทั้งหมด ขัดกับเป้าหมายลดภาระ · Lambda ต้องปรับ WAR ให้เป็น function และไม่มี instance type ให้จูนแบบ EC2 ตามที่โจทย์ต้องการ"
+    },
+    {
+      "q": "ทีมการเงินถามว่าถ้าใช้ Elastic Beanstalk รันแอป production บน EC2 หลาย instance หลัง Application Load Balancer และมี RDS อยู่ด้วย ค่าใช้จ่ายของ Elastic Beanstalk เองจะถูกคิดเพิ่มจากค่า resource เหล่านี้หรือไม่ เพื่อใช้ประมาณงบประมาณประจำปีของ environment นี้ ข้อใดตอบได้ถูกต้องที่สุด?",
+      "options": [
+        "มีค่า platform fee รายเดือนต่อ environment โดยคิดตามขนาด instance ที่ environment ใช้งานอยู่ทั้งหมด",
+        "ไม่มีค่าบริการ Elastic Beanstalk เพิ่ม จ่ายเฉพาะ resource ที่ environment ใช้งานจริง เช่น EC2, ELB, RDS และ S3",
+        "มีค่าธรรมเนียมต่อ application version ที่เก็บใน S3 และคิดเพิ่มเมื่อจำนวน version เกินโควตาฟรีของบัญชี",
+        "ไม่มีค่า Elastic Beanstalk แต่ต้องจ่ายค่า CloudFormation stack ที่ Elastic Beanstalk สร้างขึ้นสำหรับแต่ละ environment"
+      ],
+      "answerIndex": 1,
+      "explanation": "Elastic Beanstalk ไม่คิดค่าบริการเพิ่มสำหรับตัวบริการ ผู้ใช้จ่ายเฉพาะ resource ที่สร้างขึ้น เช่น EC2, ELB, RDS และ S3 สำหรับ bundle · platform fee รายเดือนต่อ environment ไม่มีอยู่จริง · ค่า S3 สำหรับ source bundle คิดตามการใช้พื้นที่ปกติ ไม่มีโควตา version ฟรีที่เกินแล้วคิดพิเศษ · CloudFormation stack ที่ EB สร้างให้ไม่มีค่าบริการแยกต่างหาก แม้ resource ข้างในจะมีค่าใช้จ่ายตามปกติ"
+    },
+    {
+      "q": "แอปเว็บรับวิดีโอจากผู้ใช้แล้วต้องแปลงไฟล์ ซึ่งใช้เวลาหลายนาทีต่อไฟล์ ทีมใช้ Elastic Beanstalk อยู่แล้วและต้องการให้ web tier ตอบผู้ใช้ทันทีโดยไม่รอผลการแปลง งานที่ค้างอยู่ต้องไม่หายและต้องจัดการโดยโค้ดฝั่งเซิร์ฟเวอร์เดิมที่รับ HTTP ได้ ส่วนการประมวลผลต้องมี instance แยกที่เพิ่มหรือลดตามจำนวนงานที่รออยู่ ควรออกแบบ environment อย่างไร?",
+      "options": [
+        "เพิ่ม instance ใน Web Server environment เดิมและตั้ง idle timeout ของ ALB เป็น 1 ชั่วโมง เพื่อให้ request แปลงไฟล์จบได้ในรอบเดียว",
+        "ใช้ Web Server environment เดิมและเพิ่มไฟล์ `cron.yaml` ที่ให้ระบบเรียก endpoint แปลงไฟล์ทุกนาทีเพื่อประมวลผลงานที่ค้างอยู่",
+        "สร้าง Worker environment ที่ดึงงานจากคิวของ Elastic Beanstalk ผ่าน daemon บน instance แล้ว POST งานไปยังแอปในเครื่อง",
+        "ใช้ single instance environment ที่ผูก Elastic IP แล้วให้แอปเปิด thread แยกสำหรับแปลงไฟล์โดยไม่ส่งต่องานไปที่อื่น"
+      ],
+      "answerIndex": 2,
+      "explanation": "Worker environment รับงานจากคิวผ่าน daemon ที่ instance แล้วส่งต่อไปยังแอป จึงแยก web tier กับการประมวลผล และ scale ตามจำนวนงานในคิวได้ · การเพิ่ม idle timeout ทำให้ผู้ใช้รอ request ที่ค้างนาน ไม่ได้แยกงานและไม่มีคิวกันงานหาย · `cron.yaml` เรียกตามเวลาไม่ได้รับงานตามที่เข้ามา และถ้าใช้กับ Web Server environment ก็ไม่ใช่ตัวกำหนด periodic task · single instance ไม่มี scale ตามคิว และ thread ในเครื่องเดียวทำให้งานหายถ้า instance ถูกแทนที่"
+    },
+    {
+      "q": "แอปที่รันบน Elastic Beanstalk Worker environment ต้องเรียก URL `/cleanup` ของตัวเองทุกคืนเที่ยงคืนเพื่อลบข้อมูลชั่วคราวในฐานข้อมูล ทีมไม่ต้องการเพิ่ม scheduler หรือ cron บนเครื่องอื่นนอก environment และต้องการให้การตั้งค่านี้อยู่ใน source bundle เดียวกับโค้ด ควรกำหนดอย่างไร?",
+      "options": [
+        "เพิ่มไฟล์ `.ebextensions/cron.config` ที่ตั้ง `option_settings` ของ `aws:autoscaling:asg` ให้ instance เรียก URL นั้นตอนเที่ยงคืน",
+        "เพิ่มไฟล์ `Dockerrun.aws.json` รุ่น 2 ที่ root ของ source bundle เพื่อกำหนด container ที่เรียก URL ตามตารางเวลาที่ต้องการ",
+        "ตั้ง lifecycle policy ของ application version ให้เรียก URL ทุกคืนเที่ยงคืนเมื่อ version นั้นถูกนำไปใช้ใน environment",
+        "เพิ่มไฟล์ `cron.yaml` ที่ root ของ source bundle เพื่อกำหนด periodic task ให้ environment แบบ worker"
       ],
       "answerIndex": 3,
-      "explanation": "ถ้าไม่มี platform ที่ต้องการ สร้าง **Custom Platform** ด้วย **Packer** (`platform.yaml`) ได้ — เป็นการสร้างแพลตฟอร์มใหม่ทั้งชุด (ต่างจาก custom image/AMI ที่ใช้ปรับ platform ที่มีอยู่) · Dockerrun v2 ใช้กับ multi-container บน ECS ไม่ใช่ทางลัดข้าม Dockerfile · Worker environment เป็น tier ไม่ใช่ platform ของภาษา · ebextensions ติดตั้งซ้ำทุกครั้งเป็น workaround ไม่ใช่วิธีสร้าง platform"
+      "explanation": "`cron.yaml` ที่ root ของ source bundle ใช้กำหนด periodic task ที่ worker environment เรียก URL ตามเวลาได้ตรงตามโจทย์โดยไม่มี scheduler ภายนอก · `.ebextensions` กับ option ของ ASG ใช้ปรับ configuration ของ resource ไม่ได้กำหนดตารางการเรียก URL · `Dockerrun.aws.json` ใช้กำหนด container ที่รันแอป ไม่ใช่ตารางเวลา · lifecycle policy ใช้จัดการการลบ application version เก่า ไม่เกี่ยวกับการเรียก URL"
+    },
+    {
+      "q": "แอป production ทางการเงินรันบน Elastic Beanstalk ด้วย EC2 หลายตัวหลัง ALB ทีมต้องการ deploy version ใหม่โดยไม่มี downtime และ **จำนวน instance ที่รับ traffic ต้องไม่ลดลงระหว่าง deploy** ยอมให้มีค่าใช้จ่ายเพิ่มเล็กน้อยชั่วคราวระหว่างที่ deploy ควรเลือก deployment policy ใด?",
+      "options": [
+        "Rolling with additional batch ที่เพิ่ม batch ใหม่ขึ้นมาก่อนแล้วค่อยแทนที่ instance เดิมทีละ batch",
+        "Rolling ที่ deploy ทีละ batch บน instance เดิมที่มีอยู่โดยไม่เพิ่มจำนวน instance ระหว่าง deploy",
+        "All at once ที่ deploy version ใหม่ลงทุก instance พร้อมกันในครั้งเดียวเพื่อให้ deploy จบเร็วที่สุด",
+        "Immutable ที่สร้างชุด instance ใหม่ทั้งหมดบน temporary Auto Scaling group แล้วย้ายเข้า group เดิมเมื่อ healthy"
+      ],
+      "answerIndex": 0,
+      "explanation": "Rolling with additional batch เพิ่ม batch ใหม่ก่อน จึงรักษา capacity เต็มโดยไม่มี downtime ตรงกับเงื่อนไข · Rolling ทั่วไปลด capacity ระหว่าง batch ที่กำลัง update · All at once ทำให้ทุก instance หยุดรับงานพร้อมกันเกิด downtime · Immutable ไม่ลด capacity แต่สร้าง instance เท่าตัวทั้งชุด เกินกว่าค่าใช้จ่ายเพิ่มเล็กน้อยที่โจทย์กำหนด"
+    },
+    {
+      "q": "ทีมดูแลระบบชำระเงินที่รันบน Elastic Beanstalk ต้องการ deploy version ใหม่ที่ rollback ได้เร็วและปลอดภัยที่สุด โดยห้ามมี instance สองเวอร์ชันผสมกันอยู่บน instance เดิม และยอมจ่ายค่า instance เพิ่มชั่วคราวกับรอ deploy นานขึ้นได้ เพราะการพลาดเพียงครั้งส่งผลต่อธุรกรรมจริง ควรเลือก deployment policy ใด?",
+      "options": [
+        "Rolling ที่ deploy ทีละ batch บน instance เดิม เพื่อประหยัดค่าใช้จ่ายและเวลาในแต่ละช่วงของ deploy",
+        "Immutable ที่สร้าง instance ใหม่ทั้งหมดบน temporary Auto Scaling group ก่อนย้ายเข้า group หลักเมื่อ healthy",
+        "All at once ที่ deploy ทุก instance พร้อมกันเพื่อให้ได้เวอร์ชันใหม่ทั้งระบบโดยเร็วที่สุด",
+        "Rolling with additional batch ที่เพิ่ม batch ใหม่ก่อนแล้วแทนที่ทีละ batch เพื่อรักษา capacity ระหว่าง deploy"
+      ],
+      "answerIndex": 1,
+      "explanation": "Immutable สร้าง instance ใหม่ทั้งชุดแยกจาก instance เดิม จึงไม่มีสองเวอร์ชันผสมบนเครื่องเดิม และ rollback ทำได้โดยทิ้ง instance ใหม่ แลกกับค่าใช้จ่ายและเวลาที่สูงกว่า · Rolling และ Rolling with additional batch ทำให้มีสองเวอร์ชันผสมระหว่างทาง และ rollback ต้อง deploy ย้อนทีละ batch · All at once เร็วแต่ไม่มี rollback ที่ปลอดภัยเพราะทุกเครื่องถูกแทนที่พร้อมกัน"
+    },
+    {
+      "q": "ทีม dev ต้องการ deploy version ใหม่ไปยัง environment ทดสอบที่ใช้ Elastic Beanstalk เร็วที่สุดเท่าที่จะทำได้ และไม่ต้องการให้มีค่าใช้จ่ายเพิ่มจาก instance ชั่วคราวใด ๆ ระหว่าง deploy ทีมยอมรับได้ว่าระบบจะหยุดให้บริการชั่วขณะระหว่างการอัปเดต ควรเลือก deployment policy ใด?",
+      "options": [
+        "Immutable ที่สร้าง instance ชุดใหม่บน temporary Auto Scaling group ก่อนย้ายเข้า group เดิมเมื่อ healthy",
+        "Rolling with additional batch ที่เพิ่ม batch ใหม่ก่อนเพื่อให้ระบบพร้อมใช้งานตลอดระหว่างการ deploy",
+        "All at once ที่ deploy version ใหม่ลงทุก instance พร้อมกันในครั้งเดียว",
+        "Traffic splitting ที่ส่ง traffic บางส่วนไปยังเวอร์ชันใหม่บน temporary Auto Scaling group เพื่อเฝ้าดูผลก่อน"
+      ],
+      "answerIndex": 2,
+      "explanation": "All at once อัปเดตทุก instance พร้อมกันเร็วที่สุดและไม่มี instance เพิ่ม จึงไม่มีค่าใช้จ่ายเพิ่ม แต่มี downtime ซึ่งทีมรับได้ · Immutable และ Rolling with additional batch ต้องมี instance เพิ่มชั่วคราวจึงมีค่าใช้จ่ายและช้ากว่า · Traffic splitting ต้องมี temporary ASG และ ALB ที่ใช้แยก traffic จึงเพิ่มค่าใช้จ่ายและเวลาโดยไม่จำเป็นสำหรับ environment ทดสอบ"
+    },
+    {
+      "q": "ทีมต้องการทดสอบเวอร์ชันใหม่ของแอป e-commerce ด้วย traffic จริงเพียงส่วนน้อยก่อน และให้ Elastic Beanstalk ติดตาม health ของเวอร์ชันใหม่แล้วค่อยย้าย traffic ไปยังเวอร์ชันใหม่ทั้งหมดโดยอัตโนมัติหากผ่านเกณฑ์ environment ใช้ Application Load Balancer อยู่แล้ว และทีมต้องการ deployment policy ที่มีให้ในตัว Elastic Beanstalk เอง ควรเลือกอะไร?",
+      "options": [
+        "Rolling update แบบ batch size 10% ที่เปลี่ยน instance ทีละ batch โดยตรวจ health ของแต่ละ batch เมื่อเปลี่ยนเสร็จ",
+        "Blue/Green ด้วย Swap Environment URLs ที่ย้าย traffic ทั้งหมดไปยัง environment ใหม่ทันทีเมื่อการทดสอบเสร็จ",
+        "Immutable ที่สร้าง Auto Scaling group ใหม่และย้าย instance เข้า group เดิมเมื่อ instance ใหม่ผ่าน health check",
+        "Traffic splitting deployment policy ที่ส่งเปอร์เซ็นต์ traffic บางส่วนไปยังเวอร์ชันใหม่บน temporary Auto Scaling group"
+      ],
+      "answerIndex": 3,
+      "explanation": "Traffic splitting ส่ง traffic บางส่วนไปยัง temporary ASG ที่มีเวอร์ชันใหม่ผ่าน ALB แล้วย้ายทั้งหมดเมื่อ health ผ่าน ตรงกับ canary ที่ต้องการ · Rolling batch 10% เปลี่ยนไปเรื่อยๆ ไม่ใช่ canary ที่ส่ง traffic จริงให้เวอร์ชันใหม่ก่อน · Swap URLs ย้าย traffic ทั้งหมดทันที ไม่มีช่วง canary และ Blue/Green ไม่ใช่ deployment policy ที่มีให้ใน dropdown · Immutable ไม่ได้ส่ง traffic บางส่วนไปหาเวอร์ชันใหม่ก่อนย้ายทั้งหมด"
+    },
+    {
+      "q": "ทีมมี environment production ที่รันเวอร์ชันปัจจุบัน และต้องการเตรียม green environment ที่ใช้ version ใหม่เพื่อทดสอบให้เสร็จก่อน จากนั้นจะย้าย traffic ทั้งหมดไปยัง green ทันทีแบบ zero downtime และถ้ามีปัญหาต้องย้อนกลับได้ด้วยการสลับกลับ ผู้จัดการถามว่าทำได้โดยเลือก deployment policy จาก dropdown ของ environment เดิมหรือไม่ ข้อใดถูกต้อง?",
+      "options": [
+        "ทำไม่ได้จาก dropdown ต้องสร้าง environment ใหม่แล้วใช้ Swap Environment URLs (CNAME swap) ระหว่างสองชุด",
+        "ทำได้ โดยเลือก Blue/Green จาก dropdown deployment policy ของ environment เดิม แล้วระบบจะสร้าง green ให้อัตโนมัติ",
+        "ทำได้ โดยเลือก Immutable จาก dropdown เพราะ Immutable สร้าง environment ใหม่ทั้งชุดและสลับ URL ให้เมื่อ deploy จบ",
+        "ทำไม่ได้ ต้อง clone environment แล้วใช้ All at once deploy ทับ environment เดิมเพื่อให้ได้ green ที่มีเวอร์ชันใหม่"
+      ],
+      "answerIndex": 0,
+      "explanation": "Blue/Green ไม่มีใน dropdown ของ deployment policy ต้องสร้าง environment ใหม่ (green) แล้วใช้ **Swap Environment URLs** ให้ CNAME สลับกัน rollback คือสลับกลับ · Immutable สร้าง instance ใหม่ใน ASG เดียวกันของ environment ไม่ได้สร้าง environment ใหม่และไม่สลับ URL · การ clone แล้ว All at once ไม่ได้เก็บ environment เดิมให้ rollback และ All at once มี downtime ซึ่งขัดกับโจทย์"
+    },
+    {
+      "q": "นักพัฒนาใหม่ต้องการสร้าง environment ทดสอบบน Elastic Beanstalk จากโค้ดในโฟลเดอร์ที่ยังไม่เคยผูกกับ environment ใด ๆ โดยต้อง deploy โค้ดปัจจุบันขึ้นไปด้วย และอยากดูสถานะสุขภาพ (health) ของ instance จากเทอร์มินัลใน pipeline CI ควรรันคำสั่ง EB CLI ตามลำดับใด?",
+      "options": [
+        "`eb create` แล้ว `eb init` แล้ว `eb deploy` และใช้ `eb status` เพื่อดู health ของ instance แต่ละตัว",
+        "`eb init` แล้ว `eb create` ซึ่งจะ deploy โค้ดปัจจุบันให้ และใช้ `eb health` เพื่อดู health ของ instance",
+        "`eb deploy` แล้ว `eb create` โดยไม่ต้องใช้ `eb init` และใช้ `eb logs` เพื่อดู health ของ instance",
+        "`eb init` แล้ว `eb open` เพื่อสร้าง environment และ deploy โค้ดในคำสั่งเดียวพร้อมดูสถานะ instance"
+      ],
+      "answerIndex": 1,
+      "explanation": "`eb init` ผูกโฟลเดอร์กับ application ก่อน จากนั้น `eb create` สร้าง environment พร้อม deploy โค้ดปัจจุบันให้ (`eb deploy` ใช้กับการ deploy รอบถัดไป) และ `eb health` แสดง health ของ instance ที่เหมาะกับ CI · `eb create` ก่อน `eb init` ไม่มี application ให้สร้าง environment ใส่ · `eb deploy` ก่อนมี environment ไม่มีเป้าหมาย และ `eb status` แสดงสถานะรวมของ environment ไม่ใช่ health รายละเอียดของ instance · `eb open` เปิดเว็บในเบราว์เซอร์ ไม่ได้สร้าง environment หรือ deploy โค้ด"
+    },
+    {
+      "q": "environment ของ Elastic Beanstalk ที่รันแอปการเงินแสดงสถานะ **Yellow** ตั้งแต่ตอนบ่ายและ basic health ไม่บอกสาเหตุ ทีมต้องการดูเมตริกละเอียดรายตัว เช่น HTTP status code ที่ instance ตอบกลับ, latency ของ request และ CPU ของแต่ละ instance เพื่อหาสาเหตุ โดยไม่เปลี่ยน deployment policy และไม่ต้องติดตั้ง agent เอง ควรทำอย่างไร?",
+      "options": [
+        "เปิด X-Ray daemon ผ่าน option `aws:elasticbeanstalk:xray` เพื่อดู latency และ HTTP status ของแต่ละ request",
+        "เปลี่ยน deployment policy เป็น Immutable เพื่อให้ instance ใหม่รายงาน health ละเอียดขึ้นทุกครั้งที่ deploy",
+        "เปิด Enhanced Health Reporting ของ environment เพื่อให้ได้ข้อมูลสุขภาพเชิงลึกรายตัว",
+        "ตั้ง lifecycle policy ของ application version ให้เก็บ log ของ version แต่ละตัวไว้ใน S3 เพื่อวิเคราะห์ย้อนหลัง"
+      ],
+      "answerIndex": 2,
+      "explanation": "**Enhanced Health Reporting** รายงาน HTTP status, latency, CPU และเมตริกรายตัวของ instance และ environment ได้โดยไม่ต้องติดตั้ง agent เอง · X-Ray daemon ให้ trace ของ request ซึ่งเป็นเครื่องมือ tracing ไม่ใช่ตัวรายงาน health ของ instance ทั้งชุด · Immutable เปลี่ยนวิธี deploy ไม่ได้เพิ่มการรายงาน health · lifecycle policy จัดการการเก็บ application version ไม่ได้บันทึกเมตริกระหว่างการทำงาน"
+    },
+    {
+      "q": "ทีมพยายาม deploy เวอร์ชันใหม่ของแอปบน Elastic Beanstalk แต่ล้มเหลวทุกครั้งด้วยข้อความว่าจำนวน application version ใน Region นี้ถึงขีดจำกัดแล้ว ทีมมี application หลายตัวใช้ Region เดียวกันและ upload version บ่อยมาก ทีมต้องการให้เรื่องนี้ **ไม่เกิดซ้ำโดยอัตโนมัติ** โดยไม่ต้องไปลบ version ด้วยมือทุกครั้ง ควรทำอย่างไร?",
+      "options": [
+        "เปิด Enhanced Health Reporting เพื่อให้ Elastic Beanstalk ลบ application version ที่ไม่ healthy ออกจากระบบโดยอัตโนมัติ",
+        "ตั้ง S3 lifecycle rule บน bucket ของ Elastic Beanstalk ให้ลบ source bundle เก่า เพื่อให้ version ใหม่ถูกสร้างได้ทันที",
+        "เปลี่ยน deployment policy เป็น Immutable เพื่อไม่ให้ Elastic Beanstalk สร้าง application version ใหม่ระหว่าง deploy",
+        "ตั้ง Application Version Lifecycle Policy ให้ลบ version เก่าตามจำนวนรวมหรืออายุที่กำหนด"
+      ],
+      "answerIndex": 3,
+      "explanation": "**Application Version Lifecycle Policy** ลบ version เก่าตามจำนวนหรืออายุอัตโนมัติทุกครั้งที่มี version ใหม่ โดยไม่ลบ version ที่ environment ใช้อยู่ · Enhanced Health Reporting ไม่มีฟีเจอร์ลบ version ตามสุขภาพ · S3 lifecycle rule ลบไฟล์ใน bucket แต่ quota ที่ชนนับจาก version ที่ Elastic Beanstalk จัดการ จึงยังชนเหมือนเดิม และอาจทำให้ version ที่เหลือกู้คืนไม่ได้ · Immutable ยังสร้าง version ใหม่ทุกครั้งที่ upload โค้ดใหม่"
+    },
+    {
+      "q": "ทีมตั้ง Application Version Lifecycle Policy ให้ลบ version เก่าเมื่อจำนวนเกิน 200 รายการ ผู้ดูแลกังวลว่าเมื่อ version ถูกลบออกจาก Elastic Beanstalk แล้ว source bundle ที่อยู่ใน S3 จะถูกลบไปด้วย จนกู้ version เก่ามาใช้ซ้ำไม่ได้เมื่อต้องการย้อนกลับในอนาคต ข้อใดอธิบายพฤติกรรม default ของ policy นี้ได้ถูกต้อง?",
+      "options": [
+        "default คือเก็บ source bundle ใน S3 ไว้ และเลือกเปิดตัวเลือกให้ลบ bundle ด้วยได้เป็นทางเลือก",
+        "default คือลบ source bundle ใน S3 ทันทีที่ version ถูกลบออกจาก Elastic Beanstalk เพื่อประหยัดพื้นที่ของ bucket",
+        "ลบ source bundle ใน S3 ไม่ได้เลย เพราะ Elastic Beanstalk ไม่มีสิทธิ์ลบ object ใน bucket ที่ตัวเองสร้างไว้",
+        "ลบ source bundle ใน S3 เฉพาะ version ที่ environment กำลังใช้อยู่ในขณะนั้นเท่านั้น ส่วน version อื่นจะคงไว้ถาวร"
+      ],
+      "answerIndex": 0,
+      "explanation": "default ของ lifecycle policy คือ **เก็บ source bundle ไว้ใน S3** เพื่อกันข้อมูลหาย และผู้ดูแลเลือกเปิดให้ลบ bundle ด้วยได้เมื่อต้องการ · การลบ bundle ทันทีเป็นค่าที่ต้องเลือกเอง ไม่ใช่ default · Elastic Beanstalk มีสิทธิ์ลบผ่าน service role ที่ระบุใน policy ไม่ได้ถูกห้าม · version ที่ environment ใช้อยู่ไม่ถูกลบจาก policy แต่ไม่ได้หมายความว่า version อื่นคงอยู่ถาวรโดยตรงจาก default"
+    },
+    {
+      "q": "แอปบน Elastic Beanstalk ต้องมี SQS queue สำหรับงานพื้นหลังและ CloudWatch alarm ที่แจ้งเตือนเมื่อความยาวคิวสูง ทีมต้องการเก็บการตั้งค่าเหล่านี้ไว้ใน source code (version control) และต้องการให้ resource ถูกสร้างพร้อมกับ environment ทุกครั้งที่ environment ถูกสร้างใหม่ โดยไม่ต้องแก้ CloudFormation stack ที่ Elastic Beanstalk สร้างเองด้วยมือ ควรทำอย่างไร?",
+      "options": [
+        "เพิ่มไฟล์ `cron.yaml` ที่ root ของ source bundle แล้วประกาศ SQS queue และ alarm ภายใต้ key `Resources`",
+        "เพิ่มไฟล์ใน `.ebextensions/` ที่มี key `Resources` เขียนด้วยรูปแบบของ CloudFormation",
+        "เพิ่มไฟล์ `Dockerrun.aws.json` ที่ประกาศ SQS queue และ alarm ในส่วน `Resources` เพื่อให้ Elastic Beanstalk สร้างให้ตอนเริ่มต้น",
+        "แก้ CloudFormation stack ชื่อ `awseb-e-xxxx-stack` ที่ Elastic Beanstalk สร้างไว้โดยตรงใน console เพื่อเพิ่ม resource ใหม่"
+      ],
+      "answerIndex": 1,
+      "explanation": "`.ebextensions/*.config` รองรับ key `Resources` ที่ใช้ syntax ของ CloudFormation ทำให้เพิ่ม SQS และ CloudWatch alarm ได้ใน version control และสร้างพร้อม environment · `cron.yaml` ใช้กำหนด periodic task ไม่ใช่ที่ประกาศ resource · `Dockerrun.aws.json` ใช้ระบุ container ไม่ได้ merge key `Resources` · การแก้ stack ที่ EB สร้างโดยตรงทำให้เกิด drift และ EB อาจเขียนทับได้ จึงขัดกับข้อกำหนดของโจทย์"
+    },
+    {
+      "q": "ทีมประกาศ DynamoDB table สำหรับเก็บข้อมูลลูกค้า production ไว้ในไฟล์ `.ebextensions` ของ environment หนึ่ง ต่อมาทีมสร้าง environment ใหม่ขึ้นมาแทนและ terminate environment เดิมตามแผนการย้ายระบบ ผู้ดูแลพบว่าข้อมูลลูกค้าหายไปพร้อม table ทีมควรออกแบบใหม่อย่างไรเพื่อไม่ให้เกิดซ้ำ?",
+      "options": [
+        "table ยังคงอยู่เพราะ Elastic Beanstalk ไม่ลบ resource ประเภทฐานข้อมูลที่สร้างผ่าน `.ebextensions` ตอน terminate environment",
+        "table ถูกลบเพราะ environment ถูก terminate จึงควรย้ายการประกาศ table ไปไว้ในไฟล์ `cron.yaml` ที่ root ของ source bundle",
+        "table ถูกลบไปพร้อม environment เพราะ resource ที่สร้างผ่าน `.ebextensions` ผูกกับ environment จึงควรแยก table ไปไว้ใน CloudFormation stack ของตัวเอง",
+        "table ยังคงอยู่ แต่ต้องลบเองจาก DynamoDB console ก่อน Elastic Beanstalk จะยอมให้ terminate environment นั้นได้"
+      ],
+      "answerIndex": 2,
+      "explanation": "resource ที่สร้างผ่าน `.ebextensions` เป็นส่วนหนึ่งของ CloudFormation stack ของ environment จึงถูกลบเมื่อ terminate ทำให้ข้อมูลลูกค้าหายได้ ควรแยกข้อมูลสำคัญไปไว้ใน stack ของตัวเองที่วงจรชีวิตไม่ผูกกับ environment · การอ้างว่า EB ไม่ลบ DynamoDB ไม่ตรงกับพฤติกรรมของ stack · `cron.yaml` ใช้กำหนด periodic task ไม่ควรเป็นที่ประกาศ database · การลบด้วยตนเองก่อน terminate ไม่ใช่เงื่อนไขของ Elastic Beanstalk และยังไม่ได้แก้โครงสร้างที่ทำให้ข้อมูลหาย"
+    },
+    {
+      "q": "environment ที่ทีมใช้ทดสอบมี RDS database ที่สร้างอยู่ **ภายใน** Elastic Beanstalk environment โดยตรง โปรเจกต์ใกล้จบและทีมจะ terminate environment นี้ แต่ต้องการเก็บข้อมูลในฐานข้อมูลไว้เพื่อใช้วิเคราะห์ต่อ ผู้ดูแลควรตั้งค่าอะไรใน database ก่อนสั่ง terminate เพื่อให้ข้อมูลไม่หายไปพร้อม environment?",
+      "options": [
+        "clone environment ก่อน terminate เพื่อให้ข้อมูล RDS ถูกคัดลอกไปยัง environment ใหม่ที่สร้างจาก clone นั้น",
+        "สลับ CNAME ไปยัง environment อื่นก่อน terminate เพราะ RDS จะย้ายไปยัง environment ใหม่โดยอัตโนมัติเมื่อ URL ถูกสลับ",
+        "terminate environment ได้เลย เพราะ RDS ที่อยู่ภายใน environment จะถูกเก็บไว้เป็นค่า default ของบริการ",
+        "ตั้ง database deletion policy เป็น Retain หรือ Snapshot แล้ว apply ให้เสร็จก่อนสั่ง terminate environment"
+      ],
+      "answerIndex": 3,
+      "explanation": "การตั้ง **database deletion policy** เป็น Retain หรือ Snapshot และ apply ให้เสร็จก่อน terminate ทำให้ฐานข้อมูลไม่หายพร้อม environment · การ clone คัดลอกเฉพาะ configuration และ resource ไม่คัดลอกข้อมูล RDS · การสลับ CNAME เปลี่ยนเพียง URL ไม่ได้ย้าย database · RDS ที่สร้างภายใน environment ไม่ได้ถูกเก็บไว้เป็น default และ terminate จะลบตาม policy ที่ตั้งไว้ ซึ่งถ้าเป็น Delete ข้อมูลจะหาย"
+    },
+    {
+      "q": "ทีมต้องการ decouple RDS ออกจาก environment production ที่ใช้ database policy เป็น Delete โดยไม่ให้ข้อมูลเสียหาย ผู้ดูแลเสนอให้เปลี่ยน deletion policy เป็น Retain และกดปุ่ม decouple database ในครั้งเดียวเพื่อให้เสร็จเร็วขึ้น ข้อใดเป็นลำดับขั้นตอนที่ถูกต้องเพื่อความปลอดภัยของข้อมูล?",
+      "options": [
+        "apply deletion policy เป็น Retain ให้เสร็จก่อนแล้วค่อยทำ decouple เป็นรอบแยกต่างหาก",
+        "เปลี่ยน deletion policy และทำ decouple พร้อมกันในครั้งเดียวได้ เพราะ Elastic Beanstalk ใช้ policy ใหม่ทันทีในการ decouple",
+        "ทำ decouple ก่อนโดยไม่ต้องสนใจ deletion policy เพราะ Elastic Beanstalk จะ snapshot database ให้โดยอัตโนมัติเสมอ",
+        "ลบ environment เดิมแล้วสร้างใหม่ เพราะปุ่ม decouple database ไม่รองรับ environment ที่ใช้งาน production แล้ว"
+      ],
+      "answerIndex": 0,
+      "explanation": "ต้อง apply deletion policy เป็น Retain ให้มีผลก่อน แล้วค่อยกด decouple อีกรอบ เพราะถ้าทำพร้อมกัน EB จะใช้ policy เดิมที่ยัง active ซึ่งเป็น Delete และอาจทำให้ database หาย · decouple ก่อนโดยไม่ตั้ง policy จะไม่มี snapshot อัตโนมัติ และ database ถูกลบได้ตามค่าเดิม · ลบ environment แล้วสร้างใหม่เสี่ยงข้อมูลหายและไม่จำเป็น เพราะปุ่ม decouple ใช้ได้กับ environment production โดยไม่กระทบ environment"
+    },
+    {
+      "q": "ทีมใช้ Elastic Beanstalk environment ที่ถูกสร้างด้วย Classic Load Balancer และแอปต้องการ routing ตาม path เช่น `/api` กับ `/web` ซึ่งต้องใช้ Application Load Balancer ทีมต้องเปลี่ยนชนิด load balancer ให้ได้โดย**ไม่มี downtime** และให้ผู้ใช้ยังเข้าถึงด้วย URL เดิมได้ ควรทำอย่างไร?",
+      "options": [
+        "เปลี่ยน load balancer type ในหน้า Configuration ของ environment เดิมแล้ว apply การตั้งค่าโดยไม่ต้องสร้าง environment ใหม่",
+        "สร้าง environment ใหม่ที่ใช้ ALB แล้วสลับ CNAME ระหว่าง environment เดิมกับใหม่",
+        "clone environment เดิมแล้วเลือก ALB ตอน clone เพื่อให้ได้ environment ใหม่ที่มี load balancer ตามที่ต้องการ",
+        "ใช้ `eb deploy` กับ source bundle ที่มีไฟล์ `.ebextensions` ระบุ ALB แล้วให้ Elastic Beanstalk เปลี่ยนชนิด load balancer ให้เอง"
+      ],
+      "answerIndex": 1,
+      "explanation": "ชนิด load balancer (Classic/ALB/NLB) กำหนดตอนสร้าง environment เปลี่ยนภายหลังไม่ได้ จึงต้องสร้าง environment ใหม่ที่ใช้ ALB แล้วสลับ CNAME เพื่อให้ URL เดิมชี้ไปที่ environment ใหม่โดยไม่มี downtime · การเปลี่ยนค่าใน Configuration ของ environment เดิมไม่สามารถเปลี่ยนชนิด load balancer ได้ · clone ได้ load balancer ชนิดเดิมจาก environment ที่คัดลอกมา · `eb deploy` ส่งโค้ดเท่านั้น และ `.ebextensions` ไม่เปลี่ยนชนิด load balancer ของ environment ที่มีอยู่"
+    },
+    {
+      "q": "ทีมต้องการ staging environment ที่ **เหมือน production** ทั้ง instance type, environment variables และ security group เพื่อทดสอบ regression และคาดว่าต้องมีข้อมูลเหมือนกันด้วย ผู้จัดการถามว่าเมื่อใช้ clone ของ environment production ข้อมูลใน RDS ของ production จะถูกคัดลอกไปยัง staging ด้วยหรือไม่ เพื่อเตรียมข้อมูลทดสอบ ข้อใดถูกต้อง?",
+      "options": [
+        "clone คัดลอกทั้ง configuration และข้อมูลใน RDS ของ production ไปยัง staging โดยอัตโนมัติ ทำให้ staging เหมือนกันทุกประการ",
+        "clone คัดลอกเฉพาะ application version โดยไม่คัดลอก instance type หรือ environment variables ซึ่งต้องตั้งค่าใหม่เอง",
+        "clone คัดลอก configuration และ resource ของ environment แต่ไม่คัดลอกข้อมูลใน RDS ของ production",
+        "clone คัดลอกข้อมูล RDS ให้ staging ก็ต่อเมื่อ production เปิด Multi-AZ ไว้ เพราะ replica จะถูกใช้เป็นต้นทางของการคัดลอก"
+      ],
+      "answerIndex": 2,
+      "explanation": "clone คัดลอก configuration ได้แก่ instance type, environment variables, security group และ resource ที่ประกาศไว้ แต่ไม่คัดลอกข้อมูลใน RDS ดังนั้นต้องหาวิธีเตรียมข้อมูลทดสอบแยก เช่น snapshot หรือ restore ด้วยตนเอง · การอ้างว่า clone คัดลอกข้อมูล RDS ไม่ถูกต้อง · clone คัดลอกทั้ง configuration ไม่ใช่แค่ application version · Multi-AZ ไม่เกี่ยวกับการคัดลอกข้อมูลผ่าน clone"
+    },
+    {
+      "q": "ทีมเปิด HTTPS ให้ Elastic Beanstalk environment ที่มี Application Load Balancer โดยใช้ certificate จากบริการจัดการใบรับรองของ AWS และตั้ง redirect HTTP ไป HTTPS หลังตั้งค่าเสร็จ health ของ environment กลายเป็น **Red** ทั้งที่แอปทำงานปกติเมื่อเรียกจากเบราว์เซอร์ผ่าน HTTPS ข้อใดเป็นสาเหตุที่น่าจะเป็นมากที่สุด?",
+      "options": [
+        "certificate ถูกผูกกับ listener พอร์ต 443 ของ ALB ซึ่งทำให้ instance ถูกมองว่า unhealthy เพราะ health check ไม่ผ่าน TLS",
+        "certificate ต้องติดตั้งบน EC2 instance แต่ละตัวเอง ไม่ใช่ที่ ALB จึงทำให้ health check ที่ส่งเข้า instance ล้มเหลว",
+        "ALB ไม่รองรับการ redirect จาก HTTP ไป HTTPS จึงต้องเปิด Elastic IP ให้ instance เพื่อให้ health check เข้าถึงได้",
+        "health check path ตอบ redirect แทนที่จะตอบ 200 เมื่อเปิด redirect จาก HTTP ไป HTTPS"
+      ],
+      "answerIndex": 3,
+      "explanation": "เมื่อเปิด redirect HTTP → HTTPS ถ้า health check path ตอบ redirect (เช่น 301) แทน 200 ALB จะถือว่า instance ไม่ healthy ทำให้ environment เป็น Red ทั้งที่แอปปกติ · certificate ที่ listener 443 เป็นการตั้งค่าที่ถูกต้องและ health check ของ instance ไม่ได้เข้าผ่าน TLS ในกรณีนี้ · certificate ที่ ALB จัดการ ไม่จำเป็นต้องติดตั้งบน EC2 · ALB รองรับ redirect และ Elastic IP ไม่เกี่ยวกับ health check ของ ALB"
+    },
+    {
+      "q": "ทีมใช้ Elastic Beanstalk แบบ single instance สำหรับ environment dev ซึ่งไม่มี load balancer และต้องการเปิด HTTPS ให้เรียกเข้าที่ instance โดยตรง โดยไม่เพิ่ม load balancer เพื่อประหยัดค่าใช้จ่าย ข้อใดคือสิ่งที่ต้องทำเพื่อให้ HTTPS ทำงานกับ single instance?",
+      "options": [
+        "เปิดพอร์ต 443 ใน security group ของ instance และตั้ง proxy หรือ web server ที่ instance เองให้จัดการ TLS",
+        "เปิดเฉพาะ listener พอร์ต 443 บน ALB ที่ Elastic Beanstalk สร้างให้อัตโนมัติสำหรับ environment แบบ single instance",
+        "ใส่ ACM certificate ที่ระดับ environment แล้ว Elastic Beanstalk จะ terminate TLS ที่ instance ให้โดยไม่ต้องตั้ง proxy",
+        "เปลี่ยนเป็น Classic Load Balancer เพราะ environment แบบ single instance รองรับ HTTPS ได้ก็ต่อเมื่อมี load balancer เท่านั้น"
+      ],
+      "answerIndex": 0,
+      "explanation": "environment แบบ single instance ไม่มี load balancer ดังนั้นต้องเปิดพอร์ต 443 ใน security group ของ instance และตั้ง proxy บน instance เพื่อจัดการ TLS เอง · การเปิด listener บน ALB ไม่ได้มี ALB ใน environment นี้ · การใส่ certificate ที่ระดับ environment ไม่ได้ทำให้ instance terminate TLS ให้โดยอัตโนมัติ · การเพิ่ม Classic Load Balancer ขัดกับเป้าหมายประหยัดค่าใช้จ่ายของทีม และ single instance ยังไม่ใช่ข้อจำกัดที่ทำให้รองรับ HTTPS ไม่ได้"
+    },
+    {
+      "q": "ทีมใช้ platform Amazon Linux 2023 ของ Elastic Beanstalk และต้องการรันสคริปต์ก่อนและหลัง deploy (prebuild, predeploy, postdeploy) รวมทั้งปรับ config ของ nginx ที่เป็น web server หน้าแอป ทีมได้ลองใช้ไฟล์ใน `.ebextensions` แล้วแต่ต้องการวิธีที่เป็นแนวทางแนะนำสำหรับ platform รุ่นนี้ ควรใช้โครงสร้างใดเพิ่มเติมจาก `.ebextensions`?",
+      "options": [
+        "ไฟล์ `cron.yaml` ที่ root ของ source bundle ซึ่งกำหนด hook ให้รันสคริปต์ก่อนและหลังการ deploy แต่ละครั้ง",
+        "directory `.platform/` ที่มี platform hooks สำหรับ prebuild, predeploy, postdeploy และ config ของ web server",
+        "directory `.elasticbeanstalk/` ที่ EB CLI สร้างไว้จากคำสั่ง `eb init` เพื่อเก็บ hook และ config ของ web server",
+        "ไฟล์ `Dockerrun.aws.json` ที่ระบุ command สำหรับ prebuild และ postdeploy เพื่อรันบน container ของแอป"
+      ],
+      "answerIndex": 1,
+      "explanation": "สำหรับ platform Amazon Linux 2023 (และ Amazon Linux 2 รุ่นก่อนหน้า) directory **`.platform/`** รองรับ platform hooks (prebuild, predeploy, postdeploy) และ config ของ nginx ได้ตรงตามโจทย์ ซึ่งเป็นแนวทางแนะนำเสริมจาก `.ebextensions` · `cron.yaml` กำหนด periodic task ไม่ใช่ hook ของ deploy · `.elasticbeanstalk/` เก็บ config ของ EB CLI ในเครื่องนักพัฒนา ไม่อยู่ใน source bundle ที่ instance ใช้ · `Dockerrun.aws.json` ใช้กับ platform Docker และไม่ได้กำหนด hook ของ platform Amazon Linux"
+    },
+    {
+      "q": "แอป Python บน Elastic Beanstalk มี `requirements.txt` ที่มี dependency หลายสิบตัวและ deploy ช้ามาก เพราะทุก instance ต้องดาวน์โหลดและติดตั้ง dependency เองทุกครั้งที่ deploy ทีมต้องการทำให้ deploy เร็วขึ้นโดยปรับที่ขั้นตอน package ของแอปเอง โดยไม่เปลี่ยน deployment policy และไม่เพิ่มจำนวน instance ควรทำอย่างไร?",
+      "options": [
+        "เปลี่ยน deployment policy เป็น Immutable เพื่อให้ instance ใหม่ที่ถูกสร้างใช้ dependency ที่ติดตั้งค้างไว้ได้เร็วกว่าเดิม",
+        "เพิ่ม batch size ของ Rolling เป็น 100% เพื่อให้ทุก instance ติดตั้ง dependency พร้อมกันในรอบเดียวและลดเวลารวม",
+        "bundle dependency ไปด้วยในแพ็กเกจ zip ก่อน upload เพื่อให้ instance ไม่ต้องดาวน์โหลดและติดตั้งใหม่ทั้งหมด",
+        "ย้าย source bundle ไปยัง S3 bucket ใน Region ที่ใกล้ instance มากขึ้นเพื่อให้การดาวน์โหลด dependency ใช้เวลาน้อยลง"
+      ],
+      "answerIndex": 2,
+      "explanation": "การ bundle dependency ไว้ในแพ็กเกจ zip ทำให้ instance ไม่ต้อง resolve และดาวน์โหลดเองทุกครั้ง จึง deploy เร็วขึ้นโดยปรับที่ขั้นตอน package ตามโจทย์ · Immutable ต้องสร้าง instance ใหม่ทั้งชุดและยังติดตั้ง dependency ใหม่ทุกครั้ง ทำให้ช้าขึ้น · การเพิ่ม batch size ไม่ลดเวลาติดตั้ง dependency ของแต่ละ instance และทำให้ capacity หายไปมาก · การย้าย bucket ไม่เปลี่ยนว่า instance ต้องติดตั้ง dependency ตามไฟล์ requirements"
+    },
+    {
+      "q": "ทีมต้องรัน Haskell application บน Elastic Beanstalk ซึ่งไม่มี managed platform ที่รองรับภาษานี้โดยตรง แต่ทีมต้องการให้ Elastic Beanstalk ยังคงสร้าง environment, จัดการ scaling และ deploy ให้เหมือน platform อื่นได้ตามปกติ โดยต้องควบคุมให้ instance มี runtime และ dependency ที่ทีมต้องการครบตั้งแต่เริ่มต้น และ **ต้องใช้ฟีเจอร์ที่ Elastic Beanstalk ยังรองรับอยู่ในปัจจุบัน** ควรทำอย่างไร?",
+      "options": [
+        "ใช้ Single Container Docker platform พร้อม `Dockerrun.aws.json` รุ่น 2 โดยไม่ต้องมี Dockerfile เพราะ Elastic Beanstalk จะติดตั้ง runtime ให้เอง",
+        "สร้าง Custom Platform ด้วย Packer โดยกำหนดใน `platform.yaml` แล้วสร้าง AMI ให้ environment ใช้ต่อ",
+        "ใช้ `.ebextensions` ติดตั้ง Haskell runtime บน platform Node.js ที่มีอยู่เดิมทุกครั้งที่ deploy เพื่อให้ทำงานได้",
+        "ใช้ Docker platform แบบ single container พร้อม Dockerfile ที่ติดตั้ง Haskell runtime และ dependency แล้ว deploy ตามปกติ"
+      ],
+      "answerIndex": 3,
+      "explanation": "Docker platform ให้ทีมกำหนด runtime และ dependency เองใน Dockerfile แล้ว Elastic Beanstalk ยังสร้าง environment, scaling และ deploy ให้ตามปกติ · Docker แบบไม่มี Dockerfile/image ไม่มีใครติดตั้ง runtime ให้ เพราะ Elastic Beanstalk ไม่ได้ติดตั้งให้เอง · Custom Platform (Packer + `platform.yaml`) เป็นฟีเจอร์ที่ถูก retire แล้ว Elastic Beanstalk ไม่รองรับ custom platform อีกต่อไป · ติดตั้ง runtime ด้วย `.ebextensions` ทุกครั้งที่ deploy ช้าและไม่น่าเชื่อถือ และ Node.js platform ไม่ได้มี Haskell อยู่ในตัว"
     }
   ]
 };

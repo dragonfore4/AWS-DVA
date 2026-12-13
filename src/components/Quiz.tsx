@@ -7,26 +7,36 @@ import { rich } from "@/lib/richtext";
 
 const LETTERS = ["A", "B", "C", "D", "E"];
 
-type Mode = "basic" | "exam";
+type Mode = "basic" | "mid" | "exam";
 const MODE_KEY = "quiz-mode";
 
 const MODES: { key: Mode; label: string; hint: string }[] = [
   { key: "basic", label: "พื้นฐาน", hint: "ทบทวนความเข้าใจทีละ concept" },
-  { key: "exam", label: "แนวข้อสอบจริง", hint: "scenario + เงื่อนไข · ตัวเลือกหลอกใกล้เคียง" },
+  { key: "mid", label: "ระดับกลาง", hint: "scenario สั้น ๆ · ตัวเลือกหลอกพอประมาณ" },
+  { key: "exam", label: "แนวข้อสอบจริง", hint: "scenario ยาว · ตัวเลือกหลอกใกล้เคียง · ยากที่สุด" },
 ];
 
 export function Quiz({
   questions: basicQuestions,
+  midQuestions,
   examQuestions,
 }: {
   questions: QuizQuestion[];
+  midQuestions?: QuizQuestion[];
   examQuestions?: QuizQuestion[];
 }) {
-  const hasExam = !!examQuestions && examQuestions.length > 0;
+  const sets: Record<Mode, QuizQuestion[]> = {
+    basic: basicQuestions,
+    mid: midQuestions ?? [],
+    exam: examQuestions ?? [],
+  };
+  const availableModes = MODES.filter((m) => sets[m.key].length > 0);
+  const hasExam = availableModes.length > 1;
   const [mode, setMode] = useState<Mode>("basic");
   // Answers are kept per mode, so switching does not lose progress.
   const [pickedByMode, setPickedByMode] = useState<Record<Mode, Record<number, number>>>({
     basic: {},
+    mid: {},
     exam: {},
   });
 
@@ -35,7 +45,7 @@ export function Quiz({
     if (!hasExam) return;
     try {
       const saved = localStorage.getItem(MODE_KEY);
-      if (saved === "exam" || saved === "basic") setMode(saved);
+      if (saved === "exam" || saved === "mid" || saved === "basic") setMode(saved);
     } catch {
       /* storage unavailable — keep the default */
     }
@@ -50,8 +60,8 @@ export function Quiz({
     }
   }
 
-  const activeMode: Mode = hasExam ? mode : "basic";
-  const questions = activeMode === "exam" ? examQuestions! : basicQuestions;
+  const activeMode: Mode = availableModes.some((m) => m.key === mode) ? mode : "basic";
+  const questions = sets[activeMode];
   const picked = pickedByMode[activeMode];
   const setPicked = (fn: (p: Record<number, number>) => Record<number, number>) =>
     setPickedByMode((all) => ({ ...all, [activeMode]: fn(all[activeMode]) }));
@@ -73,8 +83,8 @@ export function Quiz({
           aria-label="เลือกชุดคำถาม"
           className="mb-5 inline-flex rounded-lg border border-[var(--rule)] bg-[var(--bg-soft)] p-1"
         >
-          {MODES.map((m) => {
-            const count = m.key === "exam" ? examQuestions!.length : basicQuestions.length;
+          {availableModes.map((m) => {
+            const count = sets[m.key].length;
             const active = activeMode === m.key;
             return (
               <button
@@ -101,7 +111,9 @@ export function Quiz({
           {questions.length} ข้อ ·{" "}
           {activeMode === "exam"
             ? "แนวข้อสอบจริง: อ่านเงื่อนไขในโจทย์ให้ครบก่อนเลือก"
-            : "เลือกคำตอบเพื่อดูเฉลยและคำอธิบาย"}
+            : activeMode === "mid"
+              ? "ระดับกลาง: อ่านสถานการณ์แล้วเลือกวิธีที่เหมาะสมที่สุด"
+              : "เลือกคำตอบเพื่อดูเฉลยและคำอธิบาย"}
         </p>
         <div className="flex items-center gap-3 text-[0.85rem]">
           <span className="text-[var(--ink-faint)]">
