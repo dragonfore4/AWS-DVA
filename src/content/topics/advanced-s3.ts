@@ -195,7 +195,9 @@ const topic: Topic = {
             "รองรับอย่างน้อย **3,500 requests/s** สำหรับ **PUT/COPY/POST/DELETE** ต่อ prefix",
             "รองรับอย่างน้อย **11,000 requests/s** สำหรับ **GET/HEAD** ต่อ prefix (**เดิม 5,500** ข้อสอบเก่ายังอาจใช้ค่านี้)",
             "**ไม่มี limit ของจำนวน prefix** ใน bucket การกระจาย object ข้ามหลาย prefix เพิ่ม throughput แบบ horizontal",
-            "prefix คือ path ระหว่างชื่อ bucket กับชื่อไฟล์ เช่น object key folder1/sub1/file => prefix คือ /folder1/sub1/"
+            "prefix คือ path ระหว่างชื่อ bucket กับชื่อไฟล์ เช่น object key folder1/sub1/file => prefix คือ /folder1/sub1/",
+            "ตัวอย่างคำนวณ: ถ้า GET กระจายสม่ำเสมอข้าม **4 prefix** จะได้รวมอย่างน้อย 4 x 11,000 = **44,000 GET/s** (สไลด์เก่าใช้ 4 x 5,500 = 22,000) — ตัวเลขนี้เป็น baseline และ S3 scale เพิ่มให้อัตโนมัติเมื่อ traffic โต",
+            "latency ของ S3 โดยทั่วไปอยู่ราว **100-200 ms** สำหรับ small object / first-byte (ตามเอกสาร) ส่วนงานที่ต้องการ single-digit ms ให้ดู S3 Express One Zone"
           ]
         },
         {

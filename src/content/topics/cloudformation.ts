@@ -220,6 +220,17 @@ const topic: Topic = {
           ]
         },
         {
+          "type": "bulletList",
+          "items": [
+            "**Parameter types พื้นฐาน**: `String`, `Number`, `List<Number>`, `CommaDelimitedList` — `Number` ตรวจว่าเป็นตัวเลข แต่เมื่อ `!Ref` ค่าจะกลายเป็น string",
+            "**`CommaDelimitedList`** = รายการ string คั่นด้วย comma เช่น `\"test,dev,prod\"` -> `[\"test\",\"dev\",\"prod\"]` (ตัดช่องว่างหน้าหลังของแต่ละค่าให้) ดึงสมาชิกด้วย `!Select [0, !Ref MyList]`",
+            "**`List<Number>`** = รายการตัวเลขคั่นด้วย comma เช่น `\"80,20\"` -> `[\"80\",\"20\"]` (ตรวจว่าเป็นตัวเลข แต่ตอน `!Ref` กลายเป็นรายการ string)",
+            "**`List<AWS-specific type>`** เช่น `List<AWS::EC2::Subnet::Id>`, `List<AWS::EC2::SecurityGroup::Id>`, `List<AWS::EC2::VPC::Id>` = รายการค่าของ resource ที่มีอยู่แล้วในบัญชี และ CloudFormation ตรวจว่ามีอยู่จริง (ถ้าส่งผ่าน CLI ต้อง escape comma ใน `ParameterValue` ด้วย `\\\\`)",
+            "**Constraint properties**: `AllowedValues`, `AllowedPattern` (regex), `MinLength`/`MaxLength` (ใช้กับ `String`), `MinValue`/`MaxValue` (ใช้กับ `Number`) และ **`ConstraintDescription`** = ข้อความอธิบายที่แสดงเมื่อค่าที่ใส่ไม่ผ่าน constraint (ถ้าไม่ตั้ง จะเห็นแค่ error ว่า 'must match pattern ...')",
+            "ถ้า `AllowedValues` ถูกใช้กับ `CommaDelimitedList` ทุกค่าในรายการต้องอยู่ใน allowed values"
+          ]
+        },
+        {
           "type": "heading",
           "text": "Mappings (ค่าคงที่แบบ lookup)"
         },
@@ -347,6 +358,10 @@ const topic: Topic = {
             "**Condition Functions**: Fn::And, Fn::Or, Fn::Not, Fn::Equals, Fn::If — ใช้สร้าง logic ใน Conditions section",
             "**Fn::FindInMap** — อ่านค่าจาก Mappings",
             "**Fn::GetAZs** — คืน list ของ Availability Zones ในภูมิภาคนั้น มักใช้คู่กับ Fn::Select",
+            "**Fn::Split** — แตก string เป็น list ตาม delimiter (ตรงข้ามกับ Join) มักใช้คู่ Select เช่น `!Select [2, !Split [\",\", !ImportValue AccountSubnetIDs]]`",
+            "**Fn::Cidr** — แบ่ง CIDR block เป็น CIDR ย่อยหลายก้อน รับ 3 ค่า: `ipBlock`, `count` (1-256), `cidrBits` (เช่น 8 = mask /24 สำหรับ IPv4) มักใช้ตั้ง subnet",
+            "**Fn::Length** และ **Fn::ForEach** (วน loop สร้าง resource/output ซ้ำจาก collection) — ต้องประกาศ `Transform: AWS::LanguageExtensions` ใน template",
+            "**Fn::Transform** — เรียก macro (เช่น `AWS::Include`) ประมวลผลเฉพาะส่วนของ template ต่างจาก section `Transform` ที่ประมวลผลทั้ง template",
             "UserData ต้อง wrap ด้วย **Fn::Base64** เสมอ"
           ]
         },
@@ -576,7 +591,7 @@ const topic: Topic = {
         {
           "type": "bulletList",
           "items": [
-            "ต้องมี property **`ServiceToken`** = ARN ของ **Lambda function** (Lambda-backed — พบมากสุด) หรือ **SNS topic** (ต้องอยู่ **Region เดียวกับ stack**)",
+            "ต้องมี property **`ServiceToken`** = ARN ของ **Lambda function** (Lambda-backed — พบมากสุด) หรือ **SNS topic** — **ServiceToken ต้องอยู่ Region เดียวกับ stack** (ทั้ง Lambda และ SNS) และแก้ค่านี้ตอน update ไม่ได้ (เปลี่ยน = replacement)",
             "Flow: CloudFormation ส่ง request (`RequestType` = Create/Update/Delete พร้อม `ResourceProperties` และ **`ResponseURL` เป็น pre-signed S3 URL**) -> function ทำงาน -> ส่ง response `SUCCESS`/`FAILED` (+ `PhysicalResourceId`, `Data`) กลับไปที่ ResponseURL -> CloudFormation ทำต่อ",
             "ใน Lambda ใช้ library **`cfn-response`** (inline Node.js/Python) ช่วยส่ง response; ถ้า **ไม่ส่ง response กลับ** stack จะค้างจนครบ timeout (default **1 ชั่วโมง** ปรับสั้นลงได้ด้วย `ServiceTimeout`) แล้ว fail",
             "ค่าที่ส่งกลับใน `Data` ดึงใช้ใน template ด้วย **`Fn::GetAtt`**; ขนาด response สูงสุด **4,096 bytes**",
@@ -619,6 +634,7 @@ const topic: Topic = {
           "items": [
             "**Permission model**: **self-managed** (สร้าง IAM role เอง: `AWSCloudFormationStackSetAdministrationRole` ในบัญชี admin และ `AWSCloudFormationStackSetExecutionRole` ในบัญชีเป้าหมาย) หรือ **service-managed** (ใช้ AWS Organizations, สร้าง role ให้อัตโนมัติ และ auto-deploy ไปบัญชีใหม่ได้)",
             "**Stack instance** = stack หนึ่งตัวใน account+Region หนึ่ง; ตั้ง **maximum concurrent accounts / failure tolerance** เพื่อคุมการ rollout เป็นรอบ ๆ",
+            "**ใครสร้าง/จัดการ StackSet ได้**: **administrator account** (self-managed) หรือสำหรับ service-managed permissions คือ **management account ของ Organization** และ **delegated administrator** (member account ที่ถูก register ไว้ได้สูงสุด **5 บัญชีต่อ Organization**) · StackSet แบบ service-managed จะถูกสร้างใน management account เสมอ แม้ delegated administrator เป็นคนสร้าง",
             "Quota: **1,000 stack sets** ต่อ administrator account, **100,000 stack instances** ต่อ stack set"
           ]
         },

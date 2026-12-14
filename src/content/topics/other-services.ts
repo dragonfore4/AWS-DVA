@@ -140,7 +140,8 @@ const topic: Topic = {
             "รองรับไฟล์ CSV, JSON, ORC, **Parquet**, Avro",
             "ใช้ **AWS Glue Data Catalog** เก็บ schema/metadata",
             "นิยมต่อกับ **Amazon QuickSight** เพื่อทำ dashboards/visualizations",
-            "ใช้วิเคราะห์ **VPC Flow Logs, CloudTrail logs, ALB logs** ใน S3"
+            "ใช้วิเคราะห์ **VPC Flow Logs, CloudTrail logs, ALB logs** ใน S3",
+            "อย่ามีไฟล์เล็กจำนวนมาก: ไฟล์เล็กเพิ่ม overhead ตอนวางแผน query และเปิดไฟล์ รวมเป็นไฟล์ที่ใหญ่ขึ้น (ราว **128 MB** ตามที่ docs แนะนำ) โดยเฉพาะกับ Parquet/ORC"
           ]
         },
         {
@@ -186,7 +187,7 @@ const topic: Topic = {
           "rows": [
             [
               "Message/record size",
-              "limit **1 MB** ต่อ record (hard limit)",
+              "default **1 MB** ต่อ record แต่ปรับเพิ่มได้ถึง **10 MiB** (เดิม hard limit 1 MB)",
               "default **1 MB** แต่ปรับ config ให้ใหญ่กว่า 1 MB ได้ (เช่น 10 MB)"
             ],
             [
@@ -211,6 +212,13 @@ const topic: Topic = {
           "variant": "warn",
           "body": "ข้อสอบชอบถามว่า message ขนาดใหญ่ควรใช้อะไร: **Kinesis Data Streams รองรับ record ได้สูงสุด 10 MiB** (**เดิม 1 MB** — ข้อสอบเก่ายังอาจใช้ค่านี้) และขยายเกินนั้นไม่ได้ ส่วน **MSK default 1 MB แต่ปรับ config ให้ใหญ่กว่านั้นได้** ดังนั้นถ้าต้องส่ง message ใหญ่กว่าเพดานของ Kinesis MSK เป็นคำตอบ",
           "title": "กับดัก: ขนาด message"
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            "**Encryption in transit**: การสื่อสารระหว่าง client กับ broker ตั้งได้ 3 แบบ คือ **TLS only (default)**, **TLS + PLAINTEXT** หรือ **PLAINTEXT only** ส่วนระหว่าง broker ด้วยกันเข้ารหัสเป็น default (ปิดได้ตอนสร้าง cluster)",
+            "ตอน consume จาก MSK ด้วย **Lambda** ใช้ event source mapping และถ้าใช้ SASL/SCRAM หรือ mutual TLS ต้องเก็บ credential/certificate ไว้ใน **Secrets Manager** แล้วอ้างอิงใน mapping"
+          ]
         }
       ]
     },

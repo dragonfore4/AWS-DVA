@@ -86,7 +86,11 @@ const topic: Topic = {
             "**ขั้นที่ 2:** กำหนด **trust policy** ของ role ให้ principal จาก Account A (เช่น `arn:aws:iam::111111111111:root` หรือ role/user เจาะจง) assume ได้",
             "**ขั้นที่ 3:** ใน Account A ให้สิทธิ์ `sts:AssumeRole` บน ARN ของ role นั้นแก่ user/role ที่จะใช้",
             "**ขั้นที่ 4:** เรียก `sts:AssumeRole` ได้ temporary credentials กลับมา แล้วใช้เรียก API ใน Account B",
-            "ระหว่างที่สวมบท role จะ **ใช้สิทธิ์ของ role แทนสิทธิ์เดิม** (ไม่ได้รวมกัน)"
+            "ระหว่างที่สวมบท role จะ **ใช้สิทธิ์ของ role แทนสิทธิ์เดิม** (ไม่ได้รวมกัน)",
+            "**Workload ใน AWS** (EC2, Lambda, ECS task) ให้ใช้ **IAM role** แล้ว SDK จะได้ temporary credentials เอง ไม่ต้องเก็บ access key ของ IAM user บนเครื่อง/ในโค้ด",
+            "**ECS**: ใช้ **task role** แยกต่อ task definition/service (least privilege) ไม่ต้องพึ่งสิทธิ์ของ EC2 instance profile. ถ้าใช้ EC2 ที่ไม่ใช่ ECS-optimized AMI ต้องตั้ง agent config `ECS_ENABLE_TASK_IAM_ROLE=true` (bridge/default network mode) ส่วน host mode ใช้ `ECS_ENABLE_TASK_IAM_ROLE_NETWORK_HOST=true`",
+            "การเรียกผ่าน role ถูกบันทึกใน **CloudTrail** (มี session name) ใช้ตรวจย้อนหลังได้ว่าใครทำอะไร",
+            "**Least privilege**: ให้เฉพาะ action บน resource ที่จำเป็น เลี่ยง `\"Action\": \"*\"` / `\"Resource\": \"*\"` กว้าง ๆ. เริ่มจาก AWS managed policy แล้วค่อยบีบให้แคบลง และใช้ **IAM Access Analyzer** สร้าง policy จาก activity ใน CloudTrail"
           ]
         },
         {

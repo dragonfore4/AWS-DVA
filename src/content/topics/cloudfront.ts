@@ -384,6 +384,14 @@ const topic: Topic = {
           ]
         },
         {
+          "type": "bulletList",
+          "items": [
+            "เลือก **Signed URL** เมื่อจะจำกัดสิทธิ์ **ไฟล์เดี่ยว** (เช่น installer) หรือ client ไม่รองรับ cookie",
+            "เลือก **Signed Cookie** เมื่อให้สิทธิ์ **หลายไฟล์** (เช่น ทุก segment ของวิดีโอ HLS หรือทั้งโซน subscriber) หรือไม่อยากเปลี่ยน URL เดิม",
+            "ถ้า request มีทั้ง Signed URL และ Signed Cookie CloudFront ตัดสินจาก **Signed URL เท่านั้น**"
+          ]
+        },
+        {
           "type": "callout",
           "variant": "warn",
           "body": "อย่าสับสน! **CloudFront Signed URL** ให้สิทธิ์ผ่าน edge ครอบคลุมทุก origin และ leverage caching ส่วน **S3 Pre-signed URL** ใช้ IAM identity ของผู้สร้างและเข้าถึง S3 โดยตรงเท่านั้น ถ้าโจทย์มี CloudFront อยู่ในภาพ ให้เลือก CloudFront Signed URL",

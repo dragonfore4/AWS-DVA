@@ -42,7 +42,7 @@ const topic: Topic = {
             "**Objects** (ไฟล์) มี **key** ซึ่งก็คือ **FULL path** เช่น s3://my-bucket/folder1/file.txt โดย key = folder1/file.txt",
             "key ประกอบด้วย **prefix** (folder1/) + **object name** (file.txt)",
             "S3 ไม่มี directory จริง เป็น flat structure เพียงแต่ UI ทำให้ดูเหมือนมี folder",
-            "object value คือ content ของไฟล์ ขนาดสูงสุด **5TB (5,000GB)**",
+            "object value คือ content ของไฟล์ ขนาดสูงสุด **50TB** (อัปเดต ธ.ค. 2025 เดิม 5TB)",
             "ถ้าไฟล์ **> 5GB ต้องใช้ multipart upload** (single PUT รองรับได้สูงสุด 5GB)",
             "มี metadata, tags และ version id (ถ้าเปิด versioning)"
           ]
@@ -50,8 +50,8 @@ const topic: Topic = {
         {
           "type": "callout",
           "variant": "warn",
-          "body": "ขนาด object สูงสุดคือ **5TB** แต่การ upload ครั้งเดียว (single operation) ทำได้สูงสุด **5GB** ดังนั้นไฟล์ที่ใหญ่กว่า 5GB **ต้อง** ใช้ multipart upload อย่าสับสนตัวเลขสองตัวนี้",
-          "title": "กับดักข้อสอบ: 5GB vs 5TB"
+          "body": "ขนาด object สูงสุดคือ **50TB** (เดิม 5TB ก่อน ธ.ค. 2025 ข้อสอบบางข้อยังใช้เลขเดิม) แต่การ upload ครั้งเดียว (single operation) ทำได้สูงสุด **5GB** ดังนั้นไฟล์ที่ใหญ่กว่า 5GB **ต้อง** ใช้ multipart upload (รองรับ 5MB ถึง 50TB) อย่าสับสนตัวเลขสองตัวนี้",
+          "title": "กับดักข้อสอบ: 5GB vs 50TB"
         }
       ]
     },
@@ -298,6 +298,15 @@ const topic: Topic = {
           "desc": "ย้าย object ระหว่าง tier **อัตโนมัติ** ตาม usage pattern มีค่า **monitoring fee เล็กน้อยต่อ object** แต่ **ไม่มี retrieval fee** เหมาะเมื่อ **access pattern ไม่แน่นอน** ไม่ต้องบริหาร lifecycle เอง"
         },
         {
+          "type": "bulletList",
+          "items": [
+            "**Intelligent-Tiering มี access tier อัตโนมัติ 3 ชั้น:** **Frequent Access** (ค่าเริ่มต้นของ object ใหม่) → **Infrequent Access** (ไม่ถูกเข้าถึงติดต่อกัน **30 วัน**) → **Archive Instant Access** (ไม่ถูกเข้าถึง **90 วัน**) ทั้งสามชั้นยังเข้าถึงได้ระดับ millisecond",
+            "**tier เสริม (ต้อง activate เอง):** **Archive Access** (อย่างน้อย 90 วัน) และ **Deep Archive Access** (อย่างน้อย 180 วัน) ปรับจำนวนวันได้สูงสุด 730 วัน ใช้กับข้อมูลที่เข้าถึงแบบ asynchronous เท่านั้น เพราะต้องเรียก `RestoreObject` ก่อนอ่าน",
+            "object ที่อยู่ใน Infrequent หรือ Archive Instant Access ถูกเข้าถึงอีกครั้ง (เช่น `GetObject`) จะย้ายกลับ **Frequent Access** อัตโนมัติ",
+            "**ไม่มี retrieval fee** แต่มี monitoring and automation fee ต่อ object, object ที่เล็กกว่า **128 KB** ไม่ถูก monitor และอยู่ใน Frequent Access เสมอ"
+          ]
+        },
+        {
           "type": "comparison",
           "headers": [
             "Storage Class",
@@ -351,6 +360,14 @@ const topic: Topic = {
           ]
         },
         {
+          "type": "bulletList",
+          "items": [
+            "**ขนาดขั้นต่ำที่คิดเงิน (min billable object size):** **Standard-IA, One Zone-IA และ Glacier Instant Retrieval = 128 KB** (object เล็กกว่านี้ถูกคิดเป็น 128 KB) ส่วน Standard และ Intelligent-Tiering ไม่มีขั้นต่ำ",
+            "**Glacier Flexible Retrieval และ Deep Archive:** ไม่มีขั้นต่ำ แต่แต่ละ object มี metadata เพิ่ม **40 KB** (32 KB คิดราคาของ Glacier class นั้น + 8 KB คิดราคา Standard) จึงไม่คุ้มกับไฟล์เล็กจำนวนมาก",
+            "**Min storage duration:** ลบ เขียนทับ หรือย้าย class ก่อนครบ (30 / 90 / 180 วัน ตามตาราง) จะถูกคิดค่าเก็บส่วนที่เหลือตามสัดส่วนเพิ่ม"
+          ]
+        },
+        {
           "type": "callout",
           "variant": "tip",
           "body": "ข้อสอบมักให้ scenario แล้วถามว่าควรใช้ class ไหน จับคีย์เวิร์ด: **ถูกที่สุด + archive นานๆ = Deep Archive**, **archive แต่ต้องเร็ว = Glacier Instant Retrieval**, **access pattern ไม่แน่นอน = Intelligent-Tiering**, **re-creatable / ยอม AZ เดียว = One Zone-IA**",
@@ -375,12 +392,12 @@ const topic: Topic = {
       "q": "object ใน S3 มีขนาดสูงสุดเท่าใด และเมื่อใดที่ต้องใช้ multipart upload?",
       "options": [
         "สูงสุด 5GB ต้อง multipart ถ้า >100MB",
-        "สูงสุด 5TB ต้อง multipart ถ้า >100MB",
-        "สูงสุด 5TB ต้อง multipart ถ้า >5GB",
+        "สูงสุด 50TB ต้อง multipart ถ้า >100MB",
+        "สูงสุด 50TB ต้อง multipart ถ้า >5GB",
         "สูงสุด 1TB ต้อง multipart ถ้า >5GB"
       ],
       "answerIndex": 2,
-      "explanation": "object สูงสุด **5TB** ต่อ object การ upload แบบครั้งเดียวรองรับสูงสุด 5GB ดังนั้นถ้าไฟล์ **>5GB ต้องใช้ multipart upload** (AWS แนะนำให้ใช้ multipart เมื่อไฟล์ >100MB เพื่อประสิทธิภาพ แต่ \"ต้องใช้\" จริงๆ คือเมื่อ >5GB)"
+      "explanation": "object สูงสุด **50TB** ต่อ object (เดิม 5TB ก่อน ธ.ค. 2025) การ upload แบบครั้งเดียวรองรับสูงสุด 5GB ดังนั้นถ้าไฟล์ **>5GB ต้องใช้ multipart upload** (AWS แนะนำให้ใช้ multipart เมื่อไฟล์ >100MB เพื่อประสิทธิภาพ แต่ \"ต้องใช้\" จริงๆ คือเมื่อ >5GB)"
     },
     {
       "q": "ทีมต้องการให้ object ทั้งหมดใน bucket อ่านได้แบบ public สำหรับเว็บไซต์ วิธีที่เหมาะสมที่สุดคืออะไร?",
@@ -605,15 +622,15 @@ const topic: Topic = {
       "explanation": "ชื่อ bucket ต้องเป็นตัวพิมพ์เล็ก/ตัวเลข/ขีดกลาง (ไม่มี underscore) ยาว 3-63 ตัวอักษร และ **globally unique** · ชื่อซ้ำเฉพาะใน account ไม่ใช่เงื่อนไขที่ถูก (ต้องไม่ซ้ำกับ bucket ของคนอื่นด้วย) · ไม่มีกฎให้ต้องมีจุด (จุดใช้ได้แต่มีข้อควรระวังกับ HTTPS) · ไม่มีกฎให้ขึ้นต้นด้วยรหัส Region"
     },
     {
-      "q": "ทีมต้อง upload ไฟล์ backup ขนาด 8 GB ไปยัง S3 ด้วย SDK แบบ single PUT request แต่ล้มเหลวทุกครั้ง ทั้งที่ขนาด object สูงสุดที่ S3 รองรับคือ 5 TB ควรแก้อย่างไร?",
+      "q": "ทีมต้อง upload ไฟล์ backup ขนาด 8 GB ไปยัง S3 ด้วย SDK แบบ single PUT request แต่ล้มเหลวทุกครั้ง ทั้งที่ขนาด object สูงสุดที่ S3 รองรับคือ 50 TB ควรแก้อย่างไร?",
       "options": [
-        "เพิ่ม timeout ของ SDK เพราะ single PUT รองรับ object ได้ถึง 5 TB",
+        "เพิ่ม timeout ของ SDK เพราะ single PUT รองรับ object ได้ถึง 50 TB",
         "ใช้ multipart upload เพราะ single PUT รองรับได้สูงสุด 5 GB",
-        "เปิด Transfer Acceleration ที่ bucket เพื่อยกเพดาน single PUT ขึ้นเป็น 5 TB",
+        "เปิด Transfer Acceleration ที่ bucket เพื่อยกเพดาน single PUT ขึ้นเป็น 50 TB",
         "ส่ง single PUT แบบแบ่งช่วงด้วย Range header หลายคำขอเข้า key เดียวกัน"
       ],
       "answerIndex": 1,
-      "explanation": "object ใหญ่สุดคือ **5 TB** แต่ **single PUT ได้สูงสุด 5 GB** ไฟล์ที่ใหญ่กว่านั้น **ต้องใช้ multipart upload** · timeout ไม่แก้ข้อจำกัดขนาด · Transfer Acceleration เร่งความเร็วแต่ไม่เปลี่ยนเพดานของ single PUT · PutObject ไม่รองรับการแบ่งช่วงด้วย Range header (Range ใช้กับการ GET)"
+      "explanation": "object ใหญ่สุดคือ **50 TB** (เดิม 5 TB) แต่ **single PUT ได้สูงสุด 5 GB** ไฟล์ที่ใหญ่กว่านั้น **ต้องใช้ multipart upload** · timeout ไม่แก้ข้อจำกัดขนาด · Transfer Acceleration เร่งความเร็วแต่ไม่เปลี่ยนเพดานของ single PUT · PutObject ไม่รองรับการแบ่งช่วงด้วย Range header (Range ใช้กับการ GET)"
     },
     {
       "q": "ผู้ใช้ PUT object ทับ key เดิมแล้ว GET ทันทีจากอีกเครื่องหนึ่ง ทีมกังวลว่าอาจได้ข้อมูลเก่าตามตำราเก่าที่บอกว่า overwrite เป็น eventual consistency ปัจจุบัน S3 ทำงานอย่างไร?",
@@ -827,15 +844,15 @@ const topic: Topic = {
       "explanation": "Bucket names must contain only lowercase letters, numbers, and hyphens, be 3-63 characters long, and be **globally unique** across all accounts and Regions, so rename the bucket to `company-logs-2026` · An Access Point alias is an additional name for an access point and does not lift the bucket naming restrictions · The quota applies to the number of buckets, not to the name format, and the name length is not the problem · The naming rules are the same in every Region, so changing Regions does not help"
     },
     {
-      "q": "A data engineering team at an insurance company runs a Python (boto3) script on an EC2 instance on Friday nights. The script uploads an 8 GB database backup file to Amazon S3 with a single `PutObject` call. The script fails every time, even though the network is stable and the IAM policy grants full `s3:PutObject` permissions. The team knows that S3 supports objects up to 5 TB and cannot understand the failure. What should the team do to resolve the issue?",
+      "q": "A data engineering team at an insurance company runs a Python (boto3) script on an EC2 instance on Friday nights. The script uploads an 8 GB database backup file to Amazon S3 with a single `PutObject` call. The script fails every time, even though the network is stable and the IAM policy grants full `s3:PutObject` permissions. The team knows that S3 supports objects up to 50 TB and cannot understand the failure. What should the team do to resolve the issue?",
       "options": [
         "Switch to a multipart upload, because a single `PutObject` call supports at most 5 GB",
-        "Increase the SDK read timeout and retry count, because a single `PutObject` call supports objects up to the 5 TB maximum object size",
+        "Increase the SDK read timeout and retry count, because a single `PutObject` call supports objects up to the 50 TB maximum object size",
         "Enable versioning on the destination bucket so that S3 splits large files into multiple versions during the upload",
         "Split the file into two parts and call `PutObject` on the same key for each part so that S3 concatenates the contents automatically"
       ],
       "answerIndex": 0,
-      "explanation": "The maximum object size is **5 TB**, but a single `PutObject` call supports at most **5 GB**, so an 8 GB file **must use multipart upload** (high-level SDK methods such as `upload_file` do this automatically) · Timeouts and retries do not raise the 5 GB limit · Versioning does not split files and has no effect on the size that can be uploaded in one PUT · Repeating a PUT to the same key overwrites the object and does not concatenate files"
+      "explanation": "The maximum object size is **50 TB** (previously 5 TB), but a single `PutObject` call supports at most **5 GB**, so an 8 GB file **must use multipart upload** (high-level SDK methods such as `upload_file` do this automatically) · Timeouts and retries do not raise the 5 GB limit · Versioning does not split files and has no effect on the size that can be uploaded in one PUT · Repeating a PUT to the same key overwrites the object and does not concatenate files"
     },
     {
       "q": "A startup's document-sharing application lets users overwrite a `profile.json` file in Amazon S3 from an API server. Another worker in the same Region issues a GET for the same file immediately after being notified. A senior developer cites older documentation and warns that the worker might read stale data. The developer proposes adding a 5-second sleep before every GET, and the team does not want to change the architecture. Which statement correctly describes the current behavior of S3?",

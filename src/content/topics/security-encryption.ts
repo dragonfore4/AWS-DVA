@@ -285,6 +285,11 @@ const topic: Topic = {
           "variant": "tip",
           "body": "เจอ scenario **'GenerateDataKey/Decrypt โดน ThrottlingException ภายใต้โหลดสูง'** สองคำตอบที่ถูกบ่อยคือ (1) **implement exponential backoff** และ (2) **request a quota increase** หรือใช้ **Data Key Caching** ลดจำนวน calls",
           "title": "Tips สำหรับการสอบ"
+        },
+        {
+          "type": "subCard",
+          "title": "GenerateRandom",
+          "desc": "API `GenerateRandom` ของ KMS คืน **random byte string ที่ปลอดภัยเชิง cryptography** (ต้องระบุ `NumberOfBytes` 1-1024) โดยปกติสร้างใน KMS แต่ระบุ `CustomKeyStoreId` เพื่อให้สร้างใน **CloudHSM cluster** ของ custom key store ได้ (ต้องอยู่สถานะ CONNECTED)"
         }
       ]
     },
@@ -498,7 +503,7 @@ const topic: Topic = {
               "8 KB"
             ],
             [
-              "Parameter policies (TTL/expiration)",
+              "Parameter policies (`Expiration` / `ExpirationNotification` / `NoChangeNotification`)",
               "ไม่มี",
               "มี"
             ],
@@ -549,7 +554,8 @@ const topic: Topic = {
             "**Automatic rotation**: ตั้งให้หมุน secret ทุก N วัน Secrets Manager เรียก **Lambda** ที่ทำหน้าที่สร้าง credential ใหม่และอัปเดตทั้งใน secret และใน database",
             "**Native integration กับ RDS/Aurora**: มี Lambda rotation template ให้เลย ไม่ต้องเขียน rotation logic เอง",
             "เข้ารหัสด้วย **KMS** อัตโนมัติ (ใช้ aws/secretsmanager หรือ CMK ของคุณ)",
-            "Multi-region replication ของ secret รองรับ (สำหรับ DR / global apps)"
+            "Multi-region replication ของ secret รองรับ (สำหรับ DR / global apps) — replica แก้ไขแยกจาก primary ไม่ได้ (ยกเว้น KMS key) แต่ **promote replica เป็น standalone secret** ได้ เพื่อใช้เป็น DR เมื่อ primary ใช้ไม่ได้ หรือเพื่อเปิด rotation ให้ replica (หลัง promote จะไม่ sync จาก primary อีก และต้องแก้ app ให้ชี้ไป secret ใหม่)",
+            "**RDS-managed master password**: ใส่ `--manage-master-user-password` (API: `ManageMasterUserPassword`) ตอน create/modify DB instance ให้ RDS สร้างและดูแล master password ใน Secrets Manager ตลอด lifecycle เอง โดยเลือกเข้ารหัสด้วย customer managed key ได้"
           ]
         },
         {

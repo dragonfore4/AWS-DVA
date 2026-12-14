@@ -425,6 +425,7 @@ const topic: Topic = {
           "items": [
             "**องค์ประกอบ**: application, **deployment group** (เลือก instance ด้วย tag หรือ ASG), **deployment configuration**, **revision** (appspec + code), **IAM service role** (ให้ CodeDeploy เรียก API) และ **instance profile** (ให้ agent อ่าน S3)",
             "**CodeDeploy agent** บน instance เป็นฝ่าย **poll** หา deployment และดึง revision จาก S3/GitHub",
+            "ติดตั้ง/อัปเดต agent อัตโนมัติได้ผ่าน **AWS Systems Manager** (Distributor package ตั้ง schedule ติดตั้งเวอร์ชันใหม่ได้) — agent ต้องมีบน instance ก่อน CodeDeploy จะ deploy ได้",
             "**Custom config** เช่น `minimum healthy hosts = 75%` และถ้า instance ล้มเหลว deploy ครั้งถัดไปจะทำ **instance ที่ล้มเหลวก่อน**",
             "**ผูกกับ ASG**: instance ใหม่ที่ ASG เปิดจะถูก deploy อัตโนมัติ  |  **blue/green** จะสร้าง **ASG ใหม่** และ **ต้องมี Load Balancer**",
             "ใน hook script ใช้ตัวแปร **`DEPLOYMENT_GROUP_NAME`** ได้"
@@ -454,6 +455,9 @@ const topic: Topic = {
           "items": [
             "สามารถตั้งเป็น **proxy ของ public repository** (เช่น npmjs, PyPI, Maven Central) — เมื่อขอ package ที่ไม่มี จะดึงจาก upstream มา cache ไว้",
             "ควบคุมสิทธิ์ด้วย **IAM** และ **resource policies (domain/repository policy)**",
+            "โครงสร้าง: **domain** เป็นตัวรวม **repository** หลายตัว (ชื่อ repository ซ้ำกันได้ข้าม domain แต่ต้องไม่ซ้ำใน domain เดียว, สร้าง repository โดยไม่มี domain ไม่ได้ และย้าย repository ข้าม domain ไม่ได้) — AWS แนะนำให้มี production domain เดียวให้ทั้งองค์กรแชร์ package",
+            "**Resource policy ระดับ repository**: principal หนึ่ง **อ่านได้ทุก package หรือไม่ได้เลย** (`codeartifact:ReadFromRepository` ใช้กับ repository เท่านั้น ระบุ ARN ของ package แยกไม่ได้)",
+            "ข้าม account: ถ้า domain เป็นของอีก account ต้องระบุ **domain owner ID** คู่กับชื่อ domain ทั้งใน CLI และ console",
             "Integrate กับ **CodeBuild** เพื่อดึง dependency ภายในขั้น build อย่างปลอดภัย",
             "**EventBridge** สามารถ trigger เมื่อมี package version ใหม่ถูก publish (เช่น trigger pipeline ให้ build ใหม่)"
           ]

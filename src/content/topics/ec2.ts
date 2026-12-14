@@ -396,7 +396,7 @@ const topic: Topic = {
         {
           "type": "subCard",
           "title": "Reserved Instances (RI)",
-          "desc": "Commit **1 หรือ 3 ปี** ส่วนลดสูงสุด ~72%. **Standard RI** ส่วนลดมากแต่ยืดหยุ่นน้อย. **Convertible RI** เปลี่ยน instance attributes ได้แต่ส่วนลดน้อยกว่า. เหมาะกับ workload steady ระยะยาว เช่น database"
+          "desc": "Commit **1 หรือ 3 ปี** ส่วนลดสูงสุด ~72%. **Standard RI** ส่วนลดมากแต่ยืดหยุ่นน้อย. **Convertible RI** เปลี่ยน instance attributes ได้แต่ส่วนลดน้อยกว่า. เหมาะกับ workload steady ระยะยาว เช่น database. **Payment options**: All Upfront / Partial Upfront / No Upfront (จ่ายล่วงหน้ามากกว่า = ส่วนลดมากกว่า). **Scope**: **Regional** RI ใช้ส่วนลดกับ instance ใน AZ ไหนก็ได้ของ Region แต่ **ไม่จอง capacity**, **Zonal** RI ผูก AZ เดียวและ **จอง capacity** ใน AZ นั้น (ราคาเท่ากัน). ส่วนลดใช้กับ On-Demand instance ที่ attribute ตรง (instance type, Region ฯลฯ). RI ไม่ต่ออายุเอง หมดอายุแล้วคิด On-Demand. ขาย Standard RI ที่ไม่ใช้ต่อได้ใน **Reserved Instance Marketplace**"
         },
         {
           "type": "subCard",

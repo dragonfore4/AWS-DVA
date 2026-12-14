@@ -353,7 +353,7 @@ const topic: Topic = {
             [
               "ระยะเวลา setup",
               "เร็ว (ไม่กี่นาที-ชั่วโมง)",
-              "นาน (หลายสัปดาห์ ต้อง provision physical)"
+              "นาน (หลายสัปดาห์ถึงหลายเดือน ต้อง provision physical)"
             ],
             [
               "Bandwidth/Latency",

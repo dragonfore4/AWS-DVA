@@ -152,6 +152,23 @@ const topic: Topic = {
           "variant": "tip",
           "body": "โจทย์บอกว่า traffic **unpredictable/spiky** หรือไม่อยากจัดการ capacity เลย -> ตอบ **On-Demand**. โจทย์บอก traffic **คาดการณ์ได้/สม่ำเสมอ** และต้องการประหยัดค่าใช้จ่าย -> ตอบ **Provisioned + Auto Scaling**",
           "title": "Tips สำหรับการสอบ"
+        },
+        {
+          "type": "heading",
+          "text": "Table Classes: Standard vs Standard-IA"
+        },
+        {
+          "type": "paragraph",
+          "text": "นอกจาก capacity mode แล้ว ทุก table ยังมี **table class** อีกแกนหนึ่งที่กำหนดโครงสร้างราคา (แยกจาก Provisioned/On-Demand และใช้ร่วมกันได้)"
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            "**DynamoDB Standard** (default): ค่า throughput (read/write) ถูกกว่า เหมาะเมื่อ **throughput เป็นต้นทุนหลัก** — AWS แนะนำสำหรับ workload ส่วนใหญ่",
+            "**DynamoDB Standard-IA (Infrequent Access)**: ค่า **storage ถูกกว่า** แต่ค่า read/write แพงกว่า เหมาะกับ table ที่ข้อมูลเยอะแต่ถูกเข้าถึงน้อย เช่น application log, ประวัติ order เก่า (**storage เป็นต้นทุนหลัก**) — ถ้าค่า storage เกิน **50%** ของค่า throughput ใน Standard การย้ายไป Standard-IA ช่วยลดค่าใช้จ่ายรวมได้",
+            "performance, durability และ availability **เท่ากัน**; ใช้ API และ endpoint เดิม **ไม่ต้องแก้โค้ด**; ใช้ร่วมกับ auto scaling, on-demand, TTL, backup, PITR, GSI ได้",
+            "**GSI/LSI ใช้ table class เดียวกับ table**; **เปลี่ยน class ภายหลังได้** (Console/CLI/SDK/CloudFormation) โดย table ยังใช้งานได้ตามปกติ แต่เปลี่ยนได้ **ไม่เกิน 2 ครั้งใน 30 วัน**"
+          ]
         }
       ]
     },
@@ -804,6 +821,33 @@ const topic: Topic = {
             "**ล้างทั้ง table**: **DeleteTable แล้วสร้างใหม่** (เร็วและถูกกว่า Scan + DeleteItem ทีละ item มาก)",
             "**คัดลอก table**: backup/restore, export/import ผ่าน S3",
             "**DynamoDB Streams -> Kinesis Data Streams** ส่งต่อได้ | **TTL attribute** ต้องเป็น Number"
+          ]
+        },
+        {
+          "type": "heading",
+          "text": "Global Tables (multi-Region, multi-active)"
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            "ทำ **replication ข้าม Region อัตโนมัติ** โดยไม่ต้องสร้างระบบ replicate เอง — **replica ใดก็รับทั้ง read และ write ได้** (multi-active) ใช้ API เดิม ไม่ต้องแก้แอป เหมาะกับ high availability / disaster recovery และ latency ต่ำใกล้ผู้ใช้ทั่วโลก",
+            "ถ้า Region หนึ่งมีปัญหา แอปย้าย traffic ไป replica ใน Region อื่นได้",
+            "ถ้าแก้ item เดียวกันต่าง Region พร้อมกัน ใช้ **last writer wins** ตัดสิน; โหมด consistency เริ่มต้นคือ **MREC (multi-Region eventual consistency)** และมี **MRSC (multi-Region strong consistency)** ให้เลือกตอนสร้าง (เปลี่ยนทีหลังไม่ได้)",
+            "**Transaction** การันตี ACID เฉพาะใน **Region ที่เขียนต้นทาง** ไม่ข้าม Region | CloudWatch metric ของ global table คือ **`ReplicationLatency`**"
+          ]
+        },
+        {
+          "type": "heading",
+          "text": "DynamoDB Local (พัฒนาและทดสอบในเครื่อง)"
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            "**DynamoDB Local** คือ DynamoDB เวอร์ชันดาวน์โหลดที่รัน **ในเครื่อง** (ดาวน์โหลดเป็น JAR ต้องมี JRE, Apache Maven dependency หรือ Docker image) ไว้ **พัฒนา/ทดสอบเท่านั้น** ไม่ใช้บน production — ประหยัดค่า throughput, storage, data transfer และไม่ต้องต่ออินเทอร์เน็ต",
+            "ใช้งานโดยชี้ endpoint ไปที่ **`http://localhost:8000`** (port default 8000, เปลี่ยนด้วย `-port`) เช่น `aws dynamodb list-tables --endpoint-url http://localhost:8000` — AWS CLI ต้องใส่ `--endpoint-url` **ทุกคำสั่ง**; ตอนขึ้น production แค่เอา local endpoint ออกจากโค้ด",
+            "option ที่ควรรู้: **`-inMemory`** (เก็บใน memory ข้อมูลหายเมื่อหยุด), **`-sharedDb`** (ใช้ไฟล์ database ไฟล์เดียวร่วมกัน), **`-dbPath`**",
+            "**ข้อต่างจาก web service**: ค่า provisioned throughput ถูก **ละเลย**, ไม่รองรับ **PITR**, ไม่รองรับ tagging, parallel `Scan` ไม่รองรับ, ไม่ throw `TransactionConflictException`",
+            "ใช้คู่กับ **AWS SAM CLI** ได้: `sam local invoke` รัน Lambda ใน Docker container ในเครื่อง และ option `--docker-network` ให้ container ของ Lambda ต่อเข้า Docker network เดียวกับ container ของ DynamoDB Local ได้ ส่วน `sam local generate-event dynamodb ...` สร้าง event จำลองของ DynamoDB Streams ไว้ทดสอบ Lambda"
           ]
         }
       ]

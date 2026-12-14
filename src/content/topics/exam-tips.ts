@@ -342,9 +342,10 @@ const topic: Topic = {
           "type": "bulletList",
           "items": [
             "หลังกด submit จะเห็นสถานะ **pass/fail เบื้องต้น** ที่หน้าจอ",
-            "**Score report อย่างเป็นทางการ** มาทีหลังใน AWS Certification account (ปกติภายในไม่กี่วัน) พร้อม section-level feedback ว่า domain ไหน meet/needs improvement",
+            "**Score report อย่างเป็นทางการ** มาทีหลังใน AWS Certification account (ภายใน **5 วันทำการ** หลังสอบเสร็จ ตามนโยบาย AWS Certification) พร้อม section-level feedback ว่า domain ไหน meet/needs improvement",
             "ผ่านแล้วได้ **digital badge** (ผ่าน Credly) และสิทธิ์ส่วนลด exam ถัดไป (เคยมี 50% retake/discount voucher)",
-            "Certification มีอายุ **3 ปี** ต้อง recertify ก่อนหมดอายุ"
+            "Certification มีอายุ **3 ปี** ต้อง recertify ก่อนหมดอายุ",
+            "ถ้าสอบไม่ผ่าน ต้องรอ **14 วัน (calendar days)** ก่อนสอบใหม่ ไม่จำกัดจำนวนครั้ง แต่ต้องจ่ายค่าสอบเต็มทุกครั้ง; สอบผ่านแล้วสอบข้อสอบเวอร์ชันเดิมซ้ำไม่ได้ภายใน 2 ปี"
           ]
         },
         {

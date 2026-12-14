@@ -148,6 +148,7 @@ const topic: Topic = {
             "**Languages**: Go, Java (SE และ Tomcat), .NET (Core บน Linux, .NET บน Windows Server), Node.js, PHP, Python, Ruby",
             "**Web servers/containers**: Tomcat, Nginx, Passenger",
             "**Docker**: Single Container Docker และ Multi-container (ECS managed)",
+            "ชื่อ platform ปัจจุบันบน Amazon Linux 2023 ในหน้า supported platforms: **Docker** (มี nginx proxy) และ **ECS** (\"running ECS\" = multi-container ที่รันบน ECS) — ข้อสอบยังอาจใช้ชื่อเก่า Single/Multi-container Docker",
             "ถ้าไม่มี platform ที่ต้องการ -> สร้าง **Custom Platform** (ใช้ Packer)"
           ]
         },

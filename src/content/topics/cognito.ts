@@ -74,7 +74,8 @@ const topic: Topic = {
           "type": "bulletList",
           "items": [
             "**Adaptive authentication**: Cognito ให้ **risk score** จาก IP, user agent, ระยะห่างทางภูมิศาสตร์ แล้วตอบสนองได้ 4 แบบ: **Allow, Optional MFA, Require MFA, Block**",
-            "รองรับ **compromised credentials check** (ตรวจรหัสผ่านที่รั่วไหลจากที่อื่นแล้วบล็อกหรือบังคับ MFA)"
+            "รองรับ **compromised credentials check** (ตรวจรหัสผ่านที่รั่วไหลจากที่อื่นแล้วบล็อกหรือบังคับ MFA)",
+            "Cognito จัดระดับ risk ของแต่ละ session เป็น **High / Medium / Low / No Risk** แล้วเลือก action ต่อระดับได้ และ **publish metrics ไปที่ CloudWatch**. ส่ง user activity log ออกไป **CloudWatch Logs, S3 หรือ Data Firehose** ได้. ปัจจุบัน AWS เรียกชุดฟีเจอร์นี้ว่า **threat protection** (เดิมคือ Advanced Security)"
           ]
         }
       ]
@@ -133,6 +134,14 @@ const topic: Topic = {
           "variant": "warn",
           "body": "JWT token จาก CUP **ไม่ใช่ AWS credentials** จึงเรียก AWS API (S3/DynamoDB) โดยตรงไม่ได้ ถ้าต้องการเข้าถึง AWS resources ต้องนำ token ไปแลกเป็น temporary credentials ผ่าน **Identity Pool + STS** ก่อน",
           "title": "กับดักข้อสอบ"
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            "ID token และ access token เป็น JWT ที่เข้ารหัสแบบ **base64url** (header.payload.signature) ถอดเป็น JSON อ่านได้ ส่วน **refresh token ถูกเข้ารหัส** อ่านไม่ได้ มีแต่ User Pool เปิดอ่านได้",
+            "ฝั่ง backend ต้อง **verify signature** ของ JWT ก่อนเชื่อ claims โดยใช้ public key ใน JWKS ที่ `https://cognito-idp.<region>.amazonaws.com/<userPoolId>/.well-known/jwks.json` (endpoint นี้ **ไม่ได้อยู่บน custom/prefix domain** ของ User Pool)",
+            "API Gateway Cognito authorizer ทำขั้นตอน verify นี้ให้อัตโนมัติ ไม่ต้องเขียนโค้ดเอง"
+          ]
         }
       ]
     },
@@ -144,6 +153,14 @@ const topic: Topic = {
         {
           "type": "paragraph",
           "text": "**Hosted UI** เป็นหน้าเว็บ sign-in/sign-up สำเร็จรูปที่ AWS host ให้ ปรับแต่ง logo และ CSS ได้ ใช้ **custom domain** ได้ (ต้องมี ACM certificate ใน us-east-1) และรองรับ social/SAML/OIDC federation ในตัว ช่วยลดงานสร้าง frontend authentication"
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            "User Pool domain มี 2 แบบ: **Cognito prefix domain** (ชื่อห้ามมีคำว่า `aws`, `amazon`, `cognito`) หรือ **custom domain** ของเราเอง ซึ่งต้องจัดการ SSL certificate และ DNS เอง",
+            "domain เดียวกันนี้ host ทั้งหน้า login (managed login / classic hosted UI) และ OIDC endpoints อย่าง `authorize`, `token`, `userInfo`",
+            "domain ใหม่/ที่แก้ไขอาจใช้เวลา propagate (custom domain ใหม่ได้ถึง 1 ชั่วโมง) จึงอย่าตกใจถ้าเปิดไม่ได้ทันที"
+          ]
         },
         {
           "type": "paragraph",
@@ -350,7 +367,9 @@ const topic: Topic = {
           "type": "bulletList",
           "items": [
             "**IAM role ของ Identity Pool** ต้องมี **trust policy** ให้ **`cognito-identity.amazonaws.com`** assume ผ่าน `sts:AssumeRoleWithWebIdentity` พร้อมเงื่อนไข **`aud`** = identity pool ID (และ `amr` = authenticated/unauthenticated)",
-            "**Developer authenticated identities**: ใช้ระบบล็อกอินของเราเอง (custom login server) เป็น provider ของ Identity Pool"
+            "**Developer authenticated identities**: ใช้ระบบล็อกอินของเราเอง (custom login server) เป็น provider ของ Identity Pool",
+            "**Rules-based mapping**: แต่ละ rule = claim + match type (**Equals / NotEqual / StartsWith / Contains**) + value + IAM role. ประเมินตามลำดับ และใช้ role ของ **rule แรกที่ match**; ตั้งได้สูงสุด **25 rules ต่อ provider**. ถ้าไม่มี rule ใดตรง ให้เลือกได้ว่าจะ **ใช้ default authenticated role** หรือ **Deny request**",
+            "ระวัง: ห้าม map claim ที่ **user แก้เองได้** ไปยัง role สิทธิ์สูง เพราะ user จะให้ตัวเองได้ role นั้น. ถ้าใช้ role จาก group ของ User Pool ต้องเลือก **Choose role from token** ที่ Identity Pool"
           ]
         }
       ]

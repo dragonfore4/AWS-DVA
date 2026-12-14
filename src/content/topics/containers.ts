@@ -374,7 +374,8 @@ const topic: Topic = {
             "**Environment variables (plain)** — กำหนดตรง ๆ ใน task definition ผ่าน field `environment` สำหรับค่าที่ไม่เป็นความลับ",
             "**SSM Parameter Store** — ใช้ field `secrets` ดึง parameter (รวม SecureString) มาเป็น env var ตอน start container เหมาะกับ API keys, config, password ทั่วไป",
             "**Secrets Manager** — ใช้ field `secrets` เช่นกัน เหมาะกับ DB credentials ที่ต้องการ **automatic rotation**",
-            "ECS ดึง secret ตอน **container start** โดยใช้ **Task Execution Role** ที่ต้องมีสิทธิ์อ่าน parameter/secret และ decrypt KMS"
+            "ECS ดึง secret ตอน **container start** โดยใช้ **Task Execution Role** ที่ต้องมีสิทธิ์อ่าน parameter/secret และ decrypt KMS",
+            "**Environment files จาก S3** — ใส่ `environmentFiles` (`type: s3`) ชี้ไฟล์ `.env` (UTF-8, บรรทัดละ `VARIABLE=VALUE`) เพื่อ inject env vars แบบ bulk ได้สูงสุด **10 ไฟล์ต่อ task definition** ต้องให้ **Task Execution Role** อ่าน S3 ได้, Fargate ต้อง platform 1.4.0+ และใช้กับ Windows container ไม่ได้ ค่าใน `environment` ชนะค่าในไฟล์ ส่วนไฟล์ที่ตัวแปรซ้ำกันใช้ค่าจากไฟล์แรก (ไม่เหมาะกับ secret ให้ใช้ Secrets Manager / SSM)"
           ]
         },
         {
@@ -436,7 +437,8 @@ const topic: Topic = {
           "items": [
             "**Strategies**: **binpack** (อัดให้เต็ม instance เพื่อประหยัดค่า), **random**, **spread** (กระจายตาม AZ/instance เพื่อ availability)",
             "**Constraints**: **distinctInstance** (ห้าม task อยู่ instance เดียวกัน), **memberOf** (เงื่อนไขด้วย Cluster Query Language)",
-            "**Fargate** ไม่ต้องกังวลเรื่อง placement"
+            "**Fargate** ไม่ต้องกังวลเรื่อง placement",
+            "**Strategy เป็น best effort** (ถ้าตัวเลือกดีที่สุดไม่ว่าง ECS ก็ยังพยายามวาง task) แต่ **constraint มีผลบังคับ** ถ้าไม่ผ่าน task จะค้างสถานะ `PENDING`"
           ]
         },
         {

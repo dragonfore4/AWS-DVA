@@ -11,8 +11,63 @@ const topic: Topic = {
   "readMin": 11,
   "sections": [
     {
-      "id": "iam-overview",
+      "id": "aws-basics",
       "no": "01",
+      "title": "AWS Global Infrastructure & ภาพรวม",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "text": "โครงสร้างพื้นฐานของ AWS แบ่งเป็น 3 ชั้นที่ต้องแยกให้ออก: **Region** (กลุ่ม data center ในพื้นที่ทางภูมิศาสตร์หนึ่ง เช่น `us-east-1`, `ap-southeast-1`), **Availability Zone (AZ)** (ส่วนย่อยของ Region) และ **Edge Location / Point of Presence (PoP)** (จุดกระจาย content ใกล้ผู้ใช้ ใช้โดย CloudFront และ Route 53)"
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            "**Region** — แต่ละ Region แยกอิสระจากกัน และข้อมูลที่เก็บใน Region หนึ่งจะ **ไม่ถูกย้ายออกไป Region อื่นเอง** นอกจากเราสั่ง (เช่น เปิด replication)",
+            "**Availability Zone** — ตามเอกสาร AWS แต่ละ Region มี AZ **อย่างน้อย 3 แห่ง** (บาง Region มีมากกว่า เช่น `us-east-1` มี 6) AZ คือ data center หนึ่งแห่งหรือมากกว่า ที่มีไฟฟ้า เครือข่าย และการเชื่อมต่อแยกกัน อยู่ห่างกันพอจะไม่พังพร้อมกันจากภัยพิบัติ แต่เชื่อมกันด้วยเครือข่าย latency ต่ำ จึงใช้ multi-AZ เพื่อ high availability ได้",
+            "**Edge Location / PoP** — ไม่ใช่ที่รัน EC2 ทั่วไป ใช้ส่ง content ให้ผู้ใช้ด้วย latency ต่ำ (เช่น cache ของ CloudFront)"
+          ]
+        },
+        {
+          "type": "heading",
+          "text": "เลือก Region อย่างไร"
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            "**Compliance / data governance** — กฎหมายหรือนโยบายบังคับให้ข้อมูลอยู่ในประเทศ/ภูมิภาคใด เป็นเกณฑ์แรกที่ต้องดู",
+            "**Latency** — เลือก Region ใกล้ผู้ใช้ส่วนใหญ่",
+            "**Service availability** — บริการและฟีเจอร์ใหม่ไม่ได้มีครบทุก Region",
+            "**Pricing** — ราคาแต่ละบริการต่างกันตาม Region"
+          ]
+        },
+        {
+          "type": "callout",
+          "variant": "tip",
+          "title": "ชื่อ AZ ไม่ใช่ตัวระบุตำแหน่งจริงเสมอไป",
+          "body": "ชื่อ AZ คือรหัส Region + ตัวอักษร เช่น `ap-southeast-1a` แต่สำหรับบัญชีเก่า (สร้างก่อน พ.ย. 2025) ใน Region รุ่นเก่า AWS **สุ่ม map ชื่อ → AZ จริงต่างกันในแต่ละ account** `us-east-1a` ของสอง account อาจเป็นคนละ data center ถ้าต้องการอ้างตำแหน่งจริงที่ตรงกันข้าม account ให้ใช้ **AZ ID** เช่น `use1-az1` (ดูได้ด้วย `aws ec2 describe-availability-zones`)"
+        },
+        {
+          "type": "heading",
+          "text": "Global vs Region-scoped services"
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            "**Global**: **IAM**, **Route 53**, **CloudFront**, **AWS WAF (สำหรับ CloudFront)** — resource ไม่ผูกกับ Region (control plane ของบริการเหล่านี้อยู่ที่ `us-east-1` แต่ data plane กระจายทั่วโลก)",
+            "**Region-scoped (ส่วนใหญ่)**: **EC2**, **Lambda**, **Elastic Beanstalk**, **S3** (bucket ชื่อ unique ทั้งโลก แต่ข้อมูลอยู่ใน Region ที่เลือก), **DynamoDB** ฯลฯ — สร้างใน Region ไหนก็เห็นเฉพาะ Region นั้น ต้องเลือก Region ที่มุมขวาบนของ Console ให้ถูก"
+          ]
+        },
+        {
+          "type": "callout",
+          "variant": "warn",
+          "title": "กับดักข้อสอบ: ของหายหลังสลับ Region",
+          "body": "ถ้าเปิด EC2/Lambda ไม่เจอใน Console มักเป็นเพราะ **อยู่ผิด Region** ไม่ใช่ resource ถูกลบ ส่วน IAM users/roles จะเห็นทุก Region เพราะเป็น global"
+        }
+      ]
+    },
+    {
+      "id": "iam-overview",
+      "no": "02",
       "title": "ภาพรวม IAM — Global Service",
       "blocks": [
         {
@@ -52,7 +107,7 @@ const topic: Topic = {
     },
     {
       "id": "policy-structure",
-      "no": "02",
+      "no": "03",
       "title": "โครงสร้าง IAM Policy (JSON)",
       "blocks": [
         {
@@ -93,7 +148,7 @@ const topic: Topic = {
     },
     {
       "id": "policy-types",
-      "no": "03",
+      "no": "04",
       "title": "ประเภทของ Policy: Managed vs Inline vs Customer-managed",
       "blocks": [
         {
@@ -166,7 +221,7 @@ const topic: Topic = {
     },
     {
       "id": "identity-vs-resource",
-      "no": "04",
+      "no": "05",
       "title": "Identity-based vs Resource-based Policies",
       "blocks": [
         {
@@ -217,7 +272,7 @@ const topic: Topic = {
     },
     {
       "id": "evaluation-logic",
-      "no": "05",
+      "no": "06",
       "title": "Policy Evaluation Logic & Explicit Deny",
       "blocks": [
         {
@@ -256,7 +311,7 @@ const topic: Topic = {
     },
     {
       "id": "mfa",
-      "no": "06",
+      "no": "07",
       "title": "MFA (Multi-Factor Authentication)",
       "blocks": [
         {
@@ -286,7 +341,7 @@ const topic: Topic = {
     },
     {
       "id": "access-keys-cli-sdk",
-      "no": "07",
+      "no": "08",
       "title": "Access Keys, AWS CLI & SDK",
       "blocks": [
         {
@@ -352,7 +407,7 @@ const topic: Topic = {
     },
     {
       "id": "cloudshell",
-      "no": "08",
+      "no": "09",
       "title": "AWS CloudShell",
       "blocks": [
         {
@@ -380,7 +435,7 @@ const topic: Topic = {
     },
     {
       "id": "iam-roles",
-      "no": "09",
+      "no": "10",
       "title": "IAM Roles สำหรับ Services (EC2 & AWS Services)",
       "blocks": [
         {
@@ -431,7 +486,7 @@ const topic: Topic = {
     },
     {
       "id": "credentials-report-access-advisor",
-      "no": "10",
+      "no": "11",
       "title": "IAM Credentials Report & Access Advisor",
       "blocks": [
         {
@@ -478,7 +533,7 @@ const topic: Topic = {
     },
     {
       "id": "best-practices",
-      "no": "11",
+      "no": "12",
       "title": "IAM Best Practices & Least Privilege",
       "blocks": [
         {
@@ -517,7 +572,7 @@ const topic: Topic = {
     },
     {
       "id": "shared-responsibility",
-      "no": "12",
+      "no": "13",
       "title": "Shared Responsibility Model สำหรับ IAM & สรุป CLI ที่ควรรู้",
       "blocks": [
         {
