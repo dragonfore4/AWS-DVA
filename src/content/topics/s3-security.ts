@@ -26,7 +26,7 @@ const topic: Topic = {
             "**SSE-KMS** — AWS KMS-Managed Keys: ควบคุม key เองและ audit การใช้งานผ่าน **CloudTrail**",
             "**DSSE-KMS** — Dual-layer Server-Side Encryption with KMS: เข้ารหัส 2 ชั้น",
             "**SSE-C** — Customer-Provided Keys: ลูกค้าส่ง encryption key มาเองในแต่ละ request",
-            "**Client-Side Encryption** — เข้ารหัสฝั่ง client เองก่อน upload (ใช้ Amazon S3 Client-Side Encryption Library)"
+            "**Client-Side Encryption** — เข้ารหัสฝั่ง client เองก่อน upload (ใช้ **Amazon S3 Encryption Client** — คอร์สเรียกว่า Client-Side Encryption Library)"
           ]
         },
         {
@@ -59,8 +59,13 @@ const topic: Topic = {
         },
         {
           "type": "subCard",
+          "title": "KMS request quota ต่อ Region",
+          "desc": "ทุก upload/download ที่ใช้ SSE-KMS เรียก `GenerateDataKey` / `Decrypt` ซึ่งนับเข้า **shared quota ของ cryptographic operations ต่อ Region** — ตามเอกสาร KMS คือ **5,500, 10,000 หรือ 50,000 req/s แล้วแต่ Region** (สไลด์คอร์สเก่ายังเขียน 30,000) เกินแล้วโดน throttle ขอเพิ่มได้ผ่าน **Service Quotas**"
+        },
+        {
+          "type": "subCard",
           "title": "DSSE-KMS (Dual-layer)",
-          "desc": "**Dual-layer** server-side encryption ด้วย KMS — เข้ารหัสข้อมูลสองชั้นเพื่อให้ตรงตามข้อกำหนด compliance ที่เข้มงวด (เช่นงานภาครัฐ)"
+          "desc": "**Dual-layer** server-side encryption ด้วย KMS — เข้ารหัสข้อมูลสองชั้นเพื่อให้ตรงตามข้อกำหนด compliance ที่เข้มงวด (เช่นงานภาครัฐ) ชั้นแรกใช้ data key จาก **KMS** ชั้นที่สองเข้ารหัสซ้ำด้วย AES-256 key อีกตัวที่ **S3 จัดการ** (header `aws:kms:dsse`) แลกกับ **latency สูงขึ้นเล็กน้อยและค่าใช้จ่ายมากกว่า SSE-KMS**"
         },
         {
           "type": "callout",
@@ -149,7 +154,8 @@ const topic: Topic = {
             "**ลำดับการประเมิน:** Bucket Policy ถูกประเมิน **ก่อน** Default Encryption setting",
             "ใช้ policy แบบ **Deny PutObject** ถ้า header การเข้ารหัสไม่ตรงเงื่อนไข",
             "เงื่อนไขใช้ key เช่น `s3:x-amz-server-side-encryption` หรือ `s3:x-amz-server-side-encryption-aws-kms-key-id`",
-            "บังคับ SSE-C ได้ด้วยการเช็ค `s3:x-amz-server-side-encryption-customer-algorithm`"
+            "บังคับ SSE-C ได้ด้วยการเช็ค `s3:x-amz-server-side-encryption-customer-algorithm`",
+            "**บังคับ HTTPS:** ใช้ bucket policy แบบ **Deny** เมื่อ condition `aws:SecureTransport` เป็น `false` (ปฏิเสธ request ที่มาทาง HTTP) — ทาง HTTP ข้อมูลไม่ถูกเข้ารหัสระหว่างทาง ส่วน HTTPS (TLS) ป้องกันการดักฟัง/แก้ traffic"
           ]
         },
         {
@@ -194,7 +200,7 @@ const topic: Topic = {
         {
           "type": "subCard",
           "title": "S3 MFA Delete",
-          "desc": "บังคับใส่รหัส **MFA** เมื่อจะ **ลบ object version ถาวร** หรือปิด versioning เพื่อกันการลบโดยไม่ตั้งใจ/ประสงค์ร้าย ต้องเปิด **versioning** ก่อน และเปิด/ปิดได้เฉพาะ **root account** ผ่าน **CLI** เท่านั้น"
+          "desc": "บังคับใส่รหัส **MFA** เมื่อจะ **ลบ object version ถาวร** หรือปิด versioning เพื่อกันการลบโดยไม่ตั้งใจ/ประสงค์ร้าย ต้องเปิด **versioning** ก่อน และเปิด/ปิดได้เฉพาะ **root account** ผ่าน **CLI/API** เท่านั้น (Console ทำไม่ได้) เมื่อเปิดแล้วต้องใช้ MFA ทั้งตอน **ลบ version ถาวร** และตอน **เปลี่ยนสถานะ versioning** ส่วนการเปิด versioning เองทำได้โดยผู้มีสิทธิ์ ไม่ต้องใช้ MFA และใช้ร่วมกับ **lifecycle configuration ไม่ได้**"
         },
         {
           "type": "subCard",

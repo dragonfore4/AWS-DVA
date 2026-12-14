@@ -427,3 +427,22 @@ Result: 29 topics, 740 questions; `npm run build` passes; structural check 0 pro
 **Review of the hardest set.** Three reviewers read all 693 questions and checked claims on docs; fixes included: Elastic Beanstalk Custom Platform is retired; S3 Inventory has no user metadata (S3 Metadata tables do); `Fn::Map` does not exist; CloudFront has an optional Anycast static IP; Route 53 geoproximity records no longer require Traffic Flow; Lambda max timeout is 30 minutes; Function URLs need both InvokeFunctionUrl and InvokeFunction (Oct 2025); S3 server access logs can go to CloudWatch Logs (a reviewer claimed otherwise; docs checked and the question kept).
 
 **Mid set.** Re-reviewed per topic (235 of 693 questions edited). **Not verified:** several claims were only reviewed from lesson text or memory (see agent notes: Lambda@Edge cache behaviour, CloudFront OAC/KMS, Cognito threat-protection naming, SNS 1 MiB size, EB AL2 retirement date). Multiple-response ("Choose TWO") questions are still not supported. Mobile test used headless Chrome, not a real iPhone.
+
+---
+
+## Round 9 — Gap check against the course slides (Dec 2026)
+
+**Method.** The course slides (908 pages, `AWS Certified Developer Slides v46.pdf`, personal use only, not committed) were split into 30 chapters and compared with each topic file by four read-only agents. The first reports were produced by keyword search and contained false "missing" items (e.g. `aws:SecureTransport`, `States.Permissions`, `ECS_ENABLE_TASK_IAM_ROLE` were already in the site), so every item was re-checked against the topic file before anything was added. Nothing was copied from the slides; additions were written from AWS docs.
+
+**Added (about 85 items across 29 topics, each fact checked on docs.aws.amazon.com).** Highlights: `sam sync`/SAM Accelerate; CloudFormation parameter types, constraints and StackSets delegated administrator; S3 minimum billable size and Intelligent-Tiering tiers; DynamoDB table classes, Global Tables, DynamoDB Local; Lambda execution-role managed policies and RIE; Route 53 extra record types and health-check details; SNS quotas and Kinesis on-demand scaling; a new first section in `iam.ts` covering Region/AZ/Edge Location and global vs regional services (the course's Getting Started chapter).
+
+**Stale facts corrected (docs win over the slides):**
+- S3 maximum object size is **50 TB** (was 5 TB; What's New 2 Dec 2025). Updated in `s3.ts` and in the three quiz questions that cited 5 TB.
+- Aurora cluster volume max is **256 TiB** on newer engine versions (Aurora MySQL 3.10+, PostgreSQL 17.5+/16.9+/15.13+), 128 TiB on older ones.
+- SNS standard topic: 12,500,000 subscriptions, 100,000 topics; message size 256 KiB default, up to 1 MiB.
+
+**Slide facts that are older than the site (site kept):** Lambda max timeout (slides 15 min, now 30), S3 GET per prefix (5,500, now 11,000), MFA devices per user (1, now 8), KMS shared quota numbers, STS session lifetime, Kinesis record size (1 MB, now 10 MiB), EC2 Instance Connect OS list.
+
+**Left out on purpose:** AWS history/market share, pricing diagrams, customer examples, hardware MFA brand names, certification-path slides, and items that could not be verified on docs (listed in the agent reports: EC2 per-OS billing granularity, EFS Elastic throughput figures, EFS One Zone-IA details, EC2 discount percentages).
+
+**Not verified / caveats:** the "choose a Region" criteria (compliance, latency, service availability, pricing) come from the course and common AWS guidance, not a specific docs page. The slides cover only what is shown on slides, not what the instructor says in the videos. No new quiz questions were written for the added content yet.

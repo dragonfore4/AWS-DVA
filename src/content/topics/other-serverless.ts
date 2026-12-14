@@ -132,7 +132,9 @@ const topic: Topic = {
           "items": [
             "**Retry (รายละเอียด)**: ประเมินจากบนลงล่าง **MaxAttempts default = 3** และ **0 = ไม่ retry เลย** ตั้ง IntervalSeconds, BackoffRate ได้",
             "**Catch (รายละเอียด)**: จัดการ error หลัง retry หมด ใช้ **ResultPath** (เช่น `$.error`) กำหนดว่า error จะถูกใส่ไว้ที่ไหนใน input ที่ส่งต่อให้ state ถัดไป (ไม่ระบุ = error จะ **แทนที่ input เดิมทั้งหมด**)",
-            "**Activity Task**: ใช้ **HeartbeatSeconds** + `SendTaskHeartbeat` ให้ worker แจ้งว่ายังทำงานอยู่ ถ้าไม่ส่ง heartbeat ตามเวลา state จะ fail"
+            "**Activity Task**: ใช้ **HeartbeatSeconds** + `SendTaskHeartbeat` ให้ worker แจ้งว่ายังทำงานอยู่ ถ้าไม่ส่ง heartbeat ตามเวลา state จะ fail",
+            "**TimeoutSeconds** (Task state): เวลาสูงสุดที่ task/activity รันได้ ถ้าเกินจะ fail ด้วย `States.Timeout`. **HeartbeatSeconds ต้องน้อยกว่า TimeoutSeconds**. Activity และการรอ `.sync` / `.waitForTaskToken` **ไม่มี default timeout** (รอได้จนครบอายุ execution) จึงควรตั้งเองเพื่อกัน workflow ค้าง",
+            "**States.Permissions** = Task state fail เพราะสิทธิ์ไม่พอ (execution role ขาด permission) ต่างจาก `States.TaskFailed` (ตัวจับ error ทั่วไป ยกเว้น Timeout) และ `States.Timeout`"
           ]
         },
         {

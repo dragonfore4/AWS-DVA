@@ -197,6 +197,8 @@ const topic: Topic = {
           "type": "bulletList",
           "items": [
             "**Stream (Kinesis/DynamoDB Streams)**: ตั้ง **`MaximumBatchingWindowInSeconds`** รอสะสม record เมื่อ traffic ต่ำ และ **`ParallelizationFactor`** (สูงสุด 10 batch ต่อ shard) ลำดับยังคงต่อ partition key",
+            "**SQS scaling (standard queue)**: เริ่มที่ **5 batch พร้อมกัน** แล้วเพิ่มได้อีกสูงสุด **300 concurrent invokes ต่อนาที** จน event source mapping หนึ่งตัวรันพร้อมกันได้สูงสุด **1,250** (default; ต้องการมากกว่านี้ใช้ **provisioned mode**) · จำกัดได้ด้วย **Maximum concurrency** (ตั้งที่ event source mapping, ค่า **2–1,000**) เพื่อกันไม่ให้ queue เดียวกิน reserved concurrency/โควต้าทั้ง account และใช้ร่วมกับ provisioned mode ไม่ได้",
+            "**SQS FIFO + Lambda**: concurrency ถูกจำกัดด้วย **จำนวน message group ID** หรือค่า Maximum concurrency (แล้วแต่ค่าไหนต่ำกว่า) เช่น มี 6 group และตั้ง max 10 ก็รันพร้อมกันได้แค่ 6 · ถ้า batch มี error จะ retry message ของ group นั้นจนจบก่อนรับ message ถัดไปของ group เดียวกัน",
             "**Monitoring ที่ควรรู้**: `Invocations`, `Duration`, `Errors`, `Throttles`, `ConcurrentExecutions`, `AsyncDeliveryFailures`, **`IteratorAge`** (stream ช้ากว่าความจริงเท่าไร)"
           ]
         }
@@ -373,6 +375,13 @@ const topic: Topic = {
           ]
         },
         {
+          "type": "bulletList",
+          "items": [
+            "**Retry 2 แบบใน async**: ถ้า function **error/timeout** จะ retry อีก 2 ครั้ง (รอ 1 นาที แล้ว 2 นาที) · ถ้า **ถูก throttle (429) หรือ system error (5xx)** Lambda ส่ง event กลับเข้าคิวแล้วลองใหม่นานสูงสุด **6 ชั่วโมง** (ปรับด้วย `MaximumEventAgeInSeconds`) โดย interval เพิ่มแบบ exponential จาก **1 วินาที ถึงสูงสุด 5 นาที**",
+            "event อาจถูกส่งซ้ำได้ (คิวเป็น eventually consistent) จึงต้องเขียน function ให้ **idempotent**"
+          ]
+        },
+        {
           "type": "callout",
           "variant": "tip",
           "body": "AWS แนะนำ **Destinations** มากกว่า DLQ เพราะรองรับ **onSuccess** ด้วย, ปลายทางหลากหลายกว่า (รวม EventBridge/Lambda) และมี metadata เกี่ยวกับ execution ครบกว่า ถ้าโจทย์ถาม 'best practice' ให้เลือก Destinations",
@@ -508,6 +517,46 @@ const topic: Topic = {
           "type": "subCard",
           "title": "Lambda@Edge",
           "desc": "รันฟังก์ชันที่ **CloudFront edge locations** ใกล้ผู้ใช้ ใช้แก้/ปรับ request-response 4 จุด: **Viewer Request, Origin Request, Origin Response, Viewer Response** เหมาะกับ A/B testing, header manipulation, auth ที่ edge (สำหรับงานเบา ๆ ที่ edge ดู **CloudFront Functions**)"
+        },
+        {
+          "type": "comparison",
+          "headers": [
+            "ประเด็น",
+            "CloudFront Functions",
+            "Lambda@Edge"
+          ],
+          "rows": [
+            [
+              "ภาษา",
+              "JavaScript เท่านั้น",
+              "Node.js และ Python"
+            ],
+            [
+              "Trigger",
+              "Viewer Request / Viewer Response",
+              "Viewer + Origin Request / Response (ครบ 4 จุด)"
+            ],
+            [
+              "ระยะเวลา",
+              "ต่ำกว่า 1 ms (sub-millisecond)",
+              "ระดับวินาที (docs ปัจจุบันระบุสูงสุด 30 วินาที)"
+            ],
+            [
+              "Network / file system / request body",
+              "เรียก network ได้ 1 ครั้งต่อ invocation (ไป origin ใน distribution เดียวกัน), ไม่มี file system, อ่าน body ไม่ได้",
+              "เรียก network ปลายทางใดก็ได้, ใช้ file system และอ่าน request body ได้"
+            ],
+            [
+              "ขนาด code",
+              "10 KB",
+              "50 MB"
+            ],
+            [
+              "Use case",
+              "cache key normalization, แก้ header, URL redirect/rewrite, ตรวจ JWT แบบเบา",
+              "งานที่ใช้เวลานาน ต้องใช้ third-party library/AWS SDK, หลาย network call หรือต้องอ่าน body"
+            ]
+          ]
         }
       ]
     },

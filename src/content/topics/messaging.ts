@@ -319,6 +319,7 @@ const topic: Topic = {
           "type": "bulletList",
           "items": [
             "แต่ละ shard เขียนได้ **1 MB/s หรือ 1,000 records/s**, อ่าน (classic) **2 MB/s** แชร์กันทุก consumer",
+            "**ขนาด record** — data payload (ก่อน base64) ใหญ่ได้สูงสุด **10 MiB** ต่อ record และ `PutRecords` ส่งได้ถึง **500 records** (รวมไม่เกิน 10 MiB ต่อ request)",
             "เกิน limit จะเจอ **ProvisionedThroughputExceededException** แก้ด้วย partition key ที่กระจายดี และ/หรือ resharding",
             "**Retention** — default **24 ชั่วโมง**, ขยายได้สูงสุด **365 วัน**; consumer **replay** ข้อมูลได้",
             "**Enhanced fan-out** — consumer แต่ละตัวได้ dedicated **2 MB/s ต่อ shard** ผ่าน HTTP/2 push (SubscribeToShard) ไม่ต้องแย่ง throughput กัน เหมาะกับ consumer หลายตัว latency ต่ำ"

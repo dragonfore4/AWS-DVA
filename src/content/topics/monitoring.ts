@@ -72,7 +72,7 @@ const topic: Topic = {
       "blocks": [
         {
           "type": "paragraph",
-          "text": "**CloudWatch Logs** เก็บ log โดยจัดเป็นลำดับชั้น: **Log Group** (มักเป็นชื่อแอป) > **Log Stream** (instance/container/log file เดียวกัน) ตั้ง **retention** ได้ตั้งแต่ 1 วันถึงตลอดไป (never expire) ต่อ log group"
+          "text": "**CloudWatch Logs** เก็บ log โดยจัดเป็นลำดับชั้น: **Log Group** (มักเป็นชื่อแอป) > **Log Stream** (instance/container/log file เดียวกัน) ตั้ง **retention** ได้ตั้งแต่ 1 วันถึงตลอดไป (never expire) ต่อ log group โดยค่าที่เลือกได้เป็นชุดค่าคงที่ (เช่น 7, 14, 30, 90, 365 ... สูงสุด **3653 วัน หรือราว 10 ปี**) ผ่าน `PutRetentionPolicy`"
         },
         {
           "type": "heading",
@@ -284,7 +284,8 @@ const topic: Topic = {
             "**EC2 Action**: stop, terminate, reboot, หรือ **recover** instance",
             "**Auto Scaling Action**: เพิ่ม/ลด capacity",
             "**SNS Action**: ส่งข้อความไป SNS topic (แล้วต่อไป Lambda, SQS, email)",
-            "**EC2 Instance Recovery** ใช้ StatusCheckFailed_System metric — instance ใหม่จะคง private/public IP, Elastic IP, metadata, placement group เดิม"
+            "**EC2 Instance Recovery** ใช้ StatusCheckFailed_System metric — instance ใหม่จะคง private/public IP, Elastic IP, metadata, placement group เดิม",
+            "**Status checks ของ EC2** ที่รันทุก instance มี 3 ชนิด: **System** (`StatusCheckFailed_System` — ปัญหา host/hardware ฝั่ง AWS แก้ด้วย recover), **Instance** (`StatusCheckFailed_Instance` — ปัญหาใน OS/network ของ instance เอง มักแก้ด้วย reboot) และ **Attached EBS** (`StatusCheckFailed_AttachedEBS` — volume ที่ต่ออยู่ทำ I/O ไม่ได้)"
           ]
         },
         {

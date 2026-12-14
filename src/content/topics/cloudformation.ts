@@ -358,6 +358,10 @@ const topic: Topic = {
             "**Condition Functions**: Fn::And, Fn::Or, Fn::Not, Fn::Equals, Fn::If — ใช้สร้าง logic ใน Conditions section",
             "**Fn::FindInMap** — อ่านค่าจาก Mappings",
             "**Fn::GetAZs** — คืน list ของ Availability Zones ในภูมิภาคนั้น มักใช้คู่กับ Fn::Select",
+            "**Fn::Split** — แตก string เป็น list ตาม delimiter (ตรงข้ามกับ Join) มักใช้คู่ Select เช่น `!Select [2, !Split [\",\", !ImportValue AccountSubnetIDs]]`",
+            "**Fn::Cidr** — แบ่ง CIDR block เป็น CIDR ย่อยหลายก้อน รับ 3 ค่า: `ipBlock`, `count` (1-256), `cidrBits` (เช่น 8 = mask /24 สำหรับ IPv4) มักใช้ตั้ง subnet",
+            "**Fn::Length** และ **Fn::ForEach** (วน loop สร้าง resource/output ซ้ำจาก collection) — ต้องประกาศ `Transform: AWS::LanguageExtensions` ใน template",
+            "**Fn::Transform** — เรียก macro (เช่น `AWS::Include`) ประมวลผลเฉพาะส่วนของ template ต่างจาก section `Transform` ที่ประมวลผลทั้ง template",
             "UserData ต้อง wrap ด้วย **Fn::Base64** เสมอ"
           ]
         },
@@ -587,7 +591,7 @@ const topic: Topic = {
         {
           "type": "bulletList",
           "items": [
-            "ต้องมี property **`ServiceToken`** = ARN ของ **Lambda function** (Lambda-backed — พบมากสุด) หรือ **SNS topic** (ต้องอยู่ **Region เดียวกับ stack**)",
+            "ต้องมี property **`ServiceToken`** = ARN ของ **Lambda function** (Lambda-backed — พบมากสุด) หรือ **SNS topic** — **ServiceToken ต้องอยู่ Region เดียวกับ stack** (ทั้ง Lambda และ SNS) และแก้ค่านี้ตอน update ไม่ได้ (เปลี่ยน = replacement)",
             "Flow: CloudFormation ส่ง request (`RequestType` = Create/Update/Delete พร้อม `ResourceProperties` และ **`ResponseURL` เป็น pre-signed S3 URL**) -> function ทำงาน -> ส่ง response `SUCCESS`/`FAILED` (+ `PhysicalResourceId`, `Data`) กลับไปที่ ResponseURL -> CloudFormation ทำต่อ",
             "ใน Lambda ใช้ library **`cfn-response`** (inline Node.js/Python) ช่วยส่ง response; ถ้า **ไม่ส่ง response กลับ** stack จะค้างจนครบ timeout (default **1 ชั่วโมง** ปรับสั้นลงได้ด้วย `ServiceTimeout`) แล้ว fail",
             "ค่าที่ส่งกลับใน `Data` ดึงใช้ใน template ด้วย **`Fn::GetAtt`**; ขนาด response สูงสุด **4,096 bytes**",

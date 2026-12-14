@@ -84,7 +84,9 @@ const topic: Topic = {
           "items": [
             "**Classic Load Balancer (CLB)** = รุ่นเก่า (2009) deprecated — **ข้อสอบมักให้เลือก ALB/NLB แทน** (ไม่รองรับ path/host routing, 1 cert ต่อ LB); ได้ DNS name แบบ `*.region.elb.amazonaws.com`",
             "ELB เป็น **internal (private)** หรือ **internet-facing (public)** ได้ — ทั้งสองแบบมี DNS name; หลัง LB ใช้ **private IP** ของ target",
-            "ALB/NLB/GLB สร้างในหลาย AZ (ต้องเลือก subnets อย่างน้อย 2 AZ สำหรับ ALB); ตั้ง **Access logs** ไปเก็บใน S3 ได้"
+            "ALB/NLB/GLB สร้างในหลาย AZ (ต้องเลือก subnets อย่างน้อย 2 AZ สำหรับ ALB); ตั้ง **Access logs** ไปเก็บใน S3 ได้",
+            "**CLB** รองรับ listener protocol **TCP, SSL, HTTP, HTTPS**; ส่วน **ALB** รองรับ HTTP/HTTPS (และ HTTP/2 บน HTTPS listener, WebSocket ทั้ง `ws`/`wss`)",
+            "**AWS WAF** ผูกกับ **ALB** เพื่อ allow/block request ตามกฎใน web ACL ได้; **AWS Global Accelerator** ใช้กระจาย traffic ไปยัง load balancer หลายตัวใน Region เดียวหรือหลาย Region"
           ]
         }
       ]

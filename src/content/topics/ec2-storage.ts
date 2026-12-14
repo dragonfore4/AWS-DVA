@@ -56,7 +56,7 @@ const topic: Topic = {
             "**Snapshot ใช้ย้าย volume ข้าม AZ และข้าม Region ได้** — สร้าง snapshot แล้ว copy ไป Region อื่น จากนั้น restore เป็น volume ใหม่",
             "**EBS Snapshot Archive**: ย้าย snapshot ไป archive tier ราคาถูกลงสูงสุด 75% แต่ restore ใช้เวลา **24-72 ชั่วโมง**",
             "**Recycle Bin for EBS Snapshots**: ตั้ง retention rule กู้คืน snapshot ที่ถูกลบโดยไม่ตั้งใจ ระยะเวลา retention ตั้งได้ 1 วัน ถึง 1 ปี",
-            "**Fast Snapshot Restore (FSR)**: ทำให้ volume ที่ restore จาก snapshot มี full performance ทันที ไม่ต้องรอ initialize (มีค่าใช้จ่ายเพิ่ม)"
+            "**Fast Snapshot Restore (FSR)**: ทำให้ volume ที่ restore จาก snapshot มี full performance ทันที ไม่ต้องรอ initialize (มีค่าใช้จ่ายเพิ่ม) — ต้อง enable ทีละคู่ snapshot + AZ และ snapshot ที่ copy/สร้างใหม่ไม่ได้ FSR ต่อมาโดยอัตโนมัติ"
           ]
         },
         {
@@ -64,7 +64,8 @@ const topic: Topic = {
           "items": [
             "**Snapshot Archive** แปลง incremental snapshot เป็น **full snapshot** ก่อนย้ายไป archive tier (ถูกลงสูงสุด 75% สำหรับ snapshot ที่เก็บ **90 วันขึ้นไป**) — restore กลับ standard tier ใช้ **24-72 ชม.**",
             "**Recycle Bin** ใช้ได้กับทั้ง snapshot และ AMI (retention 1 วัน - 1 ปี)",
-            "การลบ snapshot ตัวกลางไม่ทำให้ snapshot ถัดไปเสีย — EBS จัดการ block ที่ยังถูกอ้างอิงให้เอง"
+            "การลบ snapshot ตัวกลางไม่ทำให้ snapshot ถัดไปเสีย — EBS จัดการ block ที่ยังถูกอ้างอิงให้เอง",
+            "การมี snapshot สถานะ `pending` ของ volume เดียวกันหลายตัวพร้อมกันอาจทำให้ volume ช้าลงจนกว่าจะเสร็จ — ไม่ควรสั่งซ้ำถี่ๆ"
           ]
         },
         {
@@ -197,7 +198,7 @@ const topic: Topic = {
         {
           "type": "subCard",
           "title": "io1 / io2 Block Express (Provisioned IOPS SSD)",
-          "desc": "สำหรับ mission-critical / database ที่ต้องการ IOPS สูงและ latency ต่ำ io1/io2 สูงสุด 64,000 IOPS (Nitro). io2 Block Express สูงสุด 256,000 IOPS, latency ต่ำกว่า 1 ms และ size ถึง 64 TiB. io2 มี durability สูงกว่าและราคาต่อ GB เท่า io1. รองรับ EBS Multi-Attach"
+          "desc": "สำหรับ mission-critical / database ที่ต้องการ IOPS สูงและ latency ต่ำ io1/io2 สูงสุด 64,000 IOPS (Nitro). IOPS ที่ provision ได้ผูกกับ size: io1 สูงสุด **50 IOPS ต่อ GiB** (ต้อง volume ≥ 1,280 GiB จึงได้ 64,000) ส่วน io2 Block Express สูงสุด **1,000 IOPS ต่อ GiB**. io2 Block Express สูงสุด 256,000 IOPS, latency ต่ำกว่า 1 ms และ size ถึง 64 TiB. io2 มี durability สูงกว่าและราคาต่อ GB เท่า io1. รองรับ EBS Multi-Attach"
         },
         {
           "type": "subCard",
@@ -380,7 +381,7 @@ const topic: Topic = {
         {
           "type": "bulletList",
           "items": [
-            "**Bursting**: throughput ขึ้นกับขนาด file system (ยิ่งข้อมูลเยอะ throughput baseline ยิ่งสูง)",
+            "**Bursting**: throughput ขึ้นกับขนาด file system (ยิ่งข้อมูลเยอะ throughput baseline ยิ่งสูง) — baseline **50 MiB/s ต่อ TiB** ของ Standard storage สะสม burst credits ตอนใช้ต่ำกว่า baseline แล้ว burst ได้ถึง **100 MiB/s ต่อ TiB** (ขั้นต่ำ 100 MiB/s) ตอนมี credits",
             "**Provisioned**: กำหนด throughput คงที่เองโดยไม่ขึ้นกับ size เหมาะเมื่อข้อมูลน้อยแต่ต้องการ throughput สูง",
             "**Elastic**: scale throughput อัตโนมัติขึ้น/ลงตาม workload เหมาะกับ workload ที่คาดเดาไม่ได้ (unpredictable)"
           ]
@@ -395,7 +396,7 @@ const topic: Topic = {
             "**Standard**: สำหรับข้อมูลที่เข้าถึงบ่อย",
             "**EFS-IA (Infrequent Access)**: ราคาถูกลงสูงสุด ~92% สำหรับไฟล์ที่ไม่ค่อยถูกเข้าถึง",
             "**Archive**: ราคาถูกที่สุด (~50% ถูกกว่า IA) สำหรับข้อมูลที่เข้าถึงไม่กี่ครั้งต่อปี",
-            "ใช้ **Lifecycle Policy** ย้ายไฟล์ระหว่าง class อัตโนมัติตามจำนวนวันที่ไม่ถูกเข้าถึง"
+            "ใช้ **Lifecycle Policy** ย้ายไฟล์ระหว่าง class อัตโนมัติตามจำนวนวันที่ไม่ถูกเข้าถึง (ค่า default: ไม่เข้าถึง **30 วัน** → IA, **90 วัน** → Archive; policy ใช้กับทั้ง file system และตั้งให้ย้ายกลับ Standard เมื่อเข้าถึงได้)"
           ]
         },
         {

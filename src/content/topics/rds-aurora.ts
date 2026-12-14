@@ -176,7 +176,7 @@ const topic: Topic = {
         {
           "type": "bulletList",
           "items": [
-            "Storage **auto-grow** ทีละ 10GB ได้สูงสุดถึง **128 TB**",
+            "Storage **auto-grow** อัตโนมัติ (ไม่ต้อง provision ล่วงหน้า) ได้สูงสุด **256 TiB** ต่อ cluster สำหรับ engine version ใหม่ (Aurora MySQL 3.10 ขึ้นไป, Aurora PostgreSQL 17.5+ / 16.9+ / 15.13+) ส่วน version เก่ากว่านั้นยังเป็น **128 TiB** (เดิมเอกสารและข้อสอบเก่าระบุ 128 TB) และจ่ายเฉพาะส่วนที่ใช้จริง",
             "เก็บข้อมูล **6 copies ข้าม 3 Availability Zones**",
             "เขียนสำเร็จเมื่อได้ ack จาก **4 ใน 6** copies (write), อ่านจาก **3 ใน 6** copies (read)",
             "Storage มี **self-healing** อัตโนมัติด้วย peer-to-peer replication",
@@ -237,6 +237,8 @@ const topic: Topic = {
           "items": [
             "**At-rest encryption** ใช้ **AWS KMS (AES-256)** ต้องเลือกตอนสร้าง database (launch time)",
             "**In-flight / in-transit encryption** ใช้ **SSL/TLS** เพื่อเข้ารหัสข้อมูลที่วิ่งระหว่าง client กับ DB",
+            "**SSL/TLS ฝั่ง client**: ถ้าต้องการตรวจ identity ของ DB server ให้ดาวน์โหลด **certificate bundle (root CA)** ของ RDS (เช่น `global-bundle.pem`) ไปใส่ใน trust store ของ application แล้วเชื่อมต่อด้วย SSL/TLS ตามวิธีของแต่ละ engine (ไม่ต้องทำเมื่อเชื่อมผ่าน **RDS Proxy** เพราะใช้ certificate จาก ACM)",
+            "**Audit logs**: Aurora MySQL มี **Advanced Auditing** เปิดด้วย cluster parameter `server_audit_logging` และเลือก event ด้วย `server_audit_events` (เช่น `CONNECT,QUERY_DDL`) แล้วเปิดให้ **publish ไป CloudWatch Logs** เพื่อดู/ค้นหา log ของทุก instance ในที่เดียว",
             "ถ้า **master ไม่ได้เข้ารหัส** Read Replica ก็ **ไม่สามารถเข้ารหัสได้**",
             "วิธีเข้ารหัส DB ที่ไม่ได้เข้ารหัสตอนแรก: ทำ **snapshot** ของ DB แล้ว **copy snapshot โดยเปิด encryption** จากนั้น **restore** จาก encrypted snapshot นั้น"
           ]
@@ -690,7 +692,7 @@ const topic: Topic = {
         "เก็บ 6 copies ใน 6 regions"
       ],
       "answerIndex": 1,
-      "explanation": "Aurora เก็บข้อมูล 6 copies ข้าม 3 Availability Zones โดยเขียนสำเร็จเมื่อได้ ack จาก 4 ใน 6 copies และอ่านจาก 3 ใน 6 storage มี self-healing และ auto-grow ได้ถึง 128 TB"
+      "explanation": "Aurora เก็บข้อมูล 6 copies ข้าม 3 Availability Zones โดยเขียนสำเร็จเมื่อได้ ack จาก 4 ใน 6 copies และอ่านจาก 3 ใน 6 storage มี self-healing และ auto-grow ได้ถึง 128 TiB (256 TiB ใน engine version ใหม่)"
     },
     {
       "q": "Application แบบ stateless ต้องการให้ user session คงอยู่แม้ request จะถูก route ไปยัง EC2 instance ตัวใดก็ได้หลัง load balancer ควรเก็บ session ไว้ที่ไหน?",

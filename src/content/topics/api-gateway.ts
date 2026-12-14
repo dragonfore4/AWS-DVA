@@ -265,7 +265,10 @@ const topic: Topic = {
             "**Default TTL = 300 วินาที**, ตั้งได้ตั้งแต่ **0 ถึง 3600 วินาที** (0 = ปิด cache)",
             "ขนาด cache ตั้งแต่ **0.5 GB ถึง 237 GB**",
             "Cache มี **ค่าใช้จ่าย** จึงแนะนำให้เปิดเฉพาะ production",
-            "Cache key default มาจาก request parameters; กำหนด **cache key parameters** ได้"
+            "Cache key default มาจาก request parameters; กำหนด **cache key parameters** ได้",
+            "เมื่อเปิด cache ที่ stage จะ cache เฉพาะ method **GET** เป็น default (method อื่นต้อง override per-method) · response ที่ cache ได้ใหญ่สุด **1 MB** (วัดหลัง compress)",
+            "ถ้า response มีข้อมูลอ่อนไหว เลือก **Encrypt cache data** (ตั้งต่อ method ได้) · การสร้าง/ลบ cache ใช้เวลาราว **4 นาที** และเปลี่ยนขนาด cache จะล้างข้อมูลเดิมทั้งหมด",
+            "ตรวจว่า cache ทำงานด้วย CloudWatch metrics **`CacheHitCount`** / **`CacheMissCount`**"
           ]
         },
         {
@@ -279,7 +282,7 @@ const topic: Topic = {
         {
           "type": "callout",
           "variant": "warn",
-          "body": "ถ้าไม่ตั้ง IAM policy ที่ require authorization สำหรับ cache invalidation ทุก client จะ flush cache ได้อิสระ ทำให้ backend โดน load หนัก. ต้องเพิ่ม policy ที่อนุญาต `execute-api:InvalidateCache` ให้เฉพาะ caller ที่ควรทำได้",
+          "body": "ถ้าไม่ตั้ง IAM policy ที่ require authorization สำหรับ cache invalidation ทุก client จะ flush cache ได้อิสระ ทำให้ backend โดน load หนัก. ต้องเพิ่ม policy ที่อนุญาต `execute-api:InvalidateCache` ให้เฉพาะ caller ที่ควรทำได้ (ไม่รองรับ cross-account) · เลือกได้ว่า request ที่ไม่ได้รับอนุญาตจะ **fail ด้วย 403** หรือ **ละเว้น header** (พร้อม/ไม่พร้อม warning header)",
           "title": "กับดักข้อสอบ"
         }
       ]
@@ -314,6 +317,14 @@ const topic: Topic = {
         {
           "type": "paragraph",
           "text": "**Usage plan** กำหนด **throttle (rate/burst)** และ **quota (จำนวน request ต่อ วัน/สัปดาห์/เดือน)** ให้กับ **API keys**. **API key** เป็น string ที่ client ส่งผ่าน header **`x-api-key`** เพื่อระบุตัวตน customer แล้วผูกกับ usage plan. เหมาะกับการขาย API ให้ลูกค้าหลายราย โดยจำกัดโควต้าต่างกัน"
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            "ลำดับตั้งค่า: สร้าง **API key** -> สร้าง **usage plan** (throttle + quota) -> **เพิ่ม API stage** เข้า usage plan -> **เพิ่ม API key** เข้า usage plan (และตั้ง method ให้ **require API key**)",
+            "API key ผูกกับหลาย usage plan ได้ และ usage plan ผูกกับหลาย stage ได้ แต่ key หนึ่งอยู่ได้ **แค่ 1 usage plan ต่อ 1 stage**",
+            "Usage plan, API key ใช้ได้เฉพาะ **REST API** (HTTP API ไม่มี)"
+          ]
         },
         {
           "type": "callout",
@@ -491,7 +502,7 @@ const topic: Topic = {
             "**Resource policy**: JSON ผูกกับ API ใช้ **อนุญาต cross-account**, **จำกัด source IP/CIDR** และ **จำกัดผ่าน VPC endpoint** (ใช้ได้กับ API ทุก endpoint type)",
             "**Lambda authorizer** มี 2 แบบ: **TOKEN** (รับ bearer token/JWT เดียว) และ **REQUEST** (รับ header/query/stage variable/context หลายค่า — แนะนำ) ผลลัพธ์เป็น **IAM policy** ที่ **cache ตาม TTL** ได้ (ค่า default 300 วินาที, สูงสุด 3600)",
             "**Cognito User Pools authorizer**: Cognito ทำ authentication และ API Gateway ทำ authorization ตาม method  |  Cognito **Identity Pool** ใช้เป็น authorizer ตรง ๆ ไม่ได้",
-            "**Custom domain + HTTPS**: ใช้ certificate จาก **ACM** (edge-optimized ต้องอยู่ที่ **us-east-1**) และสร้าง **Route 53 alias/CNAME** ชี้มาที่ API"
+            "**Custom domain + HTTPS**: ใช้ certificate จาก **ACM** (edge-optimized ต้อง request/import ที่ **us-east-1**; Regional ต้องอยู่ใน **Region เดียวกับ API**) และสร้าง **Route 53 alias/CNAME** ชี้มาที่ API"
           ]
         }
       ]
