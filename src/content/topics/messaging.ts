@@ -259,6 +259,20 @@ const topic: Topic = {
           "variant": "warn",
           "body": "การให้ SNS ส่งลง SQS ได้ต้องตั้ง **SQS access policy (resource-based policy)** ที่อนุญาต SNS service เป็น principal (ดูตัวอย่างด้านบน) ไม่ใช่การใส่ IAM role ที่ SNS โดยเฉพาะกรณี cross-account นี่เป็นจุดที่ข้อสอบชอบหลอก",
           "title": "กับดักข้อสอบ"
+        },
+        {
+          "type": "heading",
+          "text": "Limits ของ SNS และการส่งข้าม Region"
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            "**Topics ต่อ account** — Standard **100,000**, FIFO **1,000**",
+            "**Subscriptions ต่อ topic** — Standard สูงสุด **12,500,000**, FIFO เพียง **100**",
+            "**ขนาด message** — default 256 KiB และปรับเพิ่มได้ถึง 1 MiB ผ่าน attribute `MaximumMessageSize` ของ topic",
+            "**ข้าม Region** — SNS topic ส่งไปยัง **SQS queue หรือ Lambda function ใน Region อื่น** ได้ โดยคำสั่ง subscribe ต้องรันใน Region ที่ topic อยู่",
+            "ถ้า topic หรือ queue อยู่ใน **opt-in Region** (เช่น `ap-east-1`, `af-south-1`) ต้องแก้ principal ใน queue policy จาก `sns.amazonaws.com` เป็น `sns.<region>.amazonaws.com` ของ Region นั้น"
+          ]
         }
       ]
     },
@@ -367,6 +381,15 @@ const topic: Topic = {
           "type": "subCard",
           "title": "Provisioned vs On-demand mode",
           "desc": "**Provisioned** — กำหนด/ปรับจำนวน shard เอง จ่ายต่อ shard เหมาะกับโหลดที่คาดเดาได้ ส่วน **On-demand** — Kinesis scale capacity อัตโนมัติตาม throughput ไม่ต้องบริหาร shard จ่ายตามการใช้งาน เหมาะกับโหลดที่คาดเดายาก"
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            "**On-demand scale อย่างไร** — stream รองรับ write throughput ได้ถึง **2 เท่าของ peak สูงสุดใน 30 วันที่ผ่านมา** และปรับ capacity ขึ้นอัตโนมัติเมื่อมี peak ใหม่ (เช่น peak เดิม 40 MB/s รับได้ถึง 80 MB/s)",
+            "ถ้า traffic พุ่งเกิน **2 เท่าของ peak เดิมภายใน 15 นาที** อาจโดน throttle ประมาณ 15 นาที ต้อง **retry** request ที่ถูกปฏิเสธ",
+            "On-demand แบ่ง shard เมื่อ traffic เกิน 500 KB/s ต่อ shard แต่ **ไม่แยก hash key ที่หนักเป็นพิเศษ** ถ้า partition key กระจุกมากให้ใช้ **provisioned** ที่ split shard ละเอียดได้",
+            "สลับ provisioned กับ on-demand ได้ **2 ครั้งต่อ 24 ชั่วโมง** ต่อ stream โดยไม่กระทบ producer/consumer และ shard count เดิมถูกคงไว้ตอนสลับ"
+          ]
         },
         {
           "type": "subCard",

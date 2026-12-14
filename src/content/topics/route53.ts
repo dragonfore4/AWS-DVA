@@ -116,6 +116,24 @@ const topic: Topic = {
           ]
         },
         {
+          "type": "paragraph",
+          "text": "Record type อื่นที่ Route 53 รองรับ (รู้จักหน้าที่คร่าว ๆ พอ ไม่ใช่จุดเน้นของข้อสอบ):"
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            "**CAA** - ระบุว่า certificate authority (CA) ใดออก certificate ให้ domain นี้ได้ ช่วยกัน CA ที่ไม่ได้รับอนุญาตออก cert",
+            "**DS** - อ้างอิง zone key ของ subdomain ที่ delegate ไป ใช้สร้าง chain of trust ตอนตั้ง DNSSEC signing",
+            "**MX** - ระบุ mail server ของ domain และลำดับความสำคัญ (priority) เมื่อมีหลายตัว",
+            "**NAPTR** - ใช้กับ DDDS application เพื่อแปลงค่าหนึ่งเป็นอีกค่า เช่น เบอร์โทรเป็น SIP URI",
+            "**PTR** - map IP address กลับเป็นชื่อ domain (reverse lookup)",
+            "**SOA** - ข้อมูลเริ่มต้นของ zone (start of authority) ของ domain และ hosted zone นั้น",
+            "**TXT** - เก็บ string ข้อความ ใช้บ่อยกับการพิสูจน์ความเป็นเจ้าของ domain และอีเมล",
+            "**SPF** - ใช้ยืนยันผู้ส่งอีเมลในอดีต แต่ AWS ไม่แนะนำให้สร้างแล้ว ให้ใช้ TXT แทน",
+            "**SRV** - บอกตำแหน่งของ service ประกอบด้วย priority, weight, port และชื่อ host"
+          ]
+        },
+        {
           "type": "callout",
           "variant": "warn",
           "body": "CNAME ไม่สามารถสร้างบน top node ของ DNS namespace (zone apex / root domain) ได้ เช่น สร้าง CNAME สำหรับ example.com ไม่ได้ แต่สร้างสำหรับ www.example.com ได้ ถ้าโจทย์ต้องการชี้ root domain ไปยัง AWS resource ต้องใช้ Alias",
@@ -358,6 +376,15 @@ const topic: Topic = {
           "variant": "warn",
           "body": "Route 53 health checkers อยู่บนอินเทอร์เน็ต (นอก VPC) จึง monitor private endpoint โดยตรงไม่ได้ ถ้าโจทย์พูดถึง private VPC หรือ on-premises คำตอบคือ CloudWatch Alarm based Health Check",
           "title": "กับดักข้อสอบ: Private resources"
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            "**เลือก location ได้** - health checker กระจายอยู่หลายตำแหน่งทั่วโลก และเลือกได้ว่าจะให้ใช้ location ไหน กับกำหนดความถี่ได้ที่ทุก 10 หรือ 30 วินาที",
+            "**String matching** - health check แบบ HTTP/HTTPS ตั้งให้ตรวจข้อความใน response body ได้ โดย search string ต้องอยู่ภายใน **5,120 byte แรก** ของ body (เปิดใช้แล้วมีค่าใช้จ่ายเพิ่ม และเปลี่ยนค่านี้ภายหลังไม่ได้)",
+            "**เปิด firewall/security group** - ต้องอนุญาต IP range ของ health checker ที่ AWS ประกาศใน `ip-ranges.json` (ค้นค่า `\"service\": \"ROUTE53_HEALTHCHECKS\"`) ไม่เช่นนั้น endpoint จะถูกมองว่า unhealthy",
+            "**Calculated health check** - parent หนึ่งตัวรวมผล child ได้สูงสุด 255 ตัว (หน้า docs ของ console ระบุ 256) และ child ของ calculated health check เป็น calculated health check อีกชั้นไม่ได้"
+          ]
         },
         {
           "type": "code",

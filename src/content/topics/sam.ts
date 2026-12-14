@@ -100,6 +100,27 @@ const topic: Topic = {
             "deploy template ที่สร้าง IAM role ต้องใส่ **`--capabilities CAPABILITY_IAM`** (หรือ `CAPABILITY_NAMED_IAM`)",
             "**`sam publish`** เผยแพร่แอปขึ้น **Serverless Application Repository (SAR)**"
           ]
+        },
+        {
+          "type": "subCard",
+          "title": "sam sync และ SAM Accelerate",
+          "desc": "**`sam sync`** เป็นส่วนหนึ่งของ **SAM Accelerate** ใช้ซิงก์การเปลี่ยนแปลงในเครื่องขึ้น AWS ให้เร็วที่สุดโดยไม่ต้องรัน sam build + sam deploy ทุกครั้ง · **เปลี่ยนเฉพาะโค้ด** (เช่น Lambda function/layer) จะเรียก **service API ของแต่ละบริการโดยตรง ไม่ผ่าน CloudFormation** จึงเร็ว (ทำให้ stack เกิด drift ได้) · **เปลี่ยนโครงสร้าง (infrastructure)** ใน template หรือ resource ที่ไม่มี service API รองรับ จะถูก deploy ผ่าน **CloudFormation** ตามปกติ"
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            "**`--watch`** — รันค้างไว้: ทำ CloudFormation deployment ครั้งแรก แล้วคอยดูการเปลี่ยนแปลง โค้ดไปทาง service API ส่วนการแก้ template ไปทาง CloudFormation",
+            "**`--code`** — ซิงก์เฉพาะ code resource (Lambda function/layer, API Gateway, Step Functions state machine) ผ่าน service API ไม่อัปเดต CloudFormation stack (ใช้คู่ `--watch` ได้: `sam sync --code --watch`)",
+            "**`--resource`** — เลือกซิงก์ตาม **ชนิด** resource เช่น `--resource AWS::Serverless::Function` (ต้องใช้กับ `--code`, ใส่ซ้ำได้หลายครั้ง)",
+            "**`--resource-id`** — เลือกซิงก์ตาม **logical ID** ของ resource เช่น `--resource-id HelloWorldFunction` (ต้องใช้กับ `--code`, ใส่ซ้ำได้หลายครั้ง)",
+            "`--stack-name` เป็นตัวเลือกที่จำเป็นของ `sam sync`"
+          ]
+        },
+        {
+          "type": "callout",
+          "variant": "warn",
+          "title": "ใช้กับ dev/test เท่านั้น",
+          "body": "เอกสาร AWS แนะนำให้ใช้ `sam sync` กับ **development stack** เท่านั้น (CLI จะให้ยืนยันก่อนรัน) เพราะการอัปเดตผ่าน service API ทำให้ stack ไม่ตรงกับ CloudFormation (drift) ส่วน **production** ให้ใช้ `sam deploy` หรือ CI/CD pipeline"
         }
       ]
     },

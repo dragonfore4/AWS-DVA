@@ -395,6 +395,16 @@ const topic: Topic = {
           "desc": "Role ที่ Lambda assume เพื่อเข้าถึงบริการ AWS อื่น เช่น เขียน log ลง CloudWatch (ต้องมี **AWSLambdaBasicExecutionRole**), อ่าน DynamoDB Stream, เข้าถึง S3 ใช้สำหรับ **outbound** จากฟังก์ชัน"
         },
         {
+          "type": "bulletList",
+          "items": [
+            "**`AWSLambdaBasicExecutionRole`**: เขียน log ลง CloudWatch Logs (`logs:CreateLogGroup`, `CreateLogStream`, `PutLogEvents`)",
+            "**`AWSLambdaVPCAccessExecutionRole`**: สิทธิ์ของ BasicExecution บวกสิทธิ์จัดการ ENI สำหรับฟังก์ชันที่อยู่ใน VPC",
+            "**`AWSLambdaSQSQueueExecutionRole`**: `sqs:ReceiveMessage`, `sqs:DeleteMessage`, `sqs:GetQueueAttributes` + เขียน CloudWatch Logs สำหรับ event source mapping จาก SQS",
+            "**`AWSLambdaKinesisExecutionRole`**: อ่านจาก Kinesis Data Streams (`kinesis:GetRecords`, `GetShardIterator`, `DescribeStream`, `ListShards`, `ListStreams`, `SubscribeToShard` ฯลฯ) + เขียน CloudWatch Logs",
+            "**`AWSLambdaDynamoDBExecutionRole`**: อ่าน DynamoDB Streams (`dynamodb:GetRecords`, `GetShardIterator`, `DescribeStream`, `ListStreams`) + เขียน CloudWatch Logs"
+          ]
+        },
+        {
           "type": "subCard",
           "title": "Resource-based Policy",
           "desc": "นโยบายที่ติดกับฟังก์ชันเอง กำหนดว่า **บริการ/บัญชีอื่นใด invoke ฟังก์ชันได้** เช่น เมื่อ S3 หรือ API Gateway จะ trigger Lambda ต้องมี resource-based policy อนุญาต (ใช้ `lambda:InvokeFunction` ผ่าน principal ของบริการนั้น)"
@@ -753,6 +763,19 @@ const topic: Topic = {
           "variant": "warn",
           "body": "ข้อสอบชอบถามแยก **50 MB (zip ที่ upload ตรง)** กับ **250 MB (รวม unzipped + layers)** อย่าสับสน ถ้าเจอ deployment package โตเกิน 50 MB คำตอบที่ถูกมักเป็น 'upload ผ่าน S3' หรือใช้ **container image (10 GB)** ถ้าโตมาก",
           "title": "กับดักข้อสอบ: 50 vs 250 MB"
+        },
+        {
+          "type": "heading",
+          "text": "Container Image: Base Image & Local Testing (RIE)"
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            "**AWS base image** มี language runtime, **Runtime Interface Client (RIC)** ที่คุยกับ Lambda Runtime API และ **Runtime Interface Emulator (RIE)** สำหรับทดสอบในเครื่องอยู่แล้ว",
+            "**OS-only base image** (เช่น `provided:al2023`) ไม่มี runtime ใช้กับภาษา compiled (Go, Rust) หรือ custom runtime ต้องใส่ RIC เอง",
+            "ถ้าใช้ **non-AWS base image** (เช่น Alpine/Debian) ต้องติดตั้ง RIC ใน image เอง และจะทดสอบในเครื่องต้องฝัง RIE ใน image หรือดาวน์โหลดมาติดตั้งบนเครื่อง",
+            "**RIE** คือตัวจำลองสภาพแวดล้อม Lambda สำหรับทดสอบ image ในเครื่อง: รัน container แล้ว map port เช่น `-p 9000:8080` จะได้ endpoint `localhost:9000/2015-03-31/functions/function/invocations` ให้ POST event เข้าไปเรียก handler ได้โดยไม่ต้อง deploy"
+          ]
         },
         {
           "type": "callout",

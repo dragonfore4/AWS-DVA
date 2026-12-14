@@ -220,6 +220,17 @@ const topic: Topic = {
           ]
         },
         {
+          "type": "bulletList",
+          "items": [
+            "**Parameter types พื้นฐาน**: `String`, `Number`, `List<Number>`, `CommaDelimitedList` — `Number` ตรวจว่าเป็นตัวเลข แต่เมื่อ `!Ref` ค่าจะกลายเป็น string",
+            "**`CommaDelimitedList`** = รายการ string คั่นด้วย comma เช่น `\"test,dev,prod\"` -> `[\"test\",\"dev\",\"prod\"]` (ตัดช่องว่างหน้าหลังของแต่ละค่าให้) ดึงสมาชิกด้วย `!Select [0, !Ref MyList]`",
+            "**`List<Number>`** = รายการตัวเลขคั่นด้วย comma เช่น `\"80,20\"` -> `[\"80\",\"20\"]` (ตรวจว่าเป็นตัวเลข แต่ตอน `!Ref` กลายเป็นรายการ string)",
+            "**`List<AWS-specific type>`** เช่น `List<AWS::EC2::Subnet::Id>`, `List<AWS::EC2::SecurityGroup::Id>`, `List<AWS::EC2::VPC::Id>` = รายการค่าของ resource ที่มีอยู่แล้วในบัญชี และ CloudFormation ตรวจว่ามีอยู่จริง (ถ้าส่งผ่าน CLI ต้อง escape comma ใน `ParameterValue` ด้วย `\\\\`)",
+            "**Constraint properties**: `AllowedValues`, `AllowedPattern` (regex), `MinLength`/`MaxLength` (ใช้กับ `String`), `MinValue`/`MaxValue` (ใช้กับ `Number`) และ **`ConstraintDescription`** = ข้อความอธิบายที่แสดงเมื่อค่าที่ใส่ไม่ผ่าน constraint (ถ้าไม่ตั้ง จะเห็นแค่ error ว่า 'must match pattern ...')",
+            "ถ้า `AllowedValues` ถูกใช้กับ `CommaDelimitedList` ทุกค่าในรายการต้องอยู่ใน allowed values"
+          ]
+        },
+        {
           "type": "heading",
           "text": "Mappings (ค่าคงที่แบบ lookup)"
         },
@@ -619,6 +630,7 @@ const topic: Topic = {
           "items": [
             "**Permission model**: **self-managed** (สร้าง IAM role เอง: `AWSCloudFormationStackSetAdministrationRole` ในบัญชี admin และ `AWSCloudFormationStackSetExecutionRole` ในบัญชีเป้าหมาย) หรือ **service-managed** (ใช้ AWS Organizations, สร้าง role ให้อัตโนมัติ และ auto-deploy ไปบัญชีใหม่ได้)",
             "**Stack instance** = stack หนึ่งตัวใน account+Region หนึ่ง; ตั้ง **maximum concurrent accounts / failure tolerance** เพื่อคุมการ rollout เป็นรอบ ๆ",
+            "**ใครสร้าง/จัดการ StackSet ได้**: **administrator account** (self-managed) หรือสำหรับ service-managed permissions คือ **management account ของ Organization** และ **delegated administrator** (member account ที่ถูก register ไว้ได้สูงสุด **5 บัญชีต่อ Organization**) · StackSet แบบ service-managed จะถูกสร้างใน management account เสมอ แม้ delegated administrator เป็นคนสร้าง",
             "Quota: **1,000 stack sets** ต่อ administrator account, **100,000 stack instances** ต่อ stack set"
           ]
         },
