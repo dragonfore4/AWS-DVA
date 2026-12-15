@@ -4,10 +4,10 @@ const topic: Topic = {
   "slug": "s3-security",
   "no": "11",
   "title": "Amazon S3 Security",
-  "subtitle": "เจาะลึก Encryption, CORS, MFA Delete, Pre-Signed URLs, Access Points และ Object Lambda สำหรับ DVA-C02",
+  "subtitle": "เจาะลึก Encryption, CORS, MFA Delete, Pre-Signed URLs, Access Points และ Object Lambda สำหรับ DVA-C03",
   "category": "storage",
   "icon": "Lock",
-  "summary": "หัวข้อ Amazon S3 Security เป็นส่วนสำคัญที่ออกสอบบ่อยใน DVA-C02 (Security ครอบคลุมประมาณ 26% ของข้อสอบ) ครอบคลุมตั้งแต่ 4 วิธีการเข้ารหัส (SSE-S3, SSE-KMS, DSSE-KMS, SSE-C และ Client-Side Encryption), การบังคับเข้ารหัสด้วย bucket policy, S3 CORS, MFA Delete, Access Logs, Pre-Signed URLs, Access Points ไปจนถึง S3 Object Lambda จุดที่ออกสอบมักเป็น scenario ที่ถามว่าควรเลือกวิธีเข้ารหัสแบบไหน, header ที่ต้องส่ง, และความแตกต่างระหว่างแต่ละกลไก",
+  "summary": "หัวข้อ Amazon S3 Security เป็นส่วนสำคัญที่ออกสอบบ่อยใน DVA-C03 (Security ครอบคลุมประมาณ 26% ของข้อสอบ) ครอบคลุมตั้งแต่ 4 วิธีการเข้ารหัส (SSE-S3, SSE-KMS, DSSE-KMS, SSE-C และ Client-Side Encryption), การบังคับเข้ารหัสด้วย bucket policy, S3 CORS, MFA Delete, Access Logs, Pre-Signed URLs, Access Points ไปจนถึง S3 Object Lambda จุดที่ออกสอบมักเป็น scenario ที่ถามว่าควรเลือกวิธีเข้ารหัสแบบไหน, header ที่ต้องส่ง, และความแตกต่างระหว่างแต่ละกลไก",
   "readMin": 22,
   "sections": [
     {
@@ -17,7 +17,15 @@ const topic: Topic = {
       "blocks": [
         {
           "type": "paragraph",
-          "text": "Amazon S3 รองรับการเข้ารหัส object ได้หลายวิธี โดยแบ่งเป็น **Server-Side Encryption (SSE)** ที่ S3 เข้ารหัสให้ฝั่ง server และ **Client-Side Encryption** ที่ client เข้ารหัสเองก่อนส่งขึ้น S3 จุดที่ต้องจำคือ ตั้งแต่เดือนมกราคม 2023 เป็นต้นมา S3 จะเข้ารหัส object ใหม่ทุกชิ้นด้วย **SSE-S3 เป็นค่า default** โดยอัตโนมัติ"
+          "text": "Amazon S3 เข้ารหัส object ได้ 2 แนวทาง"
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            "**Server-Side Encryption (SSE):** S3 เข้ารหัสให้ฝั่ง server",
+            "**Client-Side Encryption:** client เข้ารหัสเองก่อนส่งขึ้น S3",
+            "**จำไว้สอบ:** S3 เข้ารหัส object ใหม่ทุกชิ้นด้วย **SSE-S3 เป็นค่า default** อัตโนมัติ (ตั้งแต่ ม.ค. 2023)"
+          ]
         },
         {
           "type": "bulletList",
@@ -50,27 +58,51 @@ const topic: Topic = {
         {
           "type": "subCard",
           "title": "SSE-KMS (AWS KMS-Managed Keys)",
-          "desc": "เข้ารหัสด้วย **AWS KMS key** ทำให้ควบคุมสิทธิ์ผ่าน key policy และ **audit ผ่าน CloudTrail** ได้ ระบุ header `aws:kms` ข้อควรระวัง: ทุกครั้งที่ upload/download จะเรียก **KMS API** ซึ่งมี quota และอาจโดน throttling"
+          "desc": "เข้ารหัสด้วย **AWS KMS key** ควบคุมสิทธิ์ผ่าน key policy และ **audit ผ่าน CloudTrail** ได้ ระบุ header `aws:kms`"
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            "**ข้อควรระวัง:** ทุกครั้งที่ upload/download จะเรียก **KMS API**",
+            "KMS API มี quota และอาจโดน throttling (การจำกัดความเร็ว request)"
+          ]
         },
         {
           "type": "subCard",
           "title": "S3 Bucket Key (ลดการเรียก KMS)",
-          "desc": "ฟีเจอร์ที่ให้ S3 สร้าง **bucket-level key** ไว้เข้ารหัส object ภายใน ลดจำนวนการเรียก **KMS API** ได้ถึง ~99% ช่วยลดค่าใช้จ่ายและปัญหา throttling เมื่อใช้ SSE-KMS กับ object จำนวนมาก"
+          "desc": "S3 สร้าง **bucket-level key** ไว้ใช้แทนการขอ key จาก KMS ทีละ object ผลคือเรียก **KMS API** น้อยลงได้ถึง ~99% ลดค่าใช้จ่ายและลดปัญหา throttling เมื่อใช้ SSE-KMS กับ object จำนวนมาก"
         },
         {
           "type": "subCard",
           "title": "KMS request quota ต่อ Region",
-          "desc": "ทุก upload/download ที่ใช้ SSE-KMS เรียก `GenerateDataKey` / `Decrypt` ซึ่งนับเข้า **shared quota ของ cryptographic operations ต่อ Region** — ตามเอกสาร KMS คือ **5,500, 10,000 หรือ 50,000 req/s แล้วแต่ Region** (สไลด์คอร์สเก่ายังเขียน 30,000) เกินแล้วโดน throttle ขอเพิ่มได้ผ่าน **Service Quotas**"
+          "desc": "การเรียก KMS ของ SSE-KMS นับเข้า **quota ต่อ Region** ที่ใช้ร่วมกัน"
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            "upload ที่ใช้ SSE-KMS เรียก `GenerateDataKey` และ download เรียก `Decrypt`",
+            "quota ตามเอกสาร KMS คือ **5,500, 10,000 หรือ 50,000 req/s แล้วแต่ Region**",
+            "ถ้าเกินจะโดน throttle ขอเพิ่ม quota ได้ผ่าน **Service Quotas**",
+            "สไลด์คอร์สเก่ายังเขียน 30,000"
+          ]
         },
         {
           "type": "subCard",
           "title": "DSSE-KMS (Dual-layer)",
-          "desc": "**Dual-layer** server-side encryption ด้วย KMS — เข้ารหัสข้อมูลสองชั้นเพื่อให้ตรงตามข้อกำหนด compliance ที่เข้มงวด (เช่นงานภาครัฐ) ชั้นแรกใช้ data key จาก **KMS** ชั้นที่สองเข้ารหัสซ้ำด้วย AES-256 key อีกตัวที่ **S3 จัดการ** (header `aws:kms:dsse`) แลกกับ **latency สูงขึ้นเล็กน้อยและค่าใช้จ่ายมากกว่า SSE-KMS**"
+          "desc": "เข้ารหัสข้อมูล **สองชั้น** เพื่อตอบ compliance ที่เข้มงวด (เช่นงานภาครัฐ) ใช้ header `aws:kms:dsse`"
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            "ชั้นแรก: ใช้ data key จาก **KMS**",
+            "ชั้นที่สอง: เข้ารหัสซ้ำด้วย AES-256 key ที่ **S3 จัดการ**",
+            "ข้อแลกเปลี่ยน: **latency สูงขึ้นเล็กน้อยและแพงกว่า SSE-KMS**"
+          ]
         },
         {
           "type": "callout",
           "variant": "warn",
-          "body": "ถ้าโจทย์บอกว่า S3 application เจอ **ThrottlingException หรือ 503 Slow Down** เวลาเข้าถึง object ที่เข้ารหัสด้วย KMS จำนวนมาก อย่าเพิ่งตอบว่าให้เปลี่ยนเป็น SSE-S3 ทันที คำตอบที่ถูกต้องตามคอร์สคือ **เปิด S3 Bucket Key** เพื่อลดการเรียก KMS API หรือขอเพิ่ม KMS quota",
+          "body": "โจทย์: เจอ **ThrottlingException หรือ 503 Slow Down** เวลาเข้าถึง object ที่เข้ารหัสด้วย KMS จำนวนมาก · ตอบ: **เปิด S3 Bucket Key** เพื่อลดการเรียก KMS API หรือขอเพิ่ม KMS quota · อย่าเพิ่งตอบว่าให้เปลี่ยนเป็น SSE-S3",
           "title": "กับดักข้อสอบ"
         }
       ]
@@ -83,7 +115,7 @@ const topic: Topic = {
         {
           "type": "subCard",
           "title": "SSE-C (Customer-Provided Keys)",
-          "desc": "ลูกค้า **ส่ง encryption key มาเองในทุก request** (S3 ไม่เก็บ key) S3 ใช้ key เข้ารหัส/ถอดรหัสแล้วทิ้งทันที **บังคับใช้ HTTPS** และต้องแนบ key มากับทุกครั้งที่อ่าน/เขียน"
+          "desc": "ลูกค้า **ส่ง key มาเองในทุก request** (S3 ไม่เก็บ key) S3 ใช้ key เข้ารหัสหรือถอดรหัสแล้วทิ้งทันที ต้องใช้ **HTTPS** เท่านั้น และต้องแนบ key ทุกครั้งที่อ่านหรือเขียน"
         },
         {
           "type": "subCard",
@@ -146,7 +178,7 @@ const topic: Topic = {
       "blocks": [
         {
           "type": "paragraph",
-          "text": "เราสามารถตั้ง **Default Encryption** ที่ระดับ bucket ได้ ซึ่งจะเข้ารหัส object ใหม่อัตโนมัติ แต่ถ้าต้องการ **บังคับ (enforce)** ให้ทุก object ต้องเข้ารหัสด้วยวิธีที่กำหนด หรือป้องกันไม่ให้ upload object ที่ไม่เข้ารหัส ต้องใช้ **Bucket Policy**"
+          "text": "**Default Encryption** ระดับ bucket จะเข้ารหัส object ใหม่ให้อัตโนมัติ แต่ถ้าอยาก **บังคับ (enforce)** เช่น ต้องใช้ KMS เท่านั้น หรือห้าม upload object ที่ไม่เข้ารหัส ต้องใช้ **Bucket Policy**"
         },
         {
           "type": "bulletList",
@@ -155,7 +187,8 @@ const topic: Topic = {
             "ใช้ policy แบบ **Deny PutObject** ถ้า header การเข้ารหัสไม่ตรงเงื่อนไข",
             "เงื่อนไขใช้ key เช่น `s3:x-amz-server-side-encryption` หรือ `s3:x-amz-server-side-encryption-aws-kms-key-id`",
             "บังคับ SSE-C ได้ด้วยการเช็ค `s3:x-amz-server-side-encryption-customer-algorithm`",
-            "**บังคับ HTTPS:** ใช้ bucket policy แบบ **Deny** เมื่อ condition `aws:SecureTransport` เป็น `false` (ปฏิเสธ request ที่มาทาง HTTP) — ทาง HTTP ข้อมูลไม่ถูกเข้ารหัสระหว่างทาง ส่วน HTTPS (TLS) ป้องกันการดักฟัง/แก้ traffic"
+            "**บังคับ HTTPS:** ใช้ bucket policy แบบ **Deny** เมื่อ condition `aws:SecureTransport` เป็น `false` (ปฏิเสธ request ที่มาทาง HTTP)",
+            "เหตุผล: ทาง HTTP ข้อมูลไม่ถูกเข้ารหัสระหว่างทาง ส่วน HTTPS (TLS) ป้องกันการดักฟังและแก้ traffic"
           ]
         },
         {
@@ -173,7 +206,15 @@ const topic: Topic = {
       "blocks": [
         {
           "type": "paragraph",
-          "text": "**CORS** เป็นกลไกความปลอดภัยของ web browser ที่อนุญาตให้ request ไปยัง origin อื่นได้ตามที่กำหนด **Origin** ประกอบด้วย scheme (protocol) + host (domain) + port การร้องขอข้าม origin (cross-origin) จะถูก browser บล็อกเว้นแต่ origin ปลายทางจะอนุญาตผ่าน CORS headers"
+          "text": "**CORS** เป็นกลไกของ web browser ที่ควบคุมว่าหน้าเว็บหนึ่งเรียกไปยังเว็บอื่นได้หรือไม่"
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            "**Origin** = scheme (protocol) + host (domain) + port เช่น `https://www.example.com` (port 443 โดยปริยาย)",
+            "ถ้า request ไปคนละ origin (cross-origin) browser จะบล็อก",
+            "ยกเว้น origin ปลายทางอนุญาตผ่าน CORS headers"
+          ]
         },
         {
           "type": "bulletList",
@@ -187,8 +228,14 @@ const topic: Topic = {
         {
           "type": "callout",
           "variant": "warn",
-          "body": "เมื่อโจทย์บอกว่า web app บน bucket A เรียก asset จาก bucket B แล้วเจอ error \"CORS\" ในเบราว์เซอร์ คำตอบที่ถูกคือ **ไปตั้งค่า CORS ที่ bucket B (bucket ปลายทาง)** ไม่ใช่ bucket A และค่า AllowedOrigins ต้องตรงกับ origin ของ bucket A (รวม scheme/protocol ด้วย เช่น https:// ต้องตรง)",
+          "body": "โจทย์: web app บน bucket A เรียก asset จาก bucket B แล้วเจอ error \"CORS\" ในเบราว์เซอร์ -> ตอบ: **ตั้งค่า CORS ที่ bucket B (bucket ปลายทาง)** ไม่ใช่ bucket A",
           "title": "กับดักข้อสอบ"
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            "AllowedOrigins ต้องตรงกับ origin ของ bucket A (รวม scheme/protocol เช่น https:// ต้องตรง)"
+          ]
         }
       ]
     },
@@ -200,7 +247,17 @@ const topic: Topic = {
         {
           "type": "subCard",
           "title": "S3 MFA Delete",
-          "desc": "บังคับใส่รหัส **MFA** เมื่อจะ **ลบ object version ถาวร** หรือปิด versioning เพื่อกันการลบโดยไม่ตั้งใจ/ประสงค์ร้าย ต้องเปิด **versioning** ก่อน และเปิด/ปิดได้เฉพาะ **root account** ผ่าน **CLI/API** เท่านั้น (Console ทำไม่ได้) เมื่อเปิดแล้วต้องใช้ MFA ทั้งตอน **ลบ version ถาวร** และตอน **เปลี่ยนสถานะ versioning** ส่วนการเปิด versioning เองทำได้โดยผู้มีสิทธิ์ ไม่ต้องใช้ MFA และใช้ร่วมกับ **lifecycle configuration ไม่ได้**"
+          "desc": "บังคับใส่รหัส **MFA** ก่อนจะ **ลบ object version ถาวร** หรือปิด versioning เพื่อกันการลบโดยไม่ตั้งใจหรือประสงค์ร้าย"
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            "**เงื่อนไขการเปิด:** ต้องเปิด **versioning** ก่อน",
+            "ทำได้เฉพาะ **root account** และผ่าน **CLI/API** เท่านั้น (Console ทำไม่ได้)",
+            "**เมื่อเปิดแล้ว ต้องใช้ MFA ตอน:** **ลบ version ถาวร** และ **เปลี่ยนสถานะ versioning**",
+            "การเปิด versioning เองไม่ต้องใช้ MFA",
+            "ใช้ร่วมกับ **lifecycle configuration ไม่ได้**"
+          ]
         },
         {
           "type": "subCard",
@@ -210,7 +267,8 @@ const topic: Topic = {
         {
           "type": "bulletList",
           "items": [
-            "Access Logs ส่งแบบ **best-effort** — ส่วนใหญ่มาถึงภายในไม่กี่ชั่วโมง แต่ **ไม่รับประกันว่าครบหรือตรงเวลา** (อาจล่าช้า ซ้ำ หรือไม่มาเลย) จึงไม่ใช่ audit trail ที่สมบูรณ์ — ถ้าต้องการบันทึก API call ครบถ้วนให้ใช้ **CloudTrail data events**",
+            "Access Logs ส่งแบบ **best-effort** ส่วนใหญ่มาถึงภายในไม่กี่ชั่วโมง แต่ **ไม่รับประกันว่าครบหรือตรงเวลา** (อาจช้า ซ้ำ หรือไม่มาเลย)",
+            "จึงไม่ใช่ audit trail ที่สมบูรณ์ ถ้าต้องการบันทึก API call ครบทุกอัน ให้ใช้ **CloudTrail data events**",
             "ปลายทางแบบ S3: **bucket ต้องอยู่ Region และ account เดียวกับ source bucket**, log เป็น text แบบ space-delimited, **ไม่มีค่าบริการส่ง log** จ่ายเฉพาะค่า storage ของไฟล์ log (query ได้ด้วย **Athena**)",
             "ปัจจุบันเลือกส่งไป **CloudWatch Logs** ได้ด้วย (structured JSON, query ด้วย Logs Insights, เข้ารหัสด้วย KMS ได้, รวมข้าม account/Region ได้) แต่คิดค่า ingestion ตามเรท CloudWatch vended logs",
             "การเปิด/เปลี่ยน logging ใช้เวลาสักพักกว่าจะมีผลเต็มที่ (ประมาณ 1 ชั่วโมง)"
@@ -219,7 +277,7 @@ const topic: Topic = {
         {
           "type": "callout",
           "variant": "warn",
-          "body": "MFA Delete **ตั้งค่าได้ผ่าน CLI เท่านั้น** และ **เฉพาะ root user** ถ้าโจทย์บอกว่า IAM admin ใช้ Console เปิด MFA Delete ไม่ได้ นั่นคือพฤติกรรมปกติ ไม่ใช่ bug และอย่าลืมว่าต้อง **เปิด Versioning ก่อน**",
+          "body": "MFA Delete **ตั้งค่าได้ผ่าน CLI เท่านั้น** และ **เฉพาะ root user** · IAM admin ใช้ Console เปิดไม่ได้ = พฤติกรรมปกติ ไม่ใช่ bug · ต้อง **เปิด Versioning ก่อน**",
           "title": "กับดักข้อสอบ"
         }
       ]
@@ -231,7 +289,14 @@ const topic: Topic = {
       "blocks": [
         {
           "type": "paragraph",
-          "text": "**Pre-Signed URL** คือ URL ชั่วคราวที่สร้างขึ้นเพื่อให้ผู้รับ download หรือ upload object ได้โดย **สืบทอดสิทธิ์ (permissions) ของผู้สร้าง URL** มีอายุจำกัด (expiration) ใช้สำหรับให้สิทธิ์ชั่วคราวแก่ผู้ที่ไม่มี AWS credentials"
+          "text": "**Pre-Signed URL** คือลิงก์ชั่วคราวที่ให้ผู้รับ download หรือ upload object ได้ โดยใช้ **สิทธิ์ของผู้สร้างลิงก์** ลิงก์มีอายุจำกัด"
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            "**ใช้เมื่อ:** ให้สิทธิ์ชั่วคราวแก่คนที่ไม่มี AWS credentials",
+            "ตัวอย่าง: ผู้ใช้เว็บที่ login แล้วกดดาวน์โหลดไฟล์ private"
+          ]
         },
         {
           "type": "bulletList",
@@ -264,7 +329,15 @@ const topic: Topic = {
       "blocks": [
         {
           "type": "paragraph",
-          "text": "**S3 Access Points** ช่วยให้จัดการ access control ของ bucket ขนาดใหญ่ที่มีหลาย use case ได้ง่ายขึ้น แทนที่จะมี bucket policy เดียวที่ซับซ้อนมาก เราสร้าง access point แยกตาม use case โดยแต่ละ access point มี **DNS name และ policy ของตัวเอง**"
+          "text": "**S3 Access Points** ช่วยจัดการสิทธิ์ของ bucket ใหญ่ที่ทีมต่างๆ ใช้ร่วมกัน"
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            "แทนที่จะรวมทุกกฎไว้ใน bucket policy เดียวที่ซับซ้อน",
+            "ให้สร้าง access point แยกตามงาน",
+            "แต่ละอันมี **DNS name และ policy ของตัวเอง**"
+          ]
         },
         {
           "type": "bulletList",
@@ -272,8 +345,65 @@ const topic: Topic = {
             "แต่ละ access point มี **own access point policy** (คล้าย bucket policy) จัดการง่ายในระดับขนาดใหญ่",
             "ตัวอย่าง: access point หนึ่งให้สิทธิ์ R/W ที่ prefix /finance อีกอันให้ R/W ที่ /sales",
             "มี **DNS name เฉพาะ** (Internet origin หรือ VPC origin)",
-            "**VPC Origin:** จำกัดให้เข้าถึง access point ได้จากภายใน VPC เท่านั้น ต้องสร้าง **VPC Endpoint** เพื่อเข้าถึง และ VPC Endpoint Policy ต้องอนุญาตการเข้าถึง target bucket + access point"
+            "**VPC Origin:** จำกัดให้เข้า access point ได้จากภายใน VPC เท่านั้น",
+            "ฝั่ง VPC ต้องสร้าง **VPC Endpoint** และ VPC Endpoint Policy ต้องอนุญาตทั้ง target bucket และ access point"
           ]
+        },
+        {
+          "type": "heading",
+          "text": "เข้าถึง S3 แบบ private: Gateway Endpoint vs Interface Endpoint (PrivateLink)"
+        },
+        {
+          "type": "paragraph",
+          "text": "**VPC endpoint** (ทางเชื่อมส่วนตัวจาก VPC ไปยัง service) ทำให้ traffic ไป S3 วิ่งในเครือข่าย AWS เท่านั้น S3 มี endpoint 2 แบบ"
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            "ถ้าไม่มี endpoint: app ใน private subnet ต้องออก internet เพื่อคุยกับ S3",
+            "ตรวจสอบจาก docs.aws.amazon.com/AmazonS3/latest/userguide/privatelink-interface-endpoints.html"
+          ]
+        },
+        {
+          "type": "comparison",
+          "headers": [
+            "ประเด็น",
+            "Gateway endpoint",
+            "Interface endpoint (AWS PrivateLink)"
+          ],
+          "rows": [
+            [
+              "วิธีทำงาน",
+              "เพิ่มเส้นทางใน route table",
+              "สร้าง ENI ที่มี private IP ใน VPC"
+            ],
+            [
+              "DNS name",
+              "ใช้ชื่อ S3 เดิม",
+              "ต้องใช้ DNS name เฉพาะของ endpoint"
+            ],
+            [
+              "เรียกจาก on-premises",
+              "ไม่ได้",
+              "ได้ (ผ่าน VPN/Direct Connect)"
+            ],
+            [
+              "เรียกจาก VPC ต่าง Region",
+              "ไม่ได้",
+              "ได้ (ผ่าน VPC peering หรือ Transit Gateway)"
+            ],
+            [
+              "ค่าใช้จ่าย",
+              "ฟรี",
+              "คิดเงิน"
+            ]
+          ]
+        },
+        {
+          "type": "callout",
+          "variant": "tip",
+          "body": "โจทย์ \"EC2 ใน VPC เข้าถึง S3 โดยไม่ผ่าน internet และถูกที่สุด\" -> **Gateway endpoint** ส่วนโจทย์ที่ต้องให้ **on-premises** เรียก S3 ผ่าน private IP -> **Interface endpoint**",
+          "title": "Tip สอบ"
         },
         {
           "type": "callout",
@@ -290,7 +420,15 @@ const topic: Topic = {
       "blocks": [
         {
           "type": "paragraph",
-          "text": "**S3 Object Lambda** ใช้ **AWS Lambda function** เพื่อ **แปลงข้อมูลของ object ตอนที่ถูกเรียก (GET/HEAD/LIST)** ก่อนส่งกลับไปยัง application โดยใช้ข้อมูลจริงเพียงชุดเดียวใน S3 แต่ให้แต่ละ application เห็นมุมมองข้อมูลที่ต่างกันได้ ทำงานร่วมกับ **S3 Access Point** เสมอ"
+          "text": "**S3 Object Lambda** ใช้ **AWS Lambda function** เพื่อ **แปลงข้อมูลของ object ตอนที่ถูกเรียก (GET/HEAD/LIST)** ก่อนส่งกลับไปยัง application"
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            "ใช้ข้อมูลจริงเพียงชุดเดียวใน S3",
+            "แต่ละ application เห็นมุมมองข้อมูลที่ต่างกันได้",
+            "ทำงานร่วมกับ **S3 Access Point** เสมอ"
+          ]
         },
         {
           "type": "bulletList",
@@ -304,12 +442,20 @@ const topic: Topic = {
           "type": "callout",
           "variant": "note",
           "title": "สถานะ service (พ.ย. 2025)",
-          "body": "AWS แจ้งว่าตั้งแต่ **7 พฤศจิกายน 2025** S3 Object Lambda เปิดให้เฉพาะ **ลูกค้าเดิมที่ใช้อยู่แล้ว** (และ APN partner บางราย) ลูกค้าใหม่เปิดใช้ไม่ได้ — แต่ยังเป็นหัวข้อในคอร์ส/ข้อสอบ ให้จำ concept: Lambda แปลงข้อมูลตอน GET/LIST/HEAD ผ่าน **Object Lambda Access Point** ที่ผูกกับ supporting access point (ตรวจสอบจาก docs.aws.amazon.com/AmazonS3/latest/userguide/transforming-objects.html)"
+          "body": "**จำไว้สอบ:** Lambda แปลงข้อมูลตอน GET/LIST/HEAD ผ่าน **Object Lambda Access Point** ที่ผูกกับ supporting access point (ยังเป็นหัวข้อในคอร์ส/ข้อสอบ)"
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            "สถานะ: เปิดให้เฉพาะ **ลูกค้าเดิมที่ใช้อยู่แล้ว** (และ APN partner บางราย) ลูกค้าใหม่เปิดใช้ไม่ได้",
+            "มีผลตั้งแต่ **7 พฤศจิกายน 2025**",
+            "ตรวจสอบจาก docs.aws.amazon.com/AmazonS3/latest/userguide/transforming-objects.html"
+          ]
         },
         {
           "type": "callout",
           "variant": "tip",
-          "body": "ถ้าโจทย์บอกว่า \"ต้องการให้ analytics app เห็นข้อมูลที่ลบ PII ออก แต่ marketing app เห็นข้อมูลเต็ม โดยใช้ object เดียวกัน ไม่อยากทำสำเนาหลายชุด\" คำตอบคือ **S3 Object Lambda** (ใช้ Lambda redact ตอน GET) อย่าสับสนกับ Access Point ธรรมดา ซึ่งแค่จัดการ access ไม่ได้แปลงข้อมูล",
+          "body": "โจทย์: \"analytics app เห็นข้อมูลที่ลบ PII ออก แต่ marketing app เห็นข้อมูลเต็ม จาก object เดียวกัน ไม่ทำสำเนา\" -> **S3 Object Lambda** (redact ตอน GET) · Access Point ธรรมดาแค่จัดการ access ไม่ได้แปลงข้อมูล",
           "title": "Tip ข้อสอบ"
         }
       ]
@@ -341,8 +487,18 @@ const topic: Topic = {
         {
           "type": "callout",
           "variant": "warn",
-          "body": "อย่าสับสน: bucket policy ถูกประเมินก่อน default encryption; CORS ตั้งที่ bucket ปลายทาง (ไม่ใช่ต้นทาง); MFA Delete ใช้ root + CLI เท่านั้น; SSE-C บังคับ HTTPS และทำผ่าน Console ไม่ได้; Object Lambda ต้องมี Access Point เสมอ",
+          "body": "อย่าสับสน 5 เรื่องนี้",
           "title": "กับดักที่เจอบ่อย"
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            "bucket policy ถูกประเมินก่อน default encryption",
+            "CORS ตั้งที่ bucket ปลายทาง (ไม่ใช่ต้นทาง)",
+            "MFA Delete ใช้ root + CLI เท่านั้น",
+            "SSE-C บังคับ HTTPS และทำผ่าน Console ไม่ได้",
+            "Object Lambda ต้องมี Access Point เสมอ"
+          ]
         }
       ]
     }

@@ -17,11 +17,11 @@ const topic: Topic = {
       "blocks": [
         {
           "type": "paragraph",
-          "text": "**Amazon CloudFront** คือ **Content Delivery Network (CDN)** ของ AWS ที่ช่วย **cache เนื้อหา** ไว้ที่จุดใกล้ผู้ใช้ทั่วโลก ทำให้ **read latency** ต่ำลงและเพิ่มประสบการณ์ผู้ใช้ ปัจจุบัน CloudFront มี **edge locations** มากกว่า **200+ จุด** ทั่วโลก"
+          "text": "**Amazon CloudFront** คือ **Content Delivery Network (CDN)** ของ AWS คือเครือข่ายที่เก็บสำเนา (**cache**) ของเนื้อหาไว้ใกล้ผู้ใช้ ทำให้โหลดเร็วขึ้น (**read latency** ต่ำลง) ปัจจุบันมี **edge locations** มากกว่า **200 จุด** ทั่วโลก"
         },
         {
           "type": "paragraph",
-          "text": "หลักการทำงาน: ผู้ใช้ขอเนื้อหา -> request ไปยัง **edge location** ที่ใกล้ที่สุด -> ถ้ามีใน cache (cache hit) ส่งกลับทันที -> ถ้าไม่มี (cache miss) edge จะดึงจาก **origin** มา cache ไว้แล้วส่งกลับ"
+          "text": "หลักการทำงาน 3 ขั้น: (1) ผู้ใช้ขอเนื้อหา request ไปที่ **edge location** ใกล้สุด (2) ถ้ามีใน cache (**cache hit**) ส่งกลับทันที (3) ถ้าไม่มี (**cache miss**) edge ไปดึงจาก **origin** (ต้นทาง) เก็บไว้ใน cache แล้วค่อยส่งกลับ"
         },
         {
           "type": "bulletList",
@@ -35,7 +35,7 @@ const topic: Topic = {
         {
           "type": "callout",
           "variant": "note",
-          "body": "CloudFront มีสองชั้น: **Edge Locations** (200+ จุด, ใกล้ผู้ใช้ที่สุด, รัน CloudFront Functions) และ **Regional Edge Caches** (ใหญ่กว่า, cache นานกว่า, รัน Lambda@Edge) ช่วยเพิ่ม cache hit ก่อนถึง origin",
+          "body": "CloudFront มีสองชั้น · **Edge Locations**: 200+ จุด ใกล้ผู้ใช้ที่สุด รัน CloudFront Functions · **Regional Edge Caches**: cache ใหญ่กว่าและเก็บนานกว่า รัน Lambda@Edge ชั้นนี้ช่วยเพิ่ม cache hit ก่อน request จะไปถึง origin",
           "title": "Edge Location vs Regional Edge Cache"
         }
       ]
@@ -72,7 +72,8 @@ const topic: Topic = {
           "items": [
             "**EC2 เป็น origin (แบบดั้งเดิม)**: instance ต้องเป็น **public** และ Security Group ต้อง **อนุญาต IP ของ CloudFront edge locations** (AWS เผยแพร่ list ของ IP range ไว้)",
             "**ALB เป็น origin (แบบดั้งเดิม)**: **ALB ต้องเป็น public** และ SG ของ ALB ต้องอนุญาต IP ของ edge locations ส่วน **EC2 หลัง ALB เป็น private ได้** (SG ของ EC2 อนุญาตเฉพาะ SG ของ ALB)",
-            "**VPC Origin** (ใหม่): ให้ CloudFront ส่ง traffic ไปยัง **ALB / NLB / EC2 ที่อยู่ใน private subnet** ผ่านการเชื่อมต่อ private โดยตรง ทำให้ CloudFront เป็น **จุดเข้าเดียว** ไม่ต้องเปิด origin เป็น public ข้อจำกัด: ใช้ **Gateway Load Balancer** ไม่ได้ และ NLB ที่มี TLS listener ใช้ไม่ได้"
+            "**VPC Origin** (ใหม่): CloudFront ส่ง traffic ไปหา **ALB / NLB / EC2 ที่อยู่ใน private subnet** ได้โดยตรง ไม่ต้องเปิด origin เป็น public ทำให้ CloudFront เป็น **ทางเข้าเดียว**",
+            "ข้อจำกัดของ VPC Origin: ใช้ **Gateway Load Balancer** ไม่ได้ และใช้ NLB ที่มี TLS listener ไม่ได้"
           ]
         },
         {
@@ -83,7 +84,14 @@ const topic: Topic = {
         },
         {
           "type": "paragraph",
-          "text": "**Origin Access Control (OAC)** คือวิธี **ใหม่ที่ AWS แนะนำ** ในปัจจุบัน ทดแทน **Origin Access Identity (OAI)** ซึ่งเป็น legacy ทั้งคู่มีเป้าหมายเดียวกันคือล็อก S3 ให้เข้าถึงได้ผ่าน CloudFront เท่านั้น โดยใช้ **S3 bucket policy** อนุญาตเฉพาะ CloudFront"
+          "text": "**Origin Access Control (OAC)** คือวิธี **ใหม่ที่ AWS แนะนำ** ใช้แทน **Origin Access Identity (OAI)** ที่เป็นของเก่า"
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            "**เป้าหมายของทั้งสองอย่าง:** ให้ S3 เข้าถึงได้ผ่าน CloudFront เท่านั้น (ผู้ใช้เปิด S3 URL ตรงๆ ไม่ได้)",
+            "**วิธีทำ:** เขียน **S3 bucket policy** ให้อนุญาตเฉพาะ CloudFront"
+          ]
         },
         {
           "type": "comparison",
@@ -141,7 +149,14 @@ const topic: Topic = {
       "blocks": [
         {
           "type": "paragraph",
-          "text": "แต่ละ **Edge Location** มี cache ของตัวเอง และ CloudFront ใช้ **Cache Key** ระบุ object ใน cache ทุกชิ้น เป้าหมายคือ **เพิ่ม Cache Hit Ratio** (สัดส่วน request ที่ตอบจาก cache) เพื่อลด load ที่ origin และลด latency"
+          "text": "แต่ละ **Edge Location** มี cache ของตัวเอง และ CloudFront ใช้ **Cache Key** ระบุ object ใน cache ทุกชิ้น"
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            "**เป้าหมาย:** **เพิ่ม Cache Hit Ratio** (สัดส่วน request ที่ตอบจาก cache)",
+            "**ผลที่ได้:** ลด load ที่ origin และลด latency"
+          ]
         },
         {
           "type": "heading",
@@ -199,11 +214,17 @@ const topic: Topic = {
         },
         {
           "type": "paragraph",
-          "text": "**Origin Request Policy** ระบุค่าที่จะ **ส่งไปยัง origin โดยไม่เอาไปใส่ใน cache key** (headers, cookies, query strings) ใช้เมื่อ origin ต้องการข้อมูลเพิ่ม เช่น `User-Agent` หรือ `Authorization` เพื่อ analytics/logic แต่เราไม่อยากให้ cache แตกเป็นหลายเวอร์ชัน นอกจากนี้ยัง **เพิ่ม CloudFront headers** (เช่น `CloudFront-Viewer-Country`) ส่งไป origin ได้ Managed policy ที่พบบ่อย: **AllViewer** (ส่งทุก header/cookie/query string ของ viewer ไป origin)"
+          "text": "**Origin Request Policy** กำหนดค่า (headers, cookies, query strings) ที่จะ **ส่งไปให้ origin แต่ไม่นับเป็นส่วนของ cache key**"
+        },
+        {
+          "type": "paragraph",
+          "text": "**ใช้เมื่อ:** origin อยากรู้ข้อมูลเพิ่ม เช่น `User-Agent` สำหรับ analytics แต่ไม่อยากให้ cache แตกเป็นหลายเวอร์ชัน"
         },
         {
           "type": "bulletList",
           "items": [
+            "ยัง **เพิ่ม CloudFront headers** (เช่น `CloudFront-Viewer-Country`) ส่งไป origin ได้ด้วย",
+            "Managed policy ที่พบบ่อย: **AllViewer** (ส่งทุก header/cookie/query string ของ viewer ไป origin)",
             "**ทุก header, cookie, query string ที่อยู่ใน Cache Key ถูกส่งไป origin อัตโนมัติ** (ไม่ต้องใส่ซ้ำใน Origin Request Policy)",
             "**Cache Policy** = อะไรทำให้ object \"ต่างกัน\" (cache key) + TTL",
             "**Origin Request Policy** = อะไรที่ origin \"ต้องการรู้\" แต่ไม่ควรทำให้ cache แตก"
@@ -213,7 +234,15 @@ const topic: Topic = {
           "type": "callout",
           "variant": "warn",
           "title": "กับดักข้อสอบ: Cache Hit Ratio",
-          "body": "ยิ่งใส่ headers/cookies/query strings เข้า **Cache Key** มาก ยิ่งแยก cache เป็นหลายเวอร์ชัน -> **hit ratio ลดลง** ตัวเลือก **All** (ทุก cookie/query string) คือแบบที่ hit ratio แย่ที่สุด ควรใส่ **เฉพาะที่ทำให้ response ต่างกันจริง** ๆ ถ้า origin ต้องการค่าอื่นเพิ่ม ให้ส่งผ่าน **Origin Request Policy** แทน"
+          "body": "ใส่ headers/cookies/query strings เข้า **Cache Key** มาก -> cache แตกเป็นหลายเวอร์ชัน -> **hit ratio ลดลง**"
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            "ตัวเลือก **All** (ทุก cookie/query string) แย่ที่สุด",
+            "ใส่ **เฉพาะที่ทำให้ response ต่างกันจริง** ๆ",
+            "ถ้า origin ต้องการค่าอื่นเพิ่ม ให้ส่งผ่าน **Origin Request Policy** แทน"
+          ]
         }
       ]
     },
@@ -314,7 +343,16 @@ const topic: Topic = {
         },
         {
           "type": "paragraph",
-          "text": "**Geo Restriction** จำกัดการเข้าถึงตาม **ประเทศ** ได้ที่ระดับ distribution มีสองแบบ: **Allowlist** (อนุญาตเฉพาะประเทศที่ระบุ) และ **Blocklist** (บล็อกประเทศที่ระบุ) ใช้ **third-party GeoIP database** ในการระบุประเทศ เหมาะกับเรื่อง copyright/compliance"
+          "text": "**Geo Restriction** จำกัดการเข้าถึงตาม **ประเทศ** ได้ที่ระดับ distribution"
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            "**Allowlist:** อนุญาตเฉพาะประเทศที่ระบุ",
+            "**Blocklist:** บล็อกประเทศที่ระบุ",
+            "ใช้ **third-party GeoIP database** ในการระบุประเทศ",
+            "**ใช้เมื่อ:** เรื่อง copyright/compliance"
+          ]
         },
         {
           "type": "heading",
@@ -331,8 +369,16 @@ const topic: Topic = {
         {
           "type": "callout",
           "variant": "warn",
-          "body": "CloudFront เป็น **global service** ดังนั้น **ACM certificate** สำหรับ custom domain **ต้อง provision ที่ region us-east-1 (N. Virginia) เท่านั้น** ไม่ว่า origin จะอยู่ region ไหน certificate ที่ region อื่นจะไม่ขึ้นให้เลือก นี่ออกสอบบ่อยมาก",
+          "body": "**ACM certificate** สำหรับ custom domain **ต้อง provision ที่ region us-east-1 (N. Virginia) เท่านั้น** ออกสอบบ่อยมาก",
           "title": "กับดักข้อสอบ: ACM ต้องอยู่ us-east-1"
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            "เหตุผล: CloudFront เป็น **global service**",
+            "ไม่ว่า origin จะอยู่ region ไหนก็ตาม",
+            "certificate ที่ region อื่นจะไม่ขึ้นให้เลือก"
+          ]
         }
       ]
     },
@@ -394,8 +440,15 @@ const topic: Topic = {
         {
           "type": "callout",
           "variant": "warn",
-          "body": "อย่าสับสน! **CloudFront Signed URL** ให้สิทธิ์ผ่าน edge ครอบคลุมทุก origin และ leverage caching ส่วน **S3 Pre-signed URL** ใช้ IAM identity ของผู้สร้างและเข้าถึง S3 โดยตรงเท่านั้น ถ้าโจทย์มี CloudFront อยู่ในภาพ ให้เลือก CloudFront Signed URL",
+          "body": "ถ้าโจทย์มี CloudFront อยู่ในภาพ ให้เลือก CloudFront Signed URL",
           "title": "กับดัก: Signed URL ของ CloudFront vs S3 Pre-signed URL"
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            "**CloudFront Signed URL:** ให้สิทธิ์ผ่าน edge ครอบคลุมทุก origin และใช้ caching ได้",
+            "**S3 Pre-signed URL:** ใช้ IAM identity ของผู้สร้าง และเข้าถึง S3 โดยตรงเท่านั้น"
+          ]
         }
       ]
     },
@@ -473,29 +526,55 @@ const topic: Topic = {
       "blocks": [
         {
           "type": "paragraph",
-          "text": "**Field-Level Encryption** ช่วยปกป้องข้อมูลอ่อนไหว (เช่น เลขบัตรเครดิต, เลขบัตรประชาชน) ที่ผู้ใช้ส่งมาใน **HTTP POST form** โดย CloudFront จะ **เข้ารหัสเฉพาะ field ที่กำหนดตั้งแต่ที่ edge location** ใกล้ผู้ใช้ ก่อนส่งต่อไปยัง origin ทำให้ข้อมูลถูกเข้ารหัสตลอดทาง stack ของ application ไม่ใช่แค่ระหว่างทาง (HTTPS) อย่างเดียว"
+          "text": "**Field-Level Encryption** ช่วยปกป้องข้อมูลอ่อนไหว (เช่น เลขบัตรเครดิต, เลขบัตรประชาชน) ที่ผู้ใช้ส่งมาใน **HTTP POST form**"
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            "CloudFront **เข้ารหัสเฉพาะ field ที่กำหนดตั้งแต่ที่ edge location** ใกล้ผู้ใช้ ก่อนส่งต่อไปยัง origin",
+            "ผลคือข้อมูลถูกเข้ารหัสตลอดทาง stack ของ application ไม่ใช่แค่ระหว่างทาง (HTTPS) อย่างเดียว"
+          ]
         },
         {
           "type": "bulletList",
           "items": [
             "ใช้ **asymmetric encryption**: อัปโหลด **public key** ไว้ที่ CloudFront เพื่อเข้ารหัส และเก็บ **private key** ไว้ที่ application ฝั่ง origin เท่านั้นเพื่อถอดรหัส",
             "เข้ารหัสได้ **สูงสุด 10 fields** ต่อ POST request",
-            "ข้อมูลยังเป็น ciphertext เมื่อผ่าน service ระหว่างทาง เช่น **ALB, web server, log, cache** — มีเพียง component ที่ถือ private key (เช่น payment service) ที่อ่าน plaintext ได้",
+            "ข้อมูลยังเป็น ciphertext (ข้อมูลที่เข้ารหัสแล้ว) เมื่อผ่าน service ระหว่างทาง เช่น **ALB, web server, log, cache**",
+            "มีเพียง component ที่ถือ private key (เช่น payment service) ที่อ่าน plaintext ได้",
             "ทำงานเพิ่มเติมบน HTTPS (HTTPS ป้องกันระหว่างทาง ส่วน field-level encryption ป้องกันข้อมูลภายใน backend ด้วย)",
-            "ตั้งค่า: เพิ่ม **public key** -> สร้าง **field-level encryption profile** (ระบุชื่อ field ที่จะเข้ารหัส + public key) -> สร้าง **field-level encryption configuration** (map content type ของ request กับ profile) -> ผูก configuration กับ **cache behavior** ของ distribution"
+            "ขั้นตอนตั้งค่า (1): เพิ่ม **public key**",
+            "ขั้นตอนตั้งค่า (2): สร้าง **field-level encryption profile** (ระบุชื่อ field ที่จะเข้ารหัส + public key)",
+            "ขั้นตอนตั้งค่า (3): สร้าง **field-level encryption configuration** (map content type ของ request กับ profile)",
+            "ขั้นตอนตั้งค่า (4): ผูก configuration กับ **cache behavior** ของ distribution"
           ]
         },
         {
           "type": "callout",
           "variant": "tip",
           "title": "Tips สำหรับการสอบ",
-          "body": "Keyword: \"ข้อมูลบัตรเครดิตต้อง **ไม่ถูกเห็นเป็น plaintext** โดย web server/ALB/log ระหว่างทาง มีเพียง payment microservice ที่อ่านได้\" -> **CloudFront Field-Level Encryption** (public key ที่ edge, private key ที่ origin) อย่าสับสนกับ HTTPS (ป้องกันแค่ in-transit แล้วถูกถอดรหัสที่ ALB/web server) หรือ KMS (เข้ารหัสข้อมูลที่จัดเก็บ ไม่ใช่ form field ที่ edge)"
+          "body": "Keyword: \"ข้อมูลบัตรเครดิตต้อง **ไม่ถูกเห็นเป็น plaintext** โดย web server/ALB/log ระหว่างทาง มีเพียง payment microservice ที่อ่านได้\" -> **CloudFront Field-Level Encryption** (public key ที่ edge, private key ที่ origin)"
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            "ไม่ใช่ HTTPS: ป้องกันแค่ in-transit แล้วถูกถอดรหัสที่ ALB/web server",
+            "ไม่ใช่ KMS: เข้ารหัสข้อมูลที่จัดเก็บ ไม่ใช่ form field ที่ edge"
+          ]
         },
         {
           "type": "callout",
           "variant": "note",
           "title": "CloudFront + AWS WAF",
-          "body": "CloudFront ผูกกับ **AWS WAF web ACL** ได้ เพื่อกรอง request ระดับ layer 7 **ตั้งแต่ที่ edge** ก่อนถึง origin เช่น บล็อก SQL injection / XSS, จำกัด IP, หรือทำ **rate-based rule** กัน HTTP flood (ร่วมกับ **AWS Shield** สำหรับ DDoS) — web ACL สำหรับ CloudFront เป็นแบบ global (สร้างใน us-east-1)"
+          "body": "CloudFront ผูกกับ **AWS WAF web ACL** ได้ เพื่อกรอง request ระดับ layer 7 **ตั้งแต่ที่ edge** ก่อนถึง origin"
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            "ตัวอย่าง: บล็อก SQL injection / XSS, จำกัด IP, หรือทำ **rate-based rule** กัน HTTP flood",
+            "ใช้ร่วมกับ **AWS Shield** สำหรับ DDoS",
+            "web ACL สำหรับ CloudFront เป็นแบบ global (สร้างใน us-east-1)"
+          ]
         }
       ]
     },
@@ -514,7 +593,16 @@ const topic: Topic = {
             "**Sampling Rate**: เลือก **เปอร์เซ็นต์ (1–100)** ของ request ที่จะส่ง log เพื่อคุมต้นทุน",
             "เลือก **fields** ที่ต้องการ และเลือกใช้เฉพาะ **cache behavior (path pattern)** ที่สนใจได้",
             "ต้องมี **IAM role** ให้ CloudFront เขียนลง Kinesis data stream ได้",
-            "ปลายทางต่อได้ เช่น Kinesis Data Firehose / Lambda เพื่อส่งต่อไป S3, OpenSearch ฯลฯ"
+            "ถ้าอยากเก็บต่อ ให้ใช้ **Amazon Data Firehose** อ่านจาก stream แล้วส่งไป S3, Redshift, OpenSearch หรือบริการ log ของ third-party (หรือเขียน consumer เองก็ได้)",
+            "ชื่อเดิมของ Firehose: Kinesis Data Firehose",
+            "ตรวจสอบจาก docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/real-time-logs.html"
+          ]
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            "**Standard logging (v2)** ส่ง access log ได้ 3 ปลายทาง: **CloudWatch Logs**, **Amazon Data Firehose** และ **Amazon S3**",
+            "ไม่ต้องการ log แบบเกือบ real-time ใช้แบบนี้ได้ ส่วนถ้าต้อง monitor ทันที ให้ใช้ Real-Time Logs ข้างบน (ตรวจสอบจาก docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/standard-logging.html)"
           ]
         }
       ]
@@ -586,8 +674,15 @@ const topic: Topic = {
         {
           "type": "callout",
           "variant": "tip",
-          "body": "คำสำคัญ: **header manipulation, URL rewrite/redirect, JWT validation, cache key normalization, high scale ถูก latency ต่ำสุด** -> **CloudFront Functions** ส่วน **ต้อง network access, call DynamoDB/API, นาน, Python, ทำที่ origin request/response** -> **Lambda@Edge**",
+          "body": "แยกให้ออกว่าโจทย์ต้องการงานเบาที่ edge หรืองานซับซ้อนที่ต้องต่อ network",
           "title": "Tips สำหรับการสอบ"
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            "**CloudFront Functions** · คำสำคัญ: **header manipulation, URL rewrite/redirect, JWT validation, cache key normalization, high scale ถูก latency ต่ำสุด**",
+            "**Lambda@Edge** · คำสำคัญ: **ต้อง network access, call DynamoDB/API, นาน, Python, ทำที่ origin request/response**"
+          ]
         }
       ]
     },
@@ -670,8 +765,15 @@ const topic: Topic = {
         {
           "type": "callout",
           "variant": "tip",
-          "body": "คำสำคัญ: **cache content, web/HTTP, static website, media (HLS/DASH)** -> **CloudFront** คำสำคัญ: **UDP/TCP non-HTTP, gaming, static IP whitelist, ไม่ cache, regional failover เร็ว** -> **Global Accelerator** ถ้าโจทย์ \"serve cacheable web content fast\" เลือก CloudFront เสมอ",
+          "body": "ถ้าโจทย์ \"serve cacheable web content fast\" เลือก CloudFront เสมอ",
           "title": "Tips สำหรับการสอบ"
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            "**CloudFront** · คำสำคัญ: **cache content, web/HTTP, static website, media (HLS/DASH)**",
+            "**Global Accelerator** · คำสำคัญ: **UDP/TCP non-HTTP, gaming, static IP whitelist, ไม่ cache, regional failover เร็ว**"
+          ]
         },
         {
           "type": "bulletList",

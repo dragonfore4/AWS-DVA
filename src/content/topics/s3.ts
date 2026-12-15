@@ -4,10 +4,10 @@ const topic: Topic = {
   "slug": "s3",
   "no": "08",
   "title": "Amazon S3",
-  "subtitle": "Object Storage หลักของ AWS: Buckets, Security, Versioning, Replication และ Storage Classes สำหรับสอบ DVA-C02",
+  "subtitle": "Object Storage หลักของ AWS: Buckets, Security, Versioning, Replication และ Storage Classes สำหรับสอบ DVA-C03",
   "category": "storage",
   "icon": "Box",
-  "summary": "Amazon S3 (Simple Storage Service) เป็นบริการ object storage หลักของ AWS ที่ออกข้อสอบบ่อยมากใน DVA-C02 เนื้อหานี้ครอบคลุมพื้นฐาน bucket/object, ระบบความปลอดภัยด้วย Bucket Policy และ Block Public Access, Static Website Hosting, Versioning เพื่อป้องกันการลบ/เขียนทับ, Replication (CRR/SRR), และ Storage Classes ทั้ง 7 แบบพร้อม durability, availability, use case และ retrieval ที่ต้องจำให้แม่น",
+  "summary": "Amazon S3 (Simple Storage Service) เป็นบริการ object storage หลักของ AWS ที่ออกข้อสอบบ่อยมากใน DVA-C03 เนื้อหานี้ครอบคลุมพื้นฐาน bucket/object, ระบบความปลอดภัยด้วย Bucket Policy และ Block Public Access, Static Website Hosting, Versioning เพื่อป้องกันการลบ/เขียนทับ, Replication (CRR/SRR), และ Storage Classes ทั้ง 7 แบบพร้อม durability, availability, use case และ retrieval ที่ต้องจำให้แม่น",
   "readMin": 22,
   "sections": [
     {
@@ -17,7 +17,14 @@ const topic: Topic = {
       "blocks": [
         {
           "type": "paragraph",
-          "text": "**Amazon S3 (Simple Storage Service)** เป็นบริการ **object storage** ที่ออกแบบให้เก็บข้อมูลได้แบบไม่จำกัด (infinitely scaling) เป็นหนึ่งใน building block หลักของ AWS ใช้ทำ backup, disaster recovery, data lake, static website, media hosting และอื่นๆ"
+          "text": "**Amazon S3 (Simple Storage Service)** คือบริการ **object storage** ที่เก็บข้อมูลได้แบบไม่จำกัด (infinitely scaling)"
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            "เป็นหนึ่งใน building block หลักของ AWS",
+            "ใช้ทำ backup, disaster recovery, data lake, static website, media hosting และอื่นๆ"
+          ]
         },
         {
           "type": "heading",
@@ -29,7 +36,23 @@ const topic: Topic = {
             "ข้อมูลถูกเก็บใน **buckets** (เปรียบเสมือน top-level directory)",
             "ชื่อ bucket ต้อง **globally unique** (ไม่ซ้ำกับใครในทุก account ทุก region ทั่วโลก)",
             "Bucket ถูกสร้างที่ระดับ **region** (region-level) แม้ชื่อจะ global",
-            "กฎการตั้งชื่อ: ไม่มีตัวพิมพ์ใหญ่, ไม่มี underscore, ยาว 3-63 ตัวอักษร, ไม่ใช่ IP, ขึ้นต้นด้วยตัวอักษรพิมพ์เล็กหรือตัวเลข"
+            "กฎการตั้งชื่อ: ไม่มีตัวพิมพ์ใหญ่, ไม่มี underscore, ยาว 3-63 ตัวอักษร, ไม่ใช่ IP, ขึ้นต้นและลงท้ายด้วยตัวอักษรพิมพ์เล็กหรือตัวเลข",
+            "ห้ามชื่อขึ้นต้นด้วย `xn--` และห้ามลงท้ายด้วย `-s3alias` (ส่วนนี้ AWS สงวนไว้ให้ชื่อ alias ของ Access Point)"
+          ]
+        },
+        {
+          "type": "subCard",
+          "title": "Namespace ของชื่อ bucket: Global vs Account Regional",
+          "desc": "ชื่อ bucket มี 2 แบบ: แบบปกติ (**shared global namespace**) กับแบบใหม่ (**account regional namespace**)"
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            "**แบบปกติ:** ชื่อต้องไม่ซ้ำกับทุกคนทั่วโลก",
+            "**แบบ account regional:** ชื่อเป็น `ชื่อที่คุณตั้ง-<account id>-<region>-an` เช่น `my-app-111122223333-us-west-2-an`",
+            "account อื่นใช้ชื่อแบบนี้ไม่ได้ จึงไม่ต้องกลัวชื่อชนกัน และใช้ชื่อเดิมซ้ำคนละ region ได้",
+            "ต้องใส่ header `x-amz-bucket-namespace: account-regional` ตอนสร้าง",
+            "ตรวจสอบจาก docs.aws.amazon.com/AmazonS3/latest/userguide/gpbucketnamespaces.html"
           ]
         },
         {
@@ -50,8 +73,15 @@ const topic: Topic = {
         {
           "type": "callout",
           "variant": "warn",
-          "body": "ขนาด object สูงสุดคือ **50TB** (เดิม 5TB ก่อน ธ.ค. 2025 ข้อสอบบางข้อยังใช้เลขเดิม) แต่การ upload ครั้งเดียว (single operation) ทำได้สูงสุด **5GB** ดังนั้นไฟล์ที่ใหญ่กว่า 5GB **ต้อง** ใช้ multipart upload (รองรับ 5MB ถึง 50TB) อย่าสับสนตัวเลขสองตัวนี้",
+          "body": "อย่าสับสนเลขสองตัวนี้: ขนาด object สูงสุด **50TB** แต่ upload ครั้งเดียว (single operation) ได้สูงสุด **5GB**",
           "title": "กับดักข้อสอบ: 5GB vs 50TB"
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            "ไฟล์ที่ใหญ่กว่า 5GB **ต้อง** ใช้ multipart upload (รองรับ 5MB ถึง 50TB)",
+            "ขนาด object สูงสุดเดิมคือ 5TB ก่อน ธ.ค. 2025 ข้อสอบบางข้อยังใช้เลขเดิม"
+          ]
         }
       ]
     },
@@ -63,7 +93,8 @@ const topic: Topic = {
         {
           "type": "bulletList",
           "items": [
-            "ปัจจุบัน S3 ให้ **strong read-after-write consistency** สำหรับ **PUT และ DELETE** ในทุก Region ทั้งการเขียน object ใหม่ การ overwrite และการลบ รวมถึง list ก็ strongly consistent",
+            "ปัจจุบัน S3 เป็น **strong read-after-write consistency** ในทุก Region (เขียนเสร็จแล้วอ่านทันที ได้ข้อมูลล่าสุดเสมอ)",
+            "ใช้กับการเขียน object ใหม่ การ overwrite และการลบ รวมถึงการ list ด้วย",
             "ตัวอย่าง: PUT object แล้ว GET ทันที จะได้ข้อมูลล่าสุดเสมอ ไม่ต้องกังวล stale read",
             "**หมายเหตุ**: โน้ตและตำราเก่าบอกว่า overwrite/delete เป็น eventual consistency — นั่นคือโมเดลเดิม (ก่อน ธ.ค. 2020)"
           ]
@@ -77,7 +108,7 @@ const topic: Topic = {
       "blocks": [
         {
           "type": "paragraph",
-          "text": "S3 ควบคุมการเข้าถึงได้หลายระดับ ทั้งระดับ user (IAM-based) และระดับ resource (resource-based) การเข้าใจความแตกต่างเป็นหัวใจของข้อสอบ DVA-C02"
+          "text": "S3 ควบคุมการเข้าถึงได้หลายระดับ ทั้งระดับ user (IAM-based) และระดับ resource (resource-based) การเข้าใจความแตกต่างเป็นหัวใจของข้อสอบ DVA-C03"
         },
         {
           "type": "heading",
@@ -93,12 +124,22 @@ const topic: Topic = {
         },
         {
           "type": "paragraph",
-          "text": "หลักการประเมินสิทธิ์: IAM principal เข้าถึง object ได้ ถ้า **IAM policy อนุญาต** หรือ **resource policy อนุญาต** และ **ไม่มี explicit DENY**"
+          "text": "หลักการประเมินสิทธิ์ (IAM principal = user หรือ role ที่เรียก S3): เข้าถึง object ได้ ถ้า **IAM policy อนุญาต** หรือ **resource policy อนุญาต** อย่างใดอย่างหนึ่ง **และต้องไม่มี explicit DENY** ที่ไหนเลย (Deny ชนะเสมอ)"
         },
         {
           "type": "subCard",
           "title": "S3 Bucket Policy",
-          "desc": "เป็น **resource-based JSON policy** มีองค์ประกอบหลัก: **Resource** (bucket/object ที่ใช้กับ), **Effect** (Allow/Deny), **Action** (ชุด API เช่น s3:GetObject), **Principal** (account/user ที่ใช้กับ) ใช้สำหรับ: ให้ public access, บังคับ encryption ตอน upload, และให้สิทธิ์ cross-account"
+          "desc": "เป็น **resource-based JSON policy** (policy ที่แนบกับ bucket เอง) มี 4 ส่วนหลัก ดังนี้"
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            "**Resource** = bucket/object ที่ policy ใช้กับ",
+            "**Effect** = Allow หรือ Deny",
+            "**Action** = API ที่อนุญาต เช่น s3:GetObject",
+            "**Principal** = ใครได้สิทธิ์ เช่น account หรือ user",
+            "ใช้ทำ 3 อย่าง: ให้ public access, บังคับ encryption ตอน upload, และให้สิทธิ์ cross-account"
+          ]
         },
         {
           "type": "code",
@@ -108,8 +149,16 @@ const topic: Topic = {
         {
           "type": "callout",
           "variant": "warn",
-          "body": "**Block Public Access** เป็นการตั้งค่าเพิ่ม (ระดับ account และ bucket) ที่ **override** ทุกนโยบาย ถูกเปิดเป็น default แม้ตั้ง Bucket Policy เป็น public แล้วแต่ถ้า Block Public Access ยังเปิดอยู่ จะเข้าถึงไม่ได้ ต้อง **ปิด Block Public Access** ก่อน ออกข้อสอบบ่อยมาก",
+          "body": "**Block Public Access** คือสวิตช์ป้องกันข้อมูลรั่ว และ **override** ทุก policy ออกข้อสอบบ่อยมาก",
           "title": "กับดักข้อสอบ: Block Public Access"
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            "ตั้งได้ทั้งระดับ account และ bucket เปิดอยู่เป็น default",
+            "ต่อให้ Bucket Policy เขียนให้ public แล้ว ถ้าสวิตช์นี้ยังเปิดอยู่ก็ยังเข้าไม่ได้",
+            "ต้อง **ปิด Block Public Access** ก่อน"
+          ]
         },
         {
           "type": "comparison",
@@ -161,9 +210,9 @@ const topic: Topic = {
           "type": "bulletList",
           "items": [
             "เปิด feature **Static Website Hosting** และระบุ **index document** (เช่น index.html) และ error document",
-            "Website endpoint จะอยู่ในรูปแบบ (ขึ้นกับ region) เช่น: bucket-name.s3-website-region.amazonaws.com หรือ bucket-name.s3-website.region.amazonaws.com",
-            "ต้องตั้งค่า bucket ให้ **public read** ผ่าน Bucket Policy (s3:GetObject) มิฉะนั้นจะได้ **403 Forbidden**",
-            "ต้องปิด Block Public Access ด้วย"
+            "Website endpoint หน้าตาขึ้นกับ region มี 2 แบบ: `bucket-name.s3-website-region.amazonaws.com` หรือ `bucket-name.s3-website.region.amazonaws.com`",
+            "ต้องให้ bucket เป็น **public read** ด้วย Bucket Policy (s3:GetObject) ไม่อย่างนั้นจะได้ **403 Forbidden**",
+            "และต้องปิด Block Public Access ด้วย"
           ]
         },
         {
@@ -196,7 +245,7 @@ const topic: Topic = {
         {
           "type": "callout",
           "variant": "note",
-          "body": "การลบแบบไม่ระบุ version (DELETE object ปกติ) จะสร้าง **delete marker** ทำให้ object ดูเหมือนหายไป แต่ version เดิมยังอยู่ การลบ delete marker จะกู้ object กลับมา ส่วนการลบถาวรต้องระบุ **version id** ที่ต้องการลบเฉพาะเจาะจง",
+          "body": "ถ้า DELETE โดยไม่ระบุ version จะได้ **delete marker** (ป้ายบอกว่าลบแล้ว) object จึงดูเหมือนหายไป แต่ version เดิมยังอยู่ · ลบ delete marker ทิ้ง = object กลับมา · ถ้าจะลบถาวร ต้องระบุ **version id** ของ version ที่ต้องการลบ",
           "title": "หมายเหตุ: Delete Marker"
         },
         {
@@ -218,12 +267,12 @@ const topic: Topic = {
         {
           "type": "subCard",
           "title": "CRR (Cross-Region Replication)",
-          "desc": "Replicate ข้าม **region** เหมาะกับ: ลด **latency** ให้ผู้ใช้ในภูมิภาคอื่น, **compliance** ข้อกำหนดต้องเก็บข้ามภูมิภาค, **disaster recovery**, และ replication ข้าม account"
+          "desc": "Replicate ข้าม **region** เหมาะกับ 4 งาน: ลด **latency** ให้ผู้ใช้ในภูมิภาคอื่น, **compliance** (กฎที่ต้องเก็บข้อมูลหลายภูมิภาค), **disaster recovery** และ replication ข้าม account"
         },
         {
           "type": "subCard",
           "title": "SRR (Same-Region Replication)",
-          "desc": "Replicate ภายใน **region เดียวกัน** เหมาะกับ: รวม log จากหลาย bucket (log aggregation), sync ระหว่าง production และ test account, และ live replication ระหว่าง account"
+          "desc": "Replicate ภายใน **region เดียวกัน** เหมาะกับ: รวม log จากหลาย bucket มาไว้ที่เดียว (log aggregation) และ copy แบบ live ระหว่าง production กับ test account"
         },
         {
           "type": "heading",
@@ -235,8 +284,11 @@ const topic: Topic = {
             "ต้องเปิด **Versioning ทั้ง source และ destination bucket**",
             "ต้องให้สิทธิ์ **IAM permissions** แก่ S3 ในการ replicate (proper IAM role)",
             "Replication เป็นแบบ **asynchronous**",
-            "หลังเปิด replication จะ replicate เฉพาะ **object ใหม่** ที่เขียนเข้ามา (object เก่าต้องใช้ S3 Batch Replication เพื่อ replicate ย้อนหลัง)",
-            "**ไม่มี chaining:** ถ้า bucket1 -> bucket2 และ bucket2 -> bucket3 object จาก bucket1 จะ **ไม่ถูก replicate ต่อ** ไป bucket3"
+            "หลังเปิด replication จะ replicate เฉพาะ **object ใหม่** ที่เขียนเข้ามา",
+            "ถ้าอยากได้ object เก่า ให้ใช้ **S3 Batch Replication** (สั่งทำตามต้องการ)",
+            "Batch Replication ทำได้ทั้ง object ที่มีอยู่ก่อนเปิด replication และ object ที่เคย **replicate ไม่สำเร็จ** (ตรวจสอบจาก docs.aws.amazon.com/AmazonS3/latest/userguide/s3-batch-replication-batch.html)",
+            "**ไม่มี chaining:** object ที่มาจาก bucket1 จะ **ไม่ถูกส่งต่อ** ไป bucket3",
+            "ตัวอย่าง: bucket1 replicate ไป bucket2 และ bucket2 replicate ไป bucket3"
           ]
         },
         {
@@ -300,8 +352,12 @@ const topic: Topic = {
         {
           "type": "bulletList",
           "items": [
-            "**Intelligent-Tiering มี access tier อัตโนมัติ 3 ชั้น:** **Frequent Access** (ค่าเริ่มต้นของ object ใหม่) → **Infrequent Access** (ไม่ถูกเข้าถึงติดต่อกัน **30 วัน**) → **Archive Instant Access** (ไม่ถูกเข้าถึง **90 วัน**) ทั้งสามชั้นยังเข้าถึงได้ระดับ millisecond",
-            "**tier เสริม (ต้อง activate เอง):** **Archive Access** (อย่างน้อย 90 วัน) และ **Deep Archive Access** (อย่างน้อย 180 วัน) ปรับจำนวนวันได้สูงสุด 730 วัน ใช้กับข้อมูลที่เข้าถึงแบบ asynchronous เท่านั้น เพราะต้องเรียก `RestoreObject` ก่อนอ่าน",
+            "**Intelligent-Tiering มี access tier อัตโนมัติ 3 ชั้น** (ย้ายให้เอง) เรียงตามนี้:",
+            "1) **Frequent Access** = ค่าเริ่มต้นของ object ใหม่",
+            "2) **Infrequent Access** = ไม่ถูกเข้าถึงติดต่อกัน **30 วัน**",
+            "3) **Archive Instant Access** = ไม่ถูกเข้าถึง **90 วัน** (ทั้งสามชั้นยังอ่านได้ระดับ millisecond)",
+            "**tier เสริม (ต้อง activate เอง):** **Archive Access** (อย่างน้อย 90 วัน) และ **Deep Archive Access** (อย่างน้อย 180 วัน) ปรับจำนวนวันได้สูงสุด 730 วัน",
+            "สองชั้นเสริมนี้ต้องเรียก `RestoreObject` ก่อนอ่าน จึงเหมาะกับข้อมูลที่ยอมรอได้ (asynchronous) เท่านั้น",
             "object ที่อยู่ใน Infrequent หรือ Archive Instant Access ถูกเข้าถึงอีกครั้ง (เช่น `GetObject`) จะย้ายกลับ **Frequent Access** อัตโนมัติ",
             "**ไม่มี retrieval fee** แต่มี monitoring and automation fee ต่อ object, object ที่เล็กกว่า **128 KB** ไม่ถูก monitor และอยู่ใน Frequent Access เสมอ"
           ]
@@ -363,15 +419,25 @@ const topic: Topic = {
           "type": "bulletList",
           "items": [
             "**ขนาดขั้นต่ำที่คิดเงิน (min billable object size):** **Standard-IA, One Zone-IA และ Glacier Instant Retrieval = 128 KB** (object เล็กกว่านี้ถูกคิดเป็น 128 KB) ส่วน Standard และ Intelligent-Tiering ไม่มีขั้นต่ำ",
-            "**Glacier Flexible Retrieval และ Deep Archive:** ไม่มีขั้นต่ำ แต่แต่ละ object มี metadata เพิ่ม **40 KB** (32 KB คิดราคาของ Glacier class นั้น + 8 KB คิดราคา Standard) จึงไม่คุ้มกับไฟล์เล็กจำนวนมาก",
-            "**Min storage duration:** ลบ เขียนทับ หรือย้าย class ก่อนครบ (30 / 90 / 180 วัน ตามตาราง) จะถูกคิดค่าเก็บส่วนที่เหลือตามสัดส่วนเพิ่ม"
+            "**Glacier Flexible Retrieval และ Deep Archive:** ไม่มีขั้นต่ำ แต่ทุก object มี metadata เพิ่ม **40 KB** (32 KB คิดราคาของ Glacier class นั้น + 8 KB คิดราคา Standard)",
+            "ผลคือไฟล์เล็กจำนวนมากไม่คุ้มที่จะเก็บใน 2 class นี้",
+            "**Min storage duration:** ถ้าลบ เขียนทับ หรือย้าย class ก่อนครบ (30 / 90 / 180 วัน ตามตาราง) จะถูกคิดค่าเก็บของวันที่เหลือเพิ่มตามสัดส่วน"
           ]
         },
         {
           "type": "callout",
           "variant": "tip",
-          "body": "ข้อสอบมักให้ scenario แล้วถามว่าควรใช้ class ไหน จับคีย์เวิร์ด: **ถูกที่สุด + archive นานๆ = Deep Archive**, **archive แต่ต้องเร็ว = Glacier Instant Retrieval**, **access pattern ไม่แน่นอน = Intelligent-Tiering**, **re-creatable / ยอม AZ เดียว = One Zone-IA**",
+          "body": "ข้อสอบมักให้ scenario แล้วถามว่าควรใช้ class ไหน จับคีย์เวิร์ดตามรายการนี้",
           "title": "Tip สอบ: เลือก Storage Class"
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            "**ถูกที่สุด + archive นานๆ** = Deep Archive",
+            "**archive แต่ต้องเร็ว** = Glacier Instant Retrieval",
+            "**access pattern ไม่แน่นอน** = Intelligent-Tiering",
+            "**re-creatable / ยอม AZ เดียว** = One Zone-IA"
+          ]
         }
       ]
     }

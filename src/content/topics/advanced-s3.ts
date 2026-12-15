@@ -4,10 +4,10 @@ const topic: Topic = {
   "slug": "advanced-s3",
   "no": "10",
   "title": "Advanced Amazon S3",
-  "subtitle": "เจาะลึก Lifecycle Rules, Event Notifications, Performance, Tags & Metadata สำหรับ DVA-C02",
+  "subtitle": "เจาะลึก Lifecycle Rules, Event Notifications, Performance, Tags & Metadata สำหรับ DVA-C03",
   "category": "storage",
   "icon": "Box",
-  "summary": "หัวข้อ Advanced Amazon S3 รวมเรื่องที่ออกสอบบ่อยใน DVA-C02 ได้แก่ S3 Lifecycle Rules (transition + expiration, noncurrent versions, incomplete multipart, scope ด้วย prefix/tags) คู่กับ Storage Class Analysis ที่ช่วยแนะนำ, S3 Event Notifications (trigger SNS/SQS/Lambda หรือส่งเข้า EventBridge พร้อมเรื่อง resource policy และ latency), S3 Performance (baseline 3,500 PUT / 11,000 GET ต่อ prefix (GET เดิม 5,500), multipart upload, Transfer Acceleration, byte-range fetches) และ Object Tags & user-defined Metadata เน้นจำตัวเลข limit ให้แม่นและแยกแยะว่าเมื่อไรใช้เครื่องมือไหน",
+  "summary": "หัวข้อ Advanced Amazon S3 รวมเรื่องที่ออกสอบบ่อยใน DVA-C03 ได้แก่ S3 Lifecycle Rules (transition + expiration, noncurrent versions, incomplete multipart, scope ด้วย prefix/tags) คู่กับ Storage Class Analysis ที่ช่วยแนะนำ, S3 Event Notifications (trigger SNS/SQS/Lambda หรือส่งเข้า EventBridge พร้อมเรื่อง resource policy และ latency), S3 Performance (baseline 3,500 PUT / 11,000 GET ต่อ prefix (GET เดิม 5,500), multipart upload, Transfer Acceleration, byte-range fetches) และ Object Tags & user-defined Metadata เน้นจำตัวเลข limit ให้แม่นและแยกแยะว่าเมื่อไรใช้เครื่องมือไหน",
   "readMin": 18,
   "sections": [
     {
@@ -17,7 +17,15 @@ const topic: Topic = {
       "blocks": [
         {
           "type": "paragraph",
-          "text": "หัวข้อ **Advanced Amazon S3** ใน DVA-C02 ไม่ได้เน้นพื้นฐานการสร้าง bucket แต่เน้นการ **optimize cost, performance และ event-driven architecture** ข้อสอบมักเป็น scenario ให้เลือกเครื่องมือที่ถูกต้อง และถาม **ตัวเลข limit** ที่ต้องจำให้แม่น"
+          "text": "หัวข้อ **Advanced Amazon S3** ใน DVA-C03 ไม่ได้เน้นพื้นฐานการสร้าง bucket"
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            "เน้นการ **optimize cost, performance และ event-driven architecture**",
+            "ข้อสอบมักเป็น scenario ให้เลือกเครื่องมือที่ถูกต้อง",
+            "ถาม **ตัวเลข limit** ที่ต้องจำให้แม่น"
+          ]
         },
         {
           "type": "bulletList",
@@ -31,8 +39,16 @@ const topic: Topic = {
         {
           "type": "callout",
           "variant": "tip",
-          "body": "โจทย์มักให้ keyword เช่น \"ลดค่าใช้จ่ายอัตโนมัติตามอายุ\" => Lifecycle, \"ใกล้ผู้ใช้ทั่วโลก/เร่ง upload ข้ามทวีป\" => Transfer Acceleration, \"trigger เมื่อมี object ใหม่\" => Event Notifications. จับ keyword ให้แม่นจะตอบได้เร็ว",
+          "body": "โจทย์มักให้ keyword ให้จับคู่กับเครื่องมือ จับ keyword ให้แม่นจะตอบได้เร็ว",
           "title": "กลยุทธ์การอ่าน"
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            "\"ลดค่าใช้จ่ายอัตโนมัติตามอายุ\" => Lifecycle",
+            "\"ใกล้ผู้ใช้ทั่วโลก/เร่ง upload ข้ามทวีป\" => Transfer Acceleration",
+            "\"trigger เมื่อมี object ใหม่\" => Event Notifications"
+          ]
         }
       ]
     },
@@ -53,7 +69,7 @@ const topic: Topic = {
         {
           "type": "subCard",
           "title": "Expiration Actions",
-          "desc": "กำหนดให้ **ลบ object** เมื่อถึงอายุที่กำหนด เช่น ลบ access logs หลัง 365 วัน และยังสามารถลบ **noncurrent versions** (เวอร์ชันเก่าเมื่อเปิด Versioning) และลบ **incomplete multipart uploads** ที่ค้างอยู่"
+          "desc": "สั่งให้ **ลบ object** เมื่อถึงอายุที่กำหนด เช่น ลบ access logs หลัง 365 วัน · ลบได้ด้วยว่า **noncurrent versions** (เวอร์ชันเก่าเมื่อเปิด Versioning) และ **incomplete multipart uploads** ที่ค้างอยู่"
         },
         {
           "type": "bulletList",
@@ -105,22 +121,30 @@ const topic: Topic = {
       "blocks": [
         {
           "type": "paragraph",
-          "text": "**S3 Event Notifications** ส่งเหตุการณ์เมื่อเกิด event บน object เช่น object ถูกสร้าง ลบ หรือ restore เพื่อ trigger งานต่อ รองรับ destination ได้แก่ **SNS, SQS, Lambda** และส่งเข้า **EventBridge**"
+          "text": "**S3 Event Notifications** แจ้งเมื่อมีเหตุการณ์กับ object (เช่น ถูกสร้าง ถูกลบ หรือถูก restore) เพื่อ trigger งานต่อ เช่น อัปโหลดรูปแล้วให้ Lambda สร้าง thumbnail ส่งไปได้ที่ **SNS, SQS, Lambda** หรือส่งเข้า **EventBridge**"
         },
         {
           "type": "bulletList",
           "items": [
             "event types ที่พบบ่อย: **s3:ObjectCreated:*** (Put/Post/Copy/CompleteMultipartUpload), **s3:ObjectRemoved:***, **s3:ObjectRestore:***, **s3:Replication:***",
-            "ต้องตั้ง **resource (resource-based) policy** ให้ S3 service principal เรียก destination ได้ เช่น SQS access policy, SNS topic policy, Lambda resource policy",
-            "กรอง event ด้วย prefix/suffix ได้ (เช่น เฉพาะ .jpg ในโฟลเดอร์ images/)",
+            "ปลายทางต้องมี **resource-based policy** ที่อนุญาตให้ S3 เรียกได้ (ไม่ใช่ IAM role): SQS access policy, SNS topic policy หรือ Lambda resource policy",
+            "กรอง event ด้วย prefix/suffix ได้ เช่น เฉพาะไฟล์ .jpg ในโฟลเดอร์ images/",
             "ใช้ **SNS fan-out** ส่ง event เดียวไปหลาย SQS queue ได้"
           ]
         },
         {
           "type": "callout",
           "variant": "warn",
-          "body": "S3 Event Notifications โดยทั่วไปส่งภายใน **ไม่กี่วินาที** แต่บางครั้งอาจนานถึงระดับ **นาที** และปกติส่ง notification **หนึ่งครั้งต่อ event แต่ไม่รับประกัน** (อาจซ้ำได้) ถ้าโจทย์เน้นความน่าเชื่อถือ/replay/หลาย destination ให้เลือก **EventBridge**",
+          "body": "จุดที่ข้อสอบชอบถามเรื่องการส่ง event",
           "title": "กับดักข้อสอบ - Delivery & Latency"
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            "ส่งภายใน **ไม่กี่วินาที** เป็นส่วนใหญ่ แต่บางครั้งอาจนานถึง **นาที**",
+            "ปกติส่ง **หนึ่งครั้งต่อ event** แต่ไม่รับประกัน (อาจซ้ำได้)",
+            "ถ้าโจทย์เน้นความน่าเชื่อถือ, replay หรือหลาย destination ให้เลือก **EventBridge**"
+          ]
         }
       ]
     },
@@ -187,7 +211,7 @@ const topic: Topic = {
       "blocks": [
         {
           "type": "paragraph",
-          "text": "S3 scale อัตโนมัติและให้ throughput สูงมาก แต่ต้องจำ **baseline ต่อ prefix** ให้แม่น เพราะออกสอบบ่อย"
+          "text": "S3 scale เองอัตโนมัติและเร็วมาก แต่ต้องจำ **baseline ต่อ prefix** (prefix = ส่วน path ก่อนชื่อไฟล์) ให้แม่น เพราะออกสอบบ่อย"
         },
         {
           "type": "bulletList",
@@ -196,8 +220,10 @@ const topic: Topic = {
             "รองรับอย่างน้อย **11,000 requests/s** สำหรับ **GET/HEAD** ต่อ prefix (**เดิม 5,500** ข้อสอบเก่ายังอาจใช้ค่านี้)",
             "**ไม่มี limit ของจำนวน prefix** ใน bucket การกระจาย object ข้ามหลาย prefix เพิ่ม throughput แบบ horizontal",
             "prefix คือ path ระหว่างชื่อ bucket กับชื่อไฟล์ เช่น object key folder1/sub1/file => prefix คือ /folder1/sub1/",
-            "ตัวอย่างคำนวณ: ถ้า GET กระจายสม่ำเสมอข้าม **4 prefix** จะได้รวมอย่างน้อย 4 x 11,000 = **44,000 GET/s** (สไลด์เก่าใช้ 4 x 5,500 = 22,000) — ตัวเลขนี้เป็น baseline และ S3 scale เพิ่มให้อัตโนมัติเมื่อ traffic โต",
-            "latency ของ S3 โดยทั่วไปอยู่ราว **100-200 ms** สำหรับ small object / first-byte (ตามเอกสาร) ส่วนงานที่ต้องการ single-digit ms ให้ดู S3 Express One Zone"
+            "ตัวอย่างคำนวณ: GET กระจายเท่าๆ กันข้าม **4 prefix** = 4 x 11,000 = **44,000 GET/s** (สไลด์เก่าใช้ 4 x 5,500 = 22,000)",
+            "ตัวเลขเหล่านี้คือ baseline ขั้นต่ำ S3 จะ scale เพิ่มให้เองเมื่อ traffic โต",
+            "latency ของ S3 อยู่ราว **100-200 ms** สำหรับ small object / first-byte (ตามเอกสาร)",
+            "ถ้าต้องการ single-digit ms ให้ดู S3 Express One Zone"
           ]
         },
         {
@@ -209,9 +235,10 @@ const topic: Topic = {
         {
           "type": "bulletList",
           "items": [
-            "**SSE-KMS กับ throughput**: ทุกครั้งที่ upload เรียก **`GenerateDataKey`** และ download เรียก **`Decrypt`** ซึ่ง **นับเข้า KMS request quota ต่อ Region** — ถ้าทราฟฟิกสูงอาจโดน throttle (แก้ด้วย **S3 Bucket Keys** หรือขอเพิ่ม quota)",
-            "**S3 Select / Glacier Select**: ใช้ SQL กรองแถว/คอลัมน์ฝั่ง server ลดข้อมูลที่ส่ง **หมายเหตุ: ปิดรับลูกค้าใหม่แล้ว** (ลูกค้าเดิมยังใช้ได้) ปัจจุบันแนะนำ Athena หรือดึงข้อมูลทั้ง object",
-            "**เปิด versioning** ถ้าต้องการให้ **ทุกการเขียนสร้าง event** (การเขียน key เดียวกันพร้อมกันบน bucket ที่ไม่ได้เปิด versioning อาจได้ event เพียงครั้งเดียว)"
+            "**SSE-KMS กับ throughput**: upload เรียก **`GenerateDataKey`** และ download เรียก **`Decrypt`** สองอย่างนี้ **นับเข้า KMS request quota ต่อ Region**",
+            "ถ้า traffic สูงอาจโดน throttle แก้ด้วย **S3 Bucket Keys** หรือขอเพิ่ม quota",
+            "**S3 Select / Glacier Select**: ใช้ SQL กรองแถว/คอลัมน์ฝั่ง server เพื่อลดข้อมูลที่ส่ง แต่ **ปิดรับลูกค้าใหม่แล้ว** (ลูกค้าเดิมยังใช้ได้) ปัจจุบันแนะนำ Athena หรือดึงทั้ง object",
+            "**เปิด versioning** ถ้าต้องการให้ **ทุกการเขียนมี event** (ถ้าไม่เปิด versioning แล้วเขียน key เดียวกันพร้อมกัน อาจได้ event ครั้งเดียว)"
           ]
         }
       ]
@@ -228,17 +255,34 @@ const topic: Topic = {
         {
           "type": "subCard",
           "title": "Multipart Upload",
-          "desc": "แบ่งไฟล์เป็นหลาย part แล้ว upload แบบขนาน **แนะนำเมื่อไฟล์ > 100MB** และ **จำเป็น (required) เมื่อไฟล์ > 5GB** เพราะ single PUT รองรับสูงสุด 5GB ช่วยเพิ่มความเร็วและ resume ได้ ควรใช้ Lifecycle rule ลบ incomplete parts"
+          "desc": "แบ่งไฟล์เป็นหลาย part แล้ว upload พร้อมกัน"
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            "**แนะนำ** เมื่อไฟล์ > 100MB",
+            "**บังคับ** เมื่อไฟล์ > 5GB (เพราะ single PUT ได้สูงสุด 5GB)",
+            "ข้อดี: เร็วขึ้น และ part ที่ fail ส่งใหม่เฉพาะ part นั้นได้",
+            "ควรตั้ง Lifecycle rule ลบ part ที่ค้างไม่ครบ"
+          ]
         },
         {
           "type": "subCard",
           "title": "S3 Transfer Acceleration",
-          "desc": "เร่งความเร็ว **transfer (upload/download)** โดยส่งผ่าน **AWS edge location** ที่ใกล้ผู้ใช้ที่สุด แล้ววิ่งผ่าน AWS private network ไปยัง bucket region เหมาะกับการรับส่งข้าม region/ทวีป ใช้ร่วมกับ multipart upload ได้"
+          "desc": "เร่งการ **upload/download** โดยผ่าน **AWS edge location** ใกล้ผู้ใช้"
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            "ผู้ใช้ส่งไฟล์ไปที่ edge location ใกล้ตัวก่อน แล้ว AWS ส่งต่อผ่าน private network ไปถึง bucket",
+            "เหมาะกับการรับส่งข้าม region/ทวีป (เช่น ผู้ใช้ออสเตรเลีย upload ไป bucket ในสหรัฐฯ)",
+            "ใช้ร่วมกับ multipart upload ได้"
+          ]
         },
         {
           "type": "subCard",
           "title": "Byte-Range Fetches",
-          "desc": "ใช้ HTTP Range header ดึงเฉพาะช่วง byte ของ object ทำให้ **download แบบขนาน** ได้เร็วขึ้น ใช้ retry เฉพาะส่วนที่ fail หรือดึงเฉพาะส่วนหัวของไฟล์ (เช่น metadata) ได้"
+          "desc": "ใช้ HTTP Range header ขอเฉพาะช่วง byte ที่ต้องการ ประโยชน์ 3 อย่าง: **download แบบขนาน** ให้เร็วขึ้น, retry เฉพาะช่วงที่ fail, และดึงแค่ส่วนหัวของไฟล์ (เช่น header/metadata) โดยไม่ต้องโหลดทั้งไฟล์"
         },
         {
           "type": "comparison",
@@ -275,7 +319,15 @@ const topic: Topic = {
         {
           "type": "subCard",
           "title": "Object Tags",
-          "desc": "key-value สูงสุด **10 tags** ต่อ object ใช้ filter ใน **Lifecycle Rules**, **fine-grained access control** ใน IAM/bucket policy (เงื่อนไข tag) และ **Storage Class Analysis** สามารถแก้ไขได้ตลอด"
+          "desc": "key-value สูงสุด **10 tags** ต่อ object แก้ไขได้ตลอด ใช้ 3 อย่าง"
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            "filter ใน **Lifecycle Rules**",
+            "คุมสิทธิ์ละเอียดด้วยเงื่อนไข tag ใน IAM/bucket policy (เช่น เข้าได้เฉพาะ object ที่มี tag ที่กำหนด)",
+            "จัดกลุ่มใน **Storage Class Analysis**"
+          ]
         },
         {
           "type": "subCard",

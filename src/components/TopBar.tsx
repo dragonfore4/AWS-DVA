@@ -15,7 +15,7 @@ export function TopBar() {
       <div className="mx-auto flex max-w-[1100px] items-center gap-3 px-5 py-3 md:px-8">
         <Link href="/" className="flex items-baseline gap-2">
           <span className="font-serif text-[1.1rem] font-semibold tracking-tight text-[var(--ink)]">
-            AWS DVA-C02
+            AWS DVA-C03
           </span>
           <span className="hidden text-[0.82rem] text-[var(--ink-faint)] sm:inline">
             บันทึกย่อ

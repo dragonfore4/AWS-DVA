@@ -1,5 +1,7 @@
-# DVA-C02 Service Scope Reference
+# DVA-C03 Service Scope Reference (DVA-C02 baseline + C03 changes)
 
+
+> **DVA-C03 update (Dec 2026).** The tables below are the DVA-C02 lists. Exam guide for **DVA-C03** (50 scored + 15 unscored questions; domains 30/26/22/22; passing score 720) adds to scope: **Amazon Bedrock, Amazon Bedrock AgentCore, Amazon Quick, Kiro, Amazon Data Firehose, AWS PrivateLink**. Out of scope for C03: model selection, prompt engineering, RAG design, AI governance framework design, SageMaker AI. The site covers the new services in the chapters Generative AI for Developers and AI-Assisted Development with Kiro. Task 2.3 (AI security: access, private connectivity, no training on your data, input/output filtering, prompt injection, agent tool safety, logging sensitive data) is in the Security domain.
 Which AWS services are **in scope**, **out of scope**, and which the course/this site still teaches but are now **deprecated or removed from scope**.
 
 - **Source:** Official AWS Certified Developer – Associate exam guide, **Version 1.3 (DVA-C02)**.

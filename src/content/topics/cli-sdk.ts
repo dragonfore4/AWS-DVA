@@ -4,10 +4,10 @@ const topic: Topic = {
   "slug": "cli-sdk",
   "no": "09",
   "title": "AWS Fundamentals: CLI, SDK & IAM",
-  "subtitle": "CLI Profiles, SDK, IMDS, Credentials Chain, Exponential Backoff และ SigV4 สำหรับ DVA-C02",
+  "subtitle": "CLI Profiles, SDK, IMDS, Credentials Chain, Exponential Backoff และ SigV4 สำหรับ DVA-C03",
   "category": "foundations",
   "icon": "KeyRound",
-  "summary": "หัวข้อนี้ครอบคลุมพื้นฐานสำคัญของการพัฒนาบน AWS ที่ออกสอบ DVA-C02 บ่อย ได้แก่ EC2 Instance Metadata Service (IMDS) สำหรับดึง IAM role credentials โดยไม่ต้องเก็บ access key, IMDSv1 vs IMDSv2 (token-based), การจัดการ AWS CLI named profiles และ MFA ผ่าน STS, ภาพรวม AWS SDK, ลำดับ Default Credentials Provider Chain (env vars ก่อน profile ก่อน instance role), กลยุทธ์ Exponential Backoff + jitter เมื่อเจอ throttling/5xx, Service Quotas และการลงนาม request ด้วย Signature v4 (SigV4) จุดที่ออกสอบเน้นคือลำดับ credentials chain, เงื่อนไขการ retry (5xx/throttling retry แต่ 4xx ไม่ retry), token-based IMDSv2 และความเข้าใจว่า SDK/CLI ทำ SigV4 signing ให้อัตโนมัติ",
+  "summary": "หัวข้อนี้ครอบคลุมพื้นฐานสำคัญของการพัฒนาบน AWS ที่ออกสอบ DVA-C03 บ่อย ได้แก่ EC2 Instance Metadata Service (IMDS) สำหรับดึง IAM role credentials โดยไม่ต้องเก็บ access key, IMDSv1 vs IMDSv2 (token-based), การจัดการ AWS CLI named profiles และ MFA ผ่าน STS, ภาพรวม AWS SDK, ลำดับ Default Credentials Provider Chain (env vars ก่อน profile ก่อน instance role), กลยุทธ์ Exponential Backoff + jitter เมื่อเจอ throttling/5xx, Service Quotas และการลงนาม request ด้วย Signature v4 (SigV4) จุดที่ออกสอบเน้นคือลำดับ credentials chain, เงื่อนไขการ retry (5xx/throttling retry แต่ 4xx ไม่ retry), token-based IMDSv2 และความเข้าใจว่า SDK/CLI ทำ SigV4 signing ให้อัตโนมัติ",
   "readMin": 22,
   "sections": [
     {
@@ -17,7 +17,14 @@ const topic: Topic = {
       "blocks": [
         {
           "type": "paragraph",
-          "text": "**EC2 Instance Metadata Service (IMDS)** ให้ EC2 instance เรียกดูข้อมูลของตัวเองได้โดยไม่ต้องใช้ IAM permission ใดๆ เข้าถึงผ่าน URL พิเศษ (**link-local address**) ที่ **http://169.254.169.254/latest/meta-data** ซึ่งเข้าถึงได้จากภายใน instance เท่านั้น เข้าจากภายนอกไม่ได้"
+          "text": "**EC2 Instance Metadata Service (IMDS)** ให้ EC2 instance \"ถามข้อมูลของตัวเอง\" ได้ เช่น instance-id หรือ AZ โดยไม่ต้องมี IAM permission"
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            "ใช้ URL พิเศษ (**link-local address** = IP ที่ใช้ได้เฉพาะภายในเครื่อง/เครือข่ายท้องถิ่น) คือ **http://169.254.169.254/latest/meta-data**",
+            "URL นี้เปิดได้จากภายใน instance เท่านั้น เข้าจากภายนอกไม่ได้"
+          ]
         },
         {
           "type": "bulletList",
@@ -36,7 +43,7 @@ const topic: Topic = {
         {
           "type": "callout",
           "variant": "warn",
-          "body": "กับดักข้อสอบ: IMDS ดึง **temporary credentials** ของ IAM Role ได้ แต่**ดึง IAM policy ที่ผูกกับ role ไม่ได้** และ credentials เหล่านี้ rotate อัตโนมัติ ห้ามเข้าใจผิดว่าเป็น access key ถาวร"
+          "body": "กับดักข้อสอบ: IMDS ให้ **temporary credentials** ของ role ได้ แต่**ดู IAM policy ของ role ไม่ได้**. credentials ชุดนี้เปลี่ยนเองอัตโนมัติ (rotate) ไม่ใช่ access key ถาวร"
         }
       ]
     },
@@ -47,7 +54,7 @@ const topic: Topic = {
       "blocks": [
         {
           "type": "paragraph",
-          "text": "AWS แนะนำให้ใช้ **IMDSv2** ซึ่งปลอดภัยกว่าด้วยการเป็น **token-based** ต้องขอ **session token** ก่อนแล้วจึงนำไปใช้ใน request เพื่อป้องกันการโจมตีแบบ **SSRF (Server-Side Request Forgery)**"
+          "text": "AWS แนะนำให้ใช้ **IMDSv2** เพราะปลอดภัยกว่า. IMDSv2 เป็น **token-based**: ต้องขอ **session token** ก่อน แล้วค่อยเอา token ไปแนบในทุก request. วิธีนี้กันการโจมตีแบบ **SSRF** (หลอกให้แอปบน instance ยิง request ไปหา IMDS แทนผู้โจมตี)"
         },
         {
           "type": "comparison",
@@ -103,7 +110,7 @@ const topic: Topic = {
       "blocks": [
         {
           "type": "paragraph",
-          "text": "**Named Profiles** ช่วยให้จัดการหลายชุด credentials/หลายบัญชีบนเครื่องเดียวได้ โดยเก็บใน 2 ไฟล์: **~/.aws/credentials** (เก็บ access key) และ **~/.aws/config** (เก็บ region/output) แล้วเลือกใช้ผ่าน flag **--profile**"
+          "text": "**Named Profiles** ช่วยให้ใช้หลายบัญชี/หลายชุด credentials บนเครื่องเดียว. ข้อมูลเก็บใน 2 ไฟล์: **~/.aws/credentials** (access key) และ **~/.aws/config** (region/output). เวลาใช้ ให้เลือก profile ด้วย flag **--profile**"
         },
         {
           "type": "code",
@@ -129,7 +136,7 @@ const topic: Topic = {
       "blocks": [
         {
           "type": "paragraph",
-          "text": "เมื่อ policy บังคับ **MFA** สำหรับการเรียก API ต้องขอ **temporary credentials** ที่ผ่าน MFA ก่อน โดยใช้คำสั่ง **aws sts get-session-token** พร้อมระบุ MFA device และ token code"
+          "text": "ถ้า policy บังคับ **MFA** ตอนเรียก API เราต้องขอ **temporary credentials** ที่ผ่าน MFA ก่อน. ใช้คำสั่ง **aws sts get-session-token** แล้วใส่ MFA device กับรหัส 6 หลัก"
         },
         {
           "type": "code",
@@ -159,7 +166,7 @@ const topic: Topic = {
       "blocks": [
         {
           "type": "paragraph",
-          "text": "**AWS SDK (Software Development Kit)** คือชุดเครื่องมือสำหรับเรียก **AWS API** จากภายในโค้ดแอปพลิเคชันแบบ **programmatic** แทนการคลิกใน Console หรือพิมพ์คำสั่ง CLI ทำให้แอปสามารถสร้าง, อ่าน, จัดการ resource บน AWS ได้โดยตรง"
+          "text": "**AWS SDK (Software Development Kit)** คือชุด library สำหรับเรียก **AWS API** จากในโค้ดของแอป แทนการคลิกใน Console หรือพิมพ์ CLI. เช่น โค้ด Python เรียก `put_item` เพื่อเขียนข้อมูลลง DynamoDB ได้เลย"
         },
         {
           "type": "bulletList",
@@ -184,7 +191,7 @@ const topic: Topic = {
       "blocks": [
         {
           "type": "paragraph",
-          "text": "เมื่อ SDK/CLI ต้องการ credentials มันจะค้นหาตาม **ลำดับ (chain)** ที่กำหนดไว้ และ**ใช้ชุดแรกที่เจอ** การเข้าใจลำดับนี้สำคัญมากเพราะเป็นกับดักข้อสอบยอดนิยม"
+          "text": "SDK/CLI หา credentials ตาม **ลำดับ (chain)** ที่ตายตัว แล้ว**ใช้ชุดแรกที่เจอ** (ชุดหลังจากนั้นไม่ถูกดู). ลำดับนี้เป็นกับดักข้อสอบยอดนิยม ต้องจำให้ได้"
         },
         {
           "type": "bulletList",
@@ -199,7 +206,14 @@ const topic: Topic = {
         {
           "type": "callout",
           "variant": "warn",
-          "body": "กับดักข้อสอบสุดคลาสสิก: ถ้า EC2 instance มี IAM Role attached แต่มี **environment variables** ตั้ง credentials ของ IAM user ไว้ด้วย -> SDK จะใช้ **environment variables ก่อน** (ลำดับสูงกว่า) ไม่ใช่ instance role! ถ้า env vars สิทธิ์ไม่พอจะเจอ AccessDenied ทั้งที่ role มีสิทธิ์"
+          "body": "กับดักข้อสอบสุดคลาสสิก: EC2 มี IAM Role และมี **environment variables** ของ IAM user ตั้งไว้ด้วย"
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            "SDK จะใช้ **environment variables ก่อน** เพราะอยู่ลำดับสูงกว่า instance role",
+            "ถ้า env vars สิทธิ์ไม่พอ จะได้ AccessDenied ทั้งที่ role มีสิทธิ์"
+          ]
         },
         {
           "type": "callout",
@@ -215,7 +229,14 @@ const topic: Topic = {
       "blocks": [
         {
           "type": "paragraph",
-          "text": "เมื่อ API call ล้มเหลวด้วย **throttling** (เช่น ProvisionedThroughputExceededException, ThrottlingException) หรือ **5xx Server Error** ควร retry ด้วย **Exponential Backoff** คือเพิ่มเวลา wait แบบ**ทวีคูณ** ในแต่ละครั้งที่ retry (เช่น 1s, 2s, 4s, 8s...) พร้อมเพิ่ม **jitter** (ค่า random) เพื่อกระจาย load"
+          "text": "ถ้า API call ล้มเหลวเพราะ **throttling** (ถูกจำกัดอัตราเรียก เช่น ThrottlingException) หรือ **5xx Server Error** ให้ retry ด้วย **Exponential Backoff**"
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            "**Exponential Backoff** แปลว่ารอนานขึ้นเท่าตัวทุกครั้ง (เช่น 1s, 2s, 4s, 8s...)",
+            "เพิ่ม **jitter** (เวลาสุ่มเล็กน้อย) เพื่อไม่ให้ client ทุกตัว retry พร้อมกัน"
+          ]
         },
         {
           "type": "comparison",
@@ -249,7 +270,12 @@ const topic: Topic = {
             "ถ้าเรียก API โดยตรง (ไม่ผ่าน SDK) ต้อง implement backoff + jitter เอง",
             "**4xx client errors ทั่วไปไม่ควร retry** เพราะ retry ไปก็ผิดเหมือนเดิม (ยกเว้น throttling)",
             "**jitter** ช่วยกัน thundering herd (client หลายตัว retry พร้อมกัน)",
-            "ถ้าชน limit จริงต่อเนื่อง -> ขอ **Service Limit Increase** ผ่าน **Service Quotas** console/API"
+            "error เกิดเป็นครั้งคราว (intermittent) -> ใช้ exponential backoff",
+            "error เกิดต่อเนื่องเพราะชน limit จริง (consistent) -> ขอเพิ่ม limit ผ่าน **Service Quotas** console/API",
+            "**Service Quotas** แจ้งเตือนก่อนชน quota ได้",
+            "วิธีง่าย: หน้า Service Quotas มีปุ่มสร้าง **CloudWatch alarm** ให้",
+            "วิธีสร้างเอง: ใช้ usage metric ด้วย metric math `m1/SERVICE_QUOTA(m1)*100` แล้วตั้ง alarm เมื่อเกิน 80% (ส่งเข้า SNS)",
+            "เป้าหมาย: รู้ล่วงหน้าว่าต้องขอเพิ่ม quota หรือปิด resource ที่ไม่ใช้ (เช่น Lambda concurrent executions)"
           ]
         },
         {
@@ -266,7 +292,7 @@ const topic: Topic = {
       "blocks": [
         {
           "type": "paragraph",
-          "text": "**AWS Signature v4 (SigV4)** คือกระบวนการ **ลงนาม (sign)** HTTP request ด้วย AWS credentials ทุกครั้งที่เรียก AWS API จุดประสงค์คือพิสูจน์ **ตัวตน (authentication)** ของผู้เรียก และยืนยันว่า request **ไม่ถูกแก้ไขระหว่างทาง (integrity)**"
+          "text": "**AWS Signature v4 (SigV4)** คือการ **ลงนาม (sign)** HTTP request ด้วย AWS credentials ทุกครั้งที่เรียก AWS API. ทำเพื่อ 2 อย่าง: พิสูจน์ว่าใครเป็นคนเรียก (**authentication**) และยืนยันว่า request **ไม่ถูกแก้ระหว่างทาง** (**integrity**)"
         },
         {
           "type": "bulletList",

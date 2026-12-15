@@ -30,5 +30,7 @@ export const TOPIC_META = [
   { slug: "advanced-identity", no: "26", title: "Advanced Identity", subtitle: "STS, IAM Policy Evaluation & Directory Services", category: "foundations", icon: "KeyRound", summary: "STS APIs, DecodeAuthorizationMessage, PassRole, Directory Services" },
   { slug: "security-encryption", no: "27", title: "Security & Encryption", subtitle: "KMS, Parameter Store, Secrets", category: "security", icon: "Lock", summary: "KMS, SSM Parameter Store, Secrets Manager" },
   { slug: "other-services", no: "28", title: "Other Services for the Exam", subtitle: "SES, Athena, ACM และอื่น ๆ", category: "other", icon: "Puzzle", summary: "SES, OpenSearch, Athena, MSK, ACM, Macie, AppConfig" },
-  { slug: "exam-tips", no: "29", title: "Exam Tips & Strategy", subtitle: "Exam Format & Strategy", category: "other", icon: "GraduationCap", summary: "รูปแบบข้อสอบ, domains และกลยุทธ์" },
+  { slug: "generative-ai", no: "29", title: "Generative AI for Developers", subtitle: "Amazon Bedrock, Guardrails & AgentCore", category: "other", icon: "Sparkles", summary: "Bedrock, Guardrails, AgentCore, ความปลอดภัยของ AI" },
+  { slug: "ai-assisted-dev", no: "30", title: "AI-Assisted Development with Kiro", subtitle: "Kiro, Amazon Q Developer & AI tools", category: "other", icon: "Bot", summary: "Kiro, spec-driven development, Amazon Q Developer" },
+  { slug: "exam-tips", no: "31", title: "Exam Tips & Strategy", subtitle: "Exam Format & Strategy", category: "other", icon: "GraduationCap", summary: "รูปแบบข้อสอบ, domains และกลยุทธ์" },
 ];

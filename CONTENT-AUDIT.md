@@ -446,3 +446,17 @@ Result: 29 topics, 740 questions; `npm run build` passes; structural check 0 pro
 **Left out on purpose:** AWS history/market share, pricing diagrams, customer examples, hardware MFA brand names, certification-path slides, and items that could not be verified on docs (listed in the agent reports: EC2 per-OS billing granularity, EFS Elastic throughput figures, EFS One Zone-IA details, EC2 discount percentages).
 
 **Not verified / caveats:** the "choose a Region" criteria (compliance, latency, service availability, pricing) come from the course and common AWS guidance, not a specific docs page. The slides cover only what is shown on slides, not what the instructor says in the videos. No new quiz questions were written for the added content yet.
+
+---
+
+## Round 10 — Update to DVA-C03 and simplify pass (Dec 2026)
+
+**Trigger.** Course slides v47 (869 pages) target the new exam **DVA-C03** (registration opened 27 Oct 2026; DVA-C02 last day 30 Nov 2026). The user chose to retarget the site to DVA-C03.
+
+**Exam guide facts (read from the official PDF).** Domains: Development 30%, Security 26%, Testing and Deployment 22%, Troubleshooting and Optimization 22%. 50 scored + 15 unscored questions, multiple choice and multiple response, passing score 720. New Task 2.3 (AI security). New in scope: Bedrock, Bedrock AgentCore, Amazon Quick, Kiro, Amazon Data Firehose, AWS PrivateLink.
+
+**Added.** Two new chapters (`generative-ai`, `ai-assisted-dev`) with 15 basic, 15 mid (Thai) and 15 exam (English) questions each; v47 additions in existing chapters (Firehose, PrivateLink, ECR tagging/lifecycle, Dockerfiles, EKS manifests, mock APIs/test events, AppConfig/SSM/Secrets for environment config, PII masking in logs, SSH keys/certificates, Amplify branches). `exam-tips` updated to the C03 format and weights; "DVA-C02" renamed to "DVA-C03" across lesson text.
+
+**Simplify pass.** Text blocks over 260 characters fell from 202 (6.2%) to about 30 (0.7%); over 220 from 415 to 78. Long paragraphs were split into a lead sentence plus short bullets; no numbers or `code` tokens were removed (checked per file by agents; not re-diffed by hand).
+
+**Not verified / caveats.** Left out because they could not be verified on docs: guardrail ARN IAM format, AgentCore PrivateLink service name, guardrail trace field names, Amazon Q `/review` and Q CLI. Per-file agent additions in existing chapters were checked for structure and build only, not line by line. Basic and mid sets of the new chapters often have the correct option as the longest. No new questions yet for the v47 additions in old chapters. **The quiz UI supports a single correct answer only**, but DVA-C03 has multiple-response questions.

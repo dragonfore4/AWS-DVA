@@ -4,10 +4,10 @@ const topic: Topic = {
   "slug": "other-serverless",
   "no": "25",
   "title": "Other Serverless — Step Functions, AppSync & Amplify",
-  "subtitle": "Step Functions, AppSync และ Amplify สำหรับ DVA-C02",
+  "subtitle": "Step Functions, AppSync และ Amplify สำหรับ DVA-C03",
   "category": "integration",
   "icon": "Layers",
-  "summary": "สรุปบริการ serverless อื่นๆ ที่ออกสอบ DVA-C02 โดยเน้น AWS Step Functions (state machine, Amazon States Language, state types, error handling, Standard vs Express, Wait for Task Token) ซึ่งออกสอบบ่อยที่สุด พร้อม AWS AppSync (managed GraphQL) และ AWS Amplify (full-stack development).",
+  "summary": "สรุปบริการ serverless อื่นๆ ที่ออกสอบ DVA-C03 โดยเน้น AWS Step Functions (state machine, Amazon States Language, state types, error handling, Standard vs Express, Wait for Task Token) ซึ่งออกสอบบ่อยที่สุด พร้อม AWS AppSync (managed GraphQL) และ AWS Amplify (full-stack development).",
   "readMin": 22,
   "sections": [
     {
@@ -17,7 +17,7 @@ const topic: Topic = {
       "blocks": [
         {
           "type": "paragraph",
-          "text": "หัวข้อนี้รวม 3 บริการ serverless ที่ออกสอบใน DVA-C02 โดย **Step Functions** เป็นพระเอกที่ออกสอบบ่อยที่สุด (orchestrate workflow), ส่วน **AppSync** (managed GraphQL) และ **Amplify** (full-stack development) ออกสอบน้อยกว่าแต่ก็ควรรู้คอนเซ็ปต์หลัก"
+          "text": "หัวข้อนี้รวม 3 บริการ serverless ที่ออกสอบใน DVA-C03. **Step Functions** (orchestrate workflow) ออกสอบบ่อยที่สุด. **AppSync** (managed GraphQL) และ **Amplify** (full-stack development) ออกสอบน้อยกว่า แต่ก็ควรรู้คอนเซ็ปต์หลัก"
         },
         {
           "type": "bulletList",
@@ -41,7 +41,16 @@ const topic: Topic = {
       "blocks": [
         {
           "type": "paragraph",
-          "text": "**AWS Step Functions** ใช้สร้าง **serverless workflow** ในรูปแบบ **state machine** มองเห็นเป็น flow diagram ได้ใน console เขียนนิยามด้วย **Amazon States Language (ASL)** ซึ่งเป็น **JSON** ใช้ประสานงานหลาย service เช่น Lambda, ECS, DynamoDB, SNS, SQS โดยจัดการ error, retry, parallel ให้อัตโนมัติ"
+          "text": "**AWS Step Functions** ใช้ร้อยหลายขั้นตอนเข้าเป็น **workflow** เดียว (เช่น รับออเดอร์ -> ตัดเงิน -> ส่งของ)"
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            "แต่ละ workflow เรียกว่า **state machine** ดูเป็น flow diagram ใน console ได้",
+            "นิยามเขียนด้วย **Amazon States Language (ASL)** ซึ่งเป็น **JSON**",
+            "เรียก service อย่าง Lambda, ECS, DynamoDB, SNS, SQS ได้",
+            "มี error handling, retry, parallel ให้ในตัว"
+          ]
         },
         {
           "type": "bulletList",
@@ -49,7 +58,7 @@ const topic: Topic = {
             "เริ่ม execution ด้วย **StartExecution** API หรือ trigger จาก API Gateway, EventBridge",
             "แต่ละ run คือ **execution** หนึ่งครั้ง มี input/output เป็น JSON",
             "มองเห็น **visual workflow** และ execution history สำหรับ audit/debug (เด่นใน Standard)",
-            "ใช้ **IAM role** ในการเรียก service อื่นแทน workflow"
+            "ใช้ **IAM role** ของ state machine เป็นสิทธิ์ตอนเรียก service อื่น (ต้องให้ role มีสิทธิ์เอง)"
           ]
         },
         {
@@ -122,8 +131,8 @@ const topic: Topic = {
         {
           "type": "bulletList",
           "items": [
-            "**Retry** — retry state อัตโนมัติเมื่อเกิด error: กำหนด **ErrorEquals**, **IntervalSeconds**, **MaxAttempts**, **BackoffRate** (exponential backoff)",
-            "**Catch** — เมื่อ retry หมดแล้วยัง fail ให้ route ไป fallback state ที่กำหนด: กำหนด **ErrorEquals** และ **Next**",
+            "**Retry** — ลอง state เดิมซ้ำเมื่อเกิด error. ตั้งค่าได้: **ErrorEquals** (error ชนิดไหน), **IntervalSeconds** (รอก่อนลองครั้งแรกกี่วินาที), **MaxAttempts** (ลองสูงสุดกี่ครั้ง), **BackoffRate** (ตัวคูณเวลารอ เช่น 2 = รอนานขึ้นเท่าตัวทุกรอบ)",
+            "**Catch** — ถ้า retry จนหมดแล้วยัง fail ให้ไปที่ state สำรอง (fallback). ตั้งค่า **ErrorEquals** (error ชนิดไหน) และ **Next** (state ที่จะไป)",
             "Error names พิเศษ: **States.ALL** (จับทุก error), **States.Timeout**, **States.TaskFailed**, **States.Permissions**"
           ]
         },
@@ -131,10 +140,15 @@ const topic: Topic = {
           "type": "bulletList",
           "items": [
             "**Retry (รายละเอียด)**: ประเมินจากบนลงล่าง **MaxAttempts default = 3** และ **0 = ไม่ retry เลย** ตั้ง IntervalSeconds, BackoffRate ได้",
-            "**Catch (รายละเอียด)**: จัดการ error หลัง retry หมด ใช้ **ResultPath** (เช่น `$.error`) กำหนดว่า error จะถูกใส่ไว้ที่ไหนใน input ที่ส่งต่อให้ state ถัดไป (ไม่ระบุ = error จะ **แทนที่ input เดิมทั้งหมด**)",
+            "**Catch (รายละเอียด)**: ทำงานหลัง retry หมดแล้ว",
+            "ใช้ **ResultPath** (เช่น `$.error`) บอกว่าจะใส่ข้อมูล error ไว้ตรงไหนของ input ที่ส่งให้ state ถัดไป",
+            "ถ้าไม่ระบุ error จะ **แทนที่ input เดิมทั้งหมด** (input เดิมหาย)",
+            "ตั้ง `$.error` เพื่อเก็บ input เดิมไว้คู่กับ error",
             "**Activity Task**: ใช้ **HeartbeatSeconds** + `SendTaskHeartbeat` ให้ worker แจ้งว่ายังทำงานอยู่ ถ้าไม่ส่ง heartbeat ตามเวลา state จะ fail",
-            "**TimeoutSeconds** (Task state): เวลาสูงสุดที่ task/activity รันได้ ถ้าเกินจะ fail ด้วย `States.Timeout`. **HeartbeatSeconds ต้องน้อยกว่า TimeoutSeconds**. Activity และการรอ `.sync` / `.waitForTaskToken` **ไม่มี default timeout** (รอได้จนครบอายุ execution) จึงควรตั้งเองเพื่อกัน workflow ค้าง",
-            "**States.Permissions** = Task state fail เพราะสิทธิ์ไม่พอ (execution role ขาด permission) ต่างจาก `States.TaskFailed` (ตัวจับ error ทั่วไป ยกเว้น Timeout) และ `States.Timeout`"
+            "**TimeoutSeconds** (Task state): เวลาสูงสุดที่ task รันได้ เกินแล้ว fail ด้วย `States.Timeout`.",
+            "**HeartbeatSeconds ต้องน้อยกว่า TimeoutSeconds**",
+            "Activity และการรอ `.sync` / `.waitForTaskToken` **ไม่มี default timeout** (รอได้จน execution หมดอายุ) จึงควรตั้งเองเพื่อกัน workflow ค้าง",
+            "**States.Permissions** = Task fail เพราะสิทธิ์ไม่พอ (execution role ขาด permission). ต่างจาก `States.TaskFailed` (error ทั่วไปของ task ยกเว้น Timeout) และ `States.Timeout` (เกินเวลา)"
           ]
         },
         {
@@ -163,7 +177,16 @@ const topic: Topic = {
         },
         {
           "type": "paragraph",
-          "text": "**Wait for Task Token** ใช้เมื่อต้อง pause รอ external system/human เป็นเวลานาน: Step Functions ฝัง **task token** ส่งไปกับงาน แล้ว external worker เรียก **SendTaskSuccess** (พร้อม token) เพื่อให้ workflow ไปต่อ หรือ **SendTaskFailure** เมื่อล้มเหลว และใช้ **SendTaskHeartbeat** เพื่อแจ้งว่ายังทำงานอยู่ (กัน timeout)"
+          "text": "**Wait for Task Token** ใช้เมื่อต้อง pause รอ external system/human เป็นเวลานาน: Step Functions สร้าง **task token** (เหมือนเลขคิว) ส่งไปพร้อมงาน"
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            "เมื่อผู้ทำงานเสร็จ เรียก **SendTaskSuccess** พร้อม token เพื่อให้ workflow ไปต่อ",
+            "ถ้าล้มเหลว เรียก **SendTaskFailure**",
+            "ระหว่างรอใช้ **SendTaskHeartbeat** บอกว่ายังทำงานอยู่ (กัน timeout)",
+            "ตัวอย่าง: ส่ง token ไปกับข้อความใน SQS แล้วรอให้คนหรือระบบภายนอกอนุมัติ"
+          ]
         },
         {
           "type": "callout",
@@ -179,7 +202,7 @@ const topic: Topic = {
       "blocks": [
         {
           "type": "paragraph",
-          "text": "**Activity** ใช้เมื่องานจริงต้องทำโดย **worker ที่รันอยู่ที่ไหนก็ได้** (EC2, ECS, mobile หรือ on-premises) ที่เชื่อมต่อ HTTP ได้ — ไม่จำเป็นต้องเป็น Lambda workflow จะหยุดรอที่ activity task state จนกว่า worker จะมา poll งานนั้น"
+          "text": "**Activity** ใช้เมื่องานต้องทำโดย **worker ที่รันที่ไหนก็ได้** (EC2, ECS, มือถือ หรือ on-premises) ขอแค่ต่อ HTTP ได้ ไม่จำเป็นต้องเป็น Lambda. workflow จะหยุดรอที่ activity task จนกว่า worker จะมา poll (มาถามหา) งาน"
         },
         {
           "type": "bulletList",
@@ -187,7 +210,8 @@ const topic: Topic = {
             "**CreateActivity** สร้าง activity และได้ **activity ARN** กลับมา (ใช้ ARN นี้ใน activity task state ของ state machine)",
             "Worker เรียก **GetActivityTask** (ส่ง activity ARN) เพื่อรับ `input` และ **taskToken** (ตัวระบุ task หนึ่งงาน)",
             "เมื่อเสร็จ worker เรียก **SendTaskSuccess** หรือ **SendTaskFailure** พร้อม taskToken เพื่อให้ workflow ไปต่อหรือ fail",
-            "ใช้ **TimeoutSeconds** กำหนดเวลาสูงสุดของ task และให้ worker เรียก **SendTaskHeartbeat** ภายในช่วง **HeartbeatSeconds** เพื่อบอกว่ายังทำงานอยู่ — ถ้าเงียบเกิน ระบบถือว่า fail (ExecutionTimedOut)",
+            "ตั้ง **TimeoutSeconds** เป็นเวลารวมสูงสุดของ task.",
+            "worker ต้องเรียก **SendTaskHeartbeat** ให้ทันภายใน **HeartbeatSeconds** เพื่อบอกว่ายังทำงานอยู่ ถ้าเงียบเกินเวลา ระบบถือว่า fail (ExecutionTimedOut)",
             "เมื่อ task หมดเวลา taskToken จะถูกยกเลิก การเรียก API ด้วย token นั้นจะได้ **TaskTimedOut** และ worker ควรกลับไป poll งานใหม่",
             "Activity **ไม่มี version** — ถ้าต้องเปลี่ยนแบบไม่เข้ากันกับของเดิม ให้สร้าง activity ใหม่ด้วยชื่อใหม่"
           ]
@@ -274,7 +298,16 @@ const topic: Topic = {
       "blocks": [
         {
           "type": "paragraph",
-          "text": "**AWS AppSync** เป็น managed service สำหรับสร้าง **GraphQL** API ประกอบด้วย **schema** (กำหนด type/query/mutation/subscription) และ **resolvers** (เชื่อม field กับ data source) จุดเด่นคือ **real-time subscriptions** (ผ่าน WebSocket) และ **offline data sync** เหมาะกับ mobile/web app"
+          "text": "**AWS AppSync** เป็น managed service สำหรับสร้าง **GraphQL** API (client ระบุเองว่าอยากได้ field ไหน)"
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            "**schema:** นิยาม type/query/mutation/subscription",
+            "**resolvers:** ผูกแต่ละ field เข้ากับ data source",
+            "**จุดเด่น:** **real-time subscriptions** ผ่าน WebSocket และ **offline data sync**",
+            "เหมาะกับ mobile/web app"
+          ]
         },
         {
           "type": "bulletList",
@@ -341,12 +374,16 @@ const topic: Topic = {
       "blocks": [
         {
           "type": "paragraph",
-          "text": "**AWS Amplify** เป็นชุดเครื่องมือพัฒนา **full-stack web/mobile app** ครบวงจร เปรียบได้กับ **Elastic Beanstalk แต่สำหรับ frontend + serverless backend** ช่วยให้ตั้งค่า auth, API, storage และ deploy ได้รวดเร็ว"
+          "text": "**AWS Amplify** เป็นชุดเครื่องมือสร้าง **web/mobile app** แบบ full-stack. เปรียบเหมือน **Elastic Beanstalk สำหรับ frontend + serverless backend**. ตั้ง auth, API, storage และ deploy ได้เร็ว"
         },
         {
           "type": "bulletList",
           "items": [
-            "**Amplify Hosting** — host frontend พร้อม **CI/CD** อัตโนมัติจาก Git repository (build & deploy)",
+            "**Amplify Hosting** — host frontend พร้อม **CI/CD** อัตโนมัติจาก Git repository (build & deploy). มี custom domain, redirect/custom headers และ password protection ให้",
+            "**Branch deployments** — connect Git branch ใดๆ เข้ากับ Amplify แล้วแต่ละ branch จะได้ deployment และ URL ของตัวเอง (เช่น `main` = production, `develop` = ให้ทีมทดสอบ)",
+            "ตั้ง **branch autodetection** ให้ connect branch ใหม่ที่ตรงกับ pattern (เช่น `release*`) อัตโนมัติได้",
+            "**Pull request previews** — เมื่อเปิด PR (GitHub/GitLab) Amplify deploy ไปที่ preview URL ให้ตรวจก่อน merge และเลิกใช้ URL เมื่อ PR ถูกปิด",
+            "**E2E testing** — ใส่ขั้น `test` ใน `amplify.yml` เพื่อรัน end-to-end test ด้วย **Cypress** ตอน build จับ regression ก่อนขึ้น production (ตอนนี้รองรับ Cypress เท่านั้น)",
             "**Amplify CLI / Amplify Studio** — สร้างและจัดการ backend resources แบบ guided",
             "**DataStore** — on-device storage ที่ sync กับ cloud (AppSync) อัตโนมัติ รองรับ offline",
             "**Integrations** — เชื่อม **Cognito** (auth), **AppSync/API Gateway** (API), **S3** (storage) ได้ง่าย"

@@ -23,6 +23,8 @@ import {
   Lock,
   Puzzle,
   GraduationCap,
+  Sparkles,
+  Bot,
   type LucideIcon,
 } from "lucide-react";
 import type { IconName } from "@/content/types";
@@ -52,6 +54,8 @@ const MAP: Record<IconName, LucideIcon> = {
   Lock,
   Puzzle,
   GraduationCap,
+  Sparkles,
+  Bot,
 };
 
 export function Icon({

@@ -17,11 +17,19 @@ const topic: Topic = {
       "blocks": [
         {
           "type": "paragraph",
-          "text": "**AWS Elastic Beanstalk** คือบริการแบบ **PaaS (Platform as a Service)** ที่ช่วยให้ developer **deploy และจัดการ application** ได้ง่ายโดยไม่ต้อง provision/จัดการ infrastructure ด้วยมือ เราแค่ upload code (เช่น JAR, WAR, ZIP) ส่วน EB จะจัดการ **EC2, Auto Scaling Group (ASG), Elastic Load Balancer (ELB), RDS** ฯลฯ ให้อัตโนมัติ"
+          "text": "**AWS Elastic Beanstalk** คือบริการแบบ **PaaS (Platform as a Service)** คือผู้ให้บริการเตรียมเครื่องและ platform ให้"
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            "เราแค่ upload code (เช่น JAR, WAR, ZIP)",
+            "EB จะสร้างและดูแล **EC2, Auto Scaling Group (ASG), Elastic Load Balancer (ELB), RDS** ให้เอง",
+            "ไม่ต้องตั้งค่า infrastructure ด้วยมือ"
+          ]
         },
         {
           "type": "paragraph",
-          "text": "จุดเด่นคือเป็น **developer-centric** — เราโฟกัสที่ code แต่ยังคง **เข้าถึงและ control resources เบื้องหลังได้เต็มที่** (ต่างจาก Lambda/App Runner ที่ซ่อน infra). EB ใช้ **CloudFormation** เบื้องหลังในการ provision resources"
+          "text": "จุดเด่นคือเป็น **developer-centric** คือโฟกัสที่ code ได้ แต่ยังเข้าไปดูและปรับ resources เบื้องหลังได้เต็มที่ (ต่างจาก Lambda/App Runner ที่ซ่อน infra) เบื้องหลัง EB ใช้ **CloudFormation** สร้าง resources"
         },
         {
           "type": "bulletList",
@@ -57,12 +65,12 @@ const topic: Topic = {
         {
           "type": "subCard",
           "title": "Application Version",
-          "desc": "**iteration ของ deployable code** เฉพาะหนึ่ง ๆ โดย EB เก็บ **source bundle (ZIP/WAR) ไว้ใน S3** และ version ชี้ไปยัง S3 object นั้น สามารถ deploy / rollback ระหว่าง versions ได้"
+          "desc": "โค้ดที่ deploy ได้ **หนึ่งรอบ** (เหมือน v1, v2, v3) EB เก็บ **source bundle (ZIP/WAR) ไว้ใน S3** และ version ชี้ไปที่ไฟล์นั้น จึง deploy หรือ rollback ไปมาระหว่าง versions ได้"
         },
         {
           "type": "subCard",
           "title": "Environment",
-          "desc": "**collection ของ AWS resources** ที่รัน application version หนึ่ง ๆ (เช่น EC2, ASG, ELB) แต่ละ environment รันได้เพียง **1 application version ในแต่ละช่วงเวลา** แต่ deploy version เดียวกันไปหลาย environment ได้"
+          "desc": "**ชุด AWS resources** (เช่น EC2, ASG, ELB) ที่รัน application version หนึ่ง ๆ แต่ละ environment รันได้ **ทีละ 1 version** แต่ version เดียวกันจะ deploy ไปหลาย environment ก็ได้"
         },
         {
           "type": "bulletList",
@@ -121,7 +129,9 @@ const topic: Topic = {
         {
           "type": "bulletList",
           "items": [
-            "**Worker environment** อ่านงานจาก **SQS queue** (EB สร้าง queue ให้ หรือใช้ queue ที่มีอยู่) โดย **sqsd daemon** บน instance ดึง message แล้ว POST ไปยัง app ของเราในเครื่อง; scale ตามจำนวน message ได้",
+            "**Worker environment** อ่านงานจาก **SQS queue** (EB สร้าง queue ให้ หรือใช้ queue ที่มีอยู่)",
+            "**sqsd daemon** บน instance คอยดึง message จาก queue แล้ว HTTP POST ไปหา app ของเราในเครื่องเดียวกัน",
+            "scale จำนวน instance ตามจำนวน message ใน queue ได้",
             "ใช้ไฟล์ **`cron.yaml`** (ที่ root ของ source bundle) กำหนด **periodic task** ให้ worker เรียก URL ตามเวลาเป็นรอบ ๆ"
           ]
         },
@@ -148,7 +158,8 @@ const topic: Topic = {
             "**Languages**: Go, Java (SE และ Tomcat), .NET (Core บน Linux, .NET บน Windows Server), Node.js, PHP, Python, Ruby",
             "**Web servers/containers**: Tomcat, Nginx, Passenger",
             "**Docker**: Single Container Docker และ Multi-container (ECS managed)",
-            "ชื่อ platform ปัจจุบันบน Amazon Linux 2023 ในหน้า supported platforms: **Docker** (มี nginx proxy) และ **ECS** (\"running ECS\" = multi-container ที่รันบน ECS) — ข้อสอบยังอาจใช้ชื่อเก่า Single/Multi-container Docker",
+            "ชื่อ platform ปัจจุบันบน Amazon Linux 2023: **Docker** (มี nginx proxy) และ **ECS** (\"running ECS\" = multi-container ที่รันบน ECS)",
+            "ข้อสอบอาจยังใช้ชื่อเก่า Single-container / Multi-container Docker",
             "ถ้าไม่มี platform ที่ต้องการ -> สร้าง **Custom Platform** (ใช้ Packer)"
           ]
         },
@@ -202,7 +213,14 @@ const topic: Topic = {
         {
           "type": "subCard",
           "title": "Immutable",
-          "desc": "สร้าง instance ใหม่ทั้งหมดบน **temporary ASG** ใหม่ ถ้า healthy จึง move เข้า ASG เดิม — **zero downtime, rollback เร็วและปลอดภัยสุด** แต่ **ใช้เวลานานสุด, cost สูงสุด** (instance 2 ชุด). ไม่มีปัญหา 2 versions ผสมกัน"
+          "desc": "สร้าง instance ชุดใหม่บน **temporary ASG** ถ้า healthy ทั้งหมดจึงย้ายเข้า ASG เดิมแล้วลบของเก่า"
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            "**ข้อดี:** **zero downtime**, **rollback เร็วสุด** (แค่ terminate ASG ใหม่), ไม่มีช่วงที่ 2 versions รันปนกัน",
+            "**ข้อเสีย:** **ช้าสุด และ cost สูงสุด** เพราะมี instance 2 ชุดพร้อมกัน"
+          ]
         },
         {
           "type": "subCard",
@@ -212,7 +230,7 @@ const topic: Topic = {
         {
           "type": "subCard",
           "title": "Traffic Splitting (Canary)",
-          "desc": "deploy version ใหม่บน temporary ASG แล้วส่ง **% traffic เล็กน้อย** (canary) ผ่าน ALB เพื่อ monitor health/metrics ถ้าผ่านจึง shift 100% อัตโนมัติ rollback เร็ว"
+          "desc": "deploy version ใหม่บน temporary ASG แล้วส่ง traffic **ส่วนน้อย** (เช่น 10%) ไปทดสอบผ่าน ALB ในเวลาที่ตั้งไว้ ถ้า health ปกติจึงย้ายทั้งหมดไป version ใหม่ ถ้าไม่ปกติจะ rollback อัตโนมัติและเร็ว"
         },
         {
           "type": "comparison",
@@ -271,7 +289,7 @@ const topic: Topic = {
         {
           "type": "callout",
           "variant": "warn",
-          "body": "อย่าสับสน **Rolling** กับ **Rolling with additional batch**: ตัวแรก **ลด capacity** ระหว่าง deploy, ตัวหลัง **ไม่ลด capacity** (เพิ่ม batch ก่อน). และจำว่า **Blue/Green ไม่ใช่ deployment policy ใน dropdown** ต้องทำเองด้วยการสร้าง env ใหม่ + Swap URLs",
+          "body": "อย่าสับสน **Rolling** กับ **Rolling with additional batch**: ตัวแรก **ลด capacity** ระหว่าง deploy ตัวหลัง **ไม่ลด capacity** (เพิ่ม batch ก่อน). **Blue/Green ไม่ใช่ deployment policy ใน dropdown** ต้องสร้าง env ใหม่ + Swap URLs เอง",
           "title": "กับดักข้อสอบ"
         }
       ]
@@ -293,10 +311,12 @@ const topic: Topic = {
         {
           "type": "bulletList",
           "items": [
-            "**Deployment process**: zip source bundle (+ dependencies) -> upload ไป **S3** -> สร้าง **application version** -> deploy ขึ้น environment ตาม deployment policy ที่เลือก (`eb deploy` ทำให้ทั้งหมดนี้ในคำสั่งเดียว)",
+            "**Deployment process** 4 ขั้น: zip source bundle (พร้อม dependency) -> upload ไป **S3** -> สร้าง **application version** -> deploy ขึ้น environment ตาม deployment policy",
+            "`eb deploy` ทำทั้ง 4 ขั้นนี้ในคำสั่งเดียว  |  บน instance EB แกะ zip, ติดตั้ง dependency (จาก `requirements.txt` หรือ `package.json`) แล้ว start application",
             "`eb init` สร้างโฟลเดอร์ **`.elasticbeanstalk/`** (ไฟล์ config.yml) เก็บค่า region/application/platform ที่ root ของโปรเจกต์",
             "`eb create` สร้าง environment (เลือก LB type, single instance ฯลฯ ได้ผ่าน option) และ `eb deploy` ใช้ deploy version ใหม่เข้า environment ที่มีอยู่แล้ว",
-            "EB CLI เหมาะกับ **automation / CI/CD** (เช่นเรียกจาก CodeBuild/CodePipeline script) — ต่างจาก AWS CLI ตรงที่คำสั่งระดับสูงสำหรับ EB โดยเฉพาะ"
+            "EB CLI เหมาะกับ **automation / CI/CD** (เช่นเรียกจาก CodeBuild/CodePipeline script)",
+            "ต่างจาก AWS CLI ตรงที่ EB CLI เป็นคำสั่งระดับสูงที่ทำมาเพื่อ EB โดยเฉพาะ (คำสั่งเดียวทำหลายขั้น)"
           ]
         },
         {
@@ -326,7 +346,15 @@ const topic: Topic = {
       "blocks": [
         {
           "type": "paragraph",
-          "text": "ทุกครั้งที่ upload/deploy code ใหม่ EB จะสร้าง **application version** ใหม่ (source bundle เก็บใน **S3**) quota default คือ **1,000 versions ต่อ Region** (นับรวมทุก application, ขอเพิ่มได้ผ่าน Service Quotas) ถ้าชนจะสร้าง version ใหม่ไม่ได้ จึงตั้ง **Lifecycle Policy** ให้ลบ version เก่าอัตโนมัติ"
+          "text": "ทุกครั้งที่ upload/deploy code ใหม่ EB จะสร้าง **application version** ใหม่ (source bundle เก็บใน **S3**)"
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            "quota default คือ **1,000 versions ต่อ Region** (นับรวมทุก application, ขอเพิ่มได้ผ่าน Service Quotas)",
+            "ถ้าเต็ม จะสร้าง version ใหม่ไม่ได้",
+            "จึงตั้ง **Lifecycle Policy** ให้ลบ version เก่าอัตโนมัติ"
+          ]
         },
         {
           "type": "bulletList",
@@ -334,8 +362,10 @@ const topic: Topic = {
             "ตั้งกฎได้ 2 แบบ: ตาม **จำนวน version รวม** (เกินแล้วลบตัวเก่า) หรือตาม **อายุ version**",
             "เลือกได้ว่าจะ **ลบ source bundle ใน S3 ด้วยหรือไม่** (default คือ **เก็บไว้ใน S3** เพื่อกันข้อมูลหาย)",
             "ต้องระบุ **service role** ที่มีสิทธิ์ลบ version (default `aws-elasticbeanstalk-service-role`)",
-            "EB apply policy **ทุกครั้งที่สร้าง version ใหม่** และลบได้ครั้งละไม่เกิน 100 version; **จะไม่ลบ version ที่ environment กำลังใช้อยู่**",
-            "ถ้าชน quota ไปแล้ว policy จะไม่ทำงาน (เพราะสร้าง version ไม่สำเร็จ) ต้องลบเองก่อน; ตั้งผ่าน console, `eb appversion` (EB CLI) หรือ API `UpdateApplicationResourceLifecycle`"
+            "EB apply policy **ทุกครั้งที่สร้าง version ใหม่** และลบได้ครั้งละไม่เกิน 100 version",
+            "**ไม่ลบ version ที่ environment กำลังใช้อยู่**",
+            "ถ้าเต็ม quota ไปแล้ว policy จะไม่ทำงาน (เพราะสร้าง version ไม่ได้) ต้องลบเองก่อน",
+            "ตั้งผ่าน console, `eb appversion` (EB CLI) หรือ API `UpdateApplicationResourceLifecycle`"
           ]
         },
         {
@@ -378,7 +408,10 @@ const topic: Topic = {
         {
           "type": "bulletList",
           "items": [
-            "**X-Ray daemon**: เปิดได้ผ่าน console/option setting `aws:elasticbeanstalk:xray` -> `XRayEnabled: true` หรือใส่ไฟล์ **`.ebextensions/xray-daemon.config`** ในโค้ด (instance profile ต้องมีสิทธิ์เขียน X-Ray และโค้ดต้องใช้ X-Ray SDK; Multicontainer Docker รุ่นเก่าไม่มี daemon ให้)"
+            "**X-Ray daemon**: เปิดได้ผ่าน console/option setting `aws:elasticbeanstalk:xray` -> `XRayEnabled: true`",
+            "หรือใส่ไฟล์ **`.ebextensions/xray-daemon.config`** ในโค้ด",
+            "**เงื่อนไข:** instance profile ต้องมีสิทธิ์เขียน X-Ray และโค้ดต้องใช้ X-Ray SDK",
+            "Multicontainer Docker รุ่นเก่าไม่มี daemon ให้"
           ]
         }
       ]
@@ -390,7 +423,14 @@ const topic: Topic = {
       "blocks": [
         {
           "type": "paragraph",
-          "text": "เบื้องหลัง **ทุก environment ของ EB ถูกสร้างและจัดการด้วย CloudFormation stack** (ชื่อรูปแบบ `awseb-e-xxxxxxxxxx-stack`) ซึ่งรวม Auto Scaling group, load balancer, security group, CloudWatch alarms ฯลฯ — ดูได้ในหน้า CloudFormation console"
+          "text": "เบื้องหลัง **ทุก environment ของ EB ถูกสร้างและจัดการด้วย CloudFormation stack** (ชื่อรูปแบบ `awseb-e-xxxxxxxxxx-stack`)"
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            "stack นี้รวม Auto Scaling group, load balancer, security group, CloudWatch alarms ฯลฯ",
+            "ดูได้ในหน้า CloudFormation console"
+          ]
         },
         {
           "type": "bulletList",
@@ -411,8 +451,41 @@ const topic: Topic = {
       ]
     },
     {
-      "id": "cloning-migrations",
+      "id": "eb-environment-secrets",
       "no": "10",
+      "title": "Environment Secrets (Secrets Manager / Parameter Store)",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "text": "ไม่ควรใส่ password หรือ API key ตรง ๆ ใน source code หรือ plain text ของ environment variable EB ดึงค่าจาก **Secrets Manager** หรือ **SSM Parameter Store** มาเป็น environment variable ให้ได้ โดยเรากำหนดแค่ **ARN** ของ secret"
+        },
+        {
+          "type": "code",
+          "lang": "yaml",
+          "text": "# .ebextensions/secrets.config\noption_settings:\n  aws:elasticbeanstalk:application:environmentsecrets:\n    DB_PASSWORD: arn:aws:secretsmanager:us-east-1:111122223333:secret:prod/db-AbCd12\n    API_KEY: arn:aws:ssm:us-east-1:111122223333:parameter/prod/api-key"
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            "ใช้ namespace **`aws:elasticbeanstalk:application:environmentsecrets`** (ตั้งผ่าน console, `.ebextensions`, CLI หรือ SDK ก็ได้)",
+            "EB ดึงค่าตอน **instance bootstrap** (ตอน instance เริ่มทำงาน)",
+            "**instance profile** ของ EC2 ต้องมีสิทธิ์อ่าน secret/parameter (และ decrypt KMS ถ้าใช้ SecureString)",
+            "ค่าไม่ถูก refresh เองเมื่อ secret **หมุน (rotate)** หรือถูกแก้ ต้องสั่ง `UpdateEnvironment` หรือ `RestartAppServer` เพื่อให้ดึงใหม่",
+            "ระวัง: instance ใหม่จาก scale out จะได้ค่าใหม่ทันที ส่วน instance เก่ายังถือค่าเก่าจนกว่าจะ refresh — app ต้องรับได้ทั้ง 2 ค่าชั่วคราว (เช่นตอนหมุน DB password)",
+            "รองรับเฉพาะ platform version ที่ออกตั้งแต่ **26 มี.ค. 2025** เป็นต้นไป  |  `.ebextensions` container commands และ platform hooks อ่านตัวแปรเหล่านี้ได้"
+          ]
+        },
+        {
+          "type": "callout",
+          "variant": "tip",
+          "title": "Tips สำหรับการสอบ",
+          "body": "\"EB app ต้องใช้ DB password โดยไม่ hardcode\" -> **environmentsecrets** + สิทธิ์ที่ **instance profile**  |  \"หมุน password แล้ว app ยังใช้ค่าเก่า\" -> **restart app server / update environment**"
+        }
+      ]
+    },
+    {
+      "id": "cloning-migrations",
+      "no": "11",
       "title": "Cloning & Migrations (RDS Decoupling, เปลี่ยน Load Balancer)",
       "blocks": [
         {
@@ -476,8 +549,13 @@ const topic: Topic = {
           "items": [
             "ปัจจุบัน console มีปุ่ม **Decouple database** (Configuration -> Database) ทำได้โดย **environment ไม่กระทบ**; ผ่าน config ใช้ `aws:rds:dbinstance` -> `HasCoupledDatabase: false`",
             "**Database deletion policy** มี 3 แบบ: **Create snapshot**, **Retain**, **Delete** — ใช้ตัดสินว่า DB เกิดอะไรขึ้นตอน decouple หรือ terminate environment (Retain = DB ยังอยู่ เหมาะ production)",
-            "**ต้อง apply deletion policy ให้เสร็จก่อน แล้วค่อย decouple แยกอีกรอบ** — ถ้าทำพร้อมกัน EB จะใช้ policy เดิมที่ active อยู่ ถ้าเดิมเป็น Delete/Snapshot อาจเสีย DB",
-            "ขั้นตอนทางเลือกแบบคลาสสิก: สร้าง **RDS snapshot** + เปิด **deletion protection** -> สร้าง environment ใหม่ที่เชื่อม RDS เดิมจากภายนอก (เพิ่ม security group ให้ EC2 ของ EB เข้า RDS ได้) -> swap CNAME (Blue/Green) -> terminate environment เก่า",
+            "**ต้อง apply deletion policy ให้เสร็จก่อน แล้วค่อย decouple ในอีกรอบแยกกัน**",
+            "ถ้าทำพร้อมกัน EB จะใช้ policy เดิมที่ active อยู่ ถ้าเดิมเป็น Delete หรือ Snapshot DB อาจหาย",
+            "**วิธีคลาสสิก (ทีละขั้น):**",
+            "ขั้น 1: สร้าง **RDS snapshot** และเปิด **deletion protection**",
+            "ขั้น 2: สร้าง environment ใหม่ที่ต่อ RDS เดิมจากภายนอก (เพิ่ม security group ให้ EC2 ของ EB เข้า RDS ได้)",
+            "ขั้น 3: swap CNAME แบบ Blue/Green",
+            "ขั้น 4: terminate environment เก่า",
             "DB ที่ decouple แล้วใช้ได้กับ **หลาย environment** และทำ **blue/green deployment** ได้ ซึ่งแบบ coupled ทำไม่ได้"
           ]
         },
@@ -496,7 +574,7 @@ const topic: Topic = {
     },
     {
       "id": "eb-https-architectures",
-      "no": "11",
+      "no": "12",
       "title": "HTTPS, Environment Architectures & Packaging",
       "blocks": [
         {
@@ -529,7 +607,8 @@ const topic: Topic = {
         {
           "type": "bulletList",
           "items": [
-            "ส่งเป็น **zip** ที่มี **dependency** (เช่น `requirements.txt`, `package.json`) — instance แต่ละตัวจะ resolve เอง (ช้า) จึงควร **bundle dependency มาในแพ็กเกจ** เพื่อ deploy เร็วขึ้น",
+            "ส่งเป็น **zip** ที่มีไฟล์บอก dependency (เช่น `requirements.txt`, `package.json`) แล้วแต่ละ instance จะโหลด dependency เอง ซึ่งช้า",
+            "ถ้าอยากให้ deploy เร็วขึ้น ให้ **bundle dependency มาในแพ็กเกจ** เลย",
             "**Custom platform** (`platform.yaml` + Packer) สร้างแพลตฟอร์มใหม่ทั้งชุด ส่ง **custom image (AMI)** ใช้ปรับ platform ที่มีอยู่"
           ]
         }

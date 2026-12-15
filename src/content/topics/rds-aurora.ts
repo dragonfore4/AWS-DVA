@@ -4,7 +4,7 @@ const topic: Topic = {
   "slug": "rds-aurora",
   "no": "05",
   "title": "RDS, Aurora & ElastiCache",
-  "subtitle": "RDS, Aurora & ElastiCache สำหรับ DVA-C02 — Managed Relational Databases และ In-Memory Caching",
+  "subtitle": "RDS, Aurora & ElastiCache สำหรับ DVA-C03 — Managed Relational Databases และ In-Memory Caching",
   "category": "database",
   "icon": "Database",
   "summary": "เนื้อหาทบทวนครอบคลุม Amazon RDS (managed relational DB หลาย engine, storage auto scaling), Read Replicas vs Multi-AZ, RDS security (KMS encryption, SSL/TLS, IAM auth), RDS Proxy (connection pooling สำหรับ Lambda), Amazon Aurora (6 copies ข้าม 3 AZ, writer/reader endpoints, Global Database, Serverless, Backtrack), Amazon ElastiCache (Redis vs Memcached), caching strategies (Lazy Loading vs Write-Through), และ MemoryDB for Redis พร้อมมุมมอง developer และ quiz แนวข้อสอบจริง",
@@ -17,7 +17,14 @@ const topic: Topic = {
       "blocks": [
         {
           "type": "paragraph",
-          "text": "**Amazon RDS (Relational Database Service)** คือบริการ **managed database** สำหรับฐานข้อมูลเชิงสัมพันธ์ (relational) ที่ใช้ **SQL** ในการ query ข้อมูล AWS จัดการงานหนัก (heavy lifting) ให้ เช่น การ provisioning, patching OS, backup, monitoring และ scaling โดยที่เราไม่ต้องดูแล infrastructure เอง"
+          "text": "**Amazon RDS (Relational Database Service)** คือบริการ **managed database** สำหรับฐานข้อมูลเชิงสัมพันธ์ (relational) ที่ใช้ภาษา **SQL** ในการ query ข้อมูล"
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            "**managed คืออะไร:** AWS ดูแลงานหนักให้ เราไม่ต้องดูแลเครื่องเอง",
+            "**งานที่ AWS ทำให้:** สร้างเครื่อง (provisioning), อัปเดต OS (patching), backup, monitoring และ scaling"
+          ]
         },
         {
           "type": "heading",
@@ -55,8 +62,14 @@ const topic: Topic = {
         {
           "type": "callout",
           "variant": "warn",
-          "body": "เพราะ RDS เป็น **managed service** เราจึง **ไม่สามารถ SSH เข้าไปยัง instance** ของ RDS ได้ (ยกเว้น RDS Custom สำหรับ Oracle/SQL Server) ถ้าโจทย์ต้องการสิทธิ์ระดับ OS หรือต้องลง software เพิ่มบนเครื่อง DB ต้องไป deploy DB บน EC2 เองแทน",
+          "body": "เพราะ RDS เป็น **managed service** เราจึง **ไม่สามารถ SSH เข้าไปยัง instance** ของ RDS ได้ (ยกเว้น RDS Custom สำหรับ Oracle/SQL Server)",
           "title": "กับดักข้อสอบ: เข้า SSH ไม่ได้"
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            "**จำไว้สอบ:** ถ้าโจทย์ต้องการสิทธิ์ระดับ OS หรือต้องลง software เพิ่มบนเครื่อง DB ต้องไป deploy DB บน EC2 เองแทน"
+          ]
         }
       ]
     },
@@ -99,12 +112,32 @@ const topic: Topic = {
         {
           "type": "subCard",
           "title": "RDS Read Replicas",
-          "desc": "ใช้สำหรับ scale การอ่าน — รองรับสูงสุด **15 Read Replicas** ต่อ instance ใช้ **asynchronous replication** ดังนั้นการอ่านจาก replica อาจเป็นแบบ **eventually consistent** Replica สามารถถูก promote ให้เป็น database ของตัวเองได้ application ต้อง **อัปเดต connection string** เองเพื่อกระจาย query การอ่านไปยัง replicas สร้างได้ทั้ง within-AZ, cross-AZ และ cross-region"
+          "desc": "ใช้สำหรับ **scale การอ่าน** (read scalability)"
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            "มีได้สูงสุด **15 Read Replicas** ต่อ instance",
+            "ข้อมูลถูกคัดลอกแบบ **asynchronous** (ไม่รอให้ replica เสร็จก่อน)",
+            "อ่านจาก replica อาจได้ข้อมูลเก่านิดหน่อย เรียกว่า **eventually consistent**",
+            "Replica ถูก promote ให้เป็น database ตัวเดี่ยวของตัวเองได้",
+            "application ต้อง **เปลี่ยน connection string** เองเพื่อส่ง query อ่านไปที่ replicas",
+            "สร้างได้ทั้งใน AZ เดียวกัน, ข้าม AZ และข้าม region"
+          ]
         },
         {
           "type": "subCard",
           "title": "RDS Multi-AZ (Disaster Recovery)",
-          "desc": "ใช้ **synchronous replication** ไปยัง **standby instance** ในอีก AZ หนึ่ง มี **DNS name เดียว** และทำ **automatic failover** ไปยัง standby เมื่อ master ล่ม โดย application ไม่ต้องแก้อะไร standby ใช้สำหรับ failover เท่านั้น (ไม่สามารถอ่านหรือเขียนได้) — เพิ่ม availability ไม่ได้ scale"
+          "desc": "ใช้เพื่อ **availability / disaster recovery** ไม่ใช่เพื่อ scale"
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            "ข้อมูลถูกคัดลอกแบบ **synchronous** (รอให้เสร็จก่อน) ไปยัง **standby instance** ใน AZ อื่น",
+            "ใช้ **DNS name เดียว** เมื่อ master ล่ม ระบบทำ **automatic failover** ไป standby ให้เอง application ไม่ต้องแก้อะไร",
+            "standby ไว้สำรองเท่านั้น อ่านหรือเขียนไม่ได้",
+            "Multi-AZ ช่วยให้ระบบไม่ล่ม (availability) แต่ไม่ได้ช่วย scale"
+          ]
         },
         {
           "type": "comparison",
@@ -167,7 +200,16 @@ const topic: Topic = {
       "blocks": [
         {
           "type": "paragraph",
-          "text": "**Amazon Aurora** เป็น database technology แบบ **proprietary ของ AWS** ที่ **compatible กับ PostgreSQL และ MySQL** Aurora ถูกออกแบบมาให้ cloud-optimized โดย AWS เคลมว่าเร็วกว่า MySQL บน RDS ประมาณ **5 เท่า** และเร็วกว่า PostgreSQL บน RDS ประมาณ **3 เท่า** ในราคาที่สูงกว่า RDS ประมาณ 20% แต่คุ้มค่ากว่าในระดับ scale ใหญ่"
+          "text": "**Amazon Aurora** เป็น database technology แบบ **proprietary ของ AWS** ที่ **compatible กับ PostgreSQL และ MySQL**"
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            "**compatible คือ:** driver ของ MySQL/PostgreSQL ใช้กับ Aurora ได้เลย",
+            "ออกแบบมาให้ทำงานบน cloud โดยเฉพาะ",
+            "AWS บอกว่าเร็วกว่า MySQL บน RDS ประมาณ **5 เท่า** และเร็วกว่า PostgreSQL บน RDS ประมาณ **3 เท่า**",
+            "ราคาสูงกว่า RDS ประมาณ 20% แต่คุ้มกว่าเมื่อ scale ใหญ่"
+          ]
         },
         {
           "type": "heading",
@@ -176,7 +218,9 @@ const topic: Topic = {
         {
           "type": "bulletList",
           "items": [
-            "Storage **auto-grow** อัตโนมัติ (ไม่ต้อง provision ล่วงหน้า) ได้สูงสุด **256 TiB** ต่อ cluster สำหรับ engine version ใหม่ (Aurora MySQL 3.10 ขึ้นไป, Aurora PostgreSQL 17.5+ / 16.9+ / 15.13+) ส่วน version เก่ากว่านั้นยังเป็น **128 TiB** (เดิมเอกสารและข้อสอบเก่าระบุ 128 TB) และจ่ายเฉพาะส่วนที่ใช้จริง",
+            "Storage **ขยายเองอัตโนมัติ** (auto-grow) ไม่ต้องกำหนดขนาดล่วงหน้า และจ่ายเฉพาะส่วนที่ใช้จริง",
+            "ขนาดสูงสุด **256 TiB** ต่อ cluster สำหรับ engine version ใหม่ (Aurora MySQL 3.10 ขึ้นไป, Aurora PostgreSQL 17.5+ / 16.9+ / 15.13+)",
+            "version เก่ากว่านั้นยังเป็น **128 TiB** (เดิมเอกสารและข้อสอบเก่าระบุ 128 TB)",
             "เก็บข้อมูล **6 copies ข้าม 3 Availability Zones**",
             "เขียนสำเร็จเมื่อได้ ack จาก **4 ใน 6** copies (write), อ่านจาก **3 ใน 6** copies (read)",
             "Storage มี **self-healing** อัตโนมัติด้วย peer-to-peer replication",
@@ -203,7 +247,16 @@ const topic: Topic = {
         {
           "type": "subCard",
           "title": "Aurora Global Database",
-          "desc": "1 **Primary Region** (read/write) และมากสุด **5 secondary regions** (read-only) replication lag ต่ำกว่า **1 วินาที** เพิ่ม secondary region ได้สูงสุด 16 read replicas ใช้ promote secondary เป็น primary ได้ภายใน **RTO < 1 นาที** — ตอบโจทย์ disaster recovery ระดับ cross-region"
+          "desc": "ใช้ทำ disaster recovery ระดับ cross-region"
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            "1 **Primary Region** (read/write) และมากสุด **5 secondary regions** (read-only)",
+            "replication lag ต่ำกว่า **1 วินาที**",
+            "เพิ่ม secondary region ได้สูงสุด 16 read replicas",
+            "promote secondary เป็น primary ได้ภายใน **RTO < 1 นาที**"
+          ]
         },
         {
           "type": "subCard",
@@ -218,8 +271,16 @@ const topic: Topic = {
         {
           "type": "callout",
           "variant": "tip",
-          "body": "โจทย์มักถามว่า application ควรเชื่อมต่อ endpoint ไหน: **write queries => Writer/Cluster Endpoint**, **read queries => Reader Endpoint** (ได้ load balancing อัตโนมัติ) ห้ามใช้ instance endpoint ตรง ๆ ของ replica แต่ละตัวเพราะจะไม่รองรับ failover/auto scaling",
+          "body": "โจทย์มักถามว่า application ควรเชื่อมต่อ endpoint ไหน",
           "title": "Tip ข้อสอบ: Writer vs Reader Endpoint"
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            "**write queries =>** Writer/Cluster Endpoint",
+            "**read queries =>** Reader Endpoint (ได้ load balancing อัตโนมัติ)",
+            "ห้ามใช้ instance endpoint ตรง ๆ ของ replica แต่ละตัว เพราะจะไม่รองรับ failover/auto scaling"
+          ]
         }
       ]
     },
@@ -237,8 +298,10 @@ const topic: Topic = {
           "items": [
             "**At-rest encryption** ใช้ **AWS KMS (AES-256)** ต้องเลือกตอนสร้าง database (launch time)",
             "**In-flight / in-transit encryption** ใช้ **SSL/TLS** เพื่อเข้ารหัสข้อมูลที่วิ่งระหว่าง client กับ DB",
-            "**SSL/TLS ฝั่ง client**: ถ้าต้องการตรวจ identity ของ DB server ให้ดาวน์โหลด **certificate bundle (root CA)** ของ RDS (เช่น `global-bundle.pem`) ไปใส่ใน trust store ของ application แล้วเชื่อมต่อด้วย SSL/TLS ตามวิธีของแต่ละ engine (ไม่ต้องทำเมื่อเชื่อมผ่าน **RDS Proxy** เพราะใช้ certificate จาก ACM)",
-            "**Audit logs**: Aurora MySQL มี **Advanced Auditing** เปิดด้วย cluster parameter `server_audit_logging` และเลือก event ด้วย `server_audit_events` (เช่น `CONNECT,QUERY_DDL`) แล้วเปิดให้ **publish ไป CloudWatch Logs** เพื่อดู/ค้นหา log ของทุก instance ในที่เดียว",
+            "**SSL/TLS ฝั่ง client**: ถ้าอยากเช็กว่าเราคุยกับ DB ตัวจริง ให้ดาวน์โหลด **certificate bundle (root CA)** ของ RDS เช่น `global-bundle.pem`",
+            "จากนั้นใส่ไฟล์นั้นใน trust store ของ application แล้วเชื่อมต่อด้วย SSL/TLS ตามวิธีของแต่ละ engine (ถ้าเชื่อมผ่าน **RDS Proxy** ไม่ต้องทำ เพราะใช้ certificate จาก ACM)",
+            "**Audit logs** (Aurora MySQL): ใช้ **Advanced Auditing** เปิดด้วย cluster parameter `server_audit_logging` แล้วเลือกชนิด event ด้วย `server_audit_events` (เช่น `CONNECT,QUERY_DDL`)",
+            "เปิดให้ **publish ไป CloudWatch Logs** จะดู/ค้นหา log ของทุก instance ได้ในที่เดียว",
             "ถ้า **master ไม่ได้เข้ารหัส** Read Replica ก็ **ไม่สามารถเข้ารหัสได้**",
             "วิธีเข้ารหัส DB ที่ไม่ได้เข้ารหัสตอนแรก: ทำ **snapshot** ของ DB แล้ว **copy snapshot โดยเปิด encryption** จากนั้น **restore** จาก encrypted snapshot นั้น"
           ]
@@ -259,14 +322,32 @@ const topic: Topic = {
         {
           "type": "callout",
           "variant": "tip",
-          "body": "ข้อดีของ **IAM Database Authentication** คือ network traffic ไป-มากับ RDS ถูกเข้ารหัสด้วย SSL, สามารถ **จัดการ users แบบรวมศูนย์ผ่าน IAM** แทนที่จะกระจาย credentials ในหลายที่ และใช้ **IAM Roles** ของ EC2 ในการ authenticate เข้า DB ได้ ทำให้ไม่ต้อง hardcode password — โจทย์มักถามว่าจะหลีกเลี่ยงการเก็บ DB password อย่างไร",
+          "body": "ข้อดีของ **IAM Database Authentication** มี 3 ข้อ",
           "title": "Tip ข้อสอบ: IAM Authentication กับ EC2/Lambda"
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            "traffic ระหว่างแอปกับ RDS ถูกเข้ารหัสด้วย SSL",
+            "จัดการ users ที่ IAM จุดเดียว ไม่ต้องกระจาย password หลายที่",
+            "ใช้ **IAM Role** ของ EC2/Lambda เข้า DB ได้ จึงไม่ต้อง hardcode password",
+            "โจทย์มักถามว่า \"จะหลีกเลี่ยงการเก็บ DB password อย่างไร\""
+          ]
         },
         {
           "type": "callout",
           "variant": "warn",
-          "body": "จำให้แม่น: **encrypted master => encrypted replica ได้** แต่ **unencrypted master => ทำให้ replica encrypted ไม่ได้** และไม่สามารถเปลี่ยน DB ที่ไม่เข้ารหัสให้กลายเป็นเข้ารหัสได้โดยตรง ต้องไปผ่าน snapshot + copy with encryption เท่านั้น",
+          "body": "จำให้แม่น: เรื่อง encrypt replica",
           "title": "กับดักข้อสอบ: ลืมเรื่อง encrypt replica"
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            "**encrypted master =>** encrypted replica ได้",
+            "**unencrypted master =>** ทำให้ replica encrypted ไม่ได้",
+            "ไม่สามารถเปลี่ยน DB ที่ไม่เข้ารหัสให้กลายเป็นเข้ารหัสได้โดยตรง",
+            "ต้องไปผ่าน snapshot + copy with encryption เท่านั้น"
+          ]
         }
       ]
     },
@@ -315,7 +396,14 @@ const topic: Topic = {
       "blocks": [
         {
           "type": "paragraph",
-          "text": "**RDS Proxy** เป็น **fully managed database proxy** สำหรับ RDS ที่ช่วยทำ **connection pooling** โดยรวม connection จากหลาย application มา share กัน ทำให้ลดจำนวน connection ที่กระแทกตรงไปยัง database ลดการใช้ CPU/RAM ของ DB"
+          "text": "**RDS Proxy** เป็น **fully managed database proxy** สำหรับ RDS ที่ช่วยทำ **connection pooling**"
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            "**connection pooling คือ:** เก็บ connection ไว้เป็นกลุ่มแล้วให้หลาย application ใช้ร่วมกัน (ไม่ต้องเปิดใหม่ทุกครั้ง)",
+            "ผลคือจำนวน connection ที่เข้า database ลดลง และ CPU/RAM ของ DB ถูกใช้น้อยลง"
+          ]
         },
         {
           "type": "bulletList",
@@ -332,8 +420,16 @@ const topic: Topic = {
         {
           "type": "callout",
           "variant": "tip",
-          "body": "ถ้าโจทย์มี **AWS Lambda** ที่ scale ขึ้นจำนวนมากแล้วเปิด connection ถล่ม RDS จน **\"too many connections\"** หรือ DB connection หมด คำตอบคือ **RDS Proxy** เพราะมันรวม (pool) และ reuse connections ระหว่าง Lambda invocations หลายตัว ลด failover time และจัดการ IAM auth ให้ด้วย",
+          "body": "ถ้าโจทย์มี **AWS Lambda** ที่ scale ขึ้นจำนวนมากแล้วเปิด connection ถล่ม RDS จน **\"too many connections\"** หรือ DB connection หมด คำตอบคือ **RDS Proxy**",
           "title": "Tip ข้อสอบ: RDS Proxy + Lambda"
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            "รวม (pool) และ reuse connections ระหว่าง Lambda invocations หลายตัว",
+            "ลด failover time",
+            "จัดการ IAM auth ให้ด้วย"
+          ]
         }
       ]
     },
@@ -344,7 +440,16 @@ const topic: Topic = {
       "blocks": [
         {
           "type": "paragraph",
-          "text": "**Amazon ElastiCache** เป็น **managed in-memory cache** (Redis หรือ Memcached) ที่ให้ performance สูง latency ระดับ **sub-millisecond** ช่วยลดภาระของ database โดยเก็บผลลัพธ์ query ที่อ่านบ่อย ๆ ไว้ใน memory เหมือน RDS ที่ AWS จัดการ maintenance/patching/backups/recovery ให้"
+          "text": "**Amazon ElastiCache** เป็น **managed in-memory cache** คือที่เก็บข้อมูลไว้ใน memory (เร็วกว่า disk มาก)"
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            "ให้เลือก engine **Valkey**, **Redis OSS** หรือ **Memcached** (Valkey คือ fork แบบ open-source ของ Redis)",
+            "latency ต่ำระดับ **sub-millisecond**",
+            "ช่วยลดภาระ database โดยเก็บผล query ที่อ่านบ่อยไว้ใน memory",
+            "เหมือน RDS ตรงที่ AWS ดูแล maintenance, patching, backups และ recovery ให้"
+          ]
         },
         {
           "type": "heading",
@@ -401,8 +506,15 @@ const topic: Topic = {
         {
           "type": "callout",
           "variant": "tip",
-          "body": "จำง่าย ๆ: ต้องการ **High Availability / replication / persistence / advanced data structures (เช่น sorted set ทำ leaderboard)** => **Redis** ต้องการ cache แบบเรียบ ๆ ที่ **multi-threaded** และ **sharded หลาย nodes** โดยยอมให้ข้อมูลหายได้ (no persistence) => **Memcached**",
+          "body": "จำง่าย ๆ ว่าเลือก engine ตามความต้องการ",
           "title": "Tip ข้อสอบ: เลือก Redis หรือ Memcached"
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            "ต้องการ **High Availability / replication / persistence / advanced data structures (เช่น sorted set ทำ leaderboard)** => **Redis**",
+            "ต้องการ cache แบบเรียบ ๆ ที่ **multi-threaded** และ **sharded หลาย nodes** โดยยอมให้ข้อมูลหายได้ (no persistence) => **Memcached**"
+          ]
         }
       ]
     },
@@ -418,12 +530,32 @@ const topic: Topic = {
         {
           "type": "subCard",
           "title": "Lazy Loading (Cache-Aside / Lazy Population)",
-          "desc": "application อ่านจาก cache ก่อน ถ้า **cache hit** ก็คืนค่าทันที ถ้า **cache miss** จะไปอ่านจาก DB แล้วค่อยเขียนกลับลง cache ข้อดี: cache เฉพาะข้อมูลที่ถูกร้องขอจริง (ไม่เปลือง memory) node ล่มไม่ทำให้ระบบพัง ข้อเสีย: ครั้งแรกที่ miss จะมี **read penalty** (3 trips: cache->DB->cache) และอาจเกิด **stale data** (ข้อมูลใน cache เก่ากว่า DB)"
+          "desc": "application อ่านจาก cache ก่อน ถ้าไม่เจอจึงไปอ่าน DB แล้วเขียนกลับลง cache"
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            "**cache hit:** เจอใน cache ก็ใช้ได้เลย",
+            "**cache miss:** ไปอ่านจาก DB แล้วเขียนผลกลับลง cache",
+            "ข้อดี: cache เฉพาะข้อมูลที่มีคนขอจริง (ไม่เปลือง memory)",
+            "ข้อดี: node ล่มไม่ทำให้ระบบพัง แค่ช้าลงช่วงแรก",
+            "ข้อเสีย: ตอน miss ต้องไป-กลับ 3 ครั้ง (cache -> DB -> cache) จึงช้ากว่าปกติ (**read penalty**)",
+            "ข้อเสีย: ข้อมูลใน cache อาจเก่ากว่า DB (**stale data**)"
+          ]
         },
         {
           "type": "subCard",
           "title": "Write-Through",
-          "desc": "ทุกครั้งที่ **เขียน DB** จะ **update cache** ไปพร้อมกันด้วย ข้อดี: ข้อมูลใน cache **ไม่เคย stale** และ read เร็ว ข้อเสีย: มี **write penalty** (เขียน 2 ที่) และมี **missing data** สำหรับข้อมูลที่ยังไม่เคยถูกเขียน (ต้องอาศัย lazy loading ร่วมด้วย) รวมถึงข้อมูลส่วนใหญ่ที่ cache อาจไม่ถูกอ่านเลย (cache churn)"
+          "desc": "ทุกครั้งที่ **เขียน DB** ให้ **เขียน cache** ตามไปด้วย"
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            "ข้อดี: ข้อมูลใน cache **ไม่เก่า** และอ่านเร็ว",
+            "ข้อเสีย 1: **write penalty** เขียนทีละ 2 ที่",
+            "ข้อเสีย 2: **missing data** ข้อมูลที่ยังไม่เคยถูกเขียนจะไม่อยู่ใน cache จึงมักใช้ lazy loading ร่วมด้วย",
+            "ข้อเสีย 3: ข้อมูลส่วนใหญ่อาจไม่มีใครอ่านเลย เปลือง memory (cache churn)"
+          ]
         },
         {
           "type": "comparison",
@@ -463,14 +595,30 @@ const topic: Topic = {
         {
           "type": "callout",
           "variant": "note",
-          "body": "**TTL (Time To Live)** กำหนดอายุของ key ใน cache เมื่อหมดอายุ key จะถูกลบ ช่วยลดปัญหา stale data ส่วน **cache eviction** เกิดได้จาก: key หมดอายุตาม TTL, key ถูกลบเอง, หรือ memory เต็มจน cache ต้องไล่ของออก (เช่น policy แบบ **LRU - Least Recently Used**) ถ้า eviction สูงผิดปกติ ควร scale up/out cache",
+          "body": "**TTL (Time To Live)** กำหนดอายุของ key ใน cache เมื่อหมดอายุ key จะถูกลบ ช่วยลดปัญหา stale data",
           "title": "TTL และ Cache Eviction"
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            "**cache eviction** เกิดได้จาก: key หมดอายุตาม TTL",
+            "หรือ key ถูกลบเอง",
+            "หรือ memory เต็มจน cache ต้องไล่ของออก (เช่น policy แบบ **LRU - Least Recently Used**)",
+            "ถ้า eviction สูงผิดปกติ ควร scale up/out cache"
+          ]
         },
         {
           "type": "callout",
           "variant": "warn",
-          "body": "ข้อสอบชอบถามว่ากลยุทธ์ไหน **ลด stale data**: คำตอบคือ **Write-Through** (เพราะ cache ถูก update พร้อม DB เสมอ) แต่ในทางปฏิบัติมักใช้ **Write-Through ผสมกับ TTL/Lazy Loading** เพราะ Write-Through อย่างเดียวจะมีปัญหา missing data หลัง cache node ใหม่/restart",
+          "body": "ข้อสอบชอบถามว่ากลยุทธ์ไหน **ลด stale data** คำตอบคือ **Write-Through** (เพราะ cache ถูก update พร้อม DB เสมอ)",
           "title": "กับดักข้อสอบ: Write-Through ไม่ได้แก้ stale ทุกกรณี"
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            "ในทางปฏิบัติมักใช้ **Write-Through ผสมกับ TTL/Lazy Loading**",
+            "เหตุผล: Write-Through อย่างเดียวจะมีปัญหา missing data หลัง cache node ใหม่/restart"
+          ]
         }
       ]
     },
@@ -497,22 +645,73 @@ const topic: Topic = {
         {
           "type": "bulletList",
           "items": [
-            "**IAM Authentication** รองรับเฉพาะ **ElastiCache for Redis** (ไม่รองรับ Memcached)",
+            "**IAM Authentication** รองรับเฉพาะ **Valkey / Redis OSS** (ไม่รองรับ Memcached) ต้องใช้ **Valkey 7.2+ หรือ Redis OSS 7.0+** และต้องเปิด **TLS** (in-transit encryption)",
+            "IAM auth ใช้ **token ชั่วคราวอายุ 15 นาที** แทน password ถาวร. ถ้า connection ค้างนาน ต้องออก token ใหม่ก่อนหมดอายุ",
             "IAM policies บน ElastiCache ใช้ได้กับ **AWS API-level security** เท่านั้น",
-            "**Redis AUTH** — ตั้ง password/token ตอนสร้าง cluster เพิ่มความปลอดภัยนอกเหนือจาก Security Groups และรองรับ **SSL** in-flight encryption",
+            "**AUTH token** — ตั้ง password ตอนสร้าง cluster (ทุก client ใช้ password เดียวกัน) เพิ่มความปลอดภัยนอกเหนือจาก Security Groups และต้องใช้คู่กับ **TLS**",
+            "**RBAC (users และ user groups)** — แต่ละ user มี password และสิทธิ์ของตัวเอง (เช่น user นี้อ่านได้อย่างเดียว) ใช้ได้กับ Valkey 7.2+ และ Redis OSS 6.0+ ต่างจาก AUTH token ที่ใครผ่านก็ได้สิทธิ์เต็ม",
             "**Memcached** รองรับ **SASL-based authentication**"
           ]
         },
         {
           "type": "subCard",
           "title": "Amazon MemoryDB for Redis",
-          "desc": "**Redis-compatible, durable, in-memory database service** ต่างจาก ElastiCache ตรงที่ MemoryDB เป็น **primary database** ที่ durable ในตัว (ไม่ใช่แค่ cache) ให้ความเร็วระดับ in-memory แต่มี **durability** ด้วย Multi-AZ transaction log รองรับข้อมูลตั้งแต่ระดับ tens of GB ถึง **100s TB** เหมาะกับ workload ที่ต้องการทั้ง ultra-fast performance และ durability เช่น web/mobile apps, online gaming, media streaming"
+          "desc": "**Redis-compatible, durable, in-memory database service** ที่เป็น **primary database** ไม่ใช่แค่ cache"
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            "ต่างจาก ElastiCache ตรงที่ข้อมูลไม่หาย (durable)",
+            "เร็วระดับ in-memory และเก็บข้อมูลปลอดภัยด้วย Multi-AZ transaction log",
+            "รองรับข้อมูลตั้งแต่หลักสิบ GB ถึง **หลักร้อย TB**",
+            "เหมาะกับงานที่ต้องการทั้งความเร็วสูงและข้อมูลไม่หาย เช่น web/mobile apps, online gaming, media streaming"
+          ]
         },
         {
           "type": "callout",
           "variant": "tip",
           "body": "ถ้าโจทย์ต้องการ **in-memory cache** วางหน้า database ที่มีอยู่ => **ElastiCache** แต่ถ้าต้องการ **Redis ที่เป็น primary database ในตัว มี durability** (ไม่ใช่แค่ cache ที่ข้อมูลหายได้) => **Amazon MemoryDB for Redis**",
           "title": "Tip ข้อสอบ: ElastiCache vs MemoryDB"
+        }
+      ]
+    },
+    {
+      "id": "aurora-data-api",
+      "no": "11",
+      "title": "Aurora Data API (RDS Data API)",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "text": "ปกติการคุยกับ database ต้องเปิด connection (เช่น ผ่าน JDBC) และ Lambda ต้องอยู่ใน VPC เดียวกับ DB. **Data API** ให้ทางลัด: ส่ง SQL ผ่าน **HTTPS API** ได้เลย ไม่ต้องจัดการ connection"
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            "เรียกผ่าน AWS SDK/CLI (service ชื่อ `rds-data`) ต้องเปิด Data API ที่ Aurora cluster ก่อน",
+            "**Lambda ไม่ต้องตั้งค่า VPC** เพื่อเข้าถึง DB",
+            "ไม่ต้องส่ง DB password ในโค้ด: Data API อ่าน credentials จาก **AWS Secrets Manager** ส่วนสิทธิ์ใช้ API คุมด้วย **IAM**",
+            "`ExecuteStatement` รัน SQL หนึ่งคำสั่ง ถ้าไม่ใส่ `transactionId` จะ **commit อัตโนมัติ**",
+            "ถ้าต้องการ transaction: `BeginTransaction` ได้ `transactionId` กลับมา -> ส่งไปกับทุก `ExecuteStatement` -> จบด้วย `CommitTransaction` หรือ `RollbackTransaction`",
+            "ถ้าไม่มี call ที่ใช้ `transactionId` นั้นนาน **3 นาที** transaction จะถูก **rollback อัตโนมัติ**"
+          ]
+        },
+        {
+          "type": "code",
+          "text": "import boto3\nrds = boto3.client(\"rds-data\")\ndb = dict(resourceArn=CLUSTER_ARN, secretArn=SECRET_ARN)\n\ntx = rds.begin_transaction(**db, database=\"mydb\")[\"transactionId\"]\ntry:\n    rds.execute_statement(**db, database=\"mydb\", sql=SQL, transactionId=tx)\n    rds.commit_transaction(**db, transactionId=tx)\nexcept Exception:\n    rds.rollback_transaction(**db, transactionId=tx)\n    raise",
+          "lang": "python"
+        },
+        {
+          "type": "callout",
+          "variant": "tip",
+          "body": "เลือกระหว่าง Data API กับ RDS Proxy ตามโจทย์",
+          "title": "Tip ข้อสอบ: Data API vs RDS Proxy"
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            "Lambda เข้าถึง Aurora **โดยไม่ต้องใส่ Lambda ใน VPC และไม่ต้องจัดการ connection pool** -> **Aurora Data API** (เก็บ credentials ใน Secrets Manager)",
+            "ต้องการ connection pooling ให้ Lambda ที่อยู่ใน VPC -> **RDS Proxy**"
+          ]
         }
       ]
     }

@@ -16,7 +16,7 @@ const topic: Topic = {
       "blocks": [
         {
           "type": "paragraph",
-          "text": "ก่อนเริ่มใช้งาน EC2 ควรตั้ง **AWS Budgets** เพื่อกันค่าใช้จ่ายบานปลาย โดย root user ต้องเปิดสิทธิ์ให้ IAM user เข้าดู Billing ก่อน (**IAM User and Role Access to Billing Information** ใน Account settings) แล้วตั้ง budget จาก Billing console"
+          "text": "ก่อนเริ่มใช้งาน EC2 ควรตั้ง **AWS Budgets** เพื่อกันค่าใช้จ่ายบานปลาย ขั้นตอนมี 2 อย่าง 1) root user เปิดสิทธิ์ให้ IAM user ดู Billing (ติ๊ก **IAM User and Role Access to Billing Information** ใน Account settings) 2) ตั้ง budget จาก Billing console"
         },
         {
           "type": "bulletList",
@@ -24,7 +24,8 @@ const topic: Topic = {
             "**Budget types**: Cost budget, Usage budget, Reservation (RI) utilization/coverage, Savings Plans utilization/coverage",
             "แจ้งเตือนได้ทั้ง **Actual** (ใช้จริงเกิน threshold) และ **Forecasted** (คาดการณ์ว่าจะเกิน) ส่งไป **email และ/หรือ SNS topic**",
             "**Budget Actions** — ทำงานอัตโนมัติเมื่อถึง threshold เช่น แนบ IAM policy ที่ deny การสร้าง resource ใหม่ หรือสั่ง stop EC2/RDS instances",
-            "ข้อมูล budget อัปเดตได้ **วันละไม่เกิน 3 ครั้ง** (ห่างกันราว 8-12 ชม.) จึงมี delay ระหว่างการใช้งานกับการแจ้งเตือน"
+            "ข้อมูล budget อัปเดต **วันละไม่เกิน 3 ครั้ง** (ห่างกันราว 8-12 ชม.)",
+            "ผลที่ตามมา: การแจ้งเตือนจะช้ากว่าการใช้งานจริงเล็กน้อย"
           ]
         },
         {
@@ -43,7 +44,7 @@ const topic: Topic = {
       "blocks": [
         {
           "type": "paragraph",
-          "text": "**EC2 (Elastic Compute Cloud)** คือบริการ **IaaS (Infrastructure as a Service)** ที่ให้เราเช่า virtual servers (เรียกว่า **instances**) บน cloud ของ AWS เป็นหนึ่งในบริการพื้นฐานที่สำคัญที่สุดในข้อสอบ DVA-C02 เพราะบริการอื่นๆ จำนวนมากต่อยอดมาจาก EC2"
+          "text": "**EC2 (Elastic Compute Cloud)** คือบริการเช่า virtual servers (เรียกว่า **instances**) บน cloud ของ AWS เป็นแบบ **IaaS** คือ AWS ดูแลเครื่องจริง เราดูแล OS และแอปเอง สำคัญมากในข้อสอบ เพราะบริการอื่นจำนวนมากต่อยอดจาก EC2"
         },
         {
           "type": "bulletList",
@@ -124,6 +125,18 @@ const topic: Topic = {
           "title": "หมายเหตุ"
         },
         {
+          "type": "bulletList",
+          "items": [
+            "ขนาด 16 KB นับก่อน encode เป็น base64 (Console หรือ `run-instances` ของ CLI จะ encode ให้เอง)",
+            "script ต้องขึ้นต้นด้วย `#!` ตามด้วย interpreter เช่น `#!/bin/bash` และรันด้วย root อยู่แล้ว **จึงไม่ต้องใส่ `sudo`**",
+            "script ไม่ interactive จึงใส่คำสั่งที่รอให้คนกดตอบไม่ได้ เช่น `yum update` ต้องใส่ `-y`",
+            "ถ้า script เรียก AWS API/CLI ต้อง launch instance พร้อม **instance profile** เพื่อให้มี credentials",
+            "ดู log ของ script ได้ที่ `/var/log/cloud-init-output.log` บน instance",
+            "User data เป็น attribute ของ instance **ไม่ติดไปกับ AMI** ที่สร้างจาก instance นั้น",
+            "แก้ user data ได้ตอน instance **stopped** เท่านั้น และการแก้ไม่ทำให้ script รันใหม่ เว้นแต่ตั้งค่าให้รันทุกครั้งที่ boot"
+          ]
+        },
+        {
           "type": "callout",
           "variant": "tip",
           "body": "ถ้าโจทย์บอกว่า script รันเฉพาะ **boot ครั้งแรก** หรือพูดถึง **install software อัตโนมัติตอน launch** คำตอบคือ **User Data** เกือบทุกครั้ง ดู User Data ที่ encode เป็น base64 ผ่าน metadata ได้ที่ /latest/user-data/",
@@ -143,7 +156,7 @@ const topic: Topic = {
         {
           "type": "bulletList",
           "items": [
-            "**Stateful** — ถ้าอนุญาต inbound traffic แล้ว response ขาออกถูกอนุญาตอัตโนมัติ (ไม่ต้องเพิ่ม rule ตรงข้าม)",
+            "**Stateful** — จำการเชื่อมต่อที่อนุญาตไว้ เช่น เปิดรับ inbound port 80 แล้ว response ที่ส่งกลับออกไปจะผ่านเอง ไม่ต้องเพิ่ม outbound rule",
             "มีได้แค่ **allow rules** เท่านั้น (ไม่มี deny rule)",
             "Default: **block inbound ทั้งหมด**, **allow outbound ทั้งหมด**",
             "Reference Security Group อื่นได้ (อนุญาต traffic จาก instance ที่มี SG นั้น)",
@@ -242,7 +255,7 @@ const topic: Topic = {
       "blocks": [
         {
           "type": "paragraph",
-          "text": "**SSH (Secure Shell)** คือ protocol ควบคุม **Linux/Mac instance ระยะไกลผ่าน TCP port 22** ส่วน Windows instance (ไม่ใช่ SSH) ใช้ **RDP port 3389** ตัว key pair ประกอบด้วย **public key** (AWS เก็บบน instance) และ **private key (.pem)** (อยู่กับคุณ)"
+          "text": "**SSH (Secure Shell)** ใช้สั่งงาน Linux/Mac instance จากระยะไกลผ่าน **TCP port 22** (Windows ใช้ **RDP port 3389**) Key pair มี 2 ส่วนเหมือนแม่กุญแจกับกุญแจ: **public key** (แม่กุญแจ) อยู่บน instance ส่วน **private key (.pem)** (กุญแจ) อยู่กับคุณ"
         },
         {
           "type": "callout",
@@ -287,8 +300,8 @@ const topic: Topic = {
           "rows": [
             [
               "**Connection timed out**",
-              "**Security Group ไม่เปิด port 22** จาก IP ของเรา (สาเหตุอันดับ 1), NACL บล็อก, route table ไม่มี route ไป IGW, instance ไม่มี public IPv4, firewall ของบริษัทบล็อก 22",
-              "เพิ่ม inbound rule SSH (22) จาก IP ของเรา ตรวจ route/NACL; ถ้า IP เปลี่ยนบ่อยให้ใช้ช่วง CIDR ที่ถูกต้อง"
+              "สาเหตุอันดับ 1 คือ **Security Group ไม่เปิด port 22** จาก IP ของเรา สาเหตุอื่น: NACL บล็อก / route table ไม่มี route ไป IGW / instance ไม่มี public IPv4 / firewall ของบริษัทบล็อก 22",
+              "เพิ่ม inbound rule SSH (22) จาก IP ของเรา แล้วตรวจ route และ NACL ต่อ ถ้า IP เปลี่ยนบ่อยให้เปิดเป็นช่วง CIDR"
             ],
             [
               "**Connection refused**",
@@ -316,7 +329,7 @@ const topic: Topic = {
           "type": "callout",
           "variant": "warn",
           "title": "กับดักข้อสอบ",
-          "body": "**Timeout = network (SG/NACL/route)**, **Refused = application**, **Permission denied = key/username** — และถ้าทำ private key หาย บน **EBS-backed instance** กู้ได้โดย stop instance แล้ว detach root volume ไปแนบกับ instance ชั่วคราวเพื่อแก้ `authorized_keys` (instance-store root volume กู้ไม่ได้)"
+          "body": "จำ 3 คู่: **Timeout = network (SG/NACL/route)** · **Refused = application** · **Permission denied = key/username** | ถ้า private key หาย (เฉพาะ **EBS-backed**): stop instance → detach root volume → แนบกับ instance ชั่วคราว → แก้ `authorized_keys` (instance-store กู้วิธีนี้ไม่ได้)"
         },
         {
           "type": "callout",
@@ -337,7 +350,8 @@ const topic: Topic = {
         {
           "type": "bulletList",
           "items": [
-            "เมื่อกด Connect (console แบบ browser-based หรือ CLI `aws ec2-instance-connect ssh`) API จะ **push public key ชั่วคราวไปยัง instance metadata ซึ่งอยู่ได้ 60 วินาที** แล้ว sshd อ่าน key นั้นเพื่อ authenticate (ใช้ `AuthorizedKeysCommand`)",
+            "เมื่อกด Connect (บน console หรือ CLI `aws ec2-instance-connect ssh`) AWS จะ **ส่ง public key ชั่วคราวไปให้ instance** key นี้อยู่ใน instance metadata ได้ **60 วินาที**",
+            "ในช่วง 60 วินาทีนั้น sshd อ่าน key เพื่อ authenticate (ผ่าน `AuthorizedKeysCommand`) หมดเวลาแล้ว key ใช้ไม่ได้",
             "ต้องมี package `ec2-instance-connect` บน instance — **ติดตั้งมาให้แล้วใน Amazon Linux 2 / 2023 และ Ubuntu** AMI รุ่นใหม่ (Windows ไม่รองรับ)",
             "IAM user ต้องมีสิทธิ์ **`ec2-instance-connect:SendSSHPublicKey`**",
             "**ยังต้องเปิด Security Group port 22** (inbound) สำหรับ browser-based client ต้องอนุญาต IP range ของ EC2 Instance Connect service ใน region นั้น",
@@ -359,7 +373,7 @@ const topic: Topic = {
       "blocks": [
         {
           "type": "paragraph",
-          "text": "แอป/CLI บน EC2 ที่ต้องเรียก AWS API (เช่น `aws iam list-users`) **ต้องไม่ใช้ `aws configure` ใส่ access key บน instance** แต่ให้ **attach IAM Role** แทน ผ่าน **Instance Profile** (container ที่ส่ง role ให้ EC2; Console สร้างให้อัตโนมัติ)"
+          "text": "แอปบน EC2 ที่ต้องเรียก AWS API **ห้ามใช้ `aws configure` ใส่ access key ไว้บน instance** เพราะ key หลุดง่าย ให้ **attach IAM Role** แทน role ส่งถึง EC2 ผ่าน **Instance Profile** (ตัวห่อ role ที่ Console สร้างให้เอง)"
         },
         {
           "type": "bulletList",
@@ -396,7 +410,20 @@ const topic: Topic = {
         {
           "type": "subCard",
           "title": "Reserved Instances (RI)",
-          "desc": "Commit **1 หรือ 3 ปี** ส่วนลดสูงสุด ~72%. **Standard RI** ส่วนลดมากแต่ยืดหยุ่นน้อย. **Convertible RI** เปลี่ยน instance attributes ได้แต่ส่วนลดน้อยกว่า. เหมาะกับ workload steady ระยะยาว เช่น database. **Payment options**: All Upfront / Partial Upfront / No Upfront (จ่ายล่วงหน้ามากกว่า = ส่วนลดมากกว่า). **Scope**: **Regional** RI ใช้ส่วนลดกับ instance ใน AZ ไหนก็ได้ของ Region แต่ **ไม่จอง capacity**, **Zonal** RI ผูก AZ เดียวและ **จอง capacity** ใน AZ นั้น (ราคาเท่ากัน). ส่วนลดใช้กับ On-Demand instance ที่ attribute ตรง (instance type, Region ฯลฯ). RI ไม่ต่ออายุเอง หมดอายุแล้วคิด On-Demand. ขาย Standard RI ที่ไม่ใช้ต่อได้ใน **Reserved Instance Marketplace**"
+          "desc": "สัญญาจอง **1 หรือ 3 ปี** ได้ส่วนลดสูงสุด ~72% เหมาะกับ workload ที่รันนิ่งยาว ๆ เช่น database"
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            "**Standard RI** ส่วนลดมาก แต่ยืดหยุ่นน้อย",
+            "**Convertible RI** เปลี่ยน instance attributes ได้ แต่ส่วนลดน้อยกว่า",
+            "**Payment options**: All Upfront / Partial Upfront / No Upfront (จ่ายล่วงหน้ามากกว่า = ส่วนลดมากกว่า)",
+            "**Regional RI** ใช้ส่วนลดกับ instance ใน AZ ไหนก็ได้ของ Region แต่ **ไม่จอง capacity**",
+            "**Zonal RI** ผูก AZ เดียวและ **จอง capacity** ใน AZ นั้น (ราคาเท่ากัน)",
+            "ส่วนลดใช้กับ On-Demand instance ที่ attribute ตรง (instance type, Region ฯลฯ)",
+            "RI ไม่ต่ออายุเอง หมดอายุแล้วคิดราคา On-Demand",
+            "ขาย Standard RI ที่ไม่ใช้ต่อได้ใน **Reserved Instance Marketplace**"
+          ]
         },
         {
           "type": "subCard",
@@ -406,12 +433,12 @@ const topic: Topic = {
         {
           "type": "subCard",
           "title": "Capacity Reservations",
-          "desc": "**จองความจุ (capacity) ของ On-Demand** ใน **AZ ที่ระบุ** เพื่อรับประกันว่ามี instance ให้รันเมื่อต้องการ **ไม่มีข้อผูกมัดระยะเวลา และไม่ลดราคา** (คิดราคา On-Demand ทั้งที่ใช้หรือไม่ก็ตาม). **ลดราคาได้** ถ้าใช้ร่วมกับ Savings Plans หรือ Regional RI. ต่างจาก Zonal RI ที่ผูก 1–3 ปีและได้ส่วนลด"
+          "desc": "**จอง capacity ของ On-Demand** ใน **AZ ที่ระบุ** เพื่อให้แน่ใจว่ามี instance รันเมื่อต้องการ **ไม่ผูกระยะเวลา และไม่ลดราคา** (คิดราคา On-Demand ทั้งที่ใช้หรือไม่) จะลดราคาได้ถ้าใช้ร่วมกับ Savings Plans หรือ Regional RI ต่างจาก Zonal RI ที่ผูก 1–3 ปีและได้ส่วนลด"
         },
         {
           "type": "subCard",
           "title": "Spot Instances",
-          "desc": "ราคาถูกที่สุด (ลดได้ถึง ~90%) แต่ AWS **reclaim ได้** เมื่อ Spot price เกินที่กำหนด มี **interruption notice ล่วงหน้า 2 นาที**. เหมาะกับงานทน interruption: batch, data analysis, CI/CD. ใช้ร่วมกับ **Spot Fleet** เพื่อรวม Spot + On-Demand ตาม strategy"
+          "desc": "ถูกที่สุด (ลดได้ถึง ~90%) แต่ AWS **เรียกคืนได้** เมื่อ Spot price เกินที่ตั้ง โดยแจ้งล่วงหน้า **2 นาที** เหมาะกับงานที่ถูกหยุดได้ เช่น batch, data analysis, CI/CD ใช้ **Spot Fleet** รวม Spot + On-Demand ได้"
         },
         {
           "type": "subCard",
@@ -474,14 +501,68 @@ const topic: Topic = {
         {
           "type": "bulletList",
           "items": [
-            "**Billing**: คิดเป็น **ต่อวินาที** (ขั้นต่ำ **1 นาที** ต่อการ start) ตั้งแต่ instance เป็น `running` และ **หยุดคิดค่า instance เมื่อ stopped/terminated** (แต่ **EBS volume ยังคิดเงินอยู่**)",
+            "**Billing**: คิดเป็น **ต่อวินาที** (ขั้นต่ำ **1 นาที** ต่อการ start) นับตั้งแต่ instance เป็น `running`",
+            "ตอน stopped/terminated จะ **หยุดคิดค่า instance** แต่ **EBS volume ยังคิดเงินอยู่**",
             "**T-family (T3, T3a, T4g)** = **burstable**: มี baseline CPU และสะสม **CPU credits** ตอนใช้ต่ำ แล้วใช้ credits ตอน burst",
-            "**Unlimited mode**: ใช้ CPU เกิน baseline ได้ต่อเนื่อง โดยจ่ายค่า **surplus credits** เพิ่ม (T3/T3a/T4g เริ่มต้นเป็น unlimited)  |  **Standard mode**: credits หมดแล้วจะถูกจำกัด CPU",
+            "**Unlimited mode**: ใช้ CPU เกิน baseline ได้ต่อเนื่อง แต่ต้องจ่ายค่า **surplus credits** เพิ่ม (T3/T3a/T4g เริ่มต้นเป็น unlimited)",
+            "**Standard mode**: ถ้า credits หมด CPU จะถูกจำกัดให้ช้าลง",
             "workload ที่ใช้ CPU สูงต่อเนื่อง ควรเปลี่ยนไป instance family ที่ไม่ burstable"
           ]
         }
       ],
       "no": "11"
+    },
+    {
+      "id": "imds",
+      "no": "12",
+      "title": "Instance Metadata Service (IMDS) & IMDSv2",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "text": "**IMDS** คือบริการที่ให้โปรแกรมบน instance ถามข้อมูลของ instance ตัวเอง เช่น instance ID, AMI ID, private IP, IAM role credentials โดยเรียกผ่าน HTTP ไปที่ address `169.254.169.254` (เข้าถึงได้จากในเครื่องเท่านั้น)"
+        },
+        {
+          "type": "comparison",
+          "headers": [
+            "เวอร์ชัน",
+            "วิธีเรียก",
+            "ปลอดภัยกว่า?"
+          ],
+          "rows": [
+            [
+              "IMDSv1",
+              "GET ธรรมดา ไม่ต้องมี token",
+              "น้อยกว่า"
+            ],
+            [
+              "IMDSv2",
+              "ขอ token ด้วย PUT ก่อน แล้วแนบ token ใน header ทุก GET",
+              "มากกว่า (session-oriented)"
+            ]
+          ]
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            "ขอ token: `PUT /latest/api/token` พร้อม header `X-aws-ec2-metadata-token-ttl-seconds` (อายุ token ตั้งได้ 1 วินาที ถึง 6 ชั่วโมง = 21,600 วินาที)",
+            "ใช้ token: ส่ง header `X-aws-ec2-metadata-token` ในทุก GET ไป `/latest/meta-data/...`",
+            "token ใช้ได้เฉพาะ instance ที่ออก token และ response ของ PUT มี hop limit เริ่มต้น **1**",
+            "ค่าเริ่มต้นรองรับทั้ง IMDSv1 และ IMDSv2 แต่ตั้งให้รับเฉพาะ IMDSv2 ได้ (ใช้ `aws ec2 modify-instance-metadata-options`) แล้ว request ที่ไม่มี token จะได้ `401 Unauthorized`",
+            "AWS SDK/CLI รุ่นใหม่รองรับ IMDSv2 อยู่แล้ว"
+          ]
+        },
+        {
+          "type": "code",
+          "lang": "bash",
+          "text": "TOKEN=$(curl -X PUT \"http://169.254.169.254/latest/api/token\" \\\n  -H \"X-aws-ec2-metadata-token-ttl-seconds: 21600\")\ncurl -H \"X-aws-ec2-metadata-token: $TOKEN\" \\\n  http://169.254.169.254/latest/meta-data/instance-id"
+        },
+        {
+          "type": "callout",
+          "variant": "tip",
+          "title": "Tips สำหรับการสอบ",
+          "body": "โจทย์ที่ถามว่า \"ป้องกันไม่ให้ช่องโหว่ในแอป (เช่น SSRF) ขโมย credentials จาก metadata\" -> ตั้งให้ instance ใช้ **IMDSv2 เท่านั้น** เพราะต้องมี token จาก PUT ก่อน"
+        }
+      ]
     }
   ],
   "questions": [
@@ -505,7 +586,7 @@ const topic: Topic = {
         "IMDSv2 ถูก disable"
       ],
       "answerIndex": 0,
-      "explanation": "Connection timeout มักเกิดจาก Security Group หรือ firewall บล็อก traffic (packet หายไปเงียบๆ ไม่มีการตอบกลับ). ส่วน connection refused หมายถึงไปถึง host แล้วแต่ไม่มี service ฟังที่ port นั้น (แอปไม่ run). โจทย์ DVA-C02 ชอบแยกสองคำนี้"
+      "explanation": "Connection timeout มักเกิดจาก Security Group หรือ firewall บล็อก traffic (packet หายไปเงียบๆ ไม่มีการตอบกลับ). ส่วน connection refused หมายถึงไปถึง host แล้วแต่ไม่มี service ฟังที่ port นั้น (แอปไม่ run). โจทย์ DVA-C03 ชอบแยกสองคำนี้"
     },
     {
       "q": "Security Group มีคุณสมบัติเป็น stateful หมายความว่าอย่างไร?",
@@ -615,7 +696,7 @@ const topic: Topic = {
         "Refused = key pair ผิด; Timeout = AMI ผิด"
       ],
       "answerIndex": 1,
-      "explanation": "Connection refused = packet ไปถึง host ได้ (network/SG ผ่าน) แต่ไม่มี application ฟังที่ port นั้น หรือ service ปฏิเสธ — เป็นปัญหาระดับแอป. Connection timeout = ไม่มีการตอบกลับเลย มักเกิดจาก Security Group/NACL/firewall บล็อก หรือ routing ผิด — เป็นปัญหาระดับ network. นี่เป็นจุดที่ DVA-C02 ชอบถาม"
+      "explanation": "Connection refused = packet ไปถึง host ได้ (network/SG ผ่าน) แต่ไม่มี application ฟังที่ port นั้น หรือ service ปฏิเสธ — เป็นปัญหาระดับแอป. Connection timeout = ไม่มีการตอบกลับเลย มักเกิดจาก Security Group/NACL/firewall บล็อก หรือ routing ผิด — เป็นปัญหาระดับ network. นี่เป็นจุดที่ DVA-C03 ชอบถาม"
     },
     {
       "q": "งาน steady-state ที่รัน 24/7 ตลอดทั้งปีด้วย instance type เดิมใน region เดิม ต้องการประหยัดสูงสุด ควรเลือก?",

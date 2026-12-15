@@ -17,7 +17,14 @@ const topic: Topic = {
       "blocks": [
         {
           "type": "paragraph",
-          "text": "**AWS CloudFormation** คือบริการ **Infrastructure as Code (IaC)** ที่ให้เราเขียน **template** (ไฟล์ YAML หรือ JSON) เพื่อประกาศว่าต้องการ AWS resources อะไรบ้าง แล้ว CloudFormation จะไป provision และจัดการให้ทั้งหมดแบบอัตโนมัติ แทนการกดสร้างทีละตัวใน Console (manual)"
+          "text": "**AWS CloudFormation** คือบริการ **Infrastructure as Code (IaC)** (เขียนโครงสร้างพื้นฐานเป็นโค้ด)"
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            "เราเขียน **template** (ไฟล์ YAML หรือ JSON) ประกาศว่าต้องการ resources อะไร",
+            "CloudFormation provision และจัดการให้อัตโนมัติ แทนการกดสร้างทีละตัวใน Console (manual)"
+          ]
         },
         {
           "type": "bulletList",
@@ -36,8 +43,10 @@ const topic: Topic = {
         {
           "type": "bulletList",
           "items": [
-            "**Cost**: resource ใน stack ถูก tag ด้วย stack id จึงดูค่าใช้จ่ายต่อ stack ได้ และ **ประเมินราคาจาก template ได้**; ประหยัดโดย **ลบ stack ฝั่ง dev ตอนเย็น แล้วสร้างใหม่ตอนเช้า**",
-            "**Productivity**: สร้าง/ทำลาย infrastructure ได้ทันที, generate diagram ได้, ไม่ต้องคิดลำดับ orchestration เอง, ใช้ template สำเร็จรูปจากเว็บได้",
+            "**Cost**: resource ใน stack ถูก tag ด้วย stack id จึงดูค่าใช้จ่ายแยกตาม stack ได้ และ **ประเมินราคาจาก template ได้**",
+            "**ประหยัดเงิน**: ฝั่ง dev ลบ stack ตอนเย็น แล้วสร้างใหม่ตอนเช้า (สร้างซ้ำได้เหมือนเดิมทุกครั้ง)",
+            "**Productivity**: สร้างและทำลาย infrastructure ได้ทันที, generate diagram ได้, ใช้ template สำเร็จรูปจากเว็บได้",
+            "ไม่ต้องคิดลำดับการสร้างเอง เพราะ CloudFormation จัดลำดับให้",
             "**Separation of concerns**: แยก stack เป็นชั้น เช่น **VPC stack / Network stack / App stack**",
             "**Deployment**: แบบ **manual** (Console / CloudFormation Designer) หรือ **automated** (แก้ YAML แล้ว deploy ด้วย CLI) ซึ่งเป็นวิธีที่แนะนำ"
           ]
@@ -62,8 +71,10 @@ const topic: Topic = {
         {
           "type": "bulletList",
           "items": [
-            "Console: Create stack -> เลือก template (upload ไฟล์ -> เก็บใน S3, ระบุ S3 URL, หรือ **Infrastructure Composer / Designer**) -> ใส่ **Stack name** และ Parameters -> **Stack options** (tags, **IAM service role**, rollback configuration, notification, stack policy, termination protection) -> Review -> Create",
-            "ดูความคืบหน้าที่แท็บ **Events**, resource ที่สร้างที่แท็บ **Resources**, ค่า output ที่แท็บ **Outputs**; **tags ของ stack ถูกส่งต่อให้ resource ที่รองรับ tag**",
+            "Console: Create stack -> เลือก template (upload ไฟล์ -> เก็บใน S3, ระบุ S3 URL, หรือ **Infrastructure Composer / Designer**) -> ใส่ **Stack name** และ Parameters",
+            "ต่อด้วย **Stack options** (tags, **IAM service role**, rollback configuration, notification, stack policy, termination protection) -> Review -> Create",
+            "ดูความคืบหน้าที่แท็บ **Events**, resource ที่สร้างที่แท็บ **Resources**, ค่า output ที่แท็บ **Outputs**",
+            "**tags ของ stack ถูกส่งต่อให้ resource** ที่รองรับ tag โดยอัตโนมัติ",
             "**ขนาด template**: ส่งตรง (inline/`--template-body`) ได้สูงสุด **51,200 bytes**; ถ้าใหญ่กว่านั้นต้องอัปโหลดไป **S3** (`--template-url`) ซึ่งรองรับสูงสุด **1 MB**",
             "**Resources สูงสุด 500 ต่อ template**, Parameters สูงสุด 200 ตัว — เกินให้แตกเป็น nested stacks"
           ]
@@ -81,8 +92,26 @@ const topic: Topic = {
           "type": "bulletList",
           "items": [
             "แก้ template (หรือ parameter) แล้ว update — CloudFormation เทียบกับ template เดิมและแก้เฉพาะ resource ที่เปลี่ยน",
-            "พฤติกรรมของแต่ละ property มี 3 แบบ: **Update with No Interruption** (ไม่กระทบ, physical ID เดิม), **Some Interruption** (หยุดชั่วคราว เช่น เปลี่ยน instance type ของ EC2) และ **Replacement** (สร้าง resource ใหม่ **physical ID ใหม่** แล้วลบของเก่า เช่น เปลี่ยน AZ ของ EC2/Port ของ RDS) — เช็กได้ใน docs ของแต่ละ resource หรือดูล่วงหน้าด้วย **Change Set**",
-            "`aws cloudformation deploy` เป็นคำสั่งระดับสูง: ทำ **create-change-set + execute** ให้ (ใช้ได้ทั้งสร้างและ update) ถ้าไม่มีการเปลี่ยนแปลงจะจบแบบไม่ error (เว้นแต่ใส่ `--fail-on-empty-changeset`)"
+            "การแก้แต่ละ property มี 3 แบบ ดูได้จาก docs ของ resource นั้น หรือดูล่วงหน้าด้วย **Change Set**",
+            "**Update with No Interruption** = ไม่กระทบการทำงาน และ physical ID เดิม",
+            "**Some Interruption** = หยุดชั่วคราว เช่น เปลี่ยน instance type ของ EC2",
+            "**Replacement** = สร้าง resource ใหม่ (**physical ID ใหม่**) แล้วลบของเก่า เช่น เปลี่ยน AZ ของ EC2 หรือ Port ของ RDS",
+            "`aws cloudformation deploy` เป็นคำสั่งระดับสูง ทำ **create-change-set + execute** ให้ในคำสั่งเดียว (ใช้ได้ทั้งสร้างและ update)",
+            "ถ้าไม่มีอะไรเปลี่ยน `deploy` จะจบโดยไม่ error (เว้นแต่ใส่ `--fail-on-empty-changeset`)"
+          ]
+        },
+        {
+          "type": "callout",
+          "variant": "tip",
+          "title": "Change Set: ดูก่อนว่าจะเปลี่ยนอะไร",
+          "body": "**Change Set** = ตัวอย่าง (preview) ของการ update แสดงว่า resource ไหนจะ Add / Modify / Remove และจะถูก **Replace** หรือไม่ โดยยังไม่แตะ stack จริง"
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            "สร้างหลายอันเปรียบเทียบกันได้ แล้วค่อย **execute** อันที่ต้องการ (หลัง execute change set อื่นของ stack จะถูกลบ)",
+            "**ไม่รับประกันว่า update จะสำเร็จ** (ปัญหาตอนรันจริงอาจยังเกิดได้)",
+            "`validate-template` ตรวจแค่ syntax ของ template ส่วน change set ดู 'ผลที่จะเกิด' กับ stack"
           ]
         },
         {
@@ -127,7 +156,7 @@ const topic: Topic = {
           "type": "callout",
           "variant": "note",
           "title": "ฟังก์ชันแบบย่อ (short form)",
-          "body": "ใน YAML เขียน intrinsic function ได้ 2 แบบ: **long form** `Fn::Base64: ...` หรือ **short form** `!Ref`, `!Sub`, `!GetAtt`, `!Join` ฯลฯ — ข้อควรระวัง: **ห้ามซ้อน short form ของฟังก์ชันเดียวกันติดกัน** (เช่น `!GetAtt !GetAtt`) ให้ใช้ long form ชั้นนอกแทน"
+          "body": "ใน YAML เขียน intrinsic function ได้ 2 แบบ: **long form** `Fn::Base64: ...` หรือ **short form** `!Ref`, `!Sub`, `!GetAtt`, `!Join` ฯลฯ · **ข้อควรระวัง: ห้ามซ้อน short form ของฟังก์ชันเดียวกันติดกัน** (เช่น `!GetAtt !GetAtt`) ให้ใช้ long form ชั้นนอกแทน"
         }
       ]
     },
@@ -208,7 +237,14 @@ const topic: Topic = {
         },
         {
           "type": "paragraph",
-          "text": "**Parameters** ใช้รับค่าจากภายนอกตอน deploy ทำให้ template ยืดหยุ่นและ reuse ได้ มี properties สำคัญเช่น Type, Default, AllowedValues, AllowedPattern, MinLength/MaxLength, **NoEcho** (ซ่อนค่า เช่น password)"
+          "text": "**Parameters** ใช้รับค่าจากภายนอกตอน deploy ทำให้ template ยืดหยุ่นและ reuse ได้ · properties สำคัญ:"
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            "Type, Default, AllowedValues, AllowedPattern, MinLength/MaxLength",
+            "**NoEcho** (ซ่อนค่า เช่น password)"
+          ]
         },
         {
           "type": "bulletList",
@@ -225,10 +261,76 @@ const topic: Topic = {
             "**Parameter types พื้นฐาน**: `String`, `Number`, `List<Number>`, `CommaDelimitedList` — `Number` ตรวจว่าเป็นตัวเลข แต่เมื่อ `!Ref` ค่าจะกลายเป็น string",
             "**`CommaDelimitedList`** = รายการ string คั่นด้วย comma เช่น `\"test,dev,prod\"` -> `[\"test\",\"dev\",\"prod\"]` (ตัดช่องว่างหน้าหลังของแต่ละค่าให้) ดึงสมาชิกด้วย `!Select [0, !Ref MyList]`",
             "**`List<Number>`** = รายการตัวเลขคั่นด้วย comma เช่น `\"80,20\"` -> `[\"80\",\"20\"]` (ตรวจว่าเป็นตัวเลข แต่ตอน `!Ref` กลายเป็นรายการ string)",
-            "**`List<AWS-specific type>`** เช่น `List<AWS::EC2::Subnet::Id>`, `List<AWS::EC2::SecurityGroup::Id>`, `List<AWS::EC2::VPC::Id>` = รายการค่าของ resource ที่มีอยู่แล้วในบัญชี และ CloudFormation ตรวจว่ามีอยู่จริง (ถ้าส่งผ่าน CLI ต้อง escape comma ใน `ParameterValue` ด้วย `\\\\`)",
-            "**Constraint properties**: `AllowedValues`, `AllowedPattern` (regex), `MinLength`/`MaxLength` (ใช้กับ `String`), `MinValue`/`MaxValue` (ใช้กับ `Number`) และ **`ConstraintDescription`** = ข้อความอธิบายที่แสดงเมื่อค่าที่ใส่ไม่ผ่าน constraint (ถ้าไม่ตั้ง จะเห็นแค่ error ว่า 'must match pattern ...')",
+            "**`List<AWS-specific type>`** เช่น `List<AWS::EC2::Subnet::Id>`, `List<AWS::EC2::SecurityGroup::Id>` = รายการ resource ที่มีอยู่แล้วในบัญชี CloudFormation จะตรวจให้ว่ามีอยู่จริง",
+            "ถ้าส่งรายการนี้ผ่าน CLI ต้อง escape comma ใน `ParameterValue` ด้วย `\\\\`",
+            "**Constraint properties** = กฎตรวจค่าที่ผู้ใช้ใส่: `AllowedValues` (เลือกได้เฉพาะรายการนี้), `AllowedPattern` (ต้องตรง regex), `MinLength`/`MaxLength` (ใช้กับ `String`), `MinValue`/`MaxValue` (ใช้กับ `Number`)",
+            "**`ConstraintDescription`** = ข้อความที่แสดงเมื่อค่าไม่ผ่านกฎ (ถ้าไม่ตั้ง จะเห็นแค่ error ว่า 'must match pattern ...')",
             "ถ้า `AllowedValues` ถูกใช้กับ `CommaDelimitedList` ทุกค่าในรายการต้องอยู่ใน allowed values"
           ]
+        },
+        {
+          "type": "heading",
+          "text": "Dynamic References (ดึงค่า config / secret จากบริการอื่น)"
+        },
+        {
+          "type": "paragraph",
+          "text": "อย่าเขียน password หรือค่า config ที่เปลี่ยนบ่อยลงใน template ตรง ๆ"
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            "เก็บไว้ใน **Systems Manager Parameter Store** หรือ **Secrets Manager**",
+            "ใน template เขียน **dynamic reference** รูปแบบ `{{resolve:...}}`",
+            "CloudFormation ไปดึงค่าจริงให้ตอนสร้างหรืออัปเดต stack"
+          ]
+        },
+        {
+          "type": "comparison",
+          "headers": [
+            "ชนิด",
+            "ดึงค่าจาก",
+            "รูปแบบ"
+          ],
+          "rows": [
+            [
+              "ssm",
+              "Parameter Store (ชนิด String / StringList)",
+              "{{resolve:ssm:ชื่อparameter:version}}"
+            ],
+            [
+              "ssm-secure",
+              "Parameter Store (ชนิด SecureString)",
+              "{{resolve:ssm-secure:ชื่อparameter:version}}"
+            ],
+            [
+              "secretsmanager",
+              "Secrets Manager",
+              "{{resolve:secretsmanager:secret-id:SecretString:json-key:version-stage:version-id}}"
+            ]
+          ]
+        },
+        {
+          "type": "code",
+          "lang": "yaml",
+          "text": "Resources:\n  MyDB:\n    Type: AWS::RDS::DBInstance\n    Properties:\n      Engine: mysql\n      DBInstanceClass: db.t3.micro\n      AllocatedStorage: \"20\"\n      MasterUsername: '{{resolve:secretsmanager:MySecret:SecretString:username}}'\n      MasterUserPassword: '{{resolve:secretsmanager:MySecret:SecretString:password}}'"
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            "ถ้าไม่ระบุ `version` ของ `ssm` / `ssm-secure` CloudFormation จะใช้ **version ล่าสุด** ทุกครั้งที่สร้างหรืออัปเดต stack",
+            "Secrets Manager: ถ้าไม่ระบุ version-stage / version-id จะได้ version **AWSCURRENT** (แนะนำให้ไม่ระบุ เพื่อให้ทำงานคู่กับ automatic rotation ได้)",
+            "**เปลี่ยนค่าใน Parameter Store / Secrets Manager อย่างเดียว ยังไม่พอ** CloudFormation จะดึงค่าใหม่เฉพาะตอนสร้าง หรือตอน update ที่แก้ resource ที่ใช้ reference นั้น",
+            "ต้องมีสิทธิ์ IAM: `ssm:GetParameters` (Parameter Store) หรือ `secretsmanager:GetSecretValue` (Secrets Manager)",
+            "ใส่ dynamic reference ได้สูงสุด **60 ตัว** ต่อ template",
+            "**ใช้ไม่ได้** ใน `UserData` ของ EC2 และใน `AWS::CloudFormation::Init`; ค่า secure (`ssm-secure`, `secretsmanager`) ใช้กับ custom resource ไม่ได้",
+            "CloudFormation ไม่ทำ drift detection กับ dynamic reference"
+          ]
+        },
+        {
+          "type": "callout",
+          "variant": "tip",
+          "title": "Tips สำหรับการสอบ",
+          "body": "\"ไม่ต้องการเก็บ database password ใน template หรือใน Git\" -> ใช้ **dynamic reference** ไปที่ **Secrets Manager** (หรือ `ssm-secure`) · `NoEcho` แค่ซ่อนค่าตอนแสดงผล ผู้ใช้ยังต้องพิมพ์ค่าเองทุกครั้ง · อยากได้ค่า config ล่าสุดจาก Parameter Store -> **SSM Parameter Type** ใน Parameters"
         },
         {
           "type": "heading",
@@ -258,7 +360,15 @@ const topic: Topic = {
       "blocks": [
         {
           "type": "paragraph",
-          "text": "section **Outputs** (optional) ประกาศค่าที่อยากให้เห็นหลัง stack สร้างเสร็จ — ดูได้ใน console/CLI (`describe-stacks`) หรือ **Export** ออกไปให้ stack อื่นนำไปใช้ เช่น VPC ID, Subnet ID, Security Group ID แยก stack เครือข่ายออกจาก stack แอป"
+          "text": "section **Outputs** (optional) ประกาศค่าที่อยากให้เห็นหลัง stack สร้างเสร็จ"
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            "ดูได้ใน console/CLI (`describe-stacks`)",
+            "หรือ **Export** ออกไปให้ stack อื่นนำไปใช้ เช่น VPC ID, Subnet ID, Security Group ID",
+            "ใช้แยก stack เครือข่ายออกจาก stack แอป"
+          ]
         },
         {
           "type": "code",
@@ -280,7 +390,8 @@ const topic: Topic = {
         {
           "type": "bulletList",
           "items": [
-            "ใช้ **Fn::ImportValue** ได้เฉพาะค่าที่ถูก **Export** ไว้ (Output ที่ไม่ Export stack อื่นเรียกไม่ได้) และเป็น **ค่าที่ resolve แล้ว** — ใส่ใน template ของ stack ปลายทางด้วย `!ImportValue ชื่อExport`",
+            "**Fn::ImportValue** ใช้ได้เฉพาะค่าที่ **Export** ไว้ (Output ที่ไม่ Export ให้ stack อื่นเรียกไม่ได้)",
+            "ใน template ของ stack ปลายทางเขียนว่า `!ImportValue ชื่อExport`",
             "Template มี Outputs ได้สูงสุด **200** รายการ",
             "เทียบกับ Nested Stack: Cross-stack = แชร์ค่าระหว่าง stack ที่ lifecycle แยกกัน; Nested = reuse component (ดูหัวข้อ Stacks & Nested Stacks)"
           ]
@@ -360,8 +471,9 @@ const topic: Topic = {
             "**Fn::GetAZs** — คืน list ของ Availability Zones ในภูมิภาคนั้น มักใช้คู่กับ Fn::Select",
             "**Fn::Split** — แตก string เป็น list ตาม delimiter (ตรงข้ามกับ Join) มักใช้คู่ Select เช่น `!Select [2, !Split [\",\", !ImportValue AccountSubnetIDs]]`",
             "**Fn::Cidr** — แบ่ง CIDR block เป็น CIDR ย่อยหลายก้อน รับ 3 ค่า: `ipBlock`, `count` (1-256), `cidrBits` (เช่น 8 = mask /24 สำหรับ IPv4) มักใช้ตั้ง subnet",
-            "**Fn::Length** และ **Fn::ForEach** (วน loop สร้าง resource/output ซ้ำจาก collection) — ต้องประกาศ `Transform: AWS::LanguageExtensions` ใน template",
-            "**Fn::Transform** — เรียก macro (เช่น `AWS::Include`) ประมวลผลเฉพาะส่วนของ template ต่างจาก section `Transform` ที่ประมวลผลทั้ง template",
+            "**Fn::Length** (นับจำนวนสมาชิกใน list) และ **Fn::ForEach** (วน loop สร้าง resource/output ซ้ำจาก collection) ต้องประกาศ `Transform: AWS::LanguageExtensions` ใน template",
+            "**Fn::Transform** — เรียก macro (เช่น `AWS::Include`) กับ **เฉพาะส่วน** ของ template",
+            "ต่างจาก section `Transform` ที่ประมวลผล **ทั้ง template**",
             "UserData ต้อง wrap ด้วย **Fn::Base64** เสมอ"
           ]
         },
@@ -439,8 +551,10 @@ const topic: Topic = {
             "**Create ล้มเหลว** (default): rollback **ลบทุกอย่างที่สร้างไป** สถานะ `ROLLBACK_COMPLETE` ดู log เพื่อ debug",
             "**ปิด rollback / Preserve successfully provisioned resources**: เก็บ resource ที่สร้างสำเร็จไว้ให้ debug (ใช้ได้เมื่อ stack เป็น `CREATE_FAILED` หรือ `UPDATE_FAILED`)",
             "**Update ล้มเหลว**: rollback กลับ **last known working state** อัตโนมัติ และดู error ใน stack events",
-            "**`UPDATE_ROLLBACK_FAILED`**: rollback ยังไม่สำเร็จ (เช่น resource ถูกลบนอก CloudFormation) stack **update ไม่ได้** ต้องแก้สาเหตุแล้วสั่ง **`continue-update-rollback`** (ข้าม resource ที่ติดได้ด้วย `--resources-to-skip` / `--force-rollback`)",
-            "**Rollback triggers**: ให้ CloudFormation **ดู CloudWatch alarm** ระหว่าง create/update ถ้า alarm เข้า `ALARM` จะ rollback ทั้งหมด"
+            "**`UPDATE_ROLLBACK_FAILED`**: rollback เองก็ล้มเหลว (เช่น มีคนลบ resource นอก CloudFormation) ตอนนี้ stack **update ไม่ได้**",
+            "วิธีแก้: แก้สาเหตุก่อน แล้วสั่ง **`continue-update-rollback`** (ถ้ายังติดอยู่ ข้าม resource ที่มีปัญหาได้ด้วย `--resources-to-skip`)",
+            "**Rollback triggers**: ให้ CloudFormation **เฝ้าดู CloudWatch alarm** ระหว่าง create/update ถ้า alarm เข้า `ALARM` จะ rollback ทั้งหมด",
+            "ตั้ง alarm ได้สูงสุด **5 ตัว** (alarm ธรรมดาหรือ composite alarm) และตั้ง **monitoring time** ได้ 0-180 นาที (เฝ้าต่อหลัง deploy เสร็จ)"
           ]
         },
         {
@@ -458,14 +572,25 @@ const topic: Topic = {
       "blocks": [
         {
           "type": "paragraph",
-          "text": "โดย default CloudFormation ใช้ **สิทธิ์ของผู้ที่สั่ง** (session จาก user/role ของเรา) สร้าง/แก้/ลบ resource ถ้าต้องการให้ **CloudFormation ใช้ IAM role เฉพาะ** แทน ให้สร้าง **service role** (trust policy = `cloudformation.amazonaws.com`) แล้วระบุตอน create/update stack (`--role-arn`)"
+          "text": "โดย default CloudFormation ใช้ **สิทธิ์ของผู้ที่สั่ง** (session จาก user/role ของเรา) สร้าง/แก้/ลบ resource"
         },
         {
           "type": "bulletList",
           "items": [
-            "ใช้ **แยกสิทธิ์**: ผู้ใช้อาจมีสิทธิ์แค่ใช้ CloudFormation และ **`iam:PassRole`** ส่ง role ให้ stack แต่ **ไม่ต้องมีสิทธิ์สร้าง resource เอง** (least privilege) เช่น ทีม dev สั่ง deploy ได้แต่ไม่มีสิทธิ์ลบ VPC โดยตรง",
+            "**ใช้เมื่อ:** อยากให้ **CloudFormation ใช้ IAM role เฉพาะ** แทน",
+            "สร้าง **service role** (trust policy = `cloudformation.amazonaws.com`)",
+            "ระบุตอน create/update stack (`--role-arn`)"
+          ]
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            "ช่วย **แยกสิทธิ์** (least privilege): ผู้ใช้มีสิทธิ์แค่ใช้ CloudFormation กับ **`iam:PassRole`** ไม่ต้องมีสิทธิ์สร้าง resource เอง",
+            "ตัวอย่าง: ทีม dev สั่ง deploy ได้ แต่ไม่มีสิทธิ์ลบ VPC โดยตรง",
             "ผู้สั่งต้องมีสิทธิ์ **`iam:PassRole`** บน role นั้น",
-            "เมื่อผูก service role กับ stack แล้ว CloudFormation จะ **ใช้ role นี้กับทุก operation** ของ stack (create/update/delete) และ **เอาออกจาก stack ไม่ได้** (เปลี่ยนเป็น role อื่นได้) — ผู้ใช้คนอื่นที่แก้ stack นี้ได้ก็ใช้ role นี้ได้ แม้ไม่มี PassRole จึงต้อง least privilege",
+            "เมื่อผูก service role กับ stack แล้ว CloudFormation จะ **ใช้ role นี้กับทุก operation** ของ stack (create/update/delete)",
+            "**เอา role ออกจาก stack ไม่ได้** (เปลี่ยนเป็น role อื่นได้)",
+            "ผู้ใช้คนอื่นที่แก้ stack นี้ได้ ก็ใช้ role นี้ได้แม้ไม่มี PassRole จึงต้องให้สิทธิ์ role แบบ least privilege",
             "ถ้าไม่ระบุ service role จะใช้สิทธิ์ของผู้เรียกเอง"
           ]
         },
@@ -473,7 +598,7 @@ const topic: Topic = {
           "type": "callout",
           "variant": "tip",
           "title": "Tips สำหรับการสอบ",
-          "body": "\"ให้ user สร้าง stack ได้ทั้งที่ user ไม่มีสิทธิ์สร้าง resource เหล่านั้นโดยตรง\" -> **CloudFormation service role + iam:PassRole**  |  อย่าสับสนกับ **Capabilities (CAPABILITY_IAM)** ที่เป็นการยอมรับว่า template จะสร้าง IAM resource"
+          "body": "\"ให้ user สร้าง stack ได้ทั้งที่ user ไม่มีสิทธิ์สร้าง resource เหล่านั้นโดยตรง\" -> **CloudFormation service role + iam:PassRole** · อย่าสับสนกับ **Capabilities (CAPABILITY_IAM)** ซึ่งเป็นการยอมรับว่า template จะสร้าง IAM resource"
         }
       ]
     },
@@ -543,7 +668,7 @@ const topic: Topic = {
         {
           "type": "callout",
           "variant": "warn",
-          "body": "**S3 bucket ที่ยังมี object** จะลบไม่ได้แม้ DeletionPolicy เป็น Delete (ต้อง empty ก่อน) และ **Snapshot** ใช้ได้เฉพาะ resource ที่รองรับ snapshot (RDS, EBS Volume, ElastiCache cluster, Redshift, Neptune, DocumentDB) ไม่ใช่ทุก resource",
+          "body": "**S3 bucket ที่ยังมี object** จะลบไม่ได้แม้ DeletionPolicy เป็น Delete (ต้อง empty ก่อน) · **Snapshot** ใช้ได้เฉพาะ resource ที่รองรับ snapshot (RDS, EBS Volume, ElastiCache cluster, Redshift, Neptune, DocumentDB) ไม่ใช่ทุก resource",
           "title": "กับดักข้อสอบ: S3 และ Snapshot"
         }
       ]
@@ -560,9 +685,10 @@ const topic: Topic = {
         {
           "type": "bulletList",
           "items": [
-            "ตอนสร้าง stack **ยังไม่มี stack policy** จึง update ได้ทุกอย่าง แต่ **เมื่อตั้งแล้ว ทุก resource ถูกป้องกันโดย default** (ต้อง `Allow` ที่ต้องการอย่างชัดเจน)",
-            "มี stack policy ได้ **ฉบับเดียวต่อ stack** และลบไม่ได้ (ถ้าไม่ต้องการ ให้แก้เป็น Allow ทั้งหมด)",
-            "stack policy ใช้ **เฉพาะตอน update** ไม่ใช่การคุมสิทธิ์ (ใช้ **IAM** สำหรับคุมสิทธิ์)",
+            "ตอนสร้าง stack **ยังไม่มี stack policy** จึง update ได้ทุกอย่าง",
+            "**เมื่อตั้ง stack policy แล้ว ทุก resource ถูกป้องกันโดย default** ต้อง `Allow` อย่างชัดเจนในสิ่งที่ต้องการให้แก้ได้",
+            "มี stack policy ได้ **ฉบับเดียวต่อ stack** และลบไม่ได้ (ถ้าไม่ต้องการแล้ว ให้แก้เป็น Allow ทั้งหมด)",
+            "stack policy ใช้ **เฉพาะตอน update** ไม่ใช่การคุมสิทธิ์ผู้ใช้ (คุมสิทธิ์ด้วย **IAM**)",
             "**Termination protection** กัน **การลบ stack** (คนละเรื่องกับ stack policy ที่กัน update) และมีผลกับ nested stack ด้วย"
           ]
         },
@@ -586,14 +712,24 @@ const topic: Topic = {
       "blocks": [
         {
           "type": "paragraph",
-          "text": "**Custom Resource** (`AWS::CloudFormation::CustomResource` หรือ `Custom::<ชื่อ>`) ให้เราเขียน **provisioning logic เอง** ที่ CloudFormation จะเรียกตอน create / update / delete stack ใช้กับสิ่งที่ CloudFormation ยังไม่รองรับ เช่น resource ภายนอก AWS, empty S3 bucket ก่อนลบ, ดึงค่า dynamic (เช่น AMI ล่าสุด)"
+          "text": "**Custom Resource** (`AWS::CloudFormation::CustomResource` หรือ `Custom::<ชื่อ>`) ให้เราเขียน **provisioning logic เอง** ที่ CloudFormation จะเรียกตอน create / update / delete stack"
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            "**ใช้เมื่อ:** ทำสิ่งที่ CloudFormation ยังไม่รองรับ",
+            "ตัวอย่าง: resource ภายนอก AWS, empty S3 bucket ก่อนลบ, ดึงค่า dynamic (เช่น AMI ล่าสุด)"
+          ]
         },
         {
           "type": "bulletList",
           "items": [
             "ต้องมี property **`ServiceToken`** = ARN ของ **Lambda function** (Lambda-backed — พบมากสุด) หรือ **SNS topic** — **ServiceToken ต้องอยู่ Region เดียวกับ stack** (ทั้ง Lambda และ SNS) และแก้ค่านี้ตอน update ไม่ได้ (เปลี่ยน = replacement)",
-            "Flow: CloudFormation ส่ง request (`RequestType` = Create/Update/Delete พร้อม `ResourceProperties` และ **`ResponseURL` เป็น pre-signed S3 URL**) -> function ทำงาน -> ส่ง response `SUCCESS`/`FAILED` (+ `PhysicalResourceId`, `Data`) กลับไปที่ ResponseURL -> CloudFormation ทำต่อ",
-            "ใน Lambda ใช้ library **`cfn-response`** (inline Node.js/Python) ช่วยส่ง response; ถ้า **ไม่ส่ง response กลับ** stack จะค้างจนครบ timeout (default **1 ชั่วโมง** ปรับสั้นลงได้ด้วย `ServiceTimeout`) แล้ว fail",
+            "Flow ขั้นที่ 1: CloudFormation ส่ง request ไปที่ function (`RequestType` = Create/Update/Delete พร้อม `ResourceProperties` และ **`ResponseURL` เป็น pre-signed S3 URL**)",
+            "Flow ขั้นที่ 2: function ทำงานเสร็จ แล้วส่ง response `SUCCESS`/`FAILED` (+ `PhysicalResourceId`, `Data`) กลับไปที่ ResponseURL",
+            "Flow ขั้นที่ 3: CloudFormation เห็น response แล้วทำต่อ",
+            "ใน Lambda ใช้ library **`cfn-response`** (inline Node.js/Python) ช่วยส่ง response ได้",
+            "ถ้า **ไม่ส่ง response กลับ** stack จะค้างจนครบ timeout (default **1 ชั่วโมง** ลดได้ด้วย `ServiceTimeout`) แล้ว fail",
             "ค่าที่ส่งกลับใน `Data` ดึงใช้ใน template ด้วย **`Fn::GetAtt`**; ขนาด response สูงสุด **4,096 bytes**",
             "ต้องจัดการ **Delete** request ให้ถูกต้องด้วย (ไม่งั้น stack ลบไม่ได้) และถ้ามี secret ให้ใช้ `NoEcho`"
           ]
@@ -607,7 +743,7 @@ const topic: Topic = {
           "type": "callout",
           "variant": "tip",
           "title": "Tips สำหรับการสอบ",
-          "body": "\"ทำสิ่งที่ CloudFormation ไม่รองรับ / ล้าง S3 bucket ก่อนลบ stack / เรียก API ภายนอกตอน deploy\" -> **Custom Resource (Lambda-backed)**  |  \"stack ค้างตอนลบเพราะ Lambda ไม่ส่ง response\" -> ตรวจว่าส่ง SUCCESS/FAILED ไป ResponseURL (cfn-response) ครบทั้ง Create/Update/Delete"
+          "body": "\"ทำสิ่งที่ CloudFormation ไม่รองรับ / ล้าง S3 bucket ก่อนลบ stack / เรียก API ภายนอกตอน deploy\" -> **Custom Resource (Lambda-backed)** · \"stack ค้างตอนลบเพราะ Lambda ไม่ส่ง response\" -> ตรวจว่าส่ง SUCCESS/FAILED ไป ResponseURL (cfn-response) ครบทั้ง Create/Update/Delete"
         }
       ]
     },
@@ -632,9 +768,13 @@ const topic: Topic = {
         {
           "type": "bulletList",
           "items": [
-            "**Permission model**: **self-managed** (สร้าง IAM role เอง: `AWSCloudFormationStackSetAdministrationRole` ในบัญชี admin และ `AWSCloudFormationStackSetExecutionRole` ในบัญชีเป้าหมาย) หรือ **service-managed** (ใช้ AWS Organizations, สร้าง role ให้อัตโนมัติ และ auto-deploy ไปบัญชีใหม่ได้)",
+            "**Permission model** มี 2 แบบ",
+            "**self-managed** = สร้าง IAM role เอง: `AWSCloudFormationStackSetAdministrationRole` ในบัญชี admin และ `AWSCloudFormationStackSetExecutionRole` ในบัญชีเป้าหมาย",
+            "**service-managed** = ใช้ AWS Organizations สร้าง role ให้อัตโนมัติ และ auto-deploy ไปบัญชีใหม่ได้",
             "**Stack instance** = stack หนึ่งตัวใน account+Region หนึ่ง; ตั้ง **maximum concurrent accounts / failure tolerance** เพื่อคุมการ rollout เป็นรอบ ๆ",
-            "**ใครสร้าง/จัดการ StackSet ได้**: **administrator account** (self-managed) หรือสำหรับ service-managed permissions คือ **management account ของ Organization** และ **delegated administrator** (member account ที่ถูก register ไว้ได้สูงสุด **5 บัญชีต่อ Organization**) · StackSet แบบ service-managed จะถูกสร้างใน management account เสมอ แม้ delegated administrator เป็นคนสร้าง",
+            "**ใครสร้าง/จัดการ StackSet ได้** แบบ self-managed: **administrator account**",
+            "แบบ service-managed: **management account ของ Organization** และ **delegated administrator** (member account ที่ register ไว้ได้สูงสุด **5 บัญชีต่อ Organization**)",
+            "StackSet แบบ service-managed จะถูกสร้างใน management account เสมอ แม้ delegated administrator เป็นคนสร้าง",
             "Quota: **1,000 stack sets** ต่อ administrator account, **100,000 stack instances** ต่อ stack set"
           ]
         },

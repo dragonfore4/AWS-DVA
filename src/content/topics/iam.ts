@@ -17,14 +17,25 @@ const topic: Topic = {
       "blocks": [
         {
           "type": "paragraph",
-          "text": "โครงสร้างพื้นฐานของ AWS แบ่งเป็น 3 ชั้นที่ต้องแยกให้ออก: **Region** (กลุ่ม data center ในพื้นที่ทางภูมิศาสตร์หนึ่ง เช่น `us-east-1`, `ap-southeast-1`), **Availability Zone (AZ)** (ส่วนย่อยของ Region) และ **Edge Location / Point of Presence (PoP)** (จุดกระจาย content ใกล้ผู้ใช้ ใช้โดย CloudFront และ Route 53)"
+          "text": "โครงสร้างพื้นฐานของ AWS มี 3 ชั้นที่ต้องแยกให้ออก"
         },
         {
           "type": "bulletList",
           "items": [
             "**Region** — แต่ละ Region แยกอิสระจากกัน และข้อมูลที่เก็บใน Region หนึ่งจะ **ไม่ถูกย้ายออกไป Region อื่นเอง** นอกจากเราสั่ง (เช่น เปิด replication)",
-            "**Availability Zone** — ตามเอกสาร AWS แต่ละ Region มี AZ **อย่างน้อย 3 แห่ง** (บาง Region มีมากกว่า เช่น `us-east-1` มี 6) AZ คือ data center หนึ่งแห่งหรือมากกว่า ที่มีไฟฟ้า เครือข่าย และการเชื่อมต่อแยกกัน อยู่ห่างกันพอจะไม่พังพร้อมกันจากภัยพิบัติ แต่เชื่อมกันด้วยเครือข่าย latency ต่ำ จึงใช้ multi-AZ เพื่อ high availability ได้",
+            "**Availability Zone** — ตามเอกสาร AWS แต่ละ Region มี AZ **อย่างน้อย 3 แห่ง** (บาง Region มีมากกว่า เช่น `us-east-1` มี 6)",
+            "**AZ คืออะไร:** data center หนึ่งแห่งหรือมากกว่า ที่แยกไฟฟ้าและเครือข่ายออกจากกัน",
+            "อยู่ห่างกันพอที่ภัยพิบัติจะไม่ทำให้พังพร้อมกัน แต่ยังต่อกันด้วยเครือข่ายเร็ว (latency ต่ำ)",
+            "**ใช้เมื่อ:** ใช้หลาย AZ (multi-AZ) เพื่อให้ระบบล่มยาก (high availability)",
             "**Edge Location / PoP** — ไม่ใช่ที่รัน EC2 ทั่วไป ใช้ส่ง content ให้ผู้ใช้ด้วย latency ต่ำ (เช่น cache ของ CloudFront)"
+          ]
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            "**Region** — กลุ่ม data center ในพื้นที่หนึ่งของโลก เช่น `us-east-1`, `ap-southeast-1`",
+            "**Availability Zone (AZ)** — ส่วนย่อยที่อยู่ใน Region",
+            "**Edge Location / Point of Presence (PoP)** — จุดวาง content ใกล้ผู้ใช้ ใช้โดย CloudFront และ Route 53"
           ]
         },
         {
@@ -44,7 +55,7 @@ const topic: Topic = {
           "type": "callout",
           "variant": "tip",
           "title": "ชื่อ AZ ไม่ใช่ตัวระบุตำแหน่งจริงเสมอไป",
-          "body": "ชื่อ AZ คือรหัส Region + ตัวอักษร เช่น `ap-southeast-1a` แต่สำหรับบัญชีเก่า (สร้างก่อน พ.ย. 2025) ใน Region รุ่นเก่า AWS **สุ่ม map ชื่อ → AZ จริงต่างกันในแต่ละ account** `us-east-1a` ของสอง account อาจเป็นคนละ data center ถ้าต้องการอ้างตำแหน่งจริงที่ตรงกันข้าม account ให้ใช้ **AZ ID** เช่น `use1-az1` (ดูได้ด้วย `aws ec2 describe-availability-zones`)"
+          "body": "ชื่อ AZ คือชื่อ Region ต่อด้วยตัวอักษร เช่น `ap-southeast-1a` ชื่อเดียวกันอาจเป็นคนละ data center ในแต่ละ account เช่น `us-east-1a` ของสอง account. ถ้าต้องการอ้าง AZ จริงให้ตรงกันข้าม account ให้ใช้ **AZ ID** เช่น `use1-az1` (ดูได้ด้วย `aws ec2 describe-availability-zones`). ประวัติ: บัญชีเก่า (สร้างก่อน พ.ย. 2025) ใน Region รุ่นเก่า AWS **สุ่มจับคู่ชื่อกับ AZ จริงไม่เหมือนกันในแต่ละ account**"
         },
         {
           "type": "heading",
@@ -54,7 +65,9 @@ const topic: Topic = {
           "type": "bulletList",
           "items": [
             "**Global**: **IAM**, **Route 53**, **CloudFront**, **AWS WAF (สำหรับ CloudFront)** — resource ไม่ผูกกับ Region (control plane ของบริการเหล่านี้อยู่ที่ `us-east-1` แต่ data plane กระจายทั่วโลก)",
-            "**Region-scoped (ส่วนใหญ่)**: **EC2**, **Lambda**, **Elastic Beanstalk**, **S3** (bucket ชื่อ unique ทั้งโลก แต่ข้อมูลอยู่ใน Region ที่เลือก), **DynamoDB** ฯลฯ — สร้างใน Region ไหนก็เห็นเฉพาะ Region นั้น ต้องเลือก Region ที่มุมขวาบนของ Console ให้ถูก"
+            "**Region-scoped (ส่วนใหญ่)**: **EC2**, **Lambda**, **Elastic Beanstalk**, **S3**, **DynamoDB** ฯลฯ",
+            "สร้างใน Region ไหนก็เห็นเฉพาะ Region นั้น ต้องเลือก Region ที่มุมขวาบนของ Console ให้ถูก",
+            "**S3** — bucket ชื่อ unique ทั้งโลก แต่ข้อมูลอยู่ใน Region ที่เลือก"
           ]
         },
         {
@@ -72,11 +85,19 @@ const topic: Topic = {
       "blocks": [
         {
           "type": "paragraph",
-          "text": "**IAM (Identity and Access Management)** เป็นบริการสำหรับจัดการ **ผู้ใช้ (identity)** และ **สิทธิ์ (permissions)** ในบัญชี AWS ของเรา จุดสำคัญที่ออกสอบ: IAM เป็น **global service** ไม่ผูกกับ region ใด region หนึ่ง — Users, Groups, Roles, Policies ที่สร้างจะมองเห็นได้ทุก region"
+          "text": "**IAM (Identity and Access Management)** คือบริการจัดการ **ผู้ใช้ (identity)** และ **สิทธิ์ (permissions)** ในบัญชี AWS ของเรา"
         },
         {
           "type": "paragraph",
           "text": "ตอนสร้างบัญชี AWS ครั้งแรกจะได้ **root account** ซึ่งมีสิทธิ์เต็ม (full access) แต่ **AWS แนะนำว่าไม่ควรใช้ root ในงานประจำวัน** และไม่ควรแชร์ออกไป ควรสร้าง **IAM User** สำหรับใช้งานจริงแทน"
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            "IAM ตอบสองคำถาม: ใครเข้าบัญชีได้ และเข้าแล้วทำอะไรได้บ้าง",
+            "**จำไว้สอบ:** IAM เป็น **global service** คือไม่ผูกกับ region ใด",
+            "Users, Groups, Roles, Policies ที่สร้างไว้จะเห็นได้ทุก region"
+          ]
         },
         {
           "type": "heading",
@@ -101,7 +122,7 @@ const topic: Topic = {
           "type": "callout",
           "variant": "note",
           "title": "Console หลาย session พร้อมกัน",
-          "body": "AWS Management Console รองรับ **multi-session** — sign in ได้ **สูงสุด 5 identities พร้อมกันใน browser เดียว** (root / IAM user / federated role ผสมกันได้ ต่าง account หรือ account เดียวกันก็ได้) แต่ละ identity เปิดเป็น tab console แยก ต้อง **opt-in** ด้วย \"Turn on multi-session\" ใน account menu (URL จะมี subdomain เช่น `000000000000-aaaaaaaa.us-east-1.console.aws.amazon.com`) — ทางเลือกเดิมคือใช้ Incognito/คนละ browser/profile"
+          "body": "Console รองรับ **multi-session** คือ sign in ได้ **สูงสุด 5 identities พร้อมกันใน browser เดียว** (ผสม root / IAM user / federated role ได้ ต่าง account หรือ account เดียวกันก็ได้). แต่ละ identity เปิดเป็น tab console แยกกัน ต้อง **เปิดใช้เอง (opt-in)** ด้วยเมนู \"Turn on multi-session\" ใน account menu (URL จะมี subdomain เช่น `000000000000-aaaaaaaa.us-east-1.console.aws.amazon.com`). ประวัติ: ก่อนหน้านี้ต้องใช้ Incognito หรือคนละ browser/profile แทน"
         }
       ]
     },
@@ -136,7 +157,7 @@ const topic: Topic = {
         {
           "type": "callout",
           "variant": "tip",
-          "body": "จำให้แม่น: `Version` คือ **2012-10-17** (ไม่ใช่วันที่ปัจจุบัน) และ **Effect/Action/Resource เป็นองค์ประกอบที่ต้องมี** ใน statement ของ identity-based policy ส่วน **Principal มีเฉพาะใน resource-based policy** (เช่น S3 bucket policy) ไม่มีใน identity-based policy",
+          "body": "จำให้แม่น: `Version` คือ **2012-10-17** (ไม่ใช่วันที่ปัจจุบัน). ใน identity-based policy **Effect/Action/Resource เป็นองค์ประกอบที่ต้องมี**. **Principal มีเฉพาะใน resource-based policy** (เช่น S3 bucket policy) ไม่มีใน identity-based policy",
           "title": "Tips สำหรับการสอบ"
         },
         {
@@ -260,13 +281,20 @@ const topic: Topic = {
         },
         {
           "type": "paragraph",
-          "text": "**กรณีข้าม account (cross-account):** เมื่อ principal ถูกสวมบท role (assume role) จะ **ไม่นำ identity-based policy เดิมของตัวเองติดไปด้วย** (ยกเว้น session policy) — ใช้สิทธิ์ของ role ที่ assume แทน แต่ถ้าใช้ resource-based policy ให้สิทธิ์ข้าม account โดยตรง principal จะใช้สิทธิ์ทั้งของ resource-based policy และ identity-based policy ของตัวเองพร้อมกัน"
+          "text": "**กรณีข้าม account (cross-account) มี 2 วิธี**"
         },
         {
           "type": "callout",
           "variant": "tip",
-          "body": "ถ้าโจทย์ให้ allow ทั้ง resource-based policy แต่ identity-based policy ไม่ allow (cross-account ผ่าน resource policy โดยตรง) — สำหรับ resource ในบัญชีเดียวกัน **ขอแค่ identity-based หรือ resource-based อย่างใดอย่างหนึ่ง allow ก็เข้าถึงได้** (ตราบใดที่ไม่มี explicit deny)",
+          "body": "**บัญชีเดียวกัน:** identity-based หรือ resource-based policy อย่างใดอย่างหนึ่ง allow ก็เข้าถึงได้ (ตราบใดที่ไม่มี explicit deny) เช่น IAM policy ไม่ได้ allow แต่ bucket policy allow user นี้ → เข้าถึงได้. **ข้าม account:** ต้อง allow ทั้งสองฝั่ง (ดูบท Advanced Identity)",
           "title": "Tips สำหรับการสอบ"
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            "**วิธีที่ 1: assume role** — principal จะ **ไม่เอา identity-based policy เดิมของตัวเองไปด้วย** (ยกเว้น session policy) แต่ใช้สิทธิ์ของ role ที่สวมแทน",
+            "**วิธีที่ 2: resource-based policy** ให้สิทธิ์ข้าม account โดยตรง — principal จะ **ยังมีสิทธิ์เดิมของตัวเองอยู่** และได้สิทธิ์จาก resource-based policy เพิ่มด้วย"
+          ]
         }
       ]
     },
@@ -299,13 +327,20 @@ const topic: Topic = {
         },
         {
           "type": "paragraph",
-          "text": "เมื่อมีหลายชั้นนโยบาย (SCP จาก Organizations, permission boundary, identity-based, resource-based, session policy) การจะ allow ได้ต้อง **ผ่านทุกชั้นที่เกี่ยวข้อง** และ **ไม่มี explicit deny ในชั้นใดเลย**"
+          "text": "บางครั้งมี policy หลายชั้นซ้อนกัน ได้แก่ SCP จาก Organizations, permission boundary, identity-based, resource-based และ session policy จะ allow ได้ต้องครบสองข้อ"
         },
         {
           "type": "callout",
           "variant": "warn",
           "body": "ถ้าโจทย์มี Allow s3:* และมี Deny เฉพาะ s3:DeleteObject อยู่ในนโยบายเดียวกันหรือคนละนโยบาย — คำตอบคือ **ทำได้ทุกอย่างยกเว้น DeleteObject** เพราะ **explicit deny ชนะ explicit allow เสมอ** อย่าหลงเลือก 'ทำ DeleteObject ได้'",
           "title": "กับดักข้อสอบยอดฮิต"
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            "**ผ่านทุกชั้นที่เกี่ยวข้อง**",
+            "**ไม่มี explicit deny ในชั้นไหนเลย**"
+          ]
         }
       ]
     },
@@ -316,7 +351,7 @@ const topic: Topic = {
       "blocks": [
         {
           "type": "paragraph",
-          "text": "**MFA** = **password (สิ่งที่คุณรู้) + security device (สิ่งที่คุณมี)** ถ้า password ถูกขโมย/แฮก แต่ไม่มีอุปกรณ์ MFA ผู้โจมตีก็ยังเข้าบัญชีไม่ได้ AWS แนะนำให้เปิด MFA ทั้ง **root account** (บังคับสำหรับ root ของทุก account type) และ IAM users โดยเฉพาะที่มีสิทธิ์สูง"
+          "text": "**MFA** = **password (สิ่งที่คุณรู้) + security device (สิ่งที่คุณมี)**"
         },
         {
           "type": "heading",
@@ -325,17 +360,27 @@ const topic: Topic = {
         {
           "type": "bulletList",
           "items": [
-            "**Passkeys และ security keys (FIDO)** — phishing-resistant, **AWS แนะนำเป็นอันดับแรก** แบ่งเป็น **security key** แบบ physical เช่น **YubiKey** (กุญแจเดียวรองรับหลาย root/IAM users) และ **synced passkey** ผ่าน credential manager (Google, Apple, Microsoft, 1Password, Bitwarden ฯลฯ) — เปิดได้จาก **Console เท่านั้น** (ไม่ใช่ CLI/API)",
+            "**Passkeys และ security keys (FIDO)** — phishing-resistant (กัน phishing ได้) **AWS แนะนำเป็นอันดับแรก**",
+            "**security key** แบบ physical เช่น **YubiKey** (กุญแจเดียวรองรับหลาย root/IAM users)",
+            "**synced passkey** ผ่าน credential manager (Google, Apple, Microsoft, 1Password, Bitwarden ฯลฯ)",
+            "Passkeys/security keys เปิดได้จาก **Console เท่านั้น** (ไม่ใช่ CLI/API)",
             "**Virtual authenticator app (TOTP)** — เช่น Google Authenticator, Authy รองรับหลาย token ในเครื่องเดียว",
             "**Hardware TOTP token** — key fob / display card ที่ seed ถูกแชร์กับ AWS (ซื้อจากแหล่งที่ AWS ระบุ; รุ่นสำหรับ AWS GovCloud (US) แยกต่างหาก)",
             "**SMS MFA — AWS เลิกรองรับแล้ว** (ข้อสอบเก่าอาจยังมีตัวเลือกนี้)"
           ]
         },
         {
+          "type": "bulletList",
+          "items": [
+            "ถ้า password ถูกขโมย/แฮก แต่ไม่มีอุปกรณ์ MFA ผู้โจมตีก็ยังเข้าบัญชีไม่ได้",
+            "AWS แนะนำให้เปิด MFA ทั้ง **root account** (บังคับสำหรับ root ของทุก account type) และ IAM users โดยเฉพาะที่มีสิทธิ์สูง"
+          ]
+        },
+        {
           "type": "callout",
           "variant": "tip",
           "title": "Tips สำหรับการสอบ",
-          "body": "**root user และ IAM user ลงทะเบียน MFA ได้สูงสุด 8 devices** (เดิม 1 device) ใช้อันใดอันหนึ่ง sign in ได้ — ลดความเสี่ยงเมื่ออุปกรณ์หาย. ข้อสอบมักถามว่า \"ป้องกันกรณี password รั่ว\" -> **MFA**. จำ: security key/passkey **ส่งเข้า STS API เพื่อขอ temporary credentials (`--serial-number` + `--token-code`) ไม่ได้** ต้องใช้ `aws login`"
+          "body": "**root user และ IAM user ลงทะเบียน MFA ได้สูงสุด 8 devices** ใช้อันไหนก็ sign in ได้ ช่วยลดความเสี่ยงเมื่อทำอุปกรณ์หาย (เดิมได้ 1 device). ข้อสอบมักถามว่า \"ป้องกันกรณี password รั่ว\" -> **MFA**. ข้อควรจำ: security key/passkey **ใช้กับ STS API เพื่อขอ temporary credentials (`--serial-number` + `--token-code`) ไม่ได้** ต้องใช้ `aws login` แทน"
         }
       ]
     },
@@ -377,7 +422,7 @@ const topic: Topic = {
         },
         {
           "type": "paragraph",
-          "text": "**AWS CLI** คือเครื่องมือ command line ที่ให้สั่งงาน AWS ผ่าน terminal และเขียนเป็น script ได้ ปัจจุบันใช้ **AWS CLI v2** (ใช้ชื่อคำสั่ง `aws` เหมือน v1 — เป็น open-source บน GitHub) ติดตั้งได้บน **Linux** (zip installer / snap), **macOS** (pkg) และ **Windows** (MSI) ตรวจสอบด้วย `aws --version`"
+          "text": "**AWS CLI** คือเครื่องมือ command line ที่ให้สั่งงาน AWS ผ่าน terminal และเขียนเป็น script ได้"
         },
         {
           "type": "heading",
@@ -387,6 +432,14 @@ const topic: Topic = {
           "type": "code",
           "lang": "bash",
           "text": "aws configure\n# AWS Access Key ID [None]: AKIA...\n# AWS Secret Access Key [None]: ****\n# Default region name [None]: us-east-1\n# Default output format [None]: json\n\n# ตัวอย่างคำสั่ง\naws iam list-users\naws s3 ls\naws sts get-caller-identity"
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            "ปัจจุบันใช้ **AWS CLI v2** (ใช้ชื่อคำสั่ง `aws` เหมือน v1 — เป็น open-source บน GitHub)",
+            "ติดตั้งได้บน **Linux** (zip installer / snap), **macOS** (pkg) และ **Windows** (MSI)",
+            "ตรวจสอบด้วย `aws --version`"
+          ]
         },
         {
           "type": "bulletList",
@@ -401,7 +454,7 @@ const topic: Topic = {
           "type": "callout",
           "variant": "warn",
           "title": "กับดักข้อสอบ",
-          "body": "**ห้ามรัน `aws configure` ใส่ access key บน EC2 instance** — credentials จะค้างอยู่บนเครื่องและใครเข้าถึง instance ก็ขโมยได้ ให้ **attach IAM Role (instance profile)** แทน CLI/SDK บน EC2 จะใช้ role credentials อัตโนมัติ (credential chain: env vars -> credentials file -> container/instance role)"
+          "body": "**ห้ามรัน `aws configure` ใส่ access key บน EC2 instance** เพราะ credentials จะค้างอยู่บนเครื่อง ใครเข้าถึง instance ก็ขโมยได้. ให้ **attach IAM Role (instance profile)** แทน CLI/SDK บน EC2 จะใช้ role credentials เอง โดยหา credentials ตามลำดับ (เรียกว่า credential chain): env vars -> credentials file -> container/instance role"
         }
       ]
     },
@@ -412,7 +465,7 @@ const topic: Topic = {
       "blocks": [
         {
           "type": "paragraph",
-          "text": "**AWS CloudShell** คือ **browser-based shell** ที่เปิดจาก Console (ไอคอน terminal ที่ navigation bar) ใช้ **credentials ของ identity ที่ sign in อยู่** จึง **ไม่ต้องตั้ง access key / `aws configure`** — เหมาะสำหรับลองคำสั่ง CLI เร็วๆ โดยไม่ต้องติดตั้งอะไรในเครื่อง ไม่มีค่าใช้จ่ายเพิ่ม (จ่ายเฉพาะ resource ที่สร้าง)"
+          "text": "**AWS CloudShell** คือ **browser-based shell** (terminal ในเบราว์เซอร์) ที่เปิดจาก Console (ไอคอน terminal ที่ navigation bar)"
         },
         {
           "type": "bulletList",
@@ -421,15 +474,25 @@ const topic: Topic = {
             "เป็น **region-specific** — เปิด CloudShell ใน region ไหนก็เป็น environment แยกของ region นั้น",
             "**Persistent storage 1 GB ต่อ region** ที่ `$HOME` (ฟรี) ส่วนนอก `$HOME` หายเมื่อจบ session; **ข้อมูลถูกเก็บ 120 วัน** หลัง session สุดท้ายของ region นั้น แล้วถูกลบ",
             "**Session หมดเวลาเมื่อไม่มี interaction 20-30 นาที** (process ที่รันอยู่ไม่นับ) และสิ้นสุดเองหลังรันต่อเนื่องราว 12 ชั่วโมง",
-            "รันพร้อมกันได้สูงสุด **10 shells ต่อ region**; อัปโหลด/ดาวน์โหลดไฟล์ผ่านเมนู Actions ได้ ออก internet ได้แต่ **ไม่มี inbound / ไม่มี public IP**",
+            "รันพร้อมกันได้สูงสุด **10 shells ต่อ region**",
+            "อัปโหลด/ดาวน์โหลดไฟล์ผ่านเมนู Actions ได้",
+            "ออก internet ได้ แต่ **ไม่รับ traffic ขาเข้า (inbound) และไม่มี public IP**",
             "มี **CloudShell VPC environment** (สูงสุด 2 ต่อ IAM principal) สำหรับเข้าถึง resource ใน VPC — แบบนี้ **ไม่มี persistent storage**"
+          ]
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            "ใช้ **credentials ของ identity ที่ sign in อยู่** จึง **ไม่ต้องตั้ง access key / `aws configure`**",
+            "เหมาะสำหรับลองคำสั่ง CLI เร็วๆ โดยไม่ต้องติดตั้งอะไรในเครื่อง",
+            "ไม่มีค่าใช้จ่ายเพิ่ม (จ่ายเฉพาะ resource ที่สร้าง)"
           ]
         },
         {
           "type": "callout",
           "variant": "tip",
           "title": "Tips สำหรับการสอบ",
-          "body": "สิทธิ์ใน CloudShell = **สิทธิ์ของ IAM identity ที่ login** (ควบคุมด้วย IAM policy เช่น managed policy `AWSCloudShellFullAccess`) ถ้าโจทย์ถาม \"รัน CLI โดยไม่ต้องติดตั้ง/ตั้งค่า credentials\" ตอบ **CloudShell** CloudShell อยู่ใน DVA-C02 in-scope list"
+          "body": "**จำไว้สอบ:** ถ้าโจทย์ถาม \"รัน CLI โดยไม่ต้องติดตั้ง/ตั้งค่า credentials\" ตอบ **CloudShell**. สิทธิ์ใน CloudShell = **สิทธิ์ของ IAM identity ที่ login** (ควบคุมด้วย IAM policy เช่น managed policy `AWSCloudShellFullAccess`). CloudShell อยู่ใน DVA-C03 in-scope list"
         }
       ]
     },
@@ -472,14 +535,14 @@ const topic: Topic = {
         {
           "type": "callout",
           "variant": "note",
-          "body": "EC2 instance ดึง credentials ของ role ผ่าน **Instance Metadata Service (IMDS)** — แนะนำให้ใช้ **IMDSv2** (session-based) ซึ่งปลอดภัยกว่า IMDSv1 และป้องกัน SSRF attack ได้ดีกว่า"
+          "body": "EC2 instance ดึง credentials ของ role ผ่าน **Instance Metadata Service (IMDS)** ซึ่งเป็นบริการภายในเครื่องที่บอกข้อมูลของ instance ตัวเอง. แนะนำ **IMDSv2** (ต้องขอ session token ก่อน) เพราะปลอดภัยกว่า IMDSv1 และป้องกัน SSRF attack ได้ดีกว่า"
         },
         {
           "type": "bulletList",
           "items": [
             "Role ที่ใช้กับ EC2 ถูกส่งผ่าน **Instance Profile** (console สร้างให้อัตโนมัติ; ผ่าน CLI ต้องสร้างเอง)",
             "Service ที่ใช้ role บ่อย: **EC2 instance roles**, **Lambda function roles**, **CloudFormation roles**",
-            "**Role session duration**: default **1 ชั่วโมง** ขอได้ 15 นาที ถึง max session duration ของ role (**1–12 ชั่วโมง**) — ใช้ `--duration-seconds`"
+            "**Role session duration** (อายุของ credentials ชั่วคราว): default **1 ชั่วโมง** ขอสั้นสุด 15 นาที และยาวสุดเท่า max session duration ของ role (ตั้งได้ **1–12 ชั่วโมง**) ระบุด้วย `--duration-seconds`"
           ]
         }
       ]
@@ -496,7 +559,7 @@ const topic: Topic = {
         {
           "type": "subCard",
           "title": "Credentials Report (ระดับ Account)",
-          "desc": "รายงานระดับบัญชี ดาวน์โหลดได้เป็นไฟล์ CSV แสดงรายชื่อ users ทั้งหมดและสถานะ credentials ต่างๆ เช่น มี password ไหม เปิด MFA ไหม access key ใช้ครั้งล่าสุดเมื่อไหร่ มี/หมุน key เมื่อไหร่ ใช้ตรวจสอบสุขอนามัยความปลอดภัยทั้งบัญชี"
+          "desc": "รายงานระดับบัญชี ดาวน์โหลดเป็น CSV แสดง users ทั้งหมดและสถานะ credentials เช่น มี password ไหม, เปิด MFA ไหม, access key ใช้ครั้งล่าสุดเมื่อไหร่, มี/หมุน key เมื่อไหร่ ใช้ตรวจสุขอนามัยความปลอดภัยทั้งบัญชี"
         },
         {
           "type": "subCard",
@@ -577,7 +640,7 @@ const topic: Topic = {
       "blocks": [
         {
           "type": "paragraph",
-          "text": "ใน **Shared Responsibility Model** สำหรับ IAM: **AWS รับผิดชอบ** โครงสร้างพื้นฐาน, การดูแล infrastructure ของ IAM, configuration/vulnerability analysis และ compliance validation ส่วน **ลูกค้ารับผิดชอบ** การจัดการ users/groups/roles/policies, เปิด MFA, หมุน key, ใช้ least privilege และตรวจ permission"
+          "text": "**Shared Responsibility Model** สำหรับ IAM แบ่งหน้าที่เป็น 2 ฝั่ง"
         },
         {
           "type": "heading",
@@ -587,6 +650,13 @@ const topic: Topic = {
           "type": "code",
           "text": "# ดูข้อมูล identity ที่กำลังใช้เรียก API (เช็คว่าใช้ role/user ไหน)\naws sts get-caller-identity\n\n# สวมบท role ข้าม account เพื่อรับ temporary credentials\naws sts assume-role \\\n  --role-arn arn:aws:iam::123456789012:role/MyCrossAccountRole \\\n  --role-session-name my-session\n\n# สร้าง credentials report และดาวน์โหลด\naws iam generate-credential-report\naws iam get-credential-report",
           "lang": "bash"
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            "**AWS รับผิดชอบ** โครงสร้างพื้นฐานและตัวระบบ IAM, configuration/vulnerability analysis และ compliance validation",
+            "**ลูกค้ารับผิดชอบ** การจัดการ users/groups/roles/policies, เปิด MFA, หมุน key, ใช้ least privilege และตรวจ permission"
+          ]
         },
         {
           "type": "callout",
@@ -603,7 +673,7 @@ const topic: Topic = {
           "type": "callout",
           "variant": "note",
           "title": "สรุป IAM (IAM Summary)",
-          "body": "**Users** = คน, **Groups** = กลุ่ม users (ห้าม nest), **Roles** = identity สำหรับ AWS service/ข้าม account, **Policies** = JSON กำหนดสิทธิ์ (explicit deny ชนะเสมอ), **MFA** ป้องกัน password รั่ว, **Access keys** สำหรับ CLI/SDK (หรือใช้ **CloudShell**), เครื่องมือ audit คือ **Credentials Report** (ระดับ account) และ **Access Advisor** (ระดับ user/role) — ยึด **least privilege**"
+          "body": "**Users** = คน. **Groups** = กลุ่ม users (ห้าม nest). **Roles** = identity สำหรับ AWS service/ข้าม account. **Policies** = JSON กำหนดสิทธิ์ (explicit deny ชนะเสมอ). **MFA** ป้องกัน password รั่ว. **Access keys** สำหรับ CLI/SDK (หรือใช้ **CloudShell**). เครื่องมือ audit: **Credentials Report** (ระดับ account) และ **Access Advisor** (ระดับ user/role). ยึด **least privilege**"
         }
       ]
     }
