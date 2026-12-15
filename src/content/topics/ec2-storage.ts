@@ -17,7 +17,7 @@ const topic: Topic = {
       "blocks": [
         {
           "type": "paragraph",
-          "text": "**Amazon EBS (Elastic Block Store)** คือ **network drive** ที่ผูกติดกับ EC2 instance ทำให้ instance สามารถเก็บข้อมูลแบบ persistent (ข้อมูลยังอยู่แม้ instance ถูก terminate ถ้าตั้งค่าถูก) เพราะเป็น network drive จึงมี latency เล็กน้อยและใช้ network bandwidth ของ instance"
+          "text": "**Amazon EBS (Elastic Block Store)** คือ **network drive** ที่ผูกติดกับ EC2 instance ทำให้ instance สามารถเก็บข้อมูลแบบ persistent (ข้อมูลยังอยู่แม้ instance ถูก terminate ถ้าตั้งค่าถูก) เปรียบเหมือน \"USB stick ที่เสียบผ่านสายเครือข่าย\" เพราะเป็น network drive จึงมี latency เล็กน้อย และใช้ network bandwidth ของ instance"
         },
         {
           "type": "bulletList",
@@ -44,7 +44,7 @@ const topic: Topic = {
       "blocks": [
         {
           "type": "paragraph",
-          "text": "**EBS Snapshot** คือการ backup volume ไปเก็บที่ S3 (ที่ AWS จัดการให้ ไม่เห็นใน bucket ของเรา) snapshot เป็นแบบ **incremental** คือ backup เฉพาะ block ที่เปลี่ยนแปลงหลัง snapshot ครั้งก่อน ทำให้ประหยัดพื้นที่ ไม่จำเป็นต้อง detach volume ก่อน snapshot แต่แนะนำให้ทำเพื่อความสอดคล้องของข้อมูล"
+          "text": "**EBS Snapshot** คือการ backup volume ไปเก็บที่ S3 (ที่ AWS จัดการให้ ไม่เห็นใน bucket ของเรา) snapshot เป็นแบบ **incremental** คือ backup เฉพาะ block ที่เปลี่ยนไปจาก snapshot ครั้งก่อน จึงประหยัดพื้นที่ ไม่จำเป็นต้อง detach volume ก่อนทำ snapshot แต่ถ้า detach ได้ข้อมูลจะสอดคล้องกว่า"
         },
         {
           "type": "heading",
@@ -56,16 +56,18 @@ const topic: Topic = {
             "**Snapshot ใช้ย้าย volume ข้าม AZ และข้าม Region ได้** — สร้าง snapshot แล้ว copy ไป Region อื่น จากนั้น restore เป็น volume ใหม่",
             "**EBS Snapshot Archive**: ย้าย snapshot ไป archive tier ราคาถูกลงสูงสุด 75% แต่ restore ใช้เวลา **24-72 ชั่วโมง**",
             "**Recycle Bin for EBS Snapshots**: ตั้ง retention rule กู้คืน snapshot ที่ถูกลบโดยไม่ตั้งใจ ระยะเวลา retention ตั้งได้ 1 วัน ถึง 1 ปี",
-            "**Fast Snapshot Restore (FSR)**: ทำให้ volume ที่ restore จาก snapshot มี full performance ทันที ไม่ต้องรอ initialize (มีค่าใช้จ่ายเพิ่ม) — ต้อง enable ทีละคู่ snapshot + AZ และ snapshot ที่ copy/สร้างใหม่ไม่ได้ FSR ต่อมาโดยอัตโนมัติ"
+            "**Fast Snapshot Restore (FSR)**: volume ที่ restore จาก snapshot ได้ full performance ทันที ไม่ต้องรอ initialize (มีค่าใช้จ่ายเพิ่ม)",
+            "FSR ต้อง enable ทีละคู่ snapshot + AZ และ snapshot ที่ copy หรือสร้างใหม่จะไม่ได้ FSR ตามมาโดยอัตโนมัติ"
           ]
         },
         {
           "type": "bulletList",
           "items": [
-            "**Snapshot Archive** แปลง incremental snapshot เป็น **full snapshot** ก่อนย้ายไป archive tier (ถูกลงสูงสุด 75% สำหรับ snapshot ที่เก็บ **90 วันขึ้นไป**) — restore กลับ standard tier ใช้ **24-72 ชม.**",
+            "**Snapshot Archive** แปลง incremental snapshot เป็น **full snapshot** ก่อนย้ายไป archive tier",
+            "Archive ถูกลงสูงสุด 75% สำหรับ snapshot ที่เก็บ **90 วันขึ้นไป** แต่ restore กลับ standard tier ใช้ **24-72 ชม.**",
             "**Recycle Bin** ใช้ได้กับทั้ง snapshot และ AMI (retention 1 วัน - 1 ปี)",
-            "การลบ snapshot ตัวกลางไม่ทำให้ snapshot ถัดไปเสีย — EBS จัดการ block ที่ยังถูกอ้างอิงให้เอง",
-            "การมี snapshot สถานะ `pending` ของ volume เดียวกันหลายตัวพร้อมกันอาจทำให้ volume ช้าลงจนกว่าจะเสร็จ — ไม่ควรสั่งซ้ำถี่ๆ"
+            "ลบ snapshot ตัวกลางได้โดย snapshot ถัดไปไม่เสีย เพราะ EBS เก็บ block ที่ยังถูกอ้างอิงไว้ให้เอง",
+            "ถ้ามี snapshot สถานะ `pending` ของ volume เดียวกันหลายตัวพร้อมกัน volume อาจช้าลงจนกว่าจะเสร็จ จึงไม่ควรสั่งซ้ำถี่ๆ"
           ]
         },
         {
@@ -94,7 +96,7 @@ const topic: Topic = {
       "blocks": [
         {
           "type": "paragraph",
-          "text": "**AMI (Amazon Machine Image)** คือ template ที่ใช้ launch EC2 instance บรรจุ OS, software ที่ติดตั้งไว้ล่วงหน้า, configuration และ EBS snapshot ของ root volume การ pre-package software ลงใน custom AMI ทำให้ **boot และ config เร็วขึ้นมาก** เพราะ software ถูกติดตั้งไว้แล้ว AMI เป็น **region-scoped** (ผูกกับ Region ที่สร้าง)"
+          "text": "**AMI (Amazon Machine Image)** คือ template ที่ใช้ launch EC2 instance บรรจุ OS, software ที่ติดตั้งไว้ล่วงหน้า, configuration และ EBS snapshot ของ root volume ถ้าติดตั้ง software ลงใน custom AMI ไว้ก่อน instance ใหม่จะ **boot และพร้อมใช้เร็วขึ้นมาก** เพราะไม่ต้องติดตั้งซ้ำ AMI เป็น **region-scoped** คือผูกกับ Region ที่สร้าง"
         },
         {
           "type": "bulletList",
@@ -102,7 +104,7 @@ const topic: Topic = {
             "AMI สร้างมาจาก **EBS snapshot** ของ root volume (+ block device mapping ของ volume อื่น) และ launch permissions",
             "แหล่งที่มา: **Public AMI** (AWS, เช่น Amazon Linux 2023), **ของเราเอง** (custom — ดูแลเอง), **AWS Marketplace AMI** (vendor ขาย/ติด license)",
             "เมื่อ launch จาก custom AMI instance ได้ software พร้อมใช้ -> boot เร็วขึ้น ไม่ต้องรัน user data ยาวๆ",
-            "ตอน **Create Image** ถ้าไม่ใช้ `--no-reboot` EC2 จะ **reboot instance** เพื่อให้ file system สอดคล้อง (ได้ AMI + snapshot ที่ consistent)",
+            "ตอน **Create Image** ถ้าไม่ใส่ `--no-reboot` EC2 จะ **reboot instance** ก่อน เพื่อให้ file system นิ่ง ได้ AMI และ snapshot ที่ consistent",
             "**EC2 Image Builder** ใช้ automate การสร้าง/ทดสอบ/กระจาย AMI (golden image pipeline)"
           ]
         },
@@ -127,8 +129,9 @@ const topic: Topic = {
           "type": "bulletList",
           "items": [
             "**Cross-Region copy**: copy AMI ไป Region อื่นได้ (ใช้ทำ Disaster Recovery / global deployment) AMI ใหม่จะได้ ID ใหม่ใน Region ปลายทาง",
-            "**Cross-Account**: แชร์ AMI ให้ account อื่นผ่าน launch permission หรือ copy ข้าม account ได้ การ share ไม่ได้ลดความเป็นเจ้าของ (owner ยังเป็น account เดิม)",
-            "ถ้า AMI หรือ snapshot ถูก encrypt ด้วย **customer managed KMS key** ต้อง share KMS key ให้ target account ด้วยจึงจะ copy/launch ได้"
+            "**Cross-Account**: แชร์ AMI ให้ account อื่นผ่าน launch permission หรือ copy ข้าม account ได้",
+            "แชร์แล้ว owner ยังเป็น account เดิม",
+            "ถ้า AMI หรือ snapshot encrypt ด้วย **customer managed KMS key** ต้อง share KMS key ให้ account ปลายทางด้วย ไม่งั้น copy/launch ไม่ได้"
           ]
         },
         {
@@ -198,7 +201,7 @@ const topic: Topic = {
         {
           "type": "subCard",
           "title": "io1 / io2 Block Express (Provisioned IOPS SSD)",
-          "desc": "สำหรับ mission-critical / database ที่ต้องการ IOPS สูงและ latency ต่ำ io1/io2 สูงสุด 64,000 IOPS (Nitro). IOPS ที่ provision ได้ผูกกับ size: io1 สูงสุด **50 IOPS ต่อ GiB** (ต้อง volume ≥ 1,280 GiB จึงได้ 64,000) ส่วน io2 Block Express สูงสุด **1,000 IOPS ต่อ GiB**. io2 Block Express สูงสุด 256,000 IOPS, latency ต่ำกว่า 1 ms และ size ถึง 64 TiB. io2 มี durability สูงกว่าและราคาต่อ GB เท่า io1. รองรับ EBS Multi-Attach"
+          "desc": "สำหรับ mission-critical / database ที่ต้องการ IOPS สูงและ latency ต่ำ. io1/io2 สูงสุด 64,000 IOPS (Nitro). IOPS ที่ provision ได้ขึ้นกับ size: io1 ได้สูงสุด **50 IOPS ต่อ GiB** (ต้อง volume ≥ 1,280 GiB จึงได้ 64,000) ส่วน io2 Block Express ได้สูงสุด **1,000 IOPS ต่อ GiB**. io2 Block Express: สูงสุด 256,000 IOPS, latency ต่ำกว่า 1 ms, size ถึง 64 TiB. io2 durability สูงกว่า io1 และราคาต่อ GB เท่ากัน. รองรับ EBS Multi-Attach"
         },
         {
           "type": "subCard",
@@ -267,7 +270,7 @@ const topic: Topic = {
         {
           "type": "callout",
           "variant": "tip",
-          "body": "จำตัวเลขสำคัญ: gp2 max 16,000 IOPS, gp3 max **80,000 IOPS / 2,000 MiB/s** (ตั้งแต่ ก.ย. 2025), io1 ถึง 64,000, io2 Block Express ถึง 256,000 IOPS. **ข้อสอบ/แบบฝึกหัดรุ่นเก่าอาจยังอ้าง gp3 = 16,000 IOPS / 1,000 MB/s** ถ้าโจทย์ยึดตัวเลขเก่าและต้องการ IOPS เกิน 16,000 ให้ตอบ io1/io2. ถ้าต้องการ IOPS สูงมาก + sub-millisecond latency (mission-critical database) io2 Block Express ยังเป็นคำตอบที่ดีที่สุด. ถ้าต้องการ throughput-heavy ราคาประหยัด (big data/log) ให้ตอบ st1. gp3 แยก IOPS/throughput ออกจาก size ได้ ขณะที่ gp2 ผูกกับ size",
+"body": "จำตัวเลข: gp2 max 16,000 IOPS, gp3 max **80,000 IOPS / 2,000 MiB/s** (ตั้งแต่ ก.ย. 2025), io1 ถึง 64,000, io2 Block Express ถึง 256,000 IOPS. **ข้อสอบรุ่นเก่าอาจยังอ้าง gp3 = 16,000 IOPS / 1,000 MB/s** ถ้าโจทย์ใช้ตัวเลขเก่าและต้องการเกิน 16,000 IOPS ให้ตอบ io1/io2. ต้องการ IOPS สูงมาก + latency ต่ำกว่า 1 ms (mission-critical database) -> io2 Block Express. ต้องการ throughput สูงราคาประหยัด (big data/log) -> st1. gp3 ปรับ IOPS/throughput แยกจาก size ได้ ส่วน gp2 IOPS ผูกกับ size",
           "title": "Tips สำหรับการสอบ"
         }
       ]
@@ -283,7 +286,15 @@ const topic: Topic = {
         },
         {
           "type": "paragraph",
-          "text": "**EBS Multi-Attach** ให้ volume เดียว attach กับ **EC2 instance ได้สูงสุด 16 ตัว** พร้อมกัน แต่มีเงื่อนไข: ใช้ได้เฉพาะ **io1/io2** เท่านั้น, ทุก instance ต้องอยู่ใน **AZ เดียวกัน** กับ volume, และต้องใช้ **cluster-aware file system** (เช่น GFS2) ไม่ใช่ XFS/EXT4 ทั่วไป มิฉะนั้นข้อมูลจะเสียหาย เหมาะกับ application ที่ต้องการ high availability และ concurrent write"
+          "text": "**EBS Multi-Attach** ให้ volume เดียว attach กับ **EC2 instance ได้สูงสุด 16 ตัว** พร้อมกัน เหมาะกับ application ที่ต้องการ high availability และเขียนข้อมูลพร้อมกันหลายตัว"
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            "ใช้ได้เฉพาะ **io1/io2**",
+            "ทุก instance ต้องอยู่ใน **AZ เดียวกัน** กับ volume",
+            "ต้องใช้ **cluster-aware file system** (เช่น GFS2) ไม่ใช่ XFS/EXT4 ทั่วไป ไม่เช่นนั้นข้อมูลอาจเสียหาย"
+          ]
         },
         {
           "type": "heading",
@@ -347,7 +358,7 @@ const topic: Topic = {
       "blocks": [
         {
           "type": "paragraph",
-          "text": "**Amazon EFS** คือ **managed NFS (network file system)** ที่ **mount พร้อมกันได้จากหลาย EC2 instance ข้ามหลาย AZ** (multi-AZ) เหมาะกับ shared storage เช่น content management, web serving, data sharing, WordPress. ใช้ได้เฉพาะ **Linux** (NFSv4.1) ค่าใช้จ่ายแพงกว่า EBS ประมาณ 3 เท่า แต่จ่ายตามที่ใช้จริง (pay-per-use) ไม่ต้อง provision capacity ล่วงหน้า scale อัตโนมัติถึงระดับ petabyte"
+          "text": "**Amazon EFS** คือ **managed NFS (network file system)** ที่ **mount พร้อมกันได้จากหลาย EC2 instance ข้ามหลาย AZ** (multi-AZ) เหมาะกับ shared storage เช่น content management, web serving, data sharing, WordPress. ใช้ได้เฉพาะ **Linux** (NFSv4.1). ราคาแพงกว่า EBS ประมาณ 3 เท่า แต่จ่ายตามที่ใช้จริง (pay-per-use) ไม่ต้อง provision capacity ล่วงหน้า และ scale อัตโนมัติถึงระดับ petabyte"
         },
         {
           "type": "bulletList",
@@ -381,7 +392,8 @@ const topic: Topic = {
         {
           "type": "bulletList",
           "items": [
-            "**Bursting**: throughput ขึ้นกับขนาด file system (ยิ่งข้อมูลเยอะ throughput baseline ยิ่งสูง) — baseline **50 MiB/s ต่อ TiB** ของ Standard storage สะสม burst credits ตอนใช้ต่ำกว่า baseline แล้ว burst ได้ถึง **100 MiB/s ต่อ TiB** (ขั้นต่ำ 100 MiB/s) ตอนมี credits",
+            "**Bursting**: throughput ขึ้นกับขนาด file system ยิ่งข้อมูลเยอะ baseline ยิ่งสูง (**50 MiB/s ต่อ TiB** ของ Standard storage)",
+            "Bursting สะสม burst credits ตอนใช้ต่ำกว่า baseline แล้วตอนมี credits burst ได้ถึง **100 MiB/s ต่อ TiB** (ขั้นต่ำ 100 MiB/s)",
             "**Provisioned**: กำหนด throughput คงที่เองโดยไม่ขึ้นกับ size เหมาะเมื่อข้อมูลน้อยแต่ต้องการ throughput สูง",
             "**Elastic**: scale throughput อัตโนมัติขึ้น/ลงตาม workload เหมาะกับ workload ที่คาดเดาไม่ได้ (unpredictable)"
           ]
@@ -396,7 +408,9 @@ const topic: Topic = {
             "**Standard**: สำหรับข้อมูลที่เข้าถึงบ่อย",
             "**EFS-IA (Infrequent Access)**: ราคาถูกลงสูงสุด ~92% สำหรับไฟล์ที่ไม่ค่อยถูกเข้าถึง",
             "**Archive**: ราคาถูกที่สุด (~50% ถูกกว่า IA) สำหรับข้อมูลที่เข้าถึงไม่กี่ครั้งต่อปี",
-            "ใช้ **Lifecycle Policy** ย้ายไฟล์ระหว่าง class อัตโนมัติตามจำนวนวันที่ไม่ถูกเข้าถึง (ค่า default: ไม่เข้าถึง **30 วัน** → IA, **90 วัน** → Archive; policy ใช้กับทั้ง file system และตั้งให้ย้ายกลับ Standard เมื่อเข้าถึงได้)"
+            "ใช้ **Lifecycle Policy** ย้ายไฟล์ระหว่าง class อัตโนมัติตามจำนวนวันที่ไม่มีใครเข้าถึง",
+            "ค่า default: ไม่เข้าถึง **30 วัน** → IA, **90 วัน** → Archive",
+            "policy ใช้กับทั้ง file system และตั้งให้ย้ายกลับ Standard เมื่อมีการเข้าถึงได้"
           ]
         },
         {
@@ -406,7 +420,10 @@ const topic: Topic = {
         {
           "type": "bulletList",
           "items": [
-            "**Encryption at rest** ด้วย **AWS KMS (AES-256)**: default ใช้ key `aws/elasticfilesystem` หรือเลือก customer managed key ได้. **ต้องเปิดตอนสร้างเท่านั้น** ไม่สามารถเปลี่ยนภายหลังได้ (ต้อง replicate ไป file system ใหม่ที่เข้ารหัส)",
+            "**Encryption at rest** ด้วย **AWS KMS (AES-256)**: default ใช้ key `aws/elasticfilesystem` หรือเลือก customer managed key ได้",
+            "ต้องเปิด encryption at rest **ตอนสร้างเท่านั้น** เปลี่ยนภายหลังไม่ได้ (ต้อง replicate ไป file system ใหม่ที่เข้ารหัส)",
+            "**Encryption in transit** (เข้ารหัสระหว่าง client กับ EFS ด้วย TLS) เปิดเป็น mount option: ใช้ EFS mount helper (`amazon-efs-utils`) กับ option `tls` แล้ว NFS traffic ทั้งหมดจะผ่าน TLS connection",
+            "บังคับทุก client ให้ใช้ TLS ได้ด้วย **file system policy** ที่ deny เมื่อ `aws:SecureTransport` เป็น false (client ที่ mount แบบไม่ใช้ TLS จะเข้าไม่ได้)",
             "**เข้าถึงผ่าน NFS (พอร์ต 2049)** ควบคุมด้วย **Security Group** ของ mount target และ IAM policy",
             "**Regional** (แนะนำ): ข้อมูลกระจายหลาย AZ ทนต่อการล่มของ AZ  |  **One Zone**: เก็บใน AZ เดียว ราคาถูกกว่า เหมาะกับ dev/backup"
           ]

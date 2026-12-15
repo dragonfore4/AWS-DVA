@@ -17,7 +17,11 @@ const topic: Topic = {
       "blocks": [
         {
           "type": "paragraph",
-          "text": "ในระบบกระจาย (distributed system) เราไม่อยากให้ service ต่างๆ เรียกกันแบบ **synchronous** ตรงๆ เพราะถ้า service ปลายทางช้าหรือล่ม จะลามมาทำให้ต้นทางพังตาม **Decoupling** คือการแยก application components ออกจากกันเพื่อให้แต่ละส่วน scale และล้มเหลวได้อย่างอิสระ AWS มี 3 บริการหลักสำหรับเรื่องนี้: **SQS** (queue), **SNS** (pub/sub), และ **Kinesis** (streaming)"
+          "text": "ถ้า service A เรียก service B แบบ **synchronous** (ส่งไปแล้วต้องรอคำตอบ) แล้ว B ช้าหรือล่ม A ก็จะค้างหรือพังตามไปด้วย ตัวอย่าง: เว็บสั่งซื้อรอระบบตัดสต็อกตอบกลับ ถ้าระบบสต็อกล่ม ลูกค้าก็สั่งซื้อไม่ได้"
+        },
+        {
+          "type": "paragraph",
+          "text": "**Decoupling** คือการแยกส่วนต่างๆ ให้ไม่ต้องรอกัน แต่ละส่วนจึง scale และล้มเหลวได้อย่างอิสระ AWS มี 3 บริการหลักสำหรับเรื่องนี้: **SQS** (queue), **SNS** (pub/sub) และ **Kinesis** (streaming)"
         },
         {
           "type": "bulletList",
@@ -106,7 +110,7 @@ const topic: Topic = {
       "blocks": [
         {
           "type": "paragraph",
-          "text": "**SQS Access Policy** คือ **resource-based policy** (JSON) ที่ผูกกับ queue เหมือน S3 bucket policy ใช้ในสามกรณีหลัก: (1) **cross-account access** ให้ account อื่นส่ง/รับ message, (2) ให้ **AWS service** (S3, SNS, EventBridge) เขียน message เข้า queue, และ (3) จำกัดเงื่อนไข เช่น IP หรือ `aws:SourceArn` ถ้า user/role อยู่ **account เดียวกับ queue** ใช้แค่ IAM policy ก็พอ ไม่ต้องมี queue policy"
+          "text": "**SQS Access Policy** คือ **resource-based policy** (JSON) ที่ผูกกับ queue เหมือน S3 bucket policy ใช้ใน 3 กรณี: (1) **cross-account access** — ให้ account อื่นส่ง/รับ message (2) ให้ **AWS service** (S3, SNS, EventBridge) เขียน message เข้า queue (3) ใส่เงื่อนไข เช่น IP หรือ `aws:SourceArn` แต่ถ้า user/role อยู่ใน **account เดียวกับ queue** ใช้แค่ IAM policy ก็พอ ไม่ต้องมี queue policy"
         },
         {
           "type": "heading",
@@ -149,7 +153,7 @@ const topic: Topic = {
       "blocks": [
         {
           "type": "paragraph",
-          "text": "เมื่อ consumer ดึง message ไป SQS จะซ่อน message นั้นชั่วคราวไม่ให้ consumer อื่นเห็น ระยะเวลานี้คือ **visibility timeout** (ค่า default 30 วินาที, ตั้งได้ 0 วินาที ถึง 12 ชั่วโมง) ถ้า consumer ประมวลผลเสร็จและลบ message ก่อนหมดเวลา ก็จบ แต่ถ้าหมดเวลาก่อน message จะกลับมา visible และอาจถูกประมวลผลซ้ำ"
+          "text": "เมื่อ consumer ดึง message ไป SQS จะซ่อน message นั้นชั่วคราว consumer ตัวอื่นจึงมองไม่เห็น เวลาที่ซ่อนนี้คือ **visibility timeout** (default 30 วินาที ตั้งได้ 0 วินาที ถึง 12 ชั่วโมง) แล้วเกิดได้ 2 กรณี: (1) consumer ทำเสร็จและลบ message ก่อนหมดเวลา — จบ (2) ทำไม่ทันจนหมดเวลา — message กลับมา visible และอาจถูกประมวลผลซ้ำ"
         },
         {
           "type": "bulletList",
@@ -174,7 +178,7 @@ const topic: Topic = {
       "blocks": [
         {
           "type": "paragraph",
-          "text": "**Dead Letter Queue (DLQ)** คือ queue สำรองที่รับ message ซึ่งประมวลผลล้มเหลวซ้ำหลายครั้ง โดยตั้ง **redrive policy** ที่ source queue กำหนด **maxReceiveCount** เมื่อ ReceiveCount ของ message เกินค่านี้ SQS จะย้าย message ไป DLQ เพื่อแยกออกมาวิเคราะห์ ภายหลังใช้ **redrive feature** ส่งกลับ source queue ได้"
+          "text": "**Dead Letter Queue (DLQ)** คือ queue สำรองสำหรับ message ที่ประมวลผลล้มเหลวซ้ำๆ วิธีตั้ง: ใส่ **redrive policy** ที่ source queue พร้อมค่า **maxReceiveCount** (เช่น 5) ถ้า message ถูกรับไปแล้วเกินจำนวนนี้ (SQS นับด้วย ReceiveCount) SQS จะย้าย message ไป DLQ ให้เรามาหาสาเหตุทีหลัง เมื่อแก้โค้ดแล้ว ใช้ **redrive feature** ส่ง message กลับ source queue ได้"
         },
         {
           "type": "bulletList",
@@ -205,7 +209,11 @@ const topic: Topic = {
       "blocks": [
         {
           "type": "paragraph",
-          "text": "SQS message มีขนาดสูงสุด **1 MiB** (AWS ขยายจาก **256 KB** เป็น 1 MiB เมื่อ ส.ค. 2025 ทั้ง Standard และ FIFO และ Lambda event source mapping รองรับ 1 MiB แล้ว — **ข้อสอบ/เนื้อหาเก่าอาจยังบอก 256 KB**) ถ้าต้องส่ง payload ใหญ่กว่านั้น คำตอบยังคงเป็น **SQS Extended Client Library** (Java) ที่เก็บ payload จริงไว้ใน **S3** แล้วส่งเฉพาะ reference/metadata ผ่าน queue (รองรับได้ถึง **2 GB**)"
+          "text": "SQS message ใหญ่สุด **1 MiB** (AWS ขยายจาก **256 KB** เมื่อ ส.ค. 2025 ทั้ง Standard และ FIFO และ Lambda event source mapping รองรับ 1 MiB แล้ว — **ข้อสอบ/เนื้อหาเก่าอาจยังบอก 256 KB**)"
+        },
+        {
+          "type": "paragraph",
+          "text": "ถ้า payload ใหญ่กว่านั้น คำตอบยังคงเป็น **SQS Extended Client Library** (Java) วิธีคิดง่ายๆ: เก็บข้อมูลจริงไว้ใน **S3** แล้วส่งเฉพาะ reference (ตัวชี้ไปหาไฟล์ใน S3) ผ่าน queue รองรับได้ถึง **2 GB**"
         },
         {
           "type": "heading",
@@ -239,7 +247,7 @@ const topic: Topic = {
       "blocks": [
         {
           "type": "paragraph",
-          "text": "**SNS** เป็น pub/sub: producer **publish** message ไปยัง **topic** ครั้งเดียว แล้ว SNS **push** ไปยังทุก **subscription** ที่ subscribe กับ topic นั้น subscriber อาจเป็น SQS, Lambda, HTTP/S endpoint, email, SMS, mobile push หนึ่ง topic รองรับ subscriptions จำนวนมาก"
+          "text": "**SNS** เป็น pub/sub: producer **publish** message ไปยัง **topic** ครั้งเดียว แล้ว SNS **push** สำเนาไปให้ทุก **subscription** ของ topic นั้น (เหมือนส่งข่าวเข้ากลุ่ม ทุกคนในกลุ่มได้รับ) subscriber เป็นได้ทั้ง SQS, Lambda, Amazon Data Firehose, HTTP/S endpoint, email, SMS และ mobile push และ topic หนึ่งมี subscription ได้จำนวนมาก"
         },
         {
           "type": "heading",
@@ -271,7 +279,7 @@ const topic: Topic = {
             "**Subscriptions ต่อ topic** — Standard สูงสุด **12,500,000**, FIFO เพียง **100**",
             "**ขนาด message** — default 256 KiB และปรับเพิ่มได้ถึง 1 MiB ผ่าน attribute `MaximumMessageSize` ของ topic",
             "**ข้าม Region** — SNS topic ส่งไปยัง **SQS queue หรือ Lambda function ใน Region อื่น** ได้ โดยคำสั่ง subscribe ต้องรันใน Region ที่ topic อยู่",
-            "ถ้า topic หรือ queue อยู่ใน **opt-in Region** (เช่น `ap-east-1`, `af-south-1`) ต้องแก้ principal ใน queue policy จาก `sns.amazonaws.com` เป็น `sns.<region>.amazonaws.com` ของ Region นั้น"
+            "ถ้า topic หรือ queue อยู่ใน **opt-in Region** (Region ที่ต้องเปิดใช้เองก่อน เช่น `ap-east-1`, `af-south-1`) ให้แก้ principal ใน queue policy จาก `sns.amazonaws.com` เป็น `sns.<region>.amazonaws.com` ของ Region นั้น"
           ]
         }
       ]
@@ -283,7 +291,15 @@ const topic: Topic = {
       "blocks": [
         {
           "type": "paragraph",
-          "text": "**SNS FIFO topic** ให้ทั้ง **ordering** และ **deduplication** เหมือน SQS FIFO ใช้ **MessageGroupId** และ deduplication id (หรือ content-based dedup) subscriber ที่รักษาลำดับและ dedup ได้ตลอดเส้นทางคือ **SQS FIFO queue** ส่วน **SQS standard queue** ก็ subscribe FIFO topic ได้ (ตั้งแต่ ก.ย. 2023 — เดิมได้เฉพาะ FIFO queue) แต่จะไม่รักษาลำดับและอาจได้ข้อความซ้ำ ทั้งนี้ subscribe Lambda/HTTP/email โดยตรงไม่ได้"
+          "text": "**SNS FIFO topic** ให้ทั้ง **ordering** และ **deduplication** เหมือน SQS FIFO โดยใช้ **MessageGroupId** และ deduplication id (หรือ content-based dedup)"
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            "subscriber ที่รักษาลำดับและ dedup ได้ตลอดทาง คือ **SQS FIFO queue**",
+            "**SQS standard queue** ก็ subscribe FIFO topic ได้ (ตั้งแต่ ก.ย. 2023 — เดิมได้เฉพาะ FIFO queue) แต่จะ **ไม่รักษาลำดับ** และอาจได้ข้อความซ้ำ",
+            "subscribe Lambda/HTTP/email โดยตรงไม่ได้"
+          ]
         },
         {
           "type": "heading",
@@ -291,7 +307,7 @@ const topic: Topic = {
         },
         {
           "type": "paragraph",
-          "text": "แต่ละ subscription สามารถมี **filter policy** (JSON) เพื่อรับเฉพาะ message ที่ตรงเงื่อนไข โดย default ตรวจจาก **message attributes** (ตั้ง FilterPolicyScope เป็น MessageBody เพื่อตรวจ body ได้) ช่วยให้ใช้ topic เดียวแต่แยกการรับของแต่ละ subscriber แทนการสร้างหลาย topic"
+          "text": "แต่ละ subscription ใส่ **filter policy** (JSON) ได้ เพื่อรับเฉพาะ message ที่ตรงเงื่อนไข ตัวอย่าง: queue หนึ่งรับเฉพาะ order ที่สถานะ `placed` อีก queue รับเฉพาะ `cancelled` จาก topic เดียวกัน (subscription ที่ไม่มี filter policy จะได้ทุก message) โดย default จะตรวจจาก **message attributes** (ตั้ง `FilterPolicyScope` เป็น `MessageBody` เพื่อตรวจ body แทน) วิธีนี้ง่ายกว่าการสร้างหลาย topic"
         },
         {
           "type": "code",
@@ -313,7 +329,7 @@ const topic: Topic = {
       "blocks": [
         {
           "type": "paragraph",
-          "text": "**Kinesis Data Streams** ใช้ ingest streaming data ปริมาณมหาศาลแบบ real-time ข้อมูลถูกแบ่งเป็น **shards** producer ส่ง record พร้อม **partition key** ซึ่งถูก hash เพื่อกำหนด shard ปลายทาง record ที่มี partition key เดียวกันจะไปอยู่ shard เดียวกันและรักษา **ordering** ภายใน shard นั้น (เรียงด้วย sequence number ที่ Kinesis กำหนดให้)"
+          "text": "**Kinesis Data Streams** ใช้รับ streaming data ปริมาณมากแบบ real-time ข้อมูลถูกแบ่งเป็น **shards** (ช่องทางย่อยของ stream) producer ส่ง record พร้อม **partition key** แล้ว Kinesis เอา key ไป hash เพื่อเลือก shard ดังนั้น record ที่ key เดียวกันจะไปอยู่ shard เดียวกัน และเรียงลำดับ (**ordering**) กันภายใน shard นั้น โดยใช้ sequence number ที่ Kinesis ใส่ให้"
         },
         {
           "type": "bulletList",
@@ -387,9 +403,11 @@ const topic: Topic = {
           "type": "bulletList",
           "items": [
             "**On-demand scale อย่างไร** — stream รองรับ write throughput ได้ถึง **2 เท่าของ peak สูงสุดใน 30 วันที่ผ่านมา** และปรับ capacity ขึ้นอัตโนมัติเมื่อมี peak ใหม่ (เช่น peak เดิม 40 MB/s รับได้ถึง 80 MB/s)",
-            "ถ้า traffic พุ่งเกิน **2 เท่าของ peak เดิมภายใน 15 นาที** อาจโดน throttle ประมาณ 15 นาที ต้อง **retry** request ที่ถูกปฏิเสธ",
-            "On-demand แบ่ง shard เมื่อ traffic เกิน 500 KB/s ต่อ shard แต่ **ไม่แยก hash key ที่หนักเป็นพิเศษ** ถ้า partition key กระจุกมากให้ใช้ **provisioned** ที่ split shard ละเอียดได้",
-            "สลับ provisioned กับ on-demand ได้ **2 ครั้งต่อ 24 ชั่วโมง** ต่อ stream โดยไม่กระทบ producer/consumer และ shard count เดิมถูกคงไว้ตอนสลับ"
+            "ถ้า traffic พุ่งเกิน **2 เท่าของ peak เดิมภายใน 15 นาที** อาจโดน throttle ประมาณ 15 นาที ให้ **retry** request ที่ถูกปฏิเสธ",
+            "On-demand จะแบ่ง shard เมื่อ traffic เกิน 500 KB/s ต่อ shard",
+            "แต่ On-demand **แยก hash key ที่หนักเป็นพิเศษไม่ได้** ถ้า partition key กระจุกมาก ให้ใช้ **provisioned** ซึ่ง split shard ละเอียดได้",
+            "สลับ provisioned กับ on-demand ได้ **2 ครั้งต่อ 24 ชั่วโมง** ต่อ stream โดยไม่กระทบ producer/consumer",
+            "ตอนสลับ จำนวน shard เดิมจะถูกคงไว้ก่อน"
           ]
         },
         {
@@ -412,14 +430,15 @@ const topic: Topic = {
       "blocks": [
         {
           "type": "paragraph",
-          "text": "**Amazon Data Firehose** (ชื่อเดิม Kinesis Data Firehose — ข้อสอบเก่าอาจใช้ชื่อนี้) เป็น fully managed service สำหรับโหลด streaming data ไปยังปลายทางแบบ **near-real-time** (ไม่ใช่ real-time แท้) เพราะมี buffering ตาม **buffer size** หรือ **buffer interval** ไม่ต้องบริหาร shard และ **ไม่เก็บข้อมูลถาวร** (no storage/replay ต่างจาก Data Streams)"
+          "text": "**Amazon Data Firehose** (ชื่อเดิม Kinesis Data Firehose — ข้อสอบเก่าอาจใช้ชื่อนี้) เป็นบริการ fully managed ที่รับ streaming data แล้วส่งต่อไปปลายทางให้ ทำงานแบบ **near-real-time** (ไม่ใช่ real-time แท้) เพราะจะพักข้อมูลใน buffer จนครบ **buffer size** หรือ **buffer interval** ก่อนส่ง ไม่ต้องบริหาร shard และ **ไม่เก็บข้อมูลถาวร** (อ่านย้อนหลัง/replay ไม่ได้ ต่างจาก Data Streams)"
         },
         {
           "type": "bulletList",
           "items": [
             "Destinations: **Amazon S3**, **Amazon Redshift** (ผ่าน S3), **Amazon OpenSearch**, **Splunk**, และ HTTP endpoints/third-party",
             "รองรับ data transformation ด้วย **Lambda** และแปลงรูปแบบ (เช่น เป็น Parquet/ORC) ก่อนเขียนลง S3",
-            "จ่ายตามปริมาณข้อมูลที่ส่ง (pay-as-you-go) ไม่มี provisioning capacity"
+            "จ่ายตามปริมาณข้อมูลที่ส่ง (pay-as-you-go) ไม่มี provisioning capacity",
+            "**SNS → Firehose → S3**: subscribe Firehose delivery stream เข้ากับ SNS topic เพื่อเก็บข้อความของ topic ลง S3/Redshift/OpenSearch ถาวรได้ (ดูหัวข้อ SNS ด้านบน)"
           ]
         },
         {
@@ -615,7 +634,9 @@ const topic: Topic = {
           "type": "bulletList",
           "items": [
             "ตั้ง **visibility timeout ของ queue = อย่างน้อย 6 เท่าของ timeout ฟังก์ชัน** (บวก batch window)",
-            "**Standard queue**: Lambda เริ่ม **5 batch พร้อมกัน** แล้วเพิ่มได้ถึง **300 concurrent invokes ต่อนาที** สูงสุด **1,250** (ใช้ **provisioned mode** ถ้าต้องมากกว่านั้น) และตั้ง **Maximum concurrency** จำกัดได้  |  **FIFO**: scale ตามจำนวน **message group** ที่ active"
+            "**Standard queue**: Lambda เริ่มที่ **5 batch พร้อมกัน** แล้วเพิ่มได้ถึง **300 concurrent invokes ต่อนาที** สูงสุด **1,250**",
+            "ถ้าต้องการมากกว่านั้นใช้ **provisioned mode**; ถ้าอยากจำกัดไม่ให้ Lambda ดึงเร็วเกินไป ตั้ง **Maximum concurrency**",
+            "**FIFO queue**: scale ตามจำนวน **message group** ที่ active"
           ]
         },
         {
@@ -632,6 +653,87 @@ const topic: Topic = {
         }
       ],
       "no": "14"
+    },
+    {
+      "id": "sns-delivery-retries-dlq",
+      "no": "15",
+      "title": "SNS Delivery Retries, DLQ และ Raw Message Delivery",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "text": "ถ้า SNS ส่ง message ไปหา subscriber ไม่สำเร็จ SNS จะ **retry** ตาม **delivery policy** ของ protocol นั้น ถ้าลองครบแล้วยังไม่สำเร็จ message จะถูกทิ้ง **เว้นแต่** เราตั้ง DLQ ไว้ที่ subscription"
+        },
+        {
+          "type": "comparison",
+          "headers": [
+            "Endpoint",
+            "จำนวนครั้งที่ลอง",
+            "ปรับ policy เองได้ไหม"
+          ],
+          "rows": [
+            [
+              "SQS, Lambda",
+              "100,015 ครั้ง ภายใน 23 วัน",
+              "ไม่ได้"
+            ],
+            [
+              "Email (SMTP), SMS, mobile push",
+              "50 ครั้ง ภายใน 6 ชั่วโมง",
+              "ไม่ได้"
+            ],
+            [
+              "HTTP/S",
+              "ตาม policy ที่เราตั้ง (รวมเวลา retry ไม่เกิน 3,600 วินาที)",
+              "ได้ (ระดับ topic หรือ subscription)"
+            ]
+          ]
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            "delivery policy มี 4 ช่วง: ลองทันทีไม่รอ → ลองแบบเว้นระยะสั้น (pre-backoff) → เว้นระยะเพิ่มขึ้นเรื่อยๆ (backoff) → เว้นระยะคงที่ (post-backoff)",
+            "HTTP/S จะ retry เฉพาะ error **5xx** และ **429** ส่วน error อื่นถือว่าล้มเหลวถาวร ไม่ retry",
+            "ถ้า endpoint ถูกลบหรือ policy ของ endpoint ปิดกั้น SNS (client-side error) SNS จะ **ไม่ retry**"
+          ]
+        },
+        {
+          "type": "heading",
+          "text": "SNS Dead-Letter Queue"
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            "DLQ ของ SNS คือ **SQS queue** ที่เก็บ message ซึ่งส่งไม่สำเร็จ ไว้ให้วิเคราะห์หรือประมวลผลใหม่",
+            "ผูกกับ **subscription** (ไม่ใช่ที่ topic) เพราะการส่งเกิดที่ระดับ subscription จึงรู้ว่า message ส่งหา endpoint ไหนไม่ได้",
+            "ตั้งผ่าน **redrive policy** ที่ระบุ `deadLetterTargetArn`",
+            "subscription กับ DLQ ต้องอยู่ใน **account และ Region เดียวกัน**",
+            "FIFO topic ใช้ DLQ แบบ **SQS FIFO**; standard topic ใช้ standard queue",
+            "แนะนำตั้ง retention ของ DLQ เป็น 14 วัน เพื่อให้มีเวลาตรวจสอบ"
+          ]
+        },
+        {
+          "type": "heading",
+          "text": "Raw Message Delivery"
+        },
+        {
+          "type": "paragraph",
+          "text": "ปกติ (default) SNS ห่อ message ของเราไว้ใน JSON envelope ที่มี field เพิ่ม เช่น `Type`, `MessageId`, `TopicArn`, `Timestamp` ถ้าไม่อยากให้ subscriber ต้องแกะ envelope ให้เปิด **raw message delivery** แล้ว subscriber จะได้รับเฉพาะ message ต้นฉบับ"
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            "เปิดโดยตั้ง subscription attribute **`RawMessageDelivery` = `true`** (ผ่าน `SetSubscriptionAttributes`)",
+            "ใช้ได้กับ subscription แบบ **SQS, HTTP/S และ Amazon Data Firehose**",
+            "ถ้าเปิดกับ SQS แล้วส่ง message attributes เกิน 10 ตัว SNS จะทิ้ง message นั้น (ถือเป็น client-side error)"
+          ]
+        },
+        {
+          "type": "callout",
+          "variant": "tip",
+          "title": "Tips สำหรับการสอบ",
+          "body": "เจอโจทย์ \"consumer ของ SQS ที่ subscribe SNS ได้ JSON ที่มี `Type`, `MessageId` ห่อมาด้วย อยากได้เฉพาะ message เดิม\" ตอบ **เปิด RawMessageDelivery**; เจอ \"message ที่ SNS ส่งไม่สำเร็จหายไป\" ตอบ **ตั้ง DLQ ที่ subscription**"
+        }
+      ]
     }
   ],
   "questions": [

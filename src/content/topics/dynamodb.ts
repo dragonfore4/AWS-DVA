@@ -17,11 +17,11 @@ const topic: Topic = {
       "blocks": [
         {
           "type": "paragraph",
-          "text": "**Amazon DynamoDB** เป็น **fully managed**, **serverless**, **NoSQL** database ที่ AWS ดูแลให้ทั้งหมด ไม่ต้องจัดการ server เอง สามารถ scale ได้ในระดับ massive (millions of requests per second, trillions of rows, 100s of TB storage) มี performance ระดับ **single-digit millisecond** latency ที่สม่ำเสมอ"
+          "text": "**Amazon DynamoDB** เป็น **fully managed**, **serverless**, **NoSQL** database. AWS ดูแลให้ทั้งหมด เราไม่ต้องจัดการ server เอง. scale ได้ระดับใหญ่มาก (millions of requests per second, trillions of rows, 100s of TB storage). ตอบเร็วสม่ำเสมอ ระดับ **single-digit millisecond**"
         },
         {
           "type": "paragraph",
-          "text": "DynamoDB เป็นแบบ **key-value** และ **document** model ข้อมูลถูก replicate ข้าม **3 Availability Zones (AZ)** โดยอัตโนมัติ ทำให้มี **high availability** และ durability สูง รวมเข้ากับ IAM สำหรับ security/authorization/administration ได้ดี และมีต้นทุนต่ำพร้อม auto scaling"
+          "text": "DynamoDB เก็บข้อมูลแบบ **key-value** (ใช้ key หาค่า) และ **document** (เก็บ JSON ซ้อนกันได้). ข้อมูลถูก copy ไป **3 Availability Zones (AZ)** อัตโนมัติ จึง **available** และทนทานสูง. คุมสิทธิ์ด้วย IAM ได้โดยตรง และมี auto scaling ช่วยคุมต้นทุน"
         },
         {
           "type": "heading",
@@ -51,7 +51,7 @@ const topic: Topic = {
       "blocks": [
         {
           "type": "paragraph",
-          "text": "DynamoDB ประกอบด้วย **Tables** แต่ละ table มี **Primary Key** (ต้องกำหนดตอนสร้างและเปลี่ยนไม่ได้) แต่ละ table มี **Items** (เทียบเท่า rows) จำนวนไม่จำกัด และแต่ละ item มี **Attributes** (เทียบเท่า columns) ที่สามารถเพิ่มได้ตลอดเวลา และเป็น **null** ได้"
+          "text": "DynamoDB ประกอบด้วย **Tables**. แต่ละ table มี **Primary Key** ซึ่งต้องกำหนดตอนสร้างและเปลี่ยนทีหลังไม่ได้. ใน table มี **Items** (เหมือน row) ได้ไม่จำกัดจำนวน. แต่ละ item มี **Attributes** (เหมือน column) เพิ่มได้ตลอดเวลา และเป็น **null** ได้"
         },
         {
           "type": "callout",
@@ -71,7 +71,7 @@ const topic: Topic = {
         {
           "type": "subCard",
           "title": "2) Partition Key + Sort Key (Composite)",
-          "desc": "Primary key เป็น 2 attributes รวมกัน เช่น User_ID (partition) + Game_Timestamp (sort) ค่า combination ต้อง **unique** สำหรับแต่ละ item ข้อมูลถูก group ตาม partition key และ sort เรียงตาม sort key. Sort key เดิมเรียกว่า Range key"
+          "desc": "Primary key ประกอบจาก 2 attributes เช่น User_ID (partition) + Game_Timestamp (sort). **คู่ของสองค่า** ต้อง unique ต่อ item (partition key ซ้ำกันได้ ถ้า sort key ต่างกัน). ข้อมูลที่ partition key เดียวกันอยู่รวมกลุ่ม และเรียงตาม sort key. Sort key เดิมเรียกว่า Range key"
         },
         {
           "type": "heading",
@@ -105,12 +105,12 @@ const topic: Topic = {
         {
           "type": "subCard",
           "title": "Provisioned Mode (default)",
-          "desc": "ระบุ **RCU (Read Capacity Units)** และ **WCU (Write Capacity Units)** ล่วงหน้า จ่ายตาม capacity ที่ provision ไว้ รองรับ **Auto Scaling** เพื่อปรับ throughput ตามโหลด และสามารถใช้ **Burst Capacity** ชั่วคราว ถ้าเกินจะเจอ ProvisionedThroughputExceededException. เหมาะกับ workload ที่คาดการณ์ได้ ราคาถูกกว่าเมื่อ traffic สม่ำเสมอ"
+          "desc": "เรากำหนด **RCU (Read Capacity Units)** และ **WCU (Write Capacity Units)** ล่วงหน้า และจ่ายตามที่กำหนด. เปิด **Auto Scaling** ให้ปรับตามโหลดได้. เกินนิดหน่อยชั่วคราวได้ด้วย **Burst Capacity** แต่ถ้าเกินมากจะเจอ ProvisionedThroughputExceededException. เหมาะกับ workload ที่คาดการณ์ได้ และถูกกว่าเมื่อ traffic สม่ำเสมอ"
         },
         {
           "type": "subCard",
           "title": "On-Demand Mode",
-          "desc": "Read/Write scale ขึ้นลงอัตโนมัติตาม workload ไม่ต้องวางแผน capacity จ่ายตามที่ใช้จริง (per request) หน่วยเป็น **RRU/WRU (Read/Write Request Units)** ไม่มี throttling จาก capacity ราคาแพงกว่า provisioned ราว 2.5 เท่า เหมาะกับ traffic ที่ **unpredictable/spiky** หรือ workload ใหม่ที่ไม่รู้ pattern"
+          "desc": "scale ขึ้นลงเองตาม workload ไม่ต้องวางแผน capacity. จ่ายตามจำนวน request จริง หน่วยคือ **RRU/WRU (Read/Write Request Units)**. ไม่ถูก throttle จาก capacity. แพงกว่า provisioned ราว 2.5 เท่า. เหมาะกับ traffic ที่ **unpredictable/spiky** หรือ workload ใหม่ที่ยังไม่รู้ pattern"
         },
         {
           "type": "comparison",
@@ -241,7 +241,8 @@ const topic: Topic = {
           "items": [
             "**PutItem**: สร้าง item ใหม่ หรือ **แทนที่ทั้ง item** ถ้า primary key เดิมมีอยู่ (ใช้ WCU)",
             "**UpdateItem**: แก้ **เฉพาะ attribute** ของ item ที่มีอยู่ หรือสร้าง item ใหม่ถ้ายังไม่มี (upsert) รองรับ **Atomic Counter**",
-            "**DeleteItem**: ลบ item เดียว (เลือกใส่ condition ได้) | **DeleteTable**: ลบทั้ง table เร็วกว่า DeleteItem ทีละตัวมาก"
+            "**DeleteItem**: ลบ item เดียว (เลือกใส่ condition ได้) | **DeleteTable**: ลบทั้ง table เร็วกว่า DeleteItem ทีละตัวมาก",
+            "ถ้าเพิ่งสร้าง table แล้วเขียนทันที อาจได้ **ResourceNotFoundException** เพราะ table ยังไม่เป็น **ACTIVE** (ยังเป็น CREATING) -> เรียก `DescribeTable` เช็กซ้ำจน status เป็น ACTIVE ก่อนค่อยเขียน"
           ]
         },
         {
@@ -263,7 +264,9 @@ const topic: Topic = {
           "type": "bulletList",
           "items": [
             "**Query** ดึง items ตาม **partition key value** (ต้องระบุ =) และ optional sort key condition (=, <, <=, >, >=, between, begins_with)",
-            "**FilterExpression**: กรองผลลัพธ์ **ฝั่ง server หลังจาก Query อ่านข้อมูลเสร็จ แต่ก่อนส่งกลับมาหาเรา** ใช้ได้เฉพาะ **non-key attributes** (ห้ามใส่ partition key / sort key ใน filter) และ **ไม่ลด RCU ที่ใช้** เพราะ filter หลังอ่านแล้ว ส่วนข้อจำกัด 1 MB นับก่อน filter",
+            "**FilterExpression**: คัดผลลัพธ์ที่ server หลัง Query อ่านเสร็จ ก่อนส่งกลับมาหาเรา",
+            "FilterExpression ใช้ได้เฉพาะ **non-key attributes** (ห้ามใส่ partition key / sort key)",
+            "FilterExpression **ไม่ลด RCU** เพราะ filter ทำหลังอ่านแล้ว และข้อจำกัด 1 MB นับก่อน filter",
             "Query มีประสิทธิภาพดีกว่า Scan มาก เพราะอ่านเฉพาะ partition ที่เกี่ยวข้อง",
             "Query ได้สูงสุด 1 MB ของข้อมูลต่อครั้ง ใช้ **pagination** เพื่ออ่านต่อ"
           ]
@@ -288,8 +291,11 @@ const topic: Topic = {
         {
           "type": "bulletList",
           "items": [
-            "**BatchGetItem**: อ่านได้สูงสุด **100 items** และ **16 MB** ต่อ call (ข้ามหลาย table ได้) ถ้าเกินหรือโดน throttle จะคืนผลบางส่วนพร้อม **UnprocessedKeys** ให้ retry ส่วนที่เหลือ (ขอเกิน 100 items -> `ValidationException`)",
-            "**BatchWriteItem**: **PutRequest / DeleteRequest** สูงสุด **25 requests** และ **16 MB** ต่อ call, แต่ละ item ไม่เกิน **400 KB** ทำ **UpdateItem ไม่ได้**, ทำหลาย operation กับ item เดียวกันใน batch เดียวไม่ได้ ส่วนที่ทำไม่สำเร็จจะอยู่ใน **UnprocessedItems** ต้อง retry ด้วย **exponential backoff**",
+            "**BatchGetItem**: อ่านได้สูงสุด **100 items** และ **16 MB** ต่อ call (ข้ามหลาย table ได้). ขอเกิน 100 items -> `ValidationException`",
+            "ถ้า BatchGetItem เกินขนาดหรือโดน throttle จะคืนผลเท่าที่ทำได้ พร้อม **UnprocessedKeys** ให้เรา retry ส่วนที่เหลือ",
+            "**BatchWriteItem**: ส่ง **PutRequest / DeleteRequest** ได้สูงสุด **25 requests** และ **16 MB** ต่อ call, แต่ละ item ไม่เกิน **400 KB**",
+            "BatchWriteItem **UpdateItem ไม่ได้** และห้ามมีหลาย operation กับ item เดียวกันใน batch เดียว",
+            "ส่วนที่ทำไม่สำเร็จจะอยู่ใน **UnprocessedItems** ให้ retry ด้วย **exponential backoff** (รอนานขึ้นเรื่อย ๆ ทุกครั้งที่ลองใหม่)",
             "Batch **ไม่ใช่ transaction**: บาง item อาจสำเร็จ บาง item ล้มเหลว (ถ้าต้อง all-or-nothing ใช้ **TransactWriteItems**)"
           ]
         },
@@ -340,7 +346,7 @@ const topic: Topic = {
         },
         {
           "type": "paragraph",
-          "text": "**Atomic Counter** ใช้ UpdateItem กับ **UpdateExpression** แบบ ADD (เช่น SET attr = attr + :val) เพื่อเพิ่ม/ลดค่า number attribute แบบ atomic โดยไม่ต้องอ่านก่อน เหมาะกับ use case เช่น นับจำนวน website visits, view count ทำงานได้แม้มี concurrent updates"
+          "text": "**Atomic Counter** คือตัวนับที่บวก/ลบค่าได้ถูกต้อง แม้หลายคนเขียนพร้อมกัน. ใช้ UpdateItem กับ **UpdateExpression** เช่น `SET attr = attr + :val` โดยไม่ต้องอ่านค่าก่อน. ตัวอย่างงาน: นับจำนวนคนเข้าเว็บ (website visits) หรือ view count"
         },
         {
           "type": "code",
@@ -458,7 +464,7 @@ const topic: Topic = {
         },
         {
           "type": "paragraph",
-          "text": "**Optimistic Locking** ใช้ **version number attribute** เพื่อให้แน่ใจว่า item ไม่ถูกแก้โดยคนอื่นก่อนที่เราจะ update/delete. แต่ละ write จะตรวจว่า version ตรงกับที่อ่านมาหรือไม่ (ใช้ ConditionExpression เทียบ version) ถ้าตรงจึงเขียนและเพิ่ม version ขึ้น 1 ถ้าไม่ตรงแสดงว่ามีคนแก้ไปแล้ว -> เขียนล้มเหลว"
+          "text": "**Optimistic Locking** ใช้ **version number attribute** เพื่อเช็กว่า item ยังไม่ถูกคนอื่นแก้ ก่อนเรา update/delete. ตัวอย่าง: A และ B อ่าน item ที่ version = 1 พร้อมกัน. A เขียนก่อน: version ตรง จึงสำเร็จและ version กลายเป็น 2. B เขียนทีหลัง: version ไม่ตรงแล้ว จึงล้มเหลว. วิธีเช็กคือใส่ ConditionExpression เทียบ version"
         },
         {
           "type": "bulletList",
@@ -483,7 +489,7 @@ const topic: Topic = {
       "blocks": [
         {
           "type": "paragraph",
-          "text": "**DAX (DynamoDB Accelerator)** เป็น **fully managed, in-memory cache** สำหรับ DynamoDB โดยเฉพาะ ช่วยลด latency จาก milliseconds เหลือ **microseconds** สำหรับ cached reads แบบ seamless (ไม่ต้องแก้ application logic — ใช้ DAX API ที่ compatible กับ DynamoDB API)"
+          "text": "**DAX (DynamoDB Accelerator)** เป็น **fully managed, in-memory cache** ที่ทำมาสำหรับ DynamoDB โดยเฉพาะ. ลด latency ของการอ่านที่ cache ไว้จากระดับ millisecond เหลือ **microsecond**. ไม่ต้องแก้ logic ของแอป เพราะ DAX ใช้ API เดียวกับ DynamoDB (แค่ใช้ DAX client และชี้ไปที่ DAX endpoint)"
         },
         {
           "type": "bulletList",
@@ -539,7 +545,7 @@ const topic: Topic = {
         },
         {
           "type": "paragraph",
-          "text": "**DynamoDB Streams** เป็น ordered stream ของ item-level modifications (create/update/delete) ใน table ใช้สำหรับ react ต่อการเปลี่ยนแปลงแบบ real-time ข้อมูลใน stream เก็บไว้ **24 ชั่วโมง**"
+          "text": "**DynamoDB Streams** คือบันทึกการเปลี่ยนแปลงของ item ใน table (create/update/delete) เรียงตามลำดับที่เกิดขึ้น. ใช้ทำงานต่อเมื่อข้อมูลเปลี่ยนแบบ real-time เช่น ส่ง email. ข้อมูลใน stream เก็บไว้ **24 ชั่วโมง**"
         },
         {
           "type": "bulletList",
@@ -573,7 +579,9 @@ const topic: Topic = {
           "items": [
             "**Shard**: Streams ถูกแบ่งเป็น shard (จัดการอัตโนมัติ) ต่างจาก Kinesis Data Streams ที่ตั้ง shard เอง",
             "Records ที่ **ไม่ถูกเก็บย้อนหลัง** — จะเห็นเฉพาะการเปลี่ยนแปลงหลังเปิด Streams",
-            "Lambda ต้องมี IAM permission อ่าน stream (`dynamodb:GetRecords`, `GetShardIterator`, `DescribeStream`, `ListStreams`) | สำหรับเก็บนานกว่า 24 ชม. หรือ fan-out มากให้ใช้ **Kinesis Data Streams for DynamoDB**"
+            "Lambda ต้องมี IAM permission อ่าน stream: `dynamodb:GetRecords`, `GetShardIterator`, `DescribeStream`, `ListStreams`",
+            "Lambda อ่านผ่าน **Event Source Mapping** ซึ่ง **poll stream เอง** แล้วเรียก function แบบ **synchronous** พร้อม batch ของ records",
+            "ถ้าต้องเก็บนานกว่า 24 ชม. หรือมีผู้อ่านจำนวนมาก ให้ใช้ **Kinesis Data Streams for DynamoDB** (ปลายทางต่อไปยัง **Amazon Data Firehose** เพื่อส่งเข้า S3 หรือ Redshift ได้ — Firehose ชื่อเดิม Kinesis Data Firehose)"
           ]
         }
       ]
@@ -864,7 +872,8 @@ const topic: Topic = {
         {
           "type": "bulletList",
           "items": [
-            "**IAM fine-grained access**: ใช้ condition **`dynamodb:LeadingKeys`** จำกัดให้ผู้ใช้เข้าถึงเฉพาะ item ที่ partition key ตรงกับตัวเอง (ชื่อ key เป็นพหูพจน์ และต้องใช้ร่วมกับตัวปรับ **`ForAllValues`** เช่น `ForAllValues:StringEquals`)",
+            "**IAM fine-grained access**: ใช้ condition **`dynamodb:LeadingKeys`** ให้ผู้ใช้เข้าถึงเฉพาะ item ที่ partition key ตรงกับตัวเอง",
+            "ข้อควรจำ: ชื่อ key เป็นพหูพจน์ (`LeadingKeys`) และต้องใช้คู่กับ **`ForAllValues`** เช่น `ForAllValues:StringEquals`",
             "**Encryption at rest** ด้วย **KMS** (เปิดตลอด) และ **TLS** ระหว่างทาง  |  **VPC endpoint (gateway)** เพื่อเข้าถึงโดยไม่ออก internet"
           ]
         },
@@ -874,6 +883,20 @@ const topic: Topic = {
             "**Encryption at rest** มี 3 แบบ: **AWS owned key** (default, ฟรี), **AWS managed key** (`aws/dynamodb`), **customer managed key** (KMS CMK) — เปิดตลอดเวลา ปิดไม่ได้",
             "**Authentication/authorization**: IAM — ใช้ **IAM role** กับ application (ไม่ฝัง access key) | **Web Identity Federation / Cognito** ให้ mobile app เข้าถึงแบบจำกัดสิทธิ์ผ่าน `dynamodb:LeadingKeys`",
             "**CloudTrail** บันทึก API call ระดับ control plane และ data plane (ถ้าเปิด data events)"
+          ]
+        },
+        {
+          "type": "heading",
+          "text": "Resource-based Policy และการแยกข้อมูลหลาย tenant"
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            "**Resource-based policy** คือ policy ที่แนบกับ **table, index หรือ stream** โดยตรง (ต่างจาก IAM policy ที่แนบกับ user/role) บอกว่าใครทำ action อะไรกับ resource นั้นได้",
+            "ช่วยให้ให้สิทธิ์ข้าม AWS account ง่ายขึ้น และขนาด policy สูงสุด **20 KB**",
+            "ระบบมี **Block Public Access** ช่วยกันไม่ให้เผลอเปิด table เป็นสาธารณะ",
+            "**ตัวอย่าง multi-tenant** (SaaS หลายลูกค้าใช้ table เดียว): ให้ partition key ขึ้นต้นด้วย tenant ID เช่น `tenantA#order1` แล้วใช้ `dynamodb:LeadingKeys` ใน IAM policy จำกัดว่าแต่ละ tenant เห็นเฉพาะ key ที่ขึ้นต้นด้วยของตัวเอง",
+            "ระวัง: policy แบบ LeadingKeys ไม่ให้สิทธิ์ `Scan` เพราะ Scan คืนทุก item โดยไม่สนใจ key"
           ]
         }
       ]

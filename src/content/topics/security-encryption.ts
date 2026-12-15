@@ -55,7 +55,7 @@ const topic: Topic = {
       "blocks": [
         {
           "type": "paragraph",
-          "text": "**AWS KMS (Key Management Service)** คือบริการจัดการ encryption key แบบ centralized โดย AWS ดูแลความปลอดภัยและ availability ให้ จุดสำคัญคือ **KMS keys (เดิมเรียก CMK) ไม่เคยถูก export ออกจาก KMS** ทุกการเข้ารหัสต้องเรียก API ของ KMS และทุก request ถูก log ใน **CloudTrail** ทำให้ audit ได้"
+          "text": "**AWS KMS (Key Management Service)** คือบริการจัดการ encryption key แบบ centralized โดย AWS ดูแลความปลอดภัยและ availability ให้ จุดสำคัญคือ **KMS keys (เดิมเรียก CMK) ไม่เคยถูกนำออกจาก KMS**. ทุกการเข้ารหัสต้องเรียก API ของ KMS และทุก request ถูกบันทึกใน **CloudTrail** จึงตรวจสอบย้อนหลัง (audit) ได้"
         },
         {
           "type": "heading",
@@ -64,12 +64,12 @@ const topic: Topic = {
         {
           "type": "subCard",
           "title": "Symmetric KMS keys (AES-256)",
-          "desc": "ใช้ key เดียวกันทั้ง encrypt และ decrypt เป็น default ของบริการ AWS ส่วนใหญ่ คุณ **ไม่มีทางเข้าถึงตัว key แบบ plaintext** ต้องเรียกผ่าน KMS API เท่านั้น (Encrypt, Decrypt, GenerateDataKey)"
+          "desc": "ใช้ key เดียวกันทั้ง encrypt และ decrypt. เป็น default ของบริการ AWS ส่วนใหญ่. คุณ **เห็นตัว key แบบ plaintext ไม่ได้** ต้องเรียกผ่าน KMS API เท่านั้น (Encrypt, Decrypt, GenerateDataKey)"
         },
         {
           "type": "subCard",
           "title": "Asymmetric KMS keys (RSA / ECC)",
-          "desc": "เป็นคู่ **public key (encrypt/verify) + private key (decrypt/sign)** ใช้สำหรับ encrypt/decrypt หรือ sign/verify **public key download ได้** เหมาะกับกรณีที่ผู้ใช้ภายนอกอยู่นอก AWS และเรียก KMS API ไม่ได้ ส่วน private key ยังอยู่ใน KMS"
+          "desc": "เป็นคู่ **public key (encrypt/verify) + private key (decrypt/sign)** ใช้ encrypt/decrypt หรือ sign/verify. **public key โหลดไปใช้ได้**, ส่วน private key อยู่ใน KMS ตลอด. เหมาะเมื่อคนนอก AWS ต้องเข้ารหัสข้อมูลแต่เรียก KMS API ไม่ได้"
         },
         {
           "type": "callout",
@@ -188,7 +188,7 @@ const topic: Topic = {
       "blocks": [
         {
           "type": "paragraph",
-          "text": "เพราะ KMS Encrypt API จำกัดที่ **4 KB** การเข้ารหัสไฟล์ใหญ่ (เช่น 1 GB) ต้องใช้ **Envelope Encryption** คือใช้ KMS สร้าง **Data Key** แล้วเอา Data Key ไปเข้ารหัสข้อมูลจริงที่ฝั่ง client เอง ส่วน Data Key ที่ encrypted แล้วก็เก็บคู่ไปกับ ciphertext"
+          "text": "KMS Encrypt API รับข้อมูลได้แค่ **4 KB**. ถ้าจะเข้ารหัสไฟล์ใหญ่ (เช่น 1 GB) ต้องใช้ **Envelope Encryption**. ขั้นตอนสั้นๆ: ขอ **Data Key** จาก KMS -> ใช้ Data Key เข้ารหัสไฟล์เองที่ฝั่ง client -> เก็บ Data Key ที่ถูกเข้ารหัสแล้วไว้คู่กับไฟล์"
         },
         {
           "type": "heading",
@@ -216,7 +216,7 @@ const topic: Topic = {
         },
         {
           "type": "paragraph",
-          "text": "**AWS Encryption SDK** เป็น library ที่ทำ envelope encryption ให้อัตโนมัติ (มีทั้ง Java, Python, C, JavaScript และ CLI) ฟีเจอร์เด่นคือ **Data Key Caching** ที่ reuse data key เดิมแทนการเรียก GenerateNewDataKey ทุกครั้ง — ช่วย **ลดจำนวน KMS API calls (ลดค่าใช้จ่ายและเลี่ยง throttling)** แลกกับ security ที่ลดลงเล็กน้อย ควบคุมด้วย **LocalCryptoMaterialsCache** (ตั้ง max age, max bytes, max messages)"
+          "text": "**AWS Encryption SDK** เป็น library ที่ทำ envelope encryption ให้อัตโนมัติ (มีทั้ง Java, Python, C, JavaScript และ CLI) ฟีเจอร์เด่นคือ **Data Key Caching**: เก็บ data key เดิมไว้ใช้ซ้ำ แทนการขอใหม่จาก KMS ทุกครั้ง. ผลคือ **เรียก KMS น้อยลง** (ถูกลงและไม่ค่อยโดน throttle) แต่ security ลดลงเล็กน้อย เพราะ key ถูกใช้ซ้ำ. ตั้งค่าผ่าน **LocalCryptoMaterialsCache** (max age, max bytes, max messages)"
         },
         {
           "type": "code",
@@ -270,7 +270,7 @@ const topic: Topic = {
       "blocks": [
         {
           "type": "paragraph",
-          "text": "KMS มี **shared request quota** ต่อ region ต่อ account สำหรับ cryptographic operations (Encrypt, Decrypt, GenerateDataKey, ReEncrypt ฯลฯ ของ symmetric key รวมกัน) ค่า default ปัจจุบันคือ **10,000 req/s** (20,000 ใน ap-southeast-1, us-east-2 ฯลฯ และ **100,000** ใน us-east-1, us-west-2, eu-west-1) ส่วน RSA / ECC asymmetric ตั้งไว้ **1,000 req/s** เมื่อเกิน quota จะได้ error **ThrottlingException** (นับรวม request ที่ AWS service เรียกแทนคุณ เช่น S3 SSE-KMS; cross-account นับที่บัญชีผู้เรียก)"
+          "text": "KMS มี **shared request quota** (โควตาที่ใช้ร่วมกัน) ต่อ region ต่อ account สำหรับ cryptographic operations (Encrypt, Decrypt, GenerateDataKey, ReEncrypt ฯลฯ ของ symmetric key รวมกัน) ค่า default ปัจจุบันคือ **10,000 req/s** (20,000 ใน ap-southeast-1, us-east-2 ฯลฯ และ **100,000** ใน us-east-1, us-west-2, eu-west-1) ส่วน RSA / ECC asymmetric ตั้งไว้ **1,000 req/s** เมื่อเกิน quota จะได้ error **ThrottlingException** (นับรวม request ที่ AWS service เรียกแทนคุณ เช่น S3 SSE-KMS; cross-account นับที่บัญชีผู้เรียก)"
         },
         {
           "type": "bulletList",
@@ -341,7 +341,7 @@ const topic: Topic = {
       "blocks": [
         {
           "type": "paragraph",
-          "text": "**SSE-KMS** ปกติ S3 ต้องเรียก KMS (`GenerateDataKey`/`Decrypt`) **ทุก object ทุก request** ทำให้ค่าใช้จ่ายสูงและเสี่ยงโดน throttle เมื่อมีหลายล้าน object **S3 Bucket Key** แก้ปัญหานี้โดยให้ S3 ขอ **bucket-level key** อายุสั้นจาก KMS มาเก็บชั่วคราว แล้วใช้สร้าง data key ของแต่ละ object เอง ลดการเรียก KMS ได้ **สูงสุด ~99%**"
+          "text": "ปกติ **SSE-KMS** ทำให้ S3 ต้องเรียก KMS (`GenerateDataKey`/`Decrypt`) **ทุก object ทุก request**. ถ้ามีหลายล้าน object จะแพงและเสี่ยงโดน throttle. **S3 Bucket Key** แก้ปัญหานี้: S3 ขอ **bucket-level key** อายุสั้นจาก KMS มาครั้งเดียว แล้วใช้สร้าง data key ของแต่ละ object เอง. ลดการเรียก KMS ได้ **สูงสุด ~99%**"
         },
         {
           "type": "bulletList",
@@ -375,7 +375,7 @@ const topic: Topic = {
       "blocks": [
         {
           "type": "paragraph",
-          "text": "ต่างจาก service อื่น การเข้าถึง KMS key ถูกควบคุมด้วย **Key Policy** เป็นหลัก (resource-based policy ที่ติดกับตัว key) — **ถ้าไม่มี Key Policy ที่อนุญาต จะไม่มีใครเข้าถึง key ได้เลย แม้จะเป็น root** ดังนั้น key policy คือ gatekeeper ตัวจริงของ KMS"
+          "text": "KMS ต่างจาก service อื่น: สิทธิ์เข้าถึง key ถูกคุมด้วย **Key Policy** เป็นหลัก (resource-based policy ที่ติดกับตัว key). **ถ้า Key Policy ไม่อนุญาต ก็ไม่มีใครใช้ key ได้ แม้เป็น root**. สรุป: key policy คือด่านตรวจหลักของ KMS"
         },
         {
           "type": "subCard",
@@ -464,7 +464,7 @@ const topic: Topic = {
       "blocks": [
         {
           "type": "paragraph",
-          "text": "**SSM Parameter Store** เป็นที่เก็บ configuration และ secrets แบบ serverless มี **versioning**, จัด **hierarchy ด้วย path** และ integrate กับ **KMS** สำหรับ encryption (SecureString) ราคาถูกกว่า Secrets Manager มาก"
+          "text": "**SSM Parameter Store** เป็นที่เก็บ configuration และ secrets แบบ serverless. จุดเด่น: มี **versioning**, จัดกลุ่มด้วย **path** (เหมือนโฟลเดอร์), เข้ารหัสด้วย **KMS** ได้ (SecureString) และถูกกว่า Secrets Manager มาก"
         },
         {
           "type": "heading",
@@ -527,6 +527,20 @@ const topic: Topic = {
           ]
         },
         {
+          "type": "heading",
+          "text": "Version, Label & Tag"
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            "ทุกครั้งที่แก้ค่า parameter จะได้ **version** ใหม่ (1, 2, 3...) อ้างถึงด้วย `name:version` เช่น `/myapp/ami:2`",
+            "**Label** = ชื่อเล่นที่ชี้ไปที่ version หนึ่ง เช่น `prod` ชี้ไป version 2. อ้างถึงด้วย `name:label` เช่น `/myapp/ami:prod`",
+            "1 version มี label ได้สูงสุด **10 อัน**, ย้าย label ไป version อื่นได้ (label เดียวกันชี้ได้แค่ version เดียวของ parameter นั้น)",
+            "**สร้าง label ตอนสร้าง parameter ไม่ได้** ต้องสร้าง parameter ก่อน แล้วค่อยติด label ที่ version (คำสั่ง `label-parameter-version`)",
+            "**Tag** ต่างจาก label: tag ติดที่ parameter ทั้งตัว ใช้จัดกลุ่ม, คุมสิทธิ์ด้วย IAM และดูค่าใช้จ่าย (cost allocation)"
+          ]
+        },
+        {
           "type": "code",
           "text": "# CloudFormation อ้างอิง SSM Parameter (dynamic reference)\nResources:\n  MyInstance:\n    Type: AWS::EC2::Instance\n    Properties:\n      # ดึง AMI ล่าสุดจาก public parameter\n      ImageId: '{{resolve:ssm:/aws/service/ami-amazon-linux-latest/al2023-ami-kernel-default-x86_64}}'\n      # ดึง secure password (ssm-secure)\n      KeyName: '{{resolve:ssm:/my-app/prod/keyname:1}}'\n\n# CLI ตัวอย่าง\n# เขียน SecureString\n# aws ssm put-parameter --name /my-app/prod/db-password \\\n#   --value 'P@ssw0rd' --type SecureString --key-id alias/my-cmk\n# อ่านพร้อม decrypt\n# aws ssm get-parameter --name /my-app/prod/db-password --with-decryption",
           "lang": "yaml"
@@ -546,12 +560,12 @@ const topic: Topic = {
       "blocks": [
         {
           "type": "paragraph",
-          "text": "**AWS Secrets Manager** ออกแบบมาเพื่อเก็บ secrets โดยเฉพาะ จุดขายหลักคือ **automatic rotation** ทุก X วันผ่าน **Lambda function** และ **integrate กับ RDS / Redshift / DocumentDB โดยตรง** secrets ถูกเข้ารหัสด้วย **KMS เสมอ (บังคับ)**"
+          "text": "**AWS Secrets Manager** ทำมาเพื่อเก็บ secrets โดยเฉพาะ. จุดขายหลัก: **automatic rotation** (เปลี่ยน secret เองทุก X วันผ่าน **Lambda**) และ **เชื่อมกับ RDS / Redshift / DocumentDB โดยตรง**. secret ถูกเข้ารหัสด้วย **KMS เสมอ (บังคับ)**"
         },
         {
           "type": "bulletList",
           "items": [
-            "**Automatic rotation**: ตั้งให้หมุน secret ทุก N วัน Secrets Manager เรียก **Lambda** ที่ทำหน้าที่สร้าง credential ใหม่และอัปเดตทั้งใน secret และใน database",
+            "**Automatic rotation**: ตั้งให้เปลี่ยน secret ทุก N วัน. Secrets Manager เรียก **Lambda** ให้สร้าง credential ใหม่ แล้วอัปเดตทั้งใน secret และใน database",
             "**Native integration กับ RDS/Aurora**: มี Lambda rotation template ให้เลย ไม่ต้องเขียน rotation logic เอง",
             "เข้ารหัสด้วย **KMS** อัตโนมัติ (ใช้ aws/secretsmanager หรือ CMK ของคุณ)",
             "Multi-region replication ของ secret รองรับ (สำหรับ DR / global apps) — replica แก้ไขแยกจาก primary ไม่ได้ (ยกเว้น KMS key) แต่ **promote replica เป็น standalone secret** ได้ เพื่อใช้เป็น DR เมื่อ primary ใช้ไม่ได้ หรือเพื่อเปิด rotation ให้ replica (หลัง promote จะไม่ sync จาก primary อีก และต้องแก้ app ให้ชี้ไป secret ใหม่)",
@@ -568,6 +582,12 @@ const topic: Topic = {
           "variant": "tip",
           "body": "เจอคำว่า **automatic rotation ของ database credentials โดยไม่ต้องเขียน code เอง / ผูกกับ RDS** ให้ตอบ **Secrets Manager** ทันที. Parameter Store ไม่มี rotation ในตัว (ต้องไป trigger เองผ่าน Lambda + EventBridge)",
           "title": "Tips สำหรับการสอบ"
+        },
+        {
+          "type": "callout",
+          "variant": "note",
+          "body": "ถ้า Lambda/EC2 อยู่ใน **private subnet** (ไม่มี internet) แต่ต้องเรียก Secrets Manager หรือ KMS ให้สร้าง **interface VPC endpoint** (ขับเคลื่อนด้วย **AWS PrivateLink**). traffic จะวิ่งในเครือข่าย AWS ไม่ออก internet, ไม่ต้องมี NAT/internet gateway และ instance ไม่ต้องมี public IP. ชื่อ service เช่น `com.amazonaws.<region>.secretsmanager`. ใส่ **endpoint policy** เพื่อจำกัดว่าใครทำอะไรผ่าน endpoint นี้ได้",
+          "title": "เรียก Secrets Manager / KMS แบบ private (PrivateLink)"
         }
       ]
     },
@@ -641,7 +661,7 @@ const topic: Topic = {
       "blocks": [
         {
           "type": "paragraph",
-          "text": "อย่าใส่ password ลงใน template หรือ parameter ตรงๆ ให้ใช้ **dynamic references** `{{resolve:...}}` ซึ่ง CloudFormation จะดึงค่าจริงตอน create/update stack (ไม่เก็บค่า secret ไว้ใน template)"
+          "text": "อย่าเขียน password ลงใน template ตรงๆ. ให้ใช้ **dynamic references** `{{resolve:...}}` แทน. CloudFormation จะไปดึงค่าจริงตอน create/update stack ทำให้ไม่มี secret อยู่ใน template"
         },
         {
           "type": "comparison",
@@ -713,6 +733,24 @@ const topic: Topic = {
           ]
         },
         {
+          "type": "heading",
+          "text": "ซ่อนข้อมูลส่วนตัวใน log (Data Protection Policy)"
+        },
+        {
+          "type": "paragraph",
+          "text": "log ของแอปอาจมี PII (เช่น อีเมล, เลขบัตรเครดิต) หรือ PHI (ข้อมูลสุขภาพ) หลุดมาโดยไม่ตั้งใจ. **CloudWatch Logs data protection policy** ช่วยตรวจและ **mask** (ปิดบังเป็นเครื่องหมาย) ข้อมูลเหล่านี้ให้อัตโนมัติ"
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            "ตั้ง policy ได้ที่ **log group** หนึ่งกลุ่ม หรือที่ระดับ **account** (ครอบคลุมทุก log group รวมที่สร้างใหม่ในอนาคต)",
+            "ใช้ **managed data identifiers** (ตัวตรวจแบบสำเร็จรูป เช่น อีเมล, เลขบัตรเครดิต) เลือกได้ว่าจะ audit (รายงานว่าเจอ) และ/หรือ mask",
+            "ตรวจและ mask ตอน **ingest** เท่านั้น: log ที่เข้ามาก่อนตั้ง policy จะไม่ถูก mask",
+            "ข้อมูลที่ถูก mask จะถูกซ่อนทุกจุดที่ดึงออก เช่น Logs Insights, metric filter, subscription filter",
+            "คนที่เห็นค่าจริงได้ต้องมีสิทธิ์ IAM **`logs:Unmask`**"
+          ]
+        },
+        {
           "type": "callout",
           "variant": "warn",
           "body": "Associate KMS key แล้ว log ยัง ingest ไม่ได้/อ่านไม่ได้ มักเกิดจาก **key policy ไม่ได้อนุญาต `logs.<region>.amazonaws.com`** ไม่ใช่เรื่อง IAM ของ Lambda",
@@ -759,7 +797,7 @@ const topic: Topic = {
       "blocks": [
         {
           "type": "paragraph",
-          "text": "**AWS Nitro Enclaves** คือฟีเจอร์ของ **EC2** ที่แยก **isolated virtual machine (enclave)** ออกจาก parent instance เพื่อประมวลผลข้อมูลอ่อนไหวมาก (เช่น PII, private key) โดยแม้แต่ root/admin ของ parent instance ก็เข้าถึงข้อมูลใน enclave ไม่ได้"
+          "text": "**AWS Nitro Enclaves** คือฟีเจอร์ของ **EC2** ที่แยก VM เล็กๆ ปิดตาย (**enclave**) ออกจาก instance หลัก (parent) ไว้ประมวลผลข้อมูลอ่อนไหวมาก เช่น PII, private key. แม้แต่ root/admin ของ parent ก็เข้าไปดูข้อมูลใน enclave ไม่ได้"
         },
         {
           "type": "bulletList",

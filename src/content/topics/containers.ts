@@ -17,16 +17,33 @@ const topic: Topic = {
       "blocks": [
         {
           "type": "paragraph",
-          "text": "ก่อนเข้าเรื่อง container บน AWS ต้องเข้าใจว่า **Docker** คือ platform สำหรับ run application แบบ **containers** โดย container จะ run บน **Docker daemon** บน host ใดก็ได้ ทำให้ deploy ได้สม่ำเสมอ (predictable) ไม่ว่าจะ machine ไหน ต่างจาก **Virtual Machines (VM)** ตรงที่ container **share kernel** ของ host เดียวกัน จึงเบากว่า เร็วกว่า ใช้ resource น้อยกว่า"
+          "text": "**Docker** คือเครื่องมือที่ห่อ application ไว้ใน **container** (กล่องที่มีทั้งโค้ดและของที่โค้ดต้องใช้) กล่องนี้รันบน **Docker daemon** ของเครื่องไหนก็ได้ และทำงานเหมือนกันทุกที่ (predictable) ส่วน **Virtual Machine (VM)** ต้องมี OS ของตัวเองต่อเครื่อง แต่ container **ใช้ kernel ของ host ร่วมกัน** จึงเบากว่า เร็วกว่า และกิน resource น้อยกว่า"
         },
         {
           "type": "paragraph",
           "text": "**Amazon ECS (Elastic Container Service)** คือ container orchestration service ของ AWS ที่ช่วย launch Docker containers ให้เรา โดยมี **launch types** หลัก 2 แบบที่ต้องแยกให้ออกในข้อสอบคือ **EC2 Launch Type** และ **Fargate**"
         },
         {
+          "type": "heading",
+          "text": "จาก Dockerfile ถึง container ที่รันอยู่"
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            "**Dockerfile** = ไฟล์ข้อความที่เขียนสูตรสร้าง image (ใช้ base image อะไร, copy โค้ดอะไร, รันคำสั่งอะไร)",
+            "`docker build` อ่าน Dockerfile แล้วได้ **image** -> `docker push` ส่ง image ไปเก็บใน repository -> เครื่องที่จะรัน `docker pull` ลงมา แล้ว `docker run` เป็น **container**",
+            "repository มี 2 แบบหลัก: **Docker Hub** (public) และ **Amazon ECR** (private หรือ public)"
+          ]
+        },
+        {
+          "type": "code",
+          "lang": "dockerfile",
+          "text": "# Dockerfile ตัวอย่างของ web app เล็ก ๆ\nFROM node:20-alpine        # base image\nWORKDIR /app\nCOPY package*.json ./\nRUN npm ci --omit=dev      # ติดตั้ง dependency ตอน build\nCOPY . .\nEXPOSE 8080                # port ที่ app ฟังอยู่\nCMD [\"node\", \"server.js\"]   # คำสั่งที่รันตอน container start"
+        },
+        {
           "type": "subCard",
           "title": "EC2 Launch Type",
-          "desc": "เราต้อง provision และ manage **EC2 instances** เอง (infrastructure ของเราเอง) แต่ละ EC2 instance ต้อง run **ECS Agent** เพื่อ register เข้ากับ ECS Cluster จากนั้น AWS จะ start/stop containers ให้ เหมาะกับงานที่ต้องการ control ระดับ instance"
+          "desc": "เราสร้างและดูแล **EC2 instances** เอง ทุก instance ต้องรัน **ECS Agent** เพื่อลงทะเบียนเข้า ECS Cluster หลังจากนั้น AWS จะ start/stop containers ให้ เหมาะกับงานที่ต้องควบคุมระดับ instance"
         },
         {
           "type": "subCard",
@@ -121,7 +138,7 @@ const topic: Topic = {
         {
           "type": "callout",
           "variant": "warn",
-          "body": "การ scale **tasks** (ECS Service Auto Scaling) ไม่ได้ scale **EC2 instances** อัตโนมัติให้ด้วย! บน EC2 launch type ต้อง scale capacity ของ instance แยกต่างหาก โดยใช้ **ECS Cluster Capacity Providers** (แนะนำ, จัดการ scaling ของ ASG ให้อัตโนมัติ) หรือ Auto Scaling Group scaling ปกติ ส่วน **Fargate** ไม่มีปัญหานี้เพราะ serverless",
+          "body": "การ scale **tasks** ไม่ได้เพิ่ม **EC2 instances** ให้เอง ถ้า instance เต็มแล้ว task ใหม่ก็ไม่มีที่รัน บน EC2 launch type ต้อง scale instance แยก โดยใช้ **ECS Cluster Capacity Providers** (แนะนำ ผูกกับ ASG แล้วเพิ่ม instance ให้อัตโนมัติ) หรือ ASG scaling ปกติ ส่วน **Fargate** ไม่มีปัญหานี้เพราะไม่มี instance ให้ดูแล",
           "title": "กับดักข้อสอบ (EC2 launch type)"
         }
       ]
@@ -133,7 +150,7 @@ const topic: Topic = {
       "blocks": [
         {
           "type": "paragraph",
-          "text": "เมื่อ update **ECS Service** (เช่น เปลี่ยน task definition revision ใหม่) ค่า default ของ deployment คือ **rolling update** (deployment controller = `ECS`) ที่ service scheduler ค่อย ๆ แทน task เก่าด้วย task ใหม่ ปริมาณ task ที่เพิ่ม/ลดคุมด้วย 2 พารามิเตอร์ใน `deploymentConfiguration`"
+          "text": "เมื่อ update **ECS Service** (เช่น ใช้ task definition revision ใหม่) ค่า default คือ **rolling update** (deployment controller = `ECS`) ECS จะค่อย ๆ แทน task เก่าด้วย task ใหม่ทีละส่วน จำนวน task ที่เปิด/ปิดได้พร้อมกันคุมด้วย 2 พารามิเตอร์ใน `deploymentConfiguration`"
         },
         {
           "type": "comparison",
@@ -182,7 +199,9 @@ const topic: Topic = {
         {
           "type": "bulletList",
           "items": [
-            "ปัจจุบัน ECS controller รองรับ strategy **`ROLLING`, `BLUE_GREEN`, `LINEAR`, `CANARY`** (ตั้งผ่าน `deploymentConfiguration.strategy`) — blue/green ต้องใช้ load balancer (ALB/NLB), Service Connect หรือ VPC Lattice, มี **bake time** และ lifecycle hooks (Lambda) ให้ทดสอบ green ก่อนสลับ traffic",
+            "ปัจจุบัน ECS รองรับ strategy **`ROLLING`, `BLUE_GREEN`, `LINEAR`, `CANARY`** (ตั้งที่ `deploymentConfiguration.strategy`)",
+            "แบบ blue/green ต้องมี load balancer (ALB/NLB), Service Connect หรือ VPC Lattice",
+            "**bake time** = ช่วงเวลาที่รอดูว่า green ปกติดีก่อนปิด blue  |  lifecycle hooks (Lambda) ใช้ทดสอบ green ก่อนสลับ traffic",
             "แบบเดิม: deployment controller **`CODE_DEPLOY`** ให้ **AWS CodeDeploy** ทำ blue/green (canary / linear / all-at-once เช่น `CodeDeployDefault.ECSCanary10Percent5Minutes`) และ **`EXTERNAL`** ใช้ controller ภายนอกจัดการเอง",
             "ECS blue/green ใช้ resource เป็น 2 เท่าชั่วคราว แต่ rollback เร็วเพราะ blue ยังรันอยู่จนหมด bake time"
           ]
@@ -249,7 +268,7 @@ const topic: Topic = {
         {
           "type": "subCard",
           "title": "ECS tasks ถูกเรียกโดย event (EventBridge)",
-          "desc": "เช่น ผู้ใช้ upload ไฟล์ขึ้น **S3** -> S3 ส่ง event ไป **Amazon EventBridge** -> EventBridge rule ตั้ง target เป็น **ECS task** (Fargate) -> task ประมวลผลไฟล์แล้วเขียนผลลง **DynamoDB** (task ใช้ **Task Role** เข้าถึง S3/DynamoDB, EventBridge ใช้ role ของตัวเองเพื่อสั่ง RunTask)"
+          "desc": "ลำดับ: ผู้ใช้ upload ไฟล์ขึ้น **S3** -> S3 ส่ง event ไป **EventBridge** -> rule สั่งรัน **ECS task** (Fargate) -> task ประมวลผลไฟล์แล้วเขียนผลลง **DynamoDB**  |  task ใช้ **Task Role** เข้าถึง S3/DynamoDB ส่วน EventBridge ใช้ role ของตัวเองเพื่อสั่ง RunTask"
         },
         {
           "type": "subCard",
@@ -295,8 +314,12 @@ const topic: Topic = {
         {
           "type": "bulletList",
           "items": [
-            "**EC2 Launch Type** ใช้ได้ทั้ง static และ **Dynamic Host Port Mapping** ถ้าตั้ง **host port = 0** (หรือไม่กำหนด) ECS จะสุ่ม host port ให้ ทำให้ run หลาย container ของ image เดียวกันบน instance เดียวได้ ALB จะ route ผ่าน dynamic port ได้",
-            "**Fargate** แต่ละ task ได้ **ENI (Elastic Network Interface)** และ private IP ของตัวเอง จึงใช้ awsvpc network mode, container port ตรงกับที่ ALB ชี้ไป ไม่มีเรื่อง host port"
+            "**EC2 Launch Type** ใช้ port แบบ static หรือแบบ **Dynamic Host Port Mapping** ก็ได้",
+            "ถ้าตั้ง **host port = 0** (หรือกำหนดแค่ container port) ECS จะสุ่ม host port ให้ ทำให้รันหลาย container ของ image เดียวกันบน instance เดียวได้ และ ALB ก็หา port ที่สุ่มได้เอง",
+            "Security Group ของ EC2 instance ต้องอนุญาต **ทุก port จาก Security Group ของ ALB** เพราะ port เปลี่ยนไปเรื่อย ๆ",
+            "**Fargate** แต่ละ task ได้ **ENI (Elastic Network Interface)** และ private IP ของตัวเอง (ใช้ awsvpc network mode) กำหนดแค่ container port ที่ ALB ชี้ไป ไม่มีเรื่อง host port",
+            "ฝั่ง Fargate ตั้ง Security Group ของ task ให้รับ port ของ app (เช่น 80) จาก Security Group ของ ALB เท่านั้น",
+            "**Fargate task definition** ต้องมี `requiresCompatibilities: [\"FARGATE\"]` และต้องระบุ **`cpu` / `memory` ระดับ task** โดยใช้ได้เฉพาะชุดค่าที่ AWS กำหนด (เช่น 256 CPU units ใช้คู่กับ 512 MiB, 1 GB หรือ 2 GB) ส่วน network mode เป็น `awsvpc` เสมอ"
           ]
         },
         {
@@ -375,7 +398,11 @@ const topic: Topic = {
             "**SSM Parameter Store** — ใช้ field `secrets` ดึง parameter (รวม SecureString) มาเป็น env var ตอน start container เหมาะกับ API keys, config, password ทั่วไป",
             "**Secrets Manager** — ใช้ field `secrets` เช่นกัน เหมาะกับ DB credentials ที่ต้องการ **automatic rotation**",
             "ECS ดึง secret ตอน **container start** โดยใช้ **Task Execution Role** ที่ต้องมีสิทธิ์อ่าน parameter/secret และ decrypt KMS",
-            "**Environment files จาก S3** — ใส่ `environmentFiles` (`type: s3`) ชี้ไฟล์ `.env` (UTF-8, บรรทัดละ `VARIABLE=VALUE`) เพื่อ inject env vars แบบ bulk ได้สูงสุด **10 ไฟล์ต่อ task definition** ต้องให้ **Task Execution Role** อ่าน S3 ได้, Fargate ต้อง platform 1.4.0+ และใช้กับ Windows container ไม่ได้ ค่าใน `environment` ชนะค่าในไฟล์ ส่วนไฟล์ที่ตัวแปรซ้ำกันใช้ค่าจากไฟล์แรก (ไม่เหมาะกับ secret ให้ใช้ Secrets Manager / SSM)"
+            "**Environment files จาก S3** — ใส่ `environmentFiles` (`type: s3`) ชี้ไปที่ไฟล์ `.env` (UTF-8, บรรทัดละ `VARIABLE=VALUE`) เพื่อใส่ env vars ทีละหลายตัวในครั้งเดียว",
+            "ข้อจำกัดของ environment files: ได้สูงสุด **10 ไฟล์ต่อ task definition**  |  Fargate ต้อง platform 1.4.0 ขึ้นไป  |  ใช้กับ Windows container ไม่ได้",
+            "ต้องให้ **Task Execution Role** อ่านไฟล์จาก S3 ได้",
+            "ถ้าตัวแปรชื่อซ้ำ: ค่าใน `environment` ชนะค่าในไฟล์ และถ้าซ้ำกันระหว่างไฟล์ จะใช้ค่าจากไฟล์แรก",
+            "environment files **ไม่เหมาะกับ secret** — ให้ใช้ Secrets Manager / SSM แทน"
           ]
         },
         {
@@ -412,8 +439,13 @@ const topic: Topic = {
         {
           "type": "callout",
           "variant": "warn",
-          "body": "**Amazon S3 ไม่สามารถ mount เป็น file system ให้ ECS tasks ได้** (ในบริบทข้อสอบ DVA) ถ้าโจทย์ถามถึง persistent shared file storage ที่ mount เข้า container หลายตัว/หลาย AZ -> คำตอบคือ **EFS** ไม่ใช่ S3 หรือ EBS (EBS ผูกกับ AZ เดียวและ attach ได้จำกัด)",
+          "body": "S3 bucket ธรรมดา **mount เป็น file system ให้ ECS tasks ไม่ได้** ถ้าโจทย์ถามถึง persistent shared file storage ที่ mount เข้า container หลายตัว/หลาย AZ แบบคลาสสิก -> คำตอบคือ **EFS** ไม่ใช่ S3 หรือ EBS (EBS ผูกกับ AZ เดียวและ attach ได้จำกัด) ข้อยกเว้นคือ **S3 Files** (ดูหัวข้อด้านบน) ซึ่งเป็นบริการใหม่ที่ทำให้ bucket ดูเป็น file system",
           "title": "กับดักข้อสอบ"
+        },
+        {
+          "type": "subCard",
+          "title": "S3 Files (ใหม่)",
+          "desc": "บริการที่ทำให้ **S3 bucket ดูเป็น file system** แล้ว mount เข้า task ได้ (ตั้งค่าใน task definition ที่ `s3filesVolumeConfiguration` ระบุ ARN ของ file system) การเปลี่ยนแปลงจะ sync กลับ bucket อัตโนมัติ ต้องมี **Task Role** และเปิด transit encryption เสมอ รองรับ Fargate, ECS Managed Instances และ EC2 (ตามเอกสาร ECS ปัจจุบัน) เหมาะกับ container ที่ต้องอ่านเขียนไฟล์ข้อมูลที่อยู่ใน S3 อยู่แล้ว"
         },
         {
           "type": "bulletList",
@@ -438,14 +470,16 @@ const topic: Topic = {
             "**Strategies**: **binpack** (อัดให้เต็ม instance เพื่อประหยัดค่า), **random**, **spread** (กระจายตาม AZ/instance เพื่อ availability)",
             "**Constraints**: **distinctInstance** (ห้าม task อยู่ instance เดียวกัน), **memberOf** (เงื่อนไขด้วย Cluster Query Language)",
             "**Fargate** ไม่ต้องกังวลเรื่อง placement",
-            "**Strategy เป็น best effort** (ถ้าตัวเลือกดีที่สุดไม่ว่าง ECS ก็ยังพยายามวาง task) แต่ **constraint มีผลบังคับ** ถ้าไม่ผ่าน task จะค้างสถานะ `PENDING`"
+            "**Strategy เป็น best effort** = ถ้าตัวเลือกที่ดีที่สุดไม่ว่าง ECS ก็ยังวาง task ให้ที่อื่น",
+            "**Constraint เป็นข้อบังคับ** = ถ้าไม่มี instance ที่ผ่านเงื่อนไข task จะค้างที่สถานะ `PENDING`"
           ]
         },
         {
           "type": "bulletList",
           "items": [
             "Placement ทำงานตอน **launch task ใหม่** และตอน **terminate task**",
-            "ขั้นตอนเลือก instance: ตรวจ CPU/memory/port ที่ต้องการ -> กรองด้วย **constraints** -> กรองด้วย **strategies** -> เลือก instance — strategy ใส่ต่อกันได้หลายตัว เช่น `spread` ตาม AZ แล้วค่อย `binpack` ตาม memory"
+            "ขั้นตอนเลือก instance: ตรวจ CPU/memory/port ที่ต้องการ -> กรองด้วย **constraints** -> เรียงด้วย **strategies** -> เลือก instance",
+            "strategy ใส่ต่อกันได้หลายตัว เช่น `spread` ตาม AZ ก่อน แล้วค่อย `binpack` ตาม memory"
           ]
         },
         {
@@ -468,19 +502,42 @@ const topic: Topic = {
           "type": "bulletList",
           "items": [
             "**Authentication** ใช้ผ่าน **IAM** — ต้องมีสิทธิ์ IAM ก่อนจึงจะ push/pull ได้ (ปัญหาเรื่อง pull image fail บ่อยมาจาก IAM permission ไม่พอ)",
-            "**Image Scanning** — scan หา **vulnerabilities** ใน image ได้ มี **Basic scanning** (CVE จาก open source) และ **Enhanced scanning** (powered by **Amazon Inspector** สแกนลึกทั้ง OS และ language packages, scan on push หรือ continuous)",
+            "**Image Scanning** — scan หา **vulnerabilities** (ช่องโหว่ความปลอดภัย) ใน image ได้ 2 แบบ",
+            "**Basic scanning** = ตรวจ CVE จาก open source  |  **Enhanced scanning** = ใช้ **Amazon Inspector** สแกนลึกทั้ง OS และ language packages ได้ทั้ง scan on push และ continuous",
             "support **lifecycle policies** ลบ image เก่าอัตโนมัติ และ image versioning / immutable tags"
           ]
         },
         {
           "type": "bulletList",
           "items": [
-            "**Lifecycle policy** = กฎลบ image อัตโนมัติ เช่น เก็บ image ล่าสุดแค่ N ตัว หรือลบ untagged image ที่เก่ากว่า X วัน (ทดสอบ rule ก่อน apply ได้ — ช่วยลดค่า storage)",
-            "**Tag immutability** — ห้าม push ทับ tag เดิม (กันการ overwrite เช่น `latest` ที่ทำให้ deploy ผิดเวอร์ชัน)",
+            "**Lifecycle policy** = กฎลบ image อัตโนมัติ เช่น เก็บ image ล่าสุดแค่ N ตัว หรือลบ untagged image ที่เก่ากว่า X วัน ช่วยลดค่า storage",
+            "policy มีได้หลาย **rule** — ทุก rule ถูกประเมินพร้อมกัน แล้วนำไปใช้ตาม **priority** (เลขน้อย = สำคัญกว่า)",
+            "image ที่เข้าเงื่อนไขจะถูกลบ **ภายใน 24 ชั่วโมง** (ไม่ใช่ทันที)  |  ใช้ **lifecycle policy preview** ดูก่อนว่า image ไหนจะถูกลบ ก่อนสั่งใช้จริง",
+            "**Image tag** — image หนึ่งตัวมีได้หลาย tag เช่น `v1.4.2`, `git-9fc3a1`, `latest` แนะนำให้ tag ด้วยเลข build หรือ Git commit เพื่อหา image และ rollback ได้ อย่าพึ่ง `latest` อย่างเดียว เพราะ `latest` ถูกย้ายไปชี้ image ตัวใหม่ได้ทุกครั้งที่ push",
+            "**Tag immutability** — ห้าม push ทับ tag เดิม ถ้าพยายาม push ECR จะตอบ error `ImageTagAlreadyExistsException` (กัน `latest` ถูกเขียนทับจน deploy ผิดเวอร์ชัน) เลือกยกเว้นบาง tag ได้ด้วย exclusion filter แบบ wildcard",
             "**Repository policy** (resource-based) — ให้ account/role อื่น pull ได้ (cross-account) นอกเหนือจาก IAM; ไม่ต้องเปิด public",
             "**Replication** แบบ **cross-Region และ cross-account** ตั้งที่ระดับ registry — เหมาะกับ DR และลด latency ของการ pull",
-            "**Pull through cache** — cache image จาก upstream registry (เช่น Docker Hub, ECR Public) ไว้ใน private ECR และ sync ให้ทันสมัยเป็นระยะ",
+            "**Pull through cache** — cache image จาก upstream registry (เช่น Docker Hub, ECR Public) ไว้ใน private ECR และ sync ให้ทันสมัยเป็นระยะ (ถ้าใช้ interface VPC endpoint การ pull ครั้งแรกต้องออกอินเทอร์เน็ตผ่าน NAT gateway ครั้งถัดไปไม่ต้อง)",
             "**Scan on push** เปิดได้ต่อ repository; image เข้ารหัส at-rest ด้วย SSE-S3 (default) หรือ KMS"
+          ]
+        },
+        {
+          "type": "heading",
+          "text": "ดึง image แบบ private ไม่ผ่านอินเทอร์เน็ต (VPC endpoints)"
+        },
+        {
+          "type": "paragraph",
+          "text": "ถ้า task อยู่ใน **private subnet** ที่ไม่มี NAT gateway ก็ยัง pull image จาก ECR ได้ โดยสร้าง **interface VPC endpoint** ซึ่งใช้ **AWS PrivateLink** (ทำให้ traffic ระหว่าง VPC กับ ECR วิ่งในเครือข่ายของ AWS ไม่ออกอินเทอร์เน็ต)"
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            "`com.amazonaws.<region>.ecr.dkr` — ใช้กับคำสั่ง Docker เช่น push / pull",
+            "`com.amazonaws.<region>.ecr.api` — ใช้กับ ECR API เช่น `DescribeImages`, `CreateRepository`",
+            "`com.amazonaws.<region>.s3` แบบ **gateway endpoint** — ต้องมีด้วย เพราะ ECR เก็บ image layer ไว้ใน S3 (ดึง manifest จาก ECR แล้วดึง layer จาก S3)",
+            "Security Group ของ endpoint ต้องเปิดรับ **TCP 443** จาก private subnet ของ VPC",
+            "ถ้า task บน Fargate ใน VPC ที่ไม่มี internet gateway และใช้ log driver `awslogs` ต้องมี endpoint `com.amazonaws.<region>.logs` (CloudWatch Logs) ด้วย  |  ถ้าดึง secret จาก Secrets Manager ต้องมี endpoint ของ Secrets Manager",
+            "ใส่ **endpoint policy** (IAM resource policy) ที่ endpoint เพื่อจำกัดว่า role ไหนทำอะไรได้ เช่น อนุญาตให้ pull อย่างเดียว"
           ]
         },
         {
@@ -528,8 +585,29 @@ const topic: Topic = {
           "type": "bulletList",
           "items": [
             "**Data Volumes** บน EKS ต้องระบุ **StorageClass** ผ่าน CSI driver รองรับ **EBS, EFS** (ใช้กับ Fargate ได้), **FSx for Lustre**, FSx for NetApp ONTAP",
-            "EKS เหมาะกับ workload ที่ต้องการ Kubernetes ecosystem (Helm, operators) หรือ migrate K8s เดิมจาก on-premises"
+            "EKS เหมาะกับ workload ที่ต้องการ Kubernetes ecosystem (Helm, operators) หรือ migrate K8s เดิมจาก on-premises",
+            "ถ้าใช้หลาย Region ให้สร้าง **EKS cluster แยกต่อ Region**",
+            "Self-managed nodes ใช้ **Amazon EKS Optimized AMI** ที่ AWS เตรียมไว้ให้ได้"
           ]
+        },
+        {
+          "type": "heading",
+          "text": "Kubernetes manifest คืออะไร"
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            "**Manifest** = ไฟล์ **YAML** ที่บอก Kubernetes ว่าอยากให้ cluster หน้าตาเป็นอย่างไร (declarative) เช่น กี่ **Pod**, ใช้ image อะไร, เปิด port อะไร",
+            "**Deployment** = manifest ที่ดูแลจำนวน Pod (replicas) และแทน Pod ที่ล้มให้เอง  |  **Service** = จุดเข้าถึง Pod ทั้งชุดผ่าน IP/ชื่อเดียว",
+            "ส่ง manifest เข้า cluster ด้วย `kubectl apply -f <file>.yaml`",
+            "**StorageClass** ที่ใช้กับ data volumes ก็เขียนเป็น manifest เช่นกัน",
+            "EKS ไม่ใช้ task definition ของ ECS — จึงต้องเขียน manifest แทน (นี่คือเหตุที่ย้ายจาก K8s เดิมมา EKS ได้โดยไม่ต้องเขียนใหม่)"
+          ]
+        },
+        {
+          "type": "code",
+          "lang": "yaml",
+          "text": "apiVersion: apps/v1\nkind: Deployment\nmetadata:\n  name: web\nspec:\n  replicas: 3          # ให้มี 3 Pod เสมอ\n  selector:\n    matchLabels: { app: web }\n  template:\n    metadata:\n      labels: { app: web }\n    spec:\n      containers:\n      - name: web\n        image: 123456789012.dkr.ecr.us-east-1.amazonaws.com/web:v1.4.2\n        ports:\n        - containerPort: 80"
         },
         {
           "type": "comparison",
@@ -586,8 +664,65 @@ const topic: Topic = {
       ]
     },
     {
-      "id": "exam-summary",
+      "id": "container-logging-monitoring",
       "no": "15",
+      "title": "Logging, Monitoring & ข้อมูลอ่อนไหวใน Container",
+      "blocks": [
+        {
+          "type": "heading",
+          "text": "CloudWatch Container Insights"
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            "รวบรวม metrics และ logs ของ container (CPU, memory, network, disk, จำนวน task) ให้ดูใน CloudWatch โดย **ไม่ต้องใส่ sidecar** เอง",
+            "ใช้ได้กับ **ECS (EC2 และ Fargate)**, **EKS** และ Red Hat OpenShift on AWS (ROSA)",
+            "เปิดได้ระดับ **account** หรือระดับ **cluster** ตอนสร้าง cluster",
+            "ค่าเริ่มต้นให้ metrics ระดับ cluster และ service  |  **enhanced observability** ให้ละเอียดลงถึงระดับ **task และ container** (ใช้หาปัญหา resource สูง, throttling, performance)",
+            "บน **EKS** ติดตั้งผ่าน add-on ชื่อ **Amazon CloudWatch Observability** (`amazon-cloudwatch-observability`) ซึ่งรัน CloudWatch agent ทุก node",
+            "ตั้ง CloudWatch Alarm บน metrics ได้ เช่น CPU ของ pod สูงเกิน 80% -> แจ้งเตือนผ่าน SNS"
+          ]
+        },
+        {
+          "type": "heading",
+          "text": "ส่ง log ไปปลายทางอื่นด้วย FireLens (รวมถึง Amazon Data Firehose)"
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            "ค่าพื้นฐาน: log driver `awslogs` ส่ง stdout/stderr ของ container ไป **CloudWatch Logs**",
+            "**FireLens** = ให้ ECS task มี **log router** (Fluent Bit หรือ Fluentd) เป็น sidecar container คอยเก็บ log แล้วส่งต่อไป AWS service หรือ partner อื่น ใช้ log driver `awsfirelens` ใน task definition",
+            "ตัวอย่างปลายทาง: **Amazon Data Firehose** (ชื่อเดิม Kinesis Data Firehose) เพื่อส่ง log ต่อไปเก็บที่ S3 หรือระบบวิเคราะห์  |  task ต้องมีสิทธิ์ `firehose:PutRecordBatch` ใน **Task Role**",
+            "FireLens ใช้ได้กับ Linux บน Fargate และ EC2 (**Windows container ไม่รองรับ**)",
+            "อย่าเปิด port `24224` (port ที่ FireLens ฟังอยู่) ใน Security Group ให้คนนอก task เข้าถึง"
+          ]
+        },
+        {
+          "type": "heading",
+          "text": "ซ่อนข้อมูลส่วนบุคคลใน log (PII / PHI masking)"
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            "**PII** = ข้อมูลระบุตัวบุคคล (เช่น เลขบัตรประชาชน เลขพาสปอร์ต)  |  **PHI** = ข้อมูลสุขภาพ (เช่น เลขประกันสุขภาพ)",
+            "**CloudWatch Logs data protection policy** ตรวจและ **mask** ข้อมูลอ่อนไหวใน log events ได้ โดยเลือก **managed data identifiers** (credit card, AWS secret key, PII, PHI, IP address ฯลฯ) หรือสร้าง custom data identifier เอง",
+            "ตั้งได้ทั้งระดับ **log group** (1 policy ต่อ log group) และระดับ **account** (ครอบคลุม log group เดิมและใหม่)",
+            "ข้อมูลถูก mask ตอน **ingest** — log ที่เข้ามาก่อนตั้ง policy จะไม่ถูก mask ย้อนหลัง",
+            "คนที่ดูข้อมูลจริง (unmasked) ได้ต้องมีสิทธิ์ IAM **`logs:Unmask`** เท่านั้น",
+            "เมื่อเจอข้อมูลตรงตาม identifier จะมี metric **`LogEventsWithFindings`** (namespace `AWS/Logs`) ให้ตั้ง alarm ได้"
+          ]
+        },
+        {
+          "type": "callout",
+          "variant": "tip",
+          "title": "Tips สำหรับการสอบ",
+          "body": "\"ไม่อยากให้เลขบัตร/ข้อมูลสุขภาพโผล่ใน log โดยไม่แก้โค้ด\" -> **CloudWatch Logs data protection policy**  |  \"ส่ง log ของ ECS task ไป Firehose/ปลายทางอื่น\" -> **FireLens**  |  \"task ใน private subnet pull image จาก ECR ไม่ได้ ทั้งที่ไม่มี NAT\" -> เพิ่ม **VPC endpoints** (`ecr.dkr`, `ecr.api`, S3 gateway และ `logs`)"
+        }
+      ]
+    },
+    {
+      "id": "exam-summary",
+      "no": "16",
       "title": "สรุปก่อนสอบ (Cheat Sheet)",
       "blocks": [
         {
@@ -599,7 +734,7 @@ const topic: Topic = {
             "Persistent shared storage หลาย task/หลาย AZ = **EFS** (ใช้กับ Fargate ได้, S3 mount ไม่ได้)",
             "**ECS Service Auto Scaling** = scale tasks ผ่าน Application Auto Scaling (Target Tracking / Step / Scheduled); scale EC2 capacity ใช้ **Capacity Providers**",
             "Secrets injection ผ่าน field `secrets` จาก **SSM Parameter Store** หรือ **Secrets Manager** (rotation = Secrets Manager)",
-            "**ECR** เก็บ image ใน S3, auth ผ่าน **IAM**, scan vulnerabilities ด้วย Basic หรือ Enhanced (Amazon Inspector)",
+            "**ECR** เก็บ image ใน S3, auth ผ่าน **IAM**, scan vulnerabilities ด้วย Basic หรือ Enhanced (Amazon Inspector); tag immutability กัน push ทับ tag เดิม; lifecycle policy ลบ image เก่าใน 24 ชม.; private subnet ใช้ VPC endpoints (`ecr.dkr`, `ecr.api`, S3 gateway)",
             "**EKS** = managed Kubernetes (cloud-agnostic); **App Runner** = deploy web app ง่ายสุดไม่ต้องรู้ infra; **Copilot** = CLI ช่วย deploy บน ECS"
           ]
         },

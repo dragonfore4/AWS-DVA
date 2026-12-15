@@ -59,7 +59,9 @@ export type IconName =
   | "KeyRound"
   | "Lock"
   | "Puzzle"
-  | "GraduationCap";
+  | "GraduationCap"
+  | "Sparkles"
+  | "Bot";
 
 export interface Topic {
   slug: string;

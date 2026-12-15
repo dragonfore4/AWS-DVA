@@ -17,11 +17,15 @@ const topic: Topic = {
       "blocks": [
         {
           "type": "paragraph",
-          "text": "**AWS SAM (Serverless Application Model)** คือ framework แบบ **open-source** สำหรับสร้าง **serverless application** บน AWS (Lambda, API Gateway, DynamoDB, Step Functions ฯลฯ) จุดสำคัญที่ต้องจำคือ SAM เป็น **extension ของ CloudFormation** ไม่ใช่บริการแยก เราเขียน template สั้นๆ แบบ serverless แล้ว SAM จะ **transform** มันให้กลายเป็น CloudFormation resource เต็มรูปแบบตอน deploy"
+          "text": "**AWS SAM (Serverless Application Model)** คือ framework แบบ **open-source** สำหรับสร้าง **serverless application** บน AWS (Lambda, API Gateway, DynamoDB, Step Functions ฯลฯ)"
         },
         {
           "type": "paragraph",
-          "text": "หัวใจคือ template ทุกไฟล์ต้องมีบรรทัด **Transform: AWS::Serverless-2016-10-31** ซึ่งเป็น **CloudFormation macro** ที่บอกให้ engine ขยาย SAM syntax (เช่น 1 resource Function) ออกเป็นหลาย CloudFormation resource จริง (Lambda function + IAM Role + Log Group + API Gateway ฯลฯ)"
+          "text": "จุดสำคัญ: SAM เป็น **extension ของ CloudFormation** ไม่ใช่บริการแยก เราเขียน template สั้น ๆ แบบ serverless แล้ว SAM จะ **transform** ให้เป็น CloudFormation resource เต็มรูปแบบตอน deploy"
+        },
+        {
+          "type": "paragraph",
+          "text": "template ทุกไฟล์ต้องมีบรรทัด **Transform: AWS::Serverless-2016-10-31** บรรทัดนี้คือ **CloudFormation macro** ที่ขยาย SAM syntax ให้เป็น resource จริงหลายตัว ตัวอย่าง: Function 1 ตัว กลายเป็น Lambda function + IAM Role + Log Group + API Gateway"
         },
         {
           "type": "code",
@@ -89,6 +93,27 @@ const topic: Topic = {
           "lang": "bash"
         },
         {
+          "type": "heading",
+          "text": "Lambda แบบ container image (Dockerfile)"
+        },
+        {
+          "type": "paragraph",
+          "text": "ถ้า function ใช้ `PackageType: Image` (แพ็กเป็น container image แทน zip) ต้องมี **Dockerfile** และบอก SAM ว่าอยู่ที่ไหนในส่วน `Metadata` ของ function"
+        },
+        {
+          "type": "code",
+          "lang": "yaml",
+          "text": "HelloWorldFunction:\n  Type: AWS::Serverless::Function\n  Properties:\n    PackageType: Image\n  Metadata:\n    Dockerfile: Dockerfile      # ชื่อไฟล์ Dockerfile\n    DockerContext: ./hello_world # โฟลเดอร์ที่มี Dockerfile\n    DockerTag: v1                # (ไม่บังคับ) tag ของ image"
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            "`sam build` ใช้ Docker build image ในเครื่อง",
+            "`sam deploy` push image ขึ้น **ECR** ให้ (สร้าง repository ให้ถ้าจำเป็น) แล้ว deploy ผ่าน CloudFormation",
+            "function แบบ zip ที่มี dependency แบบ native ใช้ `sam build --use-container` เพื่อ build ใน container ที่เหมือน Lambda ได้"
+          ]
+        },
+        {
           "type": "callout",
           "variant": "note",
           "body": "sam deploy รุ่นใหม่รวมขั้น package ให้ในตัว (ใส่ --resolve-s3 ให้สร้าง/ใช้ managed bucket อัตโนมัติ) แต่ในเชิงแนวคิดข้อสอบ ลำดับยังเป็น build -> package -> deploy"
@@ -104,13 +129,15 @@ const topic: Topic = {
         {
           "type": "subCard",
           "title": "sam sync และ SAM Accelerate",
-          "desc": "**`sam sync`** เป็นส่วนหนึ่งของ **SAM Accelerate** ใช้ซิงก์การเปลี่ยนแปลงในเครื่องขึ้น AWS ให้เร็วที่สุดโดยไม่ต้องรัน sam build + sam deploy ทุกครั้ง · **เปลี่ยนเฉพาะโค้ด** (เช่น Lambda function/layer) จะเรียก **service API ของแต่ละบริการโดยตรง ไม่ผ่าน CloudFormation** จึงเร็ว (ทำให้ stack เกิด drift ได้) · **เปลี่ยนโครงสร้าง (infrastructure)** ใน template หรือ resource ที่ไม่มี service API รองรับ จะถูก deploy ผ่าน **CloudFormation** ตามปกติ"
+          "desc": "**`sam sync`** เป็นส่วนหนึ่งของ **SAM Accelerate** ใช้ส่งการแก้ไขในเครื่องขึ้น AWS ให้เร็ว โดยไม่ต้องรัน sam build + sam deploy ทุกครั้ง · แก้ **เฉพาะโค้ด** (เช่น Lambda function/layer) = เรียก **API ของบริการนั้นโดยตรง ไม่ผ่าน CloudFormation** จึงเร็วมาก (แต่ stack อาจเกิด drift) · แก้ **โครงสร้าง (infrastructure)** ใน template = deploy ผ่าน **CloudFormation** ตามปกติ"
         },
         {
           "type": "bulletList",
           "items": [
-            "**`--watch`** — รันค้างไว้: ทำ CloudFormation deployment ครั้งแรก แล้วคอยดูการเปลี่ยนแปลง โค้ดไปทาง service API ส่วนการแก้ template ไปทาง CloudFormation",
-            "**`--code`** — ซิงก์เฉพาะ code resource (Lambda function/layer, API Gateway, Step Functions state machine) ผ่าน service API ไม่อัปเดต CloudFormation stack (ใช้คู่ `--watch` ได้: `sam sync --code --watch`)",
+            "**`--watch`** — รันค้างไว้ ทำ CloudFormation deployment ครั้งแรก แล้วคอยดูไฟล์ที่เปลี่ยน",
+            "ใน `--watch` ถ้าแก้โค้ด = ส่งผ่าน service API, ถ้าแก้ template = ส่งผ่าน CloudFormation",
+            "**`--code`** — ซิงก์เฉพาะ code resource (Lambda function/layer, API Gateway, Step Functions state machine) ผ่าน service API ไม่อัปเดต CloudFormation stack",
+            "ใช้คู่กันได้: `sam sync --code --watch`",
             "**`--resource`** — เลือกซิงก์ตาม **ชนิด** resource เช่น `--resource AWS::Serverless::Function` (ต้องใช้กับ `--code`, ใส่ซ้ำได้หลายครั้ง)",
             "**`--resource-id`** — เลือกซิงก์ตาม **logical ID** ของ resource เช่น `--resource-id HelloWorldFunction` (ต้องใช้กับ `--code`, ใส่ซ้ำได้หลายครั้ง)",
             "`--stack-name` เป็นตัวเลือกที่จำเป็นของ `sam sync`"
@@ -136,7 +163,7 @@ const topic: Topic = {
         {
           "type": "subCard",
           "title": "AWS::Serverless::Function",
-          "desc": "สร้าง **Lambda function** + IAM execution role + (ถ้ามี Events) trigger ต่างๆ รองรับ Events หลาย Type: Api, HttpApi, S3, SNS, SQS, Schedule, DynamoDB, Kinesis ฯลฯ มี property สำคัญเช่น Runtime, Handler, MemorySize, Timeout, Policies, AutoPublishAlias, DeploymentPreference"
+          "desc": "สร้าง **Lambda function** + IAM execution role + trigger (ถ้ามี Events) · Events รองรับหลาย Type: Api, HttpApi, S3, SNS, SQS, Schedule, DynamoDB, Kinesis ฯลฯ · property สำคัญ: Runtime, Handler, MemorySize, Timeout, Policies, AutoPublishAlias, DeploymentPreference"
         },
         {
           "type": "subCard",
@@ -171,7 +198,10 @@ const topic: Topic = {
         {
           "type": "bulletList",
           "items": [
-            "**SAM กับ DynamoDB**: ใช้ `AWS::Serverless::SimpleTable` (primary key เดียว, ไม่มี index/stream) หรือ `AWS::DynamoDB::Table` ปกติเมื่อต้องการ GSI/Streams — ให้ function เข้าถึงด้วย **Policy Template** เช่น `DynamoDBCrudPolicy` และส่งชื่อ table เข้า **Environment Variables** ด้วย `!Ref`",
+            "**SAM กับ DynamoDB**: ตารางง่าย ๆ (primary key เดียว ไม่มี index/stream) ใช้ `AWS::Serverless::SimpleTable`",
+            "ถ้าต้องการ GSI หรือ Streams ให้ใช้ `AWS::DynamoDB::Table` ปกติ",
+            "ให้ function เข้าถึง table ด้วย **Policy Template** เช่น `DynamoDBCrudPolicy`",
+            "ส่งชื่อ table เข้า function ผ่าน **Environment Variables** ด้วย `!Ref`",
             "ตัวอย่างอ้างอิง: `Environment: Variables: TABLE_NAME: !Ref MyTable`"
           ]
         }
@@ -323,12 +353,22 @@ const topic: Topic = {
           "lang": "bash"
         },
         {
+          "type": "bulletList",
+          "items": [
+            "**Test event** = JSON ที่จำลองข้อมูลที่ service อื่นส่งมาหา function (เช่น ไฟล์ที่ถูกอัปโหลดขึ้น S3)",
+            "`sam local generate-event s3 put` สร้างตัวอย่าง event ให้ แก้ค่าได้ เช่น `--bucket my-bucket --key photo.jpg`",
+            "เก็บเป็นไฟล์แล้วส่งให้ function ด้วย `-e` / `--event`: `sam local invoke -e events/s3.json MyFunction`",
+            "ดู service ที่รองรับด้วย `sam local generate-event` (ไม่ใส่ชื่อ service)",
+            "ถ้า function เรียก AWS API จริงตอนทดสอบ ให้ระบุ `--profile` ให้ตรงกับ credentials ที่ต้องการ"
+          ]
+        },
+        {
           "type": "heading",
           "text": "Packaging ขึ้น S3"
         },
         {
           "type": "paragraph",
-          "text": "ตอน dev ในไฟล์ template **CodeUri ชี้ local path** เมื่อรัน **sam package/deploy** SAM จะ zip โค้ดอัปขึ้น **S3 bucket** แล้วเขียน packaged template ใหม่ให้ CodeUri เป็น **S3 URI** จากนั้น CloudFormation จึงดึง artifact จาก S3 ตอน deploy (กรณี container image จะอัปขึ้น **ECR** แทน)"
+          "text": "ตอน dev ใน template **CodeUri ชี้ไปที่โฟลเดอร์ในเครื่อง** · เมื่อรัน **sam package/deploy** SAM จะ zip โค้ดแล้วอัปขึ้น **S3 bucket** และเขียน template ใหม่ให้ CodeUri ชี้ไป **S3 URI** · จากนั้น CloudFormation ดึงโค้ดจาก S3 ไป deploy · ถ้าเป็น container image จะอัปขึ้น **ECR** แทน"
         },
         {
           "type": "callout",
@@ -354,10 +394,12 @@ const topic: Topic = {
         {
           "type": "bulletList",
           "items": [
-            "ไฟล์ config ระดับ project อยู่ที่ **root ของ project** (ข้าง template.yaml) default ชื่อ **`samconfig.toml`** (รองรับ **YAML** ด้วย) และใช้ **`--config-file`** ระบุไฟล์อื่นได้",
-            "จัดโครงสร้างเป็น **environment -> command -> parameters** เช่น `[default.deploy.parameters]`, `[prod.deploy.parameters]` (environment เริ่มต้นชื่อ **`default`**)",
+            "ไฟล์ config อยู่ที่ **root ของ project** (ข้าง template.yaml) ชื่อ default คือ **`samconfig.toml`** (ใช้ **YAML** ได้ด้วย)",
+            "ใช้ไฟล์อื่นได้ด้วย **`--config-file`**",
+            "โครงสร้างคือ **environment -> command -> parameters** เช่น `[default.deploy.parameters]`, `[prod.deploy.parameters]` (environment เริ่มต้นชื่อ **`default`**)",
             "เลือก environment ด้วย **`--config-env prod`** เช่น `sam deploy --config-env prod`",
-            "ใส่ค่าที่ใช้ร่วมทุกคำสั่งไว้ที่ **`global`** | ค่าของคำสั่งเฉพาะ (เช่น deploy) **ชนะ** global | ค่าที่ระบุใน **command line ชนะ** ไฟล์ config"
+            "ค่าที่ใช้ร่วมทุกคำสั่งใส่ไว้ที่ **`global`**",
+            "ลำดับความสำคัญ: ค่าใน **command line** ชนะ > ค่าของคำสั่งเฉพาะ (เช่น deploy) ชนะ > **global**"
           ]
         },
         {
@@ -369,7 +411,9 @@ const topic: Topic = {
           "items": [
             "ใช้ **`Parameters`** (เช่น `Stage`) ส่งค่าตอน deploy ผ่าน `--parameter-overrides Stage=prod` หรือใส่ `parameter_overrides` ใน samconfig",
             "ใช้ **`Mappings`/`Conditions`** เลือกค่าตาม environment (เช่น memory/timeout ต่างกันใน prod)",
-            "**ตั้งชื่อ stack ต่างกัน** ต่อ environment (`--stack-name my-app-prod`) เพื่อสร้าง resource แยกชุด | หรือใช้ **คนละ AWS account** ต่อ environment (แนะนำสำหรับ prod)",
+            "**ตั้งชื่อ stack ต่างกัน** ต่อ environment (`--stack-name my-app-prod`) เพื่อให้ resource แยกชุดกัน",
+            "หรือใช้ **คนละ AWS account** ต่อ environment (แนะนำสำหรับ prod)",
+            "ค่า config ที่เปลี่ยนตาม environment (เช่น URL, feature flag) เก็บใน **Parameter Store** และ secret เก็บใน **Secrets Manager** ได้ แล้วให้ template ดึงด้วย Parameter แบบ SSM หรือ dynamic reference `{{resolve:...}}` (ดูหัวข้อ CloudFormation)",
             "ใช้ `AutoPublishAlias: !Ref Stage` เพื่อให้ alias ตรงกับ stage"
           ]
         }

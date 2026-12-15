@@ -23,9 +23,11 @@ const topic: Topic = {
           "type": "bulletList",
           "items": [
             "ภาษาที่รองรับ: **TypeScript**, **JavaScript**, **Python**, **Java**, **C#/.NET**, และ **Go**",
-            "ผลลัพธ์สุดท้ายคือ **CloudFormation template** เสมอ (CDK เป็นแค่ตัวสร้าง template ขึ้นมา ไม่ใช่ deployment engine ใหม่)",
-            "ได้ประโยชน์จากภาษาโปรแกรม: ใช้ loop, condition, function, class, การ reuse code (component), autocomplete จาก IDE และ type checking",
-            "เหมาะมากกับการ deploy ทั้ง infrastructure (เช่น VPC, IAM) และ application code (เช่น Lambda, Docker container) พร้อมกันในชุดเดียว"
+            "ผลลัพธ์สุดท้ายคือ **CloudFormation template** เสมอ",
+            "CDK เป็นแค่ตัวสร้าง template ไม่ใช่ deployment engine ใหม่ (การ deploy ยังทำโดย CloudFormation)",
+            "ได้ประโยชน์จากภาษาโปรแกรม: ใช้ loop, condition, function, class ได้ และ reuse code ได้",
+            "IDE ช่วย autocomplete และตรวจ type ให้",
+            "deploy ทั้ง infrastructure (เช่น VPC, IAM) และ application code (เช่น Lambda, Docker container) ได้พร้อมกันในชุดเดียว"
           ]
         },
         {
@@ -99,6 +101,17 @@ const topic: Topic = {
           ]
         },
         {
+          "type": "code",
+          "lang": "bash",
+          "text": "# 1) สร้าง template ก่อน (ได้ไฟล์ใน cdk.out/)\ncdk synth\n\n# 2) ชี้ SAM CLI ไปที่ template นั้น แล้วเรียก function ตาม logical ID\nsam local invoke -t cdk.out/MyCDKStack.template.json myFunction"
+        },
+        {
+          "type": "callout",
+          "variant": "note",
+          "title": "ทำไมต้อง synth ก่อน",
+          "body": "SAM CLI อ่านได้แค่ template (JSON/YAML) ไม่เข้าใจโค้ด CDK จึงต้องให้ `cdk synth` แปลงโค้ดเป็น template ก่อน · ถ้าโค้ด Lambda เป็น asset CDK จะ copy ไปไว้ใน `cdk.out` ให้ ซึ่งปิดได้ด้วย `--staging=false` เพื่อให้ SAM CLI อ่านไฟล์ต้นฉบับ (สะดวกตอน debug local)"
+        },
+        {
           "type": "callout",
           "variant": "tip",
           "body": "ตัวช่วยจำสำหรับข้อสอบ: ถ้าโจทย์บอก 'serverless + YAML + test Lambda locally' -> **SAM** | ถ้าบอก 'เขียนด้วยภาษาโปรแกรม / reuse component / infra ครบทุกอย่าง' -> **CDK** | ถ้าบอก 'control template ทุก property แบบ raw' -> **CloudFormation**"
@@ -148,7 +161,15 @@ const topic: Topic = {
       "blocks": [
         {
           "type": "paragraph",
-          "text": "Constructs จาก AWS Construct Library แบ่งเป็น 3 ระดับตาม **ระดับ abstraction** ยิ่งสูงยิ่งง่าย (ต้องเขียนน้อย) แต่ปรับแต่งได้น้อยลง ยิ่งต่ำยิ่งคุมละเอียดได้มากแต่ต้องเขียนเยอะ นี่คือจุดออกสอบหลักของ CDK"
+          "text": "Constructs จาก AWS Construct Library แบ่งเป็น 3 ระดับ ตาม **abstraction** (ระดับที่ซ่อนรายละเอียดไว้ให้เรา)"
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            "ระดับสูง = เขียนน้อย ง่าย แต่ปรับแต่งได้น้อยลง",
+            "ระดับต่ำ = คุมได้ละเอียด แต่ต้องเขียนเยอะ",
+            "นี่คือจุดออกสอบหลักของ CDK"
+          ]
         },
         {
           "type": "subCard",
@@ -158,7 +179,7 @@ const topic: Topic = {
         {
           "type": "subCard",
           "title": "L2 Constructs (Curated / AWS-curated)",
-          "desc": "Constructs ที่ **AWS curate** มาให้ มี **default ที่ปลอดภัย** และ helper methods (เช่น `bucket.grantRead()`) ลด boilerplate — เป็นระดับที่ใช้บ่อยที่สุด"
+          "desc": "Constructs ที่ AWS คัดมาให้ มี **ค่า default ที่เหมาะสม** และมี helper method เช่น `bucket.grantRead()` (ให้สิทธิ์อ่านแบบสั้น ๆ) จึงเขียนน้อยลง — ใช้บ่อยที่สุด"
         },
         {
           "type": "subCard",
@@ -210,9 +231,11 @@ const topic: Topic = {
           "type": "bulletList",
           "items": [
             "**AWS Construct Library** = library มาตรฐานที่มาพร้อม CDK (ใน v2 รวมอยู่ใน package เดียวคือ `aws-cdk-lib`) บรรจุ L1/L2/L3 constructs ที่ stable พร้อมใช้งาน production",
-            "**constructs** เป็น base class ที่ทุก construct extends และเป็นส่วนหนึ่งของ **Construct Programming Model (CPM)** ซึ่งใช้ได้กับ CDK for Terraform (CDKtf) และ CDK for Kubernetes (CDK8s) ด้วย",
+            "**constructs** เป็น base class ที่ทุก construct สืบทอดมา",
+            "แนวคิดนี้เรียกว่า **Construct Programming Model (CPM)** และใช้กับ CDK for Terraform (CDKtf) และ CDK for Kubernetes (CDK8s) ด้วย",
             "**Construct Hub** (constructs.dev) = ที่รวม construct จากชุมชน/third-party ให้ค้นหาและนำมา reuse ได้",
-            "คุณสามารถสร้าง custom construct ของตัวเองด้วย **composition** (ประกอบ construct ระดับล่างหลายตัวเข้าด้วยกัน) แล้ว publish/share ให้ทีมอื่นใช้ได้เหมือน library ทั่วไป"
+            "สร้าง custom construct ของตัวเองได้ด้วย **composition** คือประกอบ construct ระดับล่างหลายตัวเข้าด้วยกัน",
+            "แล้ว publish ให้ทีมอื่นใช้ได้เหมือน library ทั่วไป"
           ]
         },
         {
@@ -279,6 +302,14 @@ const topic: Topic = {
               "นำ resource ที่มีอยู่แล้วเข้ามาอยู่ใน CDK stack (ใช้ CloudFormation resource import)"
             ],
             [
+              "cdk migrate",
+              "สร้าง **CDK app ใหม่** จาก template, stack ที่ deploy แล้ว หรือ resource ที่มีอยู่ในบัญชี (ได้ stack เดียว และเป็น **L1 construct เท่านั้น**) — ต่างจาก `cdk import` ที่เอา resource เข้า CDK app ที่มีอยู่"
+            ],
+            [
+              "cdk drift",
+              "ตรวจ drift (resource จริงไม่ตรงกับที่ CDK/CloudFormation กำหนด) ของ stack ที่ deploy ด้วย CDK"
+            ],
+            [
               "cdk context / metadata / docs",
               "จัดการค่า context ที่ cache (`cdk.context.json`) / ดู metadata ของ stack / เปิดเอกสาร"
             ]
@@ -287,8 +318,10 @@ const topic: Topic = {
         {
           "type": "bulletList",
           "items": [
-            "**cdk synth** แสดง/สร้าง template ใน **cdk.out** | **`cdk.json`** เก็บ config ของโปรเจกต์ (เช่น คำสั่งรัน app `\"app\": \"npx ts-node bin/app.ts\"`) ระดับ CLI option ที่ระบุใน command line จะ **ชนะ** cdk.json",
-            "`cdk deploy` ทำ **synth ให้เองก่อน** และ **ต้อง bootstrap** environment ก่อนหากมี assets",
+            "**cdk synth** สร้าง template ไว้ในโฟลเดอร์ **cdk.out**",
+            "**`cdk.json`** เก็บ config ของโปรเจกต์ เช่น คำสั่งรัน app `\"app\": \"npx ts-node bin/app.ts\"`",
+            "option ที่ระบุใน command line จะ **ชนะ** `cdk.json`",
+            "`cdk deploy` ทำ **synth ให้เองก่อน** ส่วน environment ต้อง **bootstrap** ก่อนหากมี assets",
             "`cdk deploy --all` deploy ทุก stack | ระบุชื่อ stack เพื่อ deploy เฉพาะตัว"
           ]
         },
@@ -317,8 +350,10 @@ const topic: Topic = {
           "type": "bulletList",
           "items": [
             "`cdk bootstrap` จะสร้าง CloudFormation stack ชื่อ **CDKToolkit** ขึ้นมาใน account/region นั้น",
-            "Resource ที่สร้างขึ้นได้แก่ **S3 bucket** (เก็บ assets เช่น Lambda code bundle, file ขนาดใหญ่), **ECR repository** (เก็บ Docker image ที่ build), และ **IAM roles** (สำหรับ deploy/publish assets)",
-            "ต้อง bootstrap **แยกแต่ละ environment** คือแยกตาม account + region (ทุก account/region combination ที่จะ deploy ต้อง bootstrap ของตัวเอง)",
+            "**S3 bucket** = เก็บ assets เช่น Lambda code bundle และไฟล์ขนาดใหญ่",
+            "**ECR repository** = เก็บ Docker image ที่ build แล้ว",
+            "**IAM roles** = สิทธิ์สำหรับ deploy และ publish assets",
+            "Environment = account + region หนึ่งคู่ ต้อง bootstrap **แยกกัน** ทุกคู่ที่จะ deploy",
             "ทำครั้งเดียวต่อ environment ก็เพียงพอ ไม่ต้องทำซ้ำทุก deploy"
           ]
         },
@@ -330,7 +365,7 @@ const topic: Topic = {
         {
           "type": "callout",
           "variant": "warn",
-          "body": "กับดักข้อสอบ: ถ้า deploy แล้วเจอ error ทำนอง 'environment ... has not been bootstrapped' หรือ 'need to perform a bootstrap' สาเหตุคือ **ยังไม่ได้รัน `cdk bootstrap`** ใน account/region นั้น — ต้อง bootstrap ก่อน ไม่ใช่ปัญหา IAM permission หรือ synth แต่อย่างใด และอย่าลืมว่าต้อง bootstrap **แยกทุก account/region**"
+          "body": "กับดักข้อสอบ: ถ้า deploy แล้วเจอ error ทำนอง 'environment ... has not been bootstrapped' สาเหตุคือ **ยังไม่ได้รัน `cdk bootstrap`** ใน account/region นั้น · ไม่ใช่ปัญหา IAM permission หรือ synth · ต้อง bootstrap **แยกทุก account/region**"
         }
       ]
     },
@@ -341,13 +376,14 @@ const topic: Topic = {
       "blocks": [
         {
           "type": "paragraph",
-          "text": "**Assets** คือไฟล์หรือข้อมูลภายนอกที่ CDK รวม (bundle) เข้าไปในการ deploy เช่น โค้ด Lambda, Docker image, หรือไฟล์ static ต่าง ๆ CDK จะอัปโหลด assets เหล่านี้ไปเก็บที่ resource ที่สร้างตอน bootstrap"
+          "text": "**Assets** คือไฟล์ที่ต้องส่งไปพร้อมกับ stack เช่น โค้ด Lambda, Docker image หรือไฟล์ static CDK จะอัปโหลดไปเก็บในที่ที่สร้างไว้ตอน bootstrap"
         },
         {
           "type": "bulletList",
           "items": [
             "**Lambda code / file assets** -> CDK bundle และอัปโหลดไปที่ **S3 bucket** ของ CDKToolkit",
-            "**Docker image assets** -> CDK build image แล้ว push ไปที่ **ECR repository** ของ CDKToolkit",
+            "**Docker image assets** -> เตรียมโฟลเดอร์ที่มี **Dockerfile** แล้วใช้ `DockerImageAsset` (module `aws-ecr-assets`) CDK จะ build image และ push ไปที่ **ECR repository** ของ CDKToolkit",
+            "ส่งค่าให้ขั้นตอน build ของ Docker ได้ด้วย `buildArgs`",
             "ตอน synth/deploy, CDK จะคำนวณ hash ของ asset เพื่อตรวจว่ามีการเปลี่ยนแปลงหรือไม่ (ถ้าไม่เปลี่ยนก็ไม่ upload ซ้ำ)",
             "นี่คือเหตุผลที่ต้อง bootstrap ก่อน — เพราะ assets ต้องมีที่เก็บ (S3/ECR) ที่เตรียมไว้แล้ว"
           ]
@@ -381,7 +417,14 @@ const topic: Topic = {
         {
           "type": "subCard",
           "title": "Snapshot tests",
-          "desc": "เก็บ **snapshot** ของ CloudFormation template แล้วเทียบกับครั้งก่อน ถ้าต่างจะ fail ช่วยจับการเปลี่ยนแปลงที่ไม่ตั้งใจ"
+          "desc": "เก็บ **snapshot** ของ CloudFormation template ไว้เป็นต้นแบบ แล้วเทียบกับ template ที่ synth ใหม่ ถ้าต่างจะ fail ช่วยจับการเปลี่ยนแปลงที่ไม่ตั้งใจ"
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            "`Template.fromStack(stack)` = สร้าง Template จาก stack ที่เขียนด้วย CDK",
+            "`Template.fromString(text)` = สร้าง Template จาก template ที่เขียนไว้นอก CDK (เช่น ไฟล์ YAML เดิม)"
+          ]
         },
         {
           "type": "code",

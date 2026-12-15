@@ -17,11 +17,11 @@ const topic: Topic = {
       "blocks": [
         {
           "type": "paragraph",
-          "text": "**AWS STS (Security Token Service)** คือบริการที่ออก **temporary security credentials** (Access Key ID + Secret Access Key + **Session Token**) ให้ใช้เข้าถึง AWS resources แบบจำกัดเวลา ใช้ได้ทั้งกับ IAM user, IAM role, federated user และ user จาก identity provider ภายนอก credentials เหล่านี้ **หมดอายุเอง** ไม่ต้องหมุน (rotate) หรือเพิกถอนด้วยมือ"
+          "text": "**AWS STS (Security Token Service)** คือบริการที่ออก **temporary security credentials** ให้ใช้เข้าถึง AWS resources แบบมีเวลาจำกัด ประกอบด้วย Access Key ID + Secret Access Key + **Session Token** ใช้ได้กับ IAM user, IAM role, federated user และ user จาก identity provider ภายนอก credentials เหล่านี้ **หมดอายุเอง** จึงไม่ต้องหมุน (rotate) หรือเพิกถอนด้วยมือ"
         },
         {
           "type": "paragraph",
-          "text": "อายุของ temporary credentials ขึ้นกับ API ที่เรียก สำหรับ **AssumeRole** ค่า default คือ **1 ชั่วโมง** ตั้งได้ตั้งแต่ **15 นาที** จนถึงค่า **Maximum session duration** ของ role ซึ่งตั้งได้สูงสุด **12 ชั่วโมง** (ถ้าเป็น role chaining คือใช้ credentials ของ role ไป assume role ต่อ จะจำกัดที่ 1 ชั่วโมง)"
+          "text": "อายุของ temporary credentials ขึ้นกับ API ที่เรียก สำหรับ **AssumeRole** ค่า default คือ **1 ชั่วโมง** ขอสั้นสุด **15 นาที** และยาวสุดเท่า **Maximum session duration** ของ role ซึ่งตั้งได้สูงสุด **12 ชั่วโมง** ข้อยกเว้นคือ **role chaining** (เอา credentials ของ role หนึ่งไป assume อีก role ต่อ) จะจำกัดที่ 1 ชั่วโมง"
         },
         {
           "type": "heading",
@@ -50,7 +50,7 @@ const topic: Topic = {
         {
           "type": "subCard",
           "title": "GetFederationToken",
-          "desc": "ออก credentials ให้ **federated user** โดยเรียกจาก IAM user (เช่น proxy/identity broker ของบริษัท) สิทธิ์ที่ได้คือ intersection ของสิทธิ์ IAM user กับ session policy ที่ส่งไป"
+          "desc": "ออก credentials ให้ **federated user** โดยเรียกจาก IAM user (เช่น proxy/identity broker ของบริษัท) สิทธิ์ที่ได้คือ intersection ของสิทธิ์ IAM user กับ session policy ที่ส่งไป (intersection = เอาเฉพาะส่วนที่ทั้งสองฝั่งอนุญาตตรงกัน)"
         },
         {
           "type": "subCard",
@@ -88,7 +88,8 @@ const topic: Topic = {
             "**ขั้นที่ 4:** เรียก `sts:AssumeRole` ได้ temporary credentials กลับมา แล้วใช้เรียก API ใน Account B",
             "ระหว่างที่สวมบท role จะ **ใช้สิทธิ์ของ role แทนสิทธิ์เดิม** (ไม่ได้รวมกัน)",
             "**Workload ใน AWS** (EC2, Lambda, ECS task) ให้ใช้ **IAM role** แล้ว SDK จะได้ temporary credentials เอง ไม่ต้องเก็บ access key ของ IAM user บนเครื่อง/ในโค้ด",
-            "**ECS**: ใช้ **task role** แยกต่อ task definition/service (least privilege) ไม่ต้องพึ่งสิทธิ์ของ EC2 instance profile. ถ้าใช้ EC2 ที่ไม่ใช่ ECS-optimized AMI ต้องตั้ง agent config `ECS_ENABLE_TASK_IAM_ROLE=true` (bridge/default network mode) ส่วน host mode ใช้ `ECS_ENABLE_TASK_IAM_ROLE_NETWORK_HOST=true`",
+            "**ECS**: ใช้ **task role** แยกต่อ task definition/service (least privilege) ไม่ต้องพึ่งสิทธิ์ของ EC2 instance profile",
+            "**ECS บน EC2 ที่ไม่ใช่ ECS-optimized AMI**: ต้องตั้ง agent config เอง — `ECS_ENABLE_TASK_IAM_ROLE=true` สำหรับ bridge/default network mode และ `ECS_ENABLE_TASK_IAM_ROLE_NETWORK_HOST=true` สำหรับ host mode",
             "การเรียกผ่าน role ถูกบันทึกใน **CloudTrail** (มี session name) ใช้ตรวจย้อนหลังได้ว่าใครทำอะไร",
             "**Least privilege**: ให้เฉพาะ action บน resource ที่จำเป็น เลี่ยง `\"Action\": \"*\"` / `\"Resource\": \"*\"` กว้าง ๆ. เริ่มจาก AWS managed policy แล้วค่อยบีบให้แคบลง และใช้ **IAM Access Analyzer** สร้าง policy จาก activity ใน CloudTrail"
           ]
@@ -141,7 +142,7 @@ const topic: Topic = {
         {
           "type": "callout",
           "variant": "warn",
-          "body": "credentials ที่เป็น **long-term access key** (ไม่ผ่าน STS) จะไม่มี key `aws:MultiFactorAuthPresent` เลย ถ้าเขียนเป็น Deny ควรใช้ `BoolIfExists` ไม่เช่นนั้นอาจได้ผลไม่ตรงตามที่ตั้งใจ"
+          "body": "credentials แบบ **long-term access key** (ไม่ผ่าน STS) จะไม่มี key `aws:MultiFactorAuthPresent` อยู่ใน request เลย ถ้าเขียน policy แบบ Deny ให้ใช้ `BoolIfExists` (แปลว่า \"เช็คเฉพาะเมื่อ key นี้มีอยู่\") ไม่เช่นนั้นผลอาจไม่ตรงที่ตั้งใจ"
         }
       ]
     },
@@ -152,7 +153,7 @@ const topic: Topic = {
       "blocks": [
         {
           "type": "paragraph",
-          "text": "บาง service โดยเฉพาะ **EC2** เมื่อถูกปฏิเสธจะคืน error `UnauthorizedOperation` (หรือ `AccessDenied`) พร้อม **encoded authorization message** ที่อ่านไม่ออก ข้อความนี้ถูก encode ไว้เพราะอาจมีข้อมูลที่ไม่ควรเปิดเผยให้ผู้เรียกทั่วไปเห็น"
+          "text": "บาง service โดยเฉพาะ **EC2** เมื่อปฏิเสธคำขอจะคืน error `UnauthorizedOperation` (หรือ `AccessDenied`) พร้อม **encoded authorization message** ที่อ่านไม่ออก AWS encode ไว้เพราะข้อความอาจมีข้อมูลที่ไม่ควรให้ผู้เรียกทั่วไปเห็น"
         },
         {
           "type": "bulletList",
@@ -192,7 +193,7 @@ const topic: Topic = {
         },
         {
           "type": "paragraph",
-          "text": "เมื่อ user กับ bucket อยู่ใน **account เดียวกัน** AWS จะนำ IAM policy ของ user และ bucket policy มา **รวมกัน (union)** แล้วประเมินเป็นชุดเดียว — มี Allow จากฝั่งใดฝั่งหนึ่งก็พอ ตราบใดที่ไม่มี explicit Deny ที่ใด ตัวอย่างตามแนวของคอร์ส"
+          "text": "เมื่อ user กับ bucket อยู่ใน **account เดียวกัน** AWS จะเอา IAM policy ของ user และ bucket policy มา **รวมกัน (union)** แล้วประเมินเป็นชุดเดียว มี Allow จากฝั่งใดฝั่งหนึ่งก็พอ ขอแค่ไม่มี explicit Deny ที่ไหนเลย ดูตัวอย่างในตาราง"
         },
         {
           "type": "comparison",
@@ -238,7 +239,8 @@ const topic: Topic = {
           "items": [
             "ถ้า principal อยู่ใน **Account A** แต่ resource อยู่ใน **Account B** ต้องได้ Allow จาก **ทั้งสองฝั่ง**: identity policy ใน Account A **และ** resource-based policy ใน Account B (หรือใช้วิธี assume role ใน Account B แทน)",
             "มี Allow ฝั่งเดียว (เช่น IAM policy ใน A อนุญาต แต่ bucket policy ใน B ไม่ได้ระบุ A) → **implicit deny**",
-            "Resource-based policy ใช้ได้กับ service ที่รองรับ เช่น S3, SQS, SNS, KMS, Lambda, API Gateway — ข้อดีคือ principal **ยังคงสิทธิ์เดิม** ของตัวเอง ขณะที่ AssumeRole จะ **สละสิทธิ์เดิม** ชั่วคราวไปใช้สิทธิ์ของ role",
+            "Resource-based policy ใช้ได้กับ service ที่รองรับ เช่น S3, SQS, SNS, KMS, Lambda, API Gateway",
+            "ข้อดีของ resource-based policy: principal **ยังคงสิทธิ์เดิม** ของตัวเอง ส่วน AssumeRole จะ **สละสิทธิ์เดิม** ชั่วคราวไปใช้สิทธิ์ของ role แทน",
             "Session policy (ส่งตอน AssumeRole) ทำให้สิทธิ์ของ session = สิทธิ์ของ role ∩ session policy"
           ]
         },
@@ -345,7 +347,7 @@ const topic: Topic = {
         {
           "type": "bulletList",
           "items": [
-            "Boundary **ไม่ได้ให้สิทธิ์เอง** — effective permissions = **intersection** ของ identity-based policy กับ permission boundary",
+            "Boundary **ไม่ได้ให้สิทธิ์เอง** — effective permissions = **intersection** ของ identity-based policy กับ permission boundary (คือต้องมีทั้งสองฝั่งอนุญาตจึงใช้ได้)",
             "เมื่อรวม guardrail อื่นด้วย: effective = identity policy ∩ permission boundary ∩ SCP (∩ session policy ถ้ามี)",
             "ตัวอย่าง: identity policy ให้ `iam:CreateUser` แต่ boundary อนุญาตแค่ `s3:*` และ `cloudwatch:*` → user **สร้าง IAM user ไม่ได้** เพราะไม่อยู่ใน boundary",
             "Explicit Deny ใน boundary หรือ policy ใดๆ ยังชนะเสมอ"
@@ -378,7 +380,7 @@ const topic: Topic = {
       "blocks": [
         {
           "type": "paragraph",
-          "text": "หลาย service ต้องการ IAM role เพื่อทำงานแทนเรา เช่น EC2 instance profile, Lambda execution role, ECS task role, CodePipeline service role เมื่อ user กำหนด role ให้ service ตอนสร้าง/แก้ไข resource เรียกว่าการ **pass role** — user คนนั้นต้องมีสิทธิ์ **`iam:PassRole`** บน role นั้น"
+          "text": "หลาย service ต้องใช้ IAM role เพื่อทำงานแทนเรา เช่น EC2 instance profile, Lambda execution role, ECS task role, CodePipeline service role ตอนสร้างหรือแก้ resource เรา \"ส่งต่อ\" role ให้ service ใช้ เรียกว่าการ **pass role** ตัวอย่างเช่น ตอนสร้าง Lambda function เราเลือก execution role ให้มัน คนที่ทำแบบนี้ต้องมีสิทธิ์ **`iam:PassRole`** บน role นั้น"
         },
         {
           "type": "bulletList",
@@ -481,8 +483,63 @@ const topic: Topic = {
       ]
     },
     {
-      "id": "exam-tips",
+      "id": "abac-session-tags",
       "no": "11",
+      "title": "ABAC & Session Tags",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "text": "**ABAC (Attribute-Based Access Control)** คือการให้สิทธิ์ตาม **attribute** ซึ่งใน AWS คือ **tag** แนวคิดสั้นๆ: ถ้า tag ของคนที่เรียก (principal) ตรงกับ tag ของ resource ก็อนุญาต เช่น user ที่มี tag `project=Star` เปิดได้เฉพาะ EC2 ที่มี tag `project=Star`"
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            "วิธีเดิมคือ **RBAC** (role-based): สร้าง role/policy แยกตามงานหรือทีม พอมี resource ใหม่ต้องไปแก้ policy ทุกครั้ง",
+            "ABAC ใช้ policy ชุดเดียวหรือไม่กี่ชุด พอมี resource ใหม่ แค่ใส่ tag ให้ตรง ก็ใช้ได้เลยโดยไม่ต้องแก้ policy",
+            "เหมาะกับองค์กรที่โตเร็ว มีทีมและ resource เพิ่มบ่อย",
+            "ใน policy ใช้ condition key **`aws:PrincipalTag/<key>`** (tag ของคนเรียก) เทียบกับ **`aws:ResourceTag/<key>`** (tag ของ resource)"
+          ]
+        },
+        {
+          "type": "code",
+          "lang": "json",
+          "text": "{\n  \"Version\": \"2012-10-17\",\n  \"Statement\": [\n    {\n      \"Effect\": \"Allow\",\n      \"Action\": [\"ec2:StartInstances\", \"ec2:StopInstances\"],\n      \"Resource\": \"*\",\n      \"Condition\": {\n        \"StringEquals\": {\n          \"aws:ResourceTag/project\": \"${aws:PrincipalTag/project}\"\n        }\n      }\n    }\n  ]\n}"
+        },
+        {
+          "type": "heading",
+          "text": "Session Tags"
+        },
+        {
+          "type": "paragraph",
+          "text": "**Session tags** คือ tag ที่เราส่งไปตอน assume role หรือ federate ผ่าน STS tag นี้อยู่เฉพาะใน session นั้น และไปปรากฏเป็น `aws:PrincipalTag` ในทุก request ของ session จึงใช้ทำ ABAC ได้โดยไม่ต้องสร้าง role ใหม่ต่อทีม"
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            "ส่งได้ตอนเรียก **AssumeRole** (พารามิเตอร์ `Tags` / `--tags`), **AssumeRoleWithSAML** (SAML attribute ชื่อ `PrincipalTag`), **AssumeRoleWithWebIdentity** (claim ใน OIDC token) และ **GetFederationToken**",
+            "ต้องมีสิทธิ์ **`sts:TagSession`** ใน trust policy ของ role ไม่งั้น AssumeRole จะล้มเหลว",
+            "ส่งได้สูงสุด **50 tags** ต่อ session และแต่ละ key มีได้ค่าเดียว (ไม่รองรับหลายค่า)",
+            "ปกติ tag ไม่ถูกส่งต่อเมื่อ assume role ต่อเป็นทอดๆ (role chaining) ถ้าต้องการให้ส่งต่อ ให้ตั้งเป็น **transitive** ด้วย `--transitive-tag-keys`",
+            "เปิดดู tag ของ session ได้ใน **CloudTrail**",
+            "ส่ง session tags จาก Console ตอน Switch Role ไม่ได้ ต้องใช้ CLI/API"
+          ]
+        },
+        {
+          "type": "code",
+          "lang": "bash",
+          "text": "aws sts assume-role \\\n  --role-arn arn:aws:iam::123456789012:role/TenantRole \\\n  --role-session-name app-a \\\n  --tags Key=tenant,Value=A"
+        },
+        {
+          "type": "callout",
+          "variant": "tip",
+          "title": "ตัวอย่าง multi-tenant",
+          "body": "แอปหนึ่งตัวรองรับหลายลูกค้า (tenant) โดยใช้ role เดียว: ตอน assume role ใส่ session tag `tenant=A` แล้วเขียน policy ให้อ่านได้เฉพาะ object ที่มี tag `tenant=A` เช่น ใช้ `s3:ExistingObjectTag/tenant` เทียบกับ `${aws:PrincipalTag/tenant}` ลูกค้า B จะมองไม่เห็นข้อมูลของ A แม้ใช้ role เดียวกัน"
+        }
+      ]
+    },
+    {
+      "id": "exam-tips",
+      "no": "12",
       "title": "สรุป Exam Tips",
       "blocks": [
         {
@@ -507,7 +564,7 @@ const topic: Topic = {
           "type": "callout",
           "variant": "tip",
           "title": "IAM ขั้นสูง",
-          "body": "อยากให้ทุก user เข้าถึงโฟลเดอร์ของตัวเองด้วย policy เดียว → `${aws:username}`. ให้ service ใช้ role → ผู้ตั้งค่าต้องมี `iam:PassRole` และ trust policy ของ role ต้อง trust service นั้น"
+          "body": "อยากให้ทุก user เข้าถึงโฟลเดอร์ของตัวเองด้วย policy เดียว → `${aws:username}`. ให้ service ใช้ role → ผู้ตั้งค่าต้องมี `iam:PassRole` และ trust policy ของ role ต้อง trust service นั้น. ให้สิทธิ์ตาม tag ของคนเรียกกับ tag ของ resource → **ABAC** (`aws:PrincipalTag` เทียบ `aws:ResourceTag`) และส่ง tag ตอน assume role ด้วย session tags (ต้องมี `sts:TagSession`)"
         },
         {
           "type": "callout",

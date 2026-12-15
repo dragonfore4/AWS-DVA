@@ -17,7 +17,7 @@ const topic: Topic = {
       "blocks": [
         {
           "type": "paragraph",
-          "text": "ก่อนเข้าเรื่อง ELB และ ASG ต้องเข้าใจสองคำนี้ก่อน **Scalability** คือความสามารถในการรองรับ load ที่เพิ่มขึ้น ส่วน **High Availability (HA)** คือการทำให้ระบบยังทำงานต่อได้แม้บางส่วนล่ม (เช่น AZ ล่ม) ทั้งสองมักทำงานคู่กันแต่เป็นคนละแนวคิด"
+          "text": "ก่อนเข้าเรื่อง ELB และ ASG ต้องเข้าใจสองคำนี้ก่อน **Scalability** คือระบบรองรับ load ที่เพิ่มขึ้นได้ **High Availability (HA)** คือระบบยังทำงานต่อได้แม้บางส่วนล่ม (เช่น AZ ล่ม) สองคำนี้มักใช้คู่กัน แต่เป็นคนละแนวคิด"
         },
         {
           "type": "heading",
@@ -52,11 +52,22 @@ const topic: Topic = {
       "blocks": [
         {
           "type": "paragraph",
-          "text": "**Load Balancer** คือ server ที่กระจาย traffic ไปยัง backend (EC2 instances) หลายตัว ประโยชน์คือกระจาย load, เปิด single point of access (DNS), จัดการ failure ของ instance ได้อย่าง transparent, ทำ regular health checks, และ terminate SSL/TLS"
+          "text": "**Load Balancer** คือ server ที่รับ traffic แล้วกระจายไปยัง backend (เช่น EC2 หลายตัว) ประโยชน์ที่ได้:"
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            "กระจาย load ไปหลาย instance",
+            "เปิดทางเข้าเดียว (single DNS name) ให้ผู้ใช้",
+            "ถ้า instance ตัวใดล่ม ผู้ใช้ไม่รู้สึก เพราะ LB ข้ามไปส่งตัวอื่น",
+            "ตรวจ health ของ instance เป็นระยะ",
+            "terminate SSL/TLS แทน instance (ถอดรหัส HTTPS ที่ LB)",
+            "ทำ sticky session ด้วย cookie และ HA ข้ามหลาย AZ ได้"
+          ]
         },
         {
           "type": "paragraph",
-          "text": "**ELB** เป็น managed load balancer ของ AWS ดูแล availability และ scaling ให้เอง integrate กับ EC2, ASG, ECS, ACM (certificates), CloudWatch, Route 53 และอื่น ๆ มี 4 ชนิด"
+          "text": "**ELB** เป็น managed load balancer ของ AWS คือ AWS ดูแล availability, scaling, การ upgrade ให้ มี option ให้ตั้งน้อยแต่ใช้ง่าย และ integrate กับ EC2, ASG, ECS, ACM (certificates), CloudWatch, Route 53 และอื่น ๆ มี 4 ชนิด"
         },
         {
           "type": "bulletList",
@@ -70,23 +81,27 @@ const topic: Topic = {
         {
           "type": "callout",
           "variant": "note",
-          "body": "ELB ทำ health check ที่ port + protocol + path (เช่น HTTP 200 ที่ /health) ถ้า instance ตอบไม่ผ่าน healthy threshold/unhealthy threshold จะถูกถือว่า unhealthy และหยุดส่ง traffic ไปให้ จนกว่าจะกลับมา healthy",
+          "body": "ELB ตรวจ health ที่ port + protocol + path (เช่น ต้องได้ HTTP 200 จาก /health) ถ้า instance ตอบไม่ผ่านตามจำนวนครั้งที่กำหนด (unhealthy threshold) จะถูกมองว่า unhealthy และ LB หยุดส่ง traffic ให้ จนกว่าจะผ่านตามจำนวนครั้งที่กำหนด (healthy threshold) แล้วกลับมา healthy",
           "title": "Health Checks"
         },
         {
           "type": "callout",
           "variant": "warn",
-          "body": "ระวัง! เมื่อใช้ ELB ควรตั้งให้ EC2 security group **อนุญาต traffic จาก security group ของ load balancer** (ไม่ใช่จาก client IP โดยตรง) เพราะ traffic จริงมาจาก ELB และ ELB security group ต้องเปิดรับจาก internet (0.0.0.0/0 สำหรับ ALB HTTP/HTTPS)",
+          "body": "ตั้ง security group 2 ชั้น: 1) SG ของ ELB เปิดรับจาก internet (0.0.0.0/0 ที่ port HTTP/HTTPS สำหรับ ALB) 2) SG ของ EC2 **อนุญาตเฉพาะ traffic จาก SG ของ load balancer** ไม่ใช่จาก client IP โดยตรง เพราะ traffic ถึง EC2 มาจาก ELB",
           "title": "กับดักข้อสอบ: Security Group"
         },
         {
           "type": "bulletList",
           "items": [
-            "**Classic Load Balancer (CLB)** = รุ่นเก่า (2009) deprecated — **ข้อสอบมักให้เลือก ALB/NLB แทน** (ไม่รองรับ path/host routing, 1 cert ต่อ LB); ได้ DNS name แบบ `*.region.elb.amazonaws.com`",
-            "ELB เป็น **internal (private)** หรือ **internet-facing (public)** ได้ — ทั้งสองแบบมี DNS name; หลัง LB ใช้ **private IP** ของ target",
-            "ALB/NLB/GLB สร้างในหลาย AZ (ต้องเลือก subnets อย่างน้อย 2 AZ สำหรับ ALB); ตั้ง **Access logs** ไปเก็บใน S3 ได้",
-            "**CLB** รองรับ listener protocol **TCP, SSL, HTTP, HTTPS**; ส่วน **ALB** รองรับ HTTP/HTTPS (และ HTTP/2 บน HTTPS listener, WebSocket ทั้ง `ws`/`wss`)",
-            "**AWS WAF** ผูกกับ **ALB** เพื่อ allow/block request ตามกฎใน web ACL ได้; **AWS Global Accelerator** ใช้กระจาย traffic ไปยัง load balancer หลายตัวใน Region เดียวหรือหลาย Region"
+            "**Classic Load Balancer (CLB)** = รุ่นเก่า (2009) และ deprecated ข้อสอบมักให้เลือก ALB/NLB แทน (CLB ไม่รองรับ path/host routing และใช้ได้ 1 cert ต่อ LB)",
+            "ELB ทุกตัวได้ DNS name แบบ `*.region.elb.amazonaws.com`",
+            "ELB เป็น **internal (private)** หรือ **internet-facing (public)** ได้ ทั้งสองแบบมี DNS name และ LB คุยกับ target ผ่าน **private IP**",
+            "ALB ต้องเลือก subnets อย่างน้อย 2 AZ (ALB/NLB/GLB ใช้หลาย AZ ได้)",
+            "ตั้ง **Access logs** ให้เก็บลง S3 ได้",
+            "**CLB** รองรับ listener protocol **TCP, SSL, HTTP, HTTPS**",
+            "**ALB** รองรับ HTTP/HTTPS (HTTP/2 บน HTTPS listener) และ WebSocket (`ws`/`wss`)",
+            "**AWS WAF** ผูกกับ **ALB** ได้ เพื่อ allow/block request ตามกฎใน web ACL",
+            "**AWS Global Accelerator** ใช้กระจาย traffic ไปยัง load balancer หลายตัวใน Region เดียวหรือหลาย Region"
           ]
         }
       ]
@@ -129,12 +144,12 @@ const topic: Topic = {
         {
           "type": "callout",
           "variant": "tip",
-          "body": "ALB ให้ **fixed hostname (DNS name)** ไม่ใช่ static IP. ถ้าโจทย์ถามหา **static IP** ให้นึกถึง **NLB** ทันที. นอกจากนี้ ALB เห็น client IP ผ่าน header **X-Forwarded-For**, client port ผ่าน **X-Forwarded-Port**, protocol ผ่าน **X-Forwarded-Proto** (เพราะ ALB terminate connection จึงต้องส่งต่อใน header)",
+          "body": "ALB ให้ **fixed hostname (DNS name)** ไม่ใช่ static IP ถ้าโจทย์ถามหา **static IP** ให้นึกถึง **NLB**. อีกเรื่อง: ALB terminate connection ของ client เอง เซิร์ฟเวอร์หลัง ALB จึงเห็น IP ของ ALB ไม่ใช่ของ client ข้อมูล client ส่งมาใน header: IP = **X-Forwarded-For**, port = **X-Forwarded-Port**, protocol = **X-Forwarded-Proto**",
           "title": "Tips สำหรับการสอบ"
         },
         {
           "type": "paragraph",
-          "text": "**Routing algorithm** default ของ ALB คือ **round robin** สามารถเปลี่ยนเป็น **least outstanding requests** ได้ (เหมาะเมื่อแต่ละ request ใช้เวลาประมวลผลต่างกันมาก)"
+          "text": "**Routing algorithm** default ของ ALB คือ **round robin** (ส่งวนไปทีละตัว) เปลี่ยนเป็น **least outstanding requests** ได้ (ส่งให้ตัวที่มีงานค้างน้อยที่สุด) เหมาะเมื่อแต่ละ request ใช้เวลาไม่เท่ากันมาก"
         },
         {
           "type": "heading",
@@ -159,9 +174,13 @@ const topic: Topic = {
         {
           "type": "bulletList",
           "items": [
-            "**Dynamic port mapping**: ECS ตั้ง host port = **0** แล้ว port จริงถูกสุ่มจาก ephemeral range ของ instance จากนั้น register เข้า target group เป็นคู่ **instance ID + port** ทำให้ **หลาย task ของ service เดียวกันรันบน instance เดียวกันได้** (รองรับทั้ง **ALB และ NLB**; Classic Load Balancer ไม่รองรับ)",
-            "**502 Bad Gateway**: target ตอบกลับไม่ถูกรูปแบบ  |  **503 Service Unavailable**: target group **ไม่มี target ที่ register** (หรือทุกตัวเป็น unused)  |  **504 Gateway Timeout**: target ตอบไม่ทันเวลา",
-            "**4xx** ที่ ALB ส่งคืนมักมาจากฝั่ง client  |  **5xx** มาจาก ALB หรือ target — ดูแยกใน CloudWatch metrics (`HTTPCode_ELB_5XX_Count` กับ `HTTPCode_Target_5XX_Count`)"
+            "**Dynamic port mapping**: ECS ตั้ง host port = **0** แล้ว port จริงถูกสุ่มจาก ephemeral range ของ instance จากนั้น register เข้า target group เป็นคู่ **instance ID + port**",
+            "ผลของ dynamic port mapping: **หลาย task ของ service เดียวกันรันบน instance เดียวกันได้** (รองรับ **ALB และ NLB** ส่วน Classic Load Balancer ไม่รองรับ)",
+            "**502 Bad Gateway**: target ตอบกลับมาในรูปแบบที่ ALB อ่านไม่ได้",
+            "**503 Service Unavailable**: target group **ไม่มี target ที่ register** (หรือทุกตัวเป็น unused)",
+            "**504 Gateway Timeout**: target ตอบไม่ทันเวลา",
+            "**4xx** ที่ ALB ส่งคืนมักมาจากฝั่ง client ส่วน **5xx** มาจาก ALB หรือ target",
+            "แยกดูต้นตอ 5xx ได้ใน CloudWatch metrics: `HTTPCode_ELB_5XX_Count` (ALB เอง) กับ `HTTPCode_Target_5XX_Count` (target)"
           ]
         }
       ],
@@ -206,7 +225,9 @@ const topic: Topic = {
         {
           "type": "bulletList",
           "items": [
-            "NLB รองรับ **TLS termination**, **preserve client source IP** (ไม่มี X-Forwarded-For เพราะเป็น L4), **long-lived TCP connections**, และ **PrivateLink** (VPC endpoint service) — security group เป็น optional",
+            "NLB รองรับ **TLS termination**",
+            "NLB **คง client source IP ไว้** จึงไม่ต้องใช้ X-Forwarded-For (เพราะทำงาน L4)",
+            "NLB รองรับ **long-lived TCP connections** และ **PrivateLink** (VPC endpoint service) ส่วน security group ของ NLB เป็น optional",
             "**NLB ต้อง allow traffic บน SG ของ target** — ถ้าไม่มี SG ที่ NLB, target เห็น source IP ของ client โดยตรง",
             "**GLB** = **GWLB endpoint** + transparent gateway: route table ส่ง traffic ไป GWLBE -> GLB -> appliance (target group เป็น instance/IP) -> กลับมา"
           ]
@@ -325,7 +346,7 @@ const topic: Topic = {
       "blocks": [
         {
           "type": "paragraph",
-          "text": "**Cross-zone load balancing** ทำให้แต่ละ LB node ใน AZ หนึ่งกระจาย traffic ไปยัง **ทุก target ในทุก AZ** เท่าๆ กัน แทนที่จะกระจายเฉพาะ target ใน AZ ของตัวเอง (ถ้าปิด: traffic แบ่งเท่ากันต่อ AZ ก่อน ทำให้ AZ ที่มี instance น้อยแบกภาระหนัก)"
+          "text": "**Cross-zone load balancing** ทำให้ LB node ในแต่ละ AZ กระจาย traffic ไปยัง **ทุก target ในทุก AZ** เท่าๆ กัน ถ้าปิด LB node จะส่งเฉพาะ target ใน AZ ของตัวเอง ผลคือ traffic ถูกแบ่งเท่ากันต่อ AZ ก่อน เช่น AZ-A มี 2 instance, AZ-B มี 8 instance ได้ traffic AZ ละ 50% ดังนั้น instance ใน AZ-A จะรับตัวละ 25% แต่ใน AZ-B ตัวละ 6.25%"
         },
         {
           "type": "comparison",
@@ -372,11 +393,20 @@ const topic: Topic = {
       "blocks": [
         {
           "type": "paragraph",
-          "text": "Client ติดต่อ LB ผ่าน HTTPS ได้โดย **LB terminate TLS** (**SSL termination**) แล้วคุยกับ EC2 ด้วย HTTP ภายใน private network. Certificate เป็น **X.509** ที่ออก/นำเข้าที่ **AWS Certificate Manager (ACM)** (หรืออัปโหลด certificate เอง) แต่ละ HTTPS listener ต้องระบุ **default certificate** และเพิ่ม **certificate list** สำหรับหลายโดเมนได้ + กำหนด **security policy** (TLS version/ciphers)"
+          "text": "Client ติดต่อ LB ผ่าน HTTPS โดย **LB เป็นตัวถอดรหัส TLS** (**SSL termination**) แล้วคุยกับ EC2 ด้วย HTTP ภายใน private network ฝั่ง EC2 จึงไม่ต้องจัดการ certificate"
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            "Certificate เป็นแบบ **X.509** ออกหรือนำเข้าที่ **AWS Certificate Manager (ACM)** หรืออัปโหลด certificate เองก็ได้",
+            "แต่ละ HTTPS listener ต้องระบุ **default certificate** 1 ตัว",
+            "เพิ่ม **certificate list** เพื่อรองรับหลายโดเมนได้",
+            "กำหนด **security policy** (TLS version/ciphers) เพื่อรองรับ client รุ่นเก่าได้"
+          ]
         },
         {
           "type": "paragraph",
-          "text": "ELB terminate SSL ได้โดยใช้ X.509 certificate (จัดการผ่าน **ACM**). **SNI (Server Name Indication)** แก้ปัญหาการ load หลาย SSL certificate บน server เดียว โดย client ระบุ hostname ใน TLS handshake. **SNI รองรับเฉพาะ ALB และ NLB (และ CloudFront) ไม่รองรับ CLB**"
+          "text": "**SNI (Server Name Indication)** แก้ปัญหา \"server เดียวมีหลาย certificate\" โดยให้ client บอก hostname ที่ต้องการตั้งแต่เริ่ม TLS handshake แล้ว LB เลือก certificate ให้ตรงชื่อ **SNI รองรับ ALB และ NLB (และ CloudFront) แต่ไม่รองรับ CLB**"
         },
         {
           "type": "callout",
@@ -570,7 +600,7 @@ const topic: Topic = {
         },
         {
           "type": "paragraph",
-          "text": "**Cooldown** (default **300 วินาที**) เป็นช่วงหลังเกิด scaling activity ที่ ASG จะไม่ launch/terminate เพิ่ม เพื่อให้ metric ปรับตัวนิ่ง ป้องกัน scale ซ้ำซ้อน. **Tip**: ใช้ AMI ที่ติดตั้งของพร้อมแล้ว (golden AMI) เพื่อให้ instance boot เร็ว ลดเวลาที่ต้องรอใน cooldown"
+          "text": "**Cooldown** (default **300 วินาที**) คือช่วงเวลาหลัง scale ครั้งหนึ่งเสร็จ ที่ ASG จะไม่ launch/terminate เพิ่ม เพื่อรอให้ metric นิ่งก่อน ป้องกัน scale ซ้ำซ้อน **Tip**: ใช้ AMI ที่ติดตั้งของพร้อมแล้ว (golden AMI) ให้ instance boot เร็ว จะลด cooldown ได้"
         },
         {
           "type": "heading",
@@ -623,13 +653,23 @@ const topic: Topic = {
         },
         {
           "type": "paragraph",
-          "text": "**Default termination policy** (ภายใน AZ นั้น): (1) instance ที่ใช้ **configuration เก่า** (launch configuration -> launch template คนละตัว -> launch template เวอร์ชันเก่าสุด) (2) ถ้ายังมีหลายตัว เลือกตัวที่ **ใกล้ billing hour ถัดไปที่สุด** (3) สุ่ม — สำหรับ mixed instances group จะดู purchase option (Spot/On-Demand) และ allocation strategy ก่อน"
+          "text": "**Default termination policy** (ภายใน AZ ที่ถูกเลือก) เลือกตามลำดับนี้:"
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            "1) instance ที่ใช้ **configuration เก่าสุด** (launch configuration ก่อน, แล้ว launch template คนละตัว, แล้ว launch template เวอร์ชันเก่าสุด)",
+            "2) ถ้ายังเหลือหลายตัว เลือกตัวที่ **ใกล้ billing hour ถัดไปที่สุด**",
+            "3) ถ้ายังเท่ากัน สุ่ม",
+            "ถ้าเป็น mixed instances group จะดู purchase option (Spot/On-Demand) และ allocation strategy ก่อนข้อ 1"
+          ]
         },
         {
           "type": "bulletList",
           "items": [
             "**Predefined policies**: `Default`, `AllocationStrategy`, `OldestLaunchTemplate`, `OldestLaunchConfiguration`, `ClosestToNextInstanceHour`, `NewestInstance`, `OldestInstance`",
-            "**Scale-in protection** — instance ที่ protected จะไม่ถูกเลือก terminate ตอน scale in (แต่ยังถูกแทนที่ได้ถ้า unhealthy หรือถูก terminate เองด้วยมือ/Spot interruption)"
+            "**Scale-in protection** — instance ที่ protected จะไม่ถูกเลือก terminate ตอน scale in",
+            "แต่ instance ที่ protected ยังถูกแทนที่ได้ถ้า unhealthy, ถูก terminate ด้วยมือ หรือโดน Spot interruption"
           ]
         },
         {
@@ -647,7 +687,7 @@ const topic: Topic = {
       "blocks": [
         {
           "type": "paragraph",
-          "text": "**Instance Refresh** ใช้ **อัปเดต instance ทั้งหมดใน ASG** ให้ตรงกับ **Launch Template ใหม่** (เช่น AMI ใหม่) แบบทยอยแทนที่ โดยกำหนด **minimum healthy percentage** ได้ และตั้ง **warm-up time** ให้ instance ใหม่พร้อมก่อนแทนตัวถัดไป"
+          "text": "**Instance Refresh** ใช้ **เปลี่ยน instance ทั้งหมดใน ASG** ให้ตรงกับ **Launch Template ใหม่** (เช่น AMI ใหม่) โดยทยอยแทนทีละส่วน ไม่ทำพร้อมกันทั้งหมด ตั้ง **minimum healthy percentage** เพื่อกำหนดว่าต้องเหลือ instance ที่ healthy อย่างน้อยกี่ % ระหว่างทำ และตั้ง **warm-up time** ให้ instance ใหม่พร้อมก่อนแทนตัวถัดไป"
         },
         {
           "type": "bulletList",

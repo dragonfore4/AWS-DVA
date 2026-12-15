@@ -60,7 +60,7 @@ const topic: Topic = {
             "**MFA** (Multi-Factor Authentication) รองรับ SMS และ TOTP (software token)",
             "**Email & phone number verification**",
             "รองรับ **federation** กับ Social (Google/Facebook/Amazon/Apple), **OIDC** และ **SAML**",
-            "**Hosted UI** หน้า login/sign-up สำเร็จรูป",
+            "**Managed login / Hosted UI** หน้า login/sign-up สำเร็จรูป (ดูหัวข้อ Hosted UI)",
             "**Lambda triggers** รันโค้ด custom ในจังหวะต่างๆ ของ auth flow",
             "**Account takeover protection** / Adaptive authentication (Advanced Security)"
           ]
@@ -158,7 +158,8 @@ const topic: Topic = {
           "type": "bulletList",
           "items": [
             "User Pool domain มี 2 แบบ: **Cognito prefix domain** (ชื่อห้ามมีคำว่า `aws`, `amazon`, `cognito`) หรือ **custom domain** ของเราเอง ซึ่งต้องจัดการ SSL certificate และ DNS เอง",
-            "domain เดียวกันนี้ host ทั้งหน้า login (managed login / classic hosted UI) และ OIDC endpoints อย่าง `authorize`, `token`, `userInfo`",
+            "domain เดียวกันนี้ host ทั้งหน้า login (managed login / classic hosted UI) และ OIDC endpoints อย่าง `authorize`, `token`, `userInfo` ทำให้ user pool ทำหน้าที่เป็น OAuth 2.0 / OIDC authorization server ได้",
+            "**Managed login** (รุ่นใหม่) มี branding editor แบบ visual ใช้ได้ใน feature plan **Essentials / Plus** ส่วน **classic hosted UI** (รุ่นเก่า) ปรับแต่งด้วยไฟล์ logo + CSS และเป็นตัวเลือกเดียวของ plan **Lite** — domain หนึ่งเลือกใช้ได้อย่างใดอย่างหนึ่ง ไม่ใช้พร้อมกัน",
             "domain ใหม่/ที่แก้ไขอาจใช้เวลา propagate (custom domain ใหม่ได้ถึง 1 ชั่วโมง) จึงอย่าตกใจถ้าเปิดไม่ได้ทันที"
           ]
         },
@@ -176,7 +177,7 @@ const topic: Topic = {
             "**Pre Sign-up** / **Pre Authentication** — validate ก่อนสมัคร/ก่อน login",
             "**Post Confirmation** / **Post Authentication** — ทำงานหลังยืนยัน/login สำเร็จ",
             "**Custom Message** — customize ข้อความ verification/MFA",
-            "**Pre Token Generation** — เพิ่ม/แก้ claims ใน token",
+            "**Pre Token Generation** — ปรับ claims ใน token ก่อนออก token (ดูหัวข้อถัดไป)",
             "**Migrate User** — ย้าย user จาก directory เดิมแบบ on-the-fly"
           ]
         },
@@ -191,6 +192,31 @@ const topic: Topic = {
           "items": [
             "**Lambda triggers ถูกเรียกแบบ synchronous** (ยกเว้น custom sender) และต้องตอบ **ภายใน 5 วินาที** (ปรับไม่ได้) มิฉะนั้นจะ timeout/ถูก retry"
           ]
+        },
+        {
+          "type": "heading",
+          "text": "Pre Token Generation: ใส่ข้อมูลเพิ่มลงใน token"
+        },
+        {
+          "type": "paragraph",
+          "text": "ปัญหา: backend อยากรู้ข้อมูลของ user (เช่น plan หรือ tenant) ทุก request ถ้าให้ backend ไปค้น database ทุกครั้งจะช้าและซ้ำซ้อน ทางออกคือให้ Cognito เรียก Lambda **ก่อนออก token** Lambda ไปอ่านข้อมูล (เช่นจาก DynamoDB) แล้วใส่เป็น **claim** ใน token ฝั่ง backend อ่าน claim จาก token ได้เลยโดยไม่ต้องค้นซ้ำ"
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            "**V1_0** — ปรับได้เฉพาะ **ID token** (เพิ่ม/แก้/ซ่อน claim และ override group กับ role) ส่วน group override มีผลกับ `cognito:groups` ใน access token ด้วย",
+            "**V2_0** — ปรับ **access token** ได้ด้วย เช่น เพิ่ม/ซ่อน **scope** และใส่ claim ที่เป็น JSON หรือ array ได้",
+            "**V3_0** — เหมือน V2_0 แต่ใช้กับ access token ของ **machine-to-machine (client credentials)** ได้ด้วย",
+            "V2_0 และ V3_0 ใช้ได้ใน feature plan **Essentials / Plus** (V1_0 เป็นค่า default)",
+            "ใน response ใช้ `claimsToAddOrOverride` เพื่อเพิ่ม/แก้ claim และ `claimsToSuppress` เพื่อซ่อน claim",
+            "claim บางตัวแก้ไม่ได้ เช่น `sub`, `iss`, `exp` และ claim ที่ขึ้นต้นด้วย `cognito:` (ยกเว้น `cognito:groups`, `cognito:roles`, `cognito:preferred_role`)"
+          ]
+        },
+        {
+          "type": "callout",
+          "variant": "tip",
+          "title": "Tips สำหรับการสอบ",
+          "body": "โจทย์ \"อยากให้ token มี plan ของ user โดย backend ไม่ต้องค้น database ทุก request\" → **Pre Token Generation Lambda trigger** (เพิ่ม claim) ไม่ใช่ Post Authentication เพราะ trigger นั้นทำงานหลัง token ถูกออกแล้ว"
         }
       ]
     },

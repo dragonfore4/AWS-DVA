@@ -17,7 +17,7 @@ const topic: Topic = {
       "blocks": [
         {
           "type": "paragraph",
-          "text": "**Amazon API Gateway** เป็น **fully managed service** ที่ให้เราสร้าง publish maintain monitor และ secure APIs ได้ในระดับ scale ใหญ่ ทำหน้าที่เป็น **front door** เข้าสู่ backend เช่น **Lambda**, **HTTP endpoints (EC2/ALB/ภายนอก)** หรือ **AWS service** อื่น ๆ จุดเด่นคือ **serverless** ไม่ต้องดูแล infrastructure, รองรับ **versioning/stages**, **authentication**, **throttling**, **caching**, **API keys** และ generate **SDK/API specs** ได้"
+          "text": "**Amazon API Gateway** เป็น **fully managed service** สำหรับสร้างและเปิด API ให้ client เรียกใช้ ทำหน้าที่เป็น **front door** (ประตูหน้าบ้าน) ก่อนถึง backend เช่น **Lambda**, **HTTP endpoints (EC2/ALB/ภายนอก)** หรือ **AWS service** อื่น ๆ เป็น **serverless** คือไม่ต้องดูแล server เอง. มีของให้ใช้ครบ: **versioning/stages**, **authentication**, **throttling** (จำกัดจำนวน request), **caching**, **API keys** และสร้าง **SDK/API specs** ได้"
         },
         {
           "type": "paragraph",
@@ -45,7 +45,7 @@ const topic: Topic = {
         {
           "type": "subCard",
           "title": "Edge-Optimized (default สำหรับ REST API)",
-          "desc": "request ถูก route ผ่าน **CloudFront Edge locations** ทั่วโลก ช่วยลด latency ให้ผู้ใช้ที่กระจายตามภูมิภาคต่าง ๆ ตัว API Gateway ยังอยู่ใน region เดียว (เช่น us-east-1) แต่ใช้ CloudFront เป็นตัวกระจาย"
+          "desc": "request เข้าผ่าน **CloudFront Edge locations** ที่อยู่ใกล้ผู้ใช้ จึงลด latency ให้ client ที่อยู่ทั่วโลก. ตัว API ยังอยู่ใน region เดียว (เช่น us-east-1) แค่ใช้ CloudFront เป็นทางเข้า"
         },
         {
           "type": "subCard",
@@ -55,7 +55,7 @@ const topic: Topic = {
         {
           "type": "subCard",
           "title": "Private",
-          "desc": "เข้าถึงได้เฉพาะภายใน **VPC** ผ่าน **Interface VPC Endpoint (ENI)** เท่านั้น ใช้ **resource policy** กำหนดสิทธิ์การเข้าถึง เหมาะกับ internal API ที่ไม่ต้องการ expose สู่ public internet"
+          "desc": "เข้าถึงได้เฉพาะจากใน **VPC** ผ่าน **Interface VPC Endpoint (ENI)** ซึ่งใช้เทคโนโลยี **AWS PrivateLink** (traffic วิ่งในเครือข่าย AWS ไม่ออก internet). ใช้ **resource policy** กำหนดว่าใครเข้าได้ เหมาะกับ internal API ที่ไม่ต้องการเปิดสู่ public internet"
         },
         {
           "type": "callout",
@@ -95,7 +95,7 @@ const topic: Topic = {
         },
         {
           "type": "paragraph",
-          "text": "**Stage variables** เปรียบเหมือน environment variables ของ API Gateway ใช้เปลี่ยนค่าตาม stage โดยไม่ต้องแก้โค้ด เช่นชี้ไป Lambda alias หรือ HTTP endpoint คนละตัวตาม stage. Use case คลาสสิก: ใช้ stage variable ชี้ **Lambda alias** ที่ตรงกับ stage (เช่น `${stageVariables.lambdaAlias}`) เพื่อให้ prod เรียก prod alias, dev เรียก dev alias"
+          "text": "**Stage variables** เปรียบเหมือน environment variables ของ API Gateway คือค่าที่เปลี่ยนได้ตาม stage โดยไม่ต้องแก้โค้ด เช่น แต่ละ stage ชี้ไป Lambda alias หรือ HTTP endpoint คนละตัว. ตัวอย่างคลาสสิก: ตั้ง `${stageVariables.lambdaAlias}` ใน integration แล้ว stage prod ใส่ค่า `prod`, stage dev ใส่ค่า `dev` ผลคือ prod เรียก prod alias และ dev เรียก dev alias เอง"
         },
         {
           "type": "code",
@@ -123,7 +123,7 @@ const topic: Topic = {
         },
         {
           "type": "paragraph",
-          "text": "**Canary deployment** ทำได้ที่ระดับ **stage** โดยกำหนด % ของ traffic ให้ไปยัง **canary** (version ใหม่) ที่เหลือไปยัง production version เดิม เหมาะกับการทดสอบ release ใหม่กับ traffic ส่วนน้อยก่อน promote เต็ม. metrics และ logs ของ canary แยกได้ และมี stage variables เฉพาะของ canary ได้"
+          "text": "**Canary deployment** ทำที่ระดับ **stage**: แบ่ง traffic บางส่วน (เช่น 10%) ไปยัง **canary** ซึ่งเป็น version ใหม่ ส่วนที่เหลือยังไป version เดิม. ใช้ทดสอบ release ใหม่กับผู้ใช้กลุ่มเล็กก่อน แล้วค่อย promote ให้ใช้เต็ม. metrics และ logs ของ canary แยกดูได้ และตั้ง stage variables เฉพาะ canary ได้"
         },
         {
           "type": "callout",
@@ -152,7 +152,7 @@ const topic: Topic = {
         {
           "type": "subCard",
           "title": "Lambda Proxy Integration",
-          "desc": "ส่ง **request ทั้งหมด** (headers, query string, path, body) เข้า Lambda เป็น input event ตามฟอร์แมตที่กำหนด และ Lambda ต้องคืน response ในฟอร์แมตเฉพาะ (statusCode, headers, body). **ไม่ใช้ mapping template** — เหมาะกับงานง่าย flexible สุด"
+          "desc": "ส่ง **request ทั้งหมด** (headers, query string, path, body) เข้า Lambda เป็น event ก้อนเดียว. Lambda ต้องคืน response รูปแบบที่กำหนด คือมี `statusCode`, `headers`, `body`. **ไม่ใช้ mapping template** — ตั้งค่าง่ายและยืดหยุ่นสุด"
         },
         {
           "type": "subCard",
@@ -200,7 +200,7 @@ const topic: Topic = {
       "blocks": [
         {
           "type": "paragraph",
-          "text": "**Mapping templates** เขียนด้วยภาษา **VTL (Velocity Template Language)** ใช้แปลง/reshape ข้อมูลระหว่าง client และ backend ใช้ได้กับ **non-proxy integration** เท่านั้น (proxy ส่งทุกอย่างตามเดิม). ใช้ได้ทั้ง **request** (แปลงก่อนเข้า backend) และ **response** (แปลงก่อนคืน client)"
+          "text": "**Mapping template** คือแม่แบบที่ใช้แปลงรูปร่างข้อมูลระหว่าง client กับ backend เขียนด้วยภาษา **VTL (Velocity Template Language)**. ใช้ได้กับ **non-proxy integration** เท่านั้น เพราะ proxy ส่งข้อมูลต่อตามเดิม. แปลงได้สองทาง: **request** (ก่อนเข้า backend) และ **response** (ก่อนคืน client)"
         },
         {
           "type": "bulletList",
@@ -282,7 +282,7 @@ const topic: Topic = {
         {
           "type": "callout",
           "variant": "warn",
-          "body": "ถ้าไม่ตั้ง IAM policy ที่ require authorization สำหรับ cache invalidation ทุก client จะ flush cache ได้อิสระ ทำให้ backend โดน load หนัก. ต้องเพิ่ม policy ที่อนุญาต `execute-api:InvalidateCache` ให้เฉพาะ caller ที่ควรทำได้ (ไม่รองรับ cross-account) · เลือกได้ว่า request ที่ไม่ได้รับอนุญาตจะ **fail ด้วย 403** หรือ **ละเว้น header** (พร้อม/ไม่พร้อม warning header)",
+          "body": "ถ้าไม่ตั้ง policy คุม cache invalidation ใครก็ flush cache ได้ แล้ว backend จะโดน request ถล่ม. ทางแก้: เพิ่ม policy ที่อนุญาต `execute-api:InvalidateCache` ให้เฉพาะ caller ที่ควรทำได้ (ไม่รองรับ cross-account). ส่วน request ที่ไม่ได้รับอนุญาต เลือกได้ 2 แบบ: **fail ด้วย 403** หรือ **ละเว้น header** (จะแนบ warning header หรือไม่ก็ได้)",
           "title": "กับดักข้อสอบ"
         }
       ]
@@ -316,7 +316,7 @@ const topic: Topic = {
         },
         {
           "type": "paragraph",
-          "text": "**Usage plan** กำหนด **throttle (rate/burst)** และ **quota (จำนวน request ต่อ วัน/สัปดาห์/เดือน)** ให้กับ **API keys**. **API key** เป็น string ที่ client ส่งผ่าน header **`x-api-key`** เพื่อระบุตัวตน customer แล้วผูกกับ usage plan. เหมาะกับการขาย API ให้ลูกค้าหลายราย โดยจำกัดโควต้าต่างกัน"
+          "text": "**Usage plan** คือชุดกติกาที่ผูกกับ **API keys** มี 2 ส่วน: **throttle (rate/burst)** = เรียกได้เร็วแค่ไหน และ **quota** = เรียกได้กี่ request ต่อ วัน/สัปดาห์/เดือน. **API key** คือ string ที่ client ส่งใน header **`x-api-key`** เพื่อบอกว่าเป็นลูกค้ารายไหน แล้ว API Gateway จะใช้ usage plan ของรายนั้น. เหมาะกับการขาย API ให้ลูกค้าหลายราย โดยแต่ละรายได้โควต้าไม่เท่ากัน"
         },
         {
           "type": "bulletList",
@@ -350,6 +350,12 @@ const topic: Topic = {
             "**Access logging**: log ว่าใครเรียก API อย่างไร กำหนด **format** เอง (เช่น `$context.requestId`, `$context.identity.sourceIp`) และREST API ส่งไป **CloudWatch Logs หรือ Amazon Data Firehose** ได้ (HTTP API ส่งได้เฉพาะ CloudWatch Logs)",
             "ต้องตั้ง **CloudWatch Logs role ARN** ใน API Gateway account settings ก่อน (ให้ API Gateway เขียน log ได้)"
           ]
+        },
+        {
+          "type": "callout",
+          "variant": "tip",
+          "title": "ปกปิดข้อมูลส่วนตัว (PII) ใน log",
+          "body": "log ของ API อาจมีข้อมูลอ่อนไหว เช่น อีเมล เลขบัตร. ใช้ **CloudWatch Logs data protection policy** ที่ log group เพื่อ **ตรวจและ mask** ข้อมูลตามชนิดที่เลือก (managed data identifiers). ระบบ mask ตอน log เข้ามา (log เก่าก่อนตั้ง policy ไม่ถูก mask) และมีแค่คนที่ได้สิทธิ์ `logs:Unmask` เท่านั้นที่เห็นค่าจริง. ตัวอย่างง่าย ๆ: อย่า log body ทั้งก้อนถ้าไม่จำเป็น"
         },
         {
           "type": "heading",
@@ -395,7 +401,7 @@ const topic: Topic = {
         },
         {
           "type": "paragraph",
-          "text": "**CORS** ต้องเปิดเมื่อ browser เรียก API จาก **domain ต่างจาก API**. browser จะส่ง **preflight request (OPTIONS)** ก่อน แล้วคาดหวัง header **`Access-Control-Allow-Origin`**, **`Access-Control-Allow-Methods`**, **`Access-Control-Allow-Headers`** กลับมา. ใน API Gateway สามารถ enable CORS ได้จาก console (สร้าง OPTIONS method ให้อัตโนมัติ)"
+          "text": "**CORS** ต้องเปิดเมื่อ browser เรียก API จาก **domain ที่ต่างจาก API** (เช่น เว็บบน S3 เรียก API คนละ domain). ก่อนเรียกจริง browser จะส่ง **preflight request (OPTIONS)** ไปถามก่อน และรอให้ตอบกลับ 3 header: **`Access-Control-Allow-Origin`**, **`Access-Control-Allow-Methods`**, **`Access-Control-Allow-Headers`**. กดเปิด CORS ใน console ได้ ระบบจะสร้าง OPTIONS method ให้เอง"
         },
         {
           "type": "callout",
@@ -410,6 +416,14 @@ const topic: Topic = {
         {
           "type": "paragraph",
           "text": "**REST API** ทำ **request validation** ได้ที่ระดับ API Gateway ก่อนส่งไป backend ตรวจได้ว่า required **query string params / headers** มีครบ และ **request body** ตรงตาม **JSON Schema (request model)** ที่กำหนด ช่วยลดการ invoke Lambda ที่ไม่จำเป็น (ลด cost) และคืน error เร็วขึ้น"
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            "ถ้า validation ไม่ผ่าน API Gateway ตอบ **400** ทันที โดยไม่เรียก backend",
+            "ตรวจ parameter แค่ว่า **มีและไม่ว่าง** เท่านั้น ไม่ตรวจ type หรือ format",
+            "ตั้งผ่าน **request validator** แล้วผูกกับแต่ละ method (ใส่ใน OpenAPI ด้วย `x-amazon-apigateway-request-validator` ได้) เช่น validator แบบตรวจเฉพาะ parameter หรือตรวจทั้ง parameter + body"
+          ]
         },
         {
           "type": "heading",
@@ -439,7 +453,7 @@ const topic: Topic = {
         {
           "type": "subCard",
           "title": "IAM Permissions + Sig v4",
-          "desc": "เหมาะกับ user/role ภายใน AWS หรือ application ที่มี AWS credentials. client เซ็น request ด้วย **Signature v4** API Gateway ตรวจ IAM policy. ใช้ทำ **resource policy** ร่วมได้ (cross-account, IP filtering, VPC restriction). leverage IAM ได้เต็มที่"
+          "desc": "เหมาะกับ user/role ภายใน AWS หรือแอปที่มี AWS credentials. client **เซ็น request ด้วย Signature v4** (ลายเซ็นจาก credentials) แล้ว API Gateway ตรวจสิทธิ์จาก IAM policy. ใช้ร่วมกับ **resource policy** ได้ เช่น เปิดให้ account อื่น, จำกัด IP, จำกัดให้เข้าผ่าน VPC เท่านั้น"
         },
         {
           "type": "subCard",
@@ -500,9 +514,12 @@ const topic: Topic = {
           "type": "bulletList",
           "items": [
             "**Resource policy**: JSON ผูกกับ API ใช้ **อนุญาต cross-account**, **จำกัด source IP/CIDR** และ **จำกัดผ่าน VPC endpoint** (ใช้ได้กับ API ทุก endpoint type)",
-            "**Lambda authorizer** มี 2 แบบ: **TOKEN** (รับ bearer token/JWT เดียว) และ **REQUEST** (รับ header/query/stage variable/context หลายค่า — แนะนำ) ผลลัพธ์เป็น **IAM policy** ที่ **cache ตาม TTL** ได้ (ค่า default 300 วินาที, สูงสุด 3600)",
+            "**Lambda authorizer** มี 2 แบบ: **TOKEN** (ดูแค่ bearer token/JWT ตัวเดียว) และ **REQUEST** (ดู header, query string, stage variable, context ได้หลายค่า — แนะนำ)",
+            "Lambda authorizer คืนผลเป็น **IAM policy** (Allow/Deny) และ API Gateway **cache ผลไว้ตาม TTL** (default 300 วินาที, สูงสุด 3600) จะได้ไม่ต้องเรียก Lambda ทุก request",
             "**Cognito User Pools authorizer**: Cognito ทำ authentication และ API Gateway ทำ authorization ตาม method  |  Cognito **Identity Pool** ใช้เป็น authorizer ตรง ๆ ไม่ได้",
-            "**Custom domain + HTTPS**: ใช้ certificate จาก **ACM** (edge-optimized ต้อง request/import ที่ **us-east-1**; Regional ต้องอยู่ใน **Region เดียวกับ API**) และสร้าง **Route 53 alias/CNAME** ชี้มาที่ API"
+            "**Custom domain + HTTPS**: ใช้ certificate จาก **ACM** — edge-optimized ต้องขอ/import ที่ **us-east-1**, ส่วน Regional ต้องอยู่ **Region เดียวกับ API**",
+            "จากนั้นสร้าง **Route 53 alias/CNAME** ชี้ domain มาที่ API",
+            "ถ้าอยากให้ client เข้าได้เฉพาะผ่าน custom domain ให้ **ปิด default `execute-api` endpoint** (`disableExecuteApiEndpoint`) — ใครเรียก URL เดิมจะได้ **403 Forbidden** และต้อง deploy ใหม่ก่อนมีผล (ใช้ได้ทั้ง REST และ HTTP API)"
           ]
         }
       ]
@@ -698,7 +715,7 @@ const topic: Topic = {
           "type": "callout",
           "variant": "note",
           "title": "อัปเดต มิ.ย. 2024: 29 วินาทีไม่ใช่ hard limit อีกต่อไป (บางประเภท)",
-          "body": "ตั้งแต่ **มิถุนายน 2024** **Regional REST API** และ **Private REST API** สามารถขอ **quota increase** ผ่าน Service Quotas ให้ integration timeout **เกิน 29 วินาที** ได้ (เหมาะกับงานอย่าง generative AI/LLM) แต่ **อาจต้องแลกกับการลด account-level (Region-level) throttle quota** ส่วน **Edge-optimized REST API** ยังจำกัดที่ 29 วินาที และ **HTTP API** จำกัดที่ **30 วินาที** ขอเพิ่มไม่ได้. ในข้อสอบ: ถ้าโจทย์เห็นงานนานกว่า 29s แล้วได้ **504** คำตอบหลักยังคือ **async pattern** — การขอเพิ่ม timeout เป็นทางเลือกเฉพาะ Regional/Private REST API เท่านั้น"
+          "body": "ตั้งแต่ **มิถุนายน 2024** **Regional REST API** และ **Private REST API** ขอ **quota increase** ผ่าน Service Quotas ให้ integration timeout **เกิน 29 วินาที** ได้ (เหมาะกับงานอย่าง generative AI/LLM) แต่อาจต้องแลกด้วย **throttle quota ระดับ account/Region ที่ลดลง**. ส่วน **Edge-optimized REST API** ยังจำกัดที่ 29 วินาที และ **HTTP API** จำกัดที่ **30 วินาที** ขอเพิ่มไม่ได้. ในข้อสอบ: ถ้างานนานกว่า 29 วินาทีแล้วได้ **504** คำตอบหลักยังคือ **async pattern** ส่วนการขอเพิ่ม timeout เป็นทางเลือกเฉพาะ Regional/Private REST API"
         }
       ]
     },
@@ -723,6 +740,56 @@ const topic: Topic = {
         }
       ],
       "no": "18"
+    },
+    {
+      "id": "http-api-routes-jwt",
+      "no": "19",
+      "title": "HTTP API: Routes, AWS Integration & JWT Authorizer",
+      "blocks": [
+        {
+          "type": "heading",
+          "text": "Routes ของ HTTP API"
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            "**Route** = HTTP method + path เช่น `GET /items`. ใช้ `ANY` แทน method ทุกตัวที่ยังไม่ได้กำหนด",
+            "ถ้า request ตรงหลาย route จะเลือกแบบเจาะจงที่สุดก่อน: ตรงเป๊ะ -> ตรงแบบ greedy path `{proxy+}` -> route **`$default`** (catch-all)",
+            "**Integration** ของ HTTP API เป็นได้ทั้ง Lambda, HTTP endpoint, private integration (ผ่าน VPC) หรือ AWS service",
+            "**Parameter mapping** แก้ค่า header/query string/status code ได้ แต่ **แก้ body ไม่ได้** (ต่างจาก mapping template ของ REST API)"
+          ]
+        },
+        {
+          "type": "heading",
+          "text": "เรียก AWS service โดยไม่ผ่าน Lambda"
+        },
+        {
+          "type": "paragraph",
+          "text": "HTTP API มี **first-class integration** คือผูก route เข้ากับ action ของ AWS service ตรง ๆ เช่น **SQS SendMessage**, **EventBridge PutEvents**, **Kinesis PutRecord**, **Step Functions StartExecution**, **AppConfig GetConfiguration**. ต้องสร้าง **IAM role** ให้ API Gateway มีสิทธิ์เรียก service นั้น"
+        },
+        {
+          "type": "heading",
+          "text": "JWT Authorizer (HTTP API)"
+        },
+        {
+          "type": "paragraph",
+          "text": "**JWT (JSON Web Token)** คือ token ที่ identity provider ออกให้หลัง login. **JWT authorizer** ให้ API Gateway ตรวจ token เอง **ไม่ต้องเขียน Lambda**. ใช้กับ HTTP API กับ provider ที่เป็น OIDC/OAuth 2.0 (รวมถึง Cognito User Pool)"
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            "ตรวจลายเซ็น (signature) ของ token และ claim: **issuer (`iss`)**, **audience (`aud`)**, **วันหมดอายุ (`exp`)** และ **scope** ที่ route ต้องการ — ผิดข้อใดข้อหนึ่งจะถูกปฏิเสธ",
+            "ถ้าผ่าน API Gateway ส่ง **claims** ต่อให้ backend (เช่น Lambda) ไปตัดสินสิทธิ์ละเอียดต่อได้",
+            "ถ้าต้องมี logic เอง เช่น เช็คกับระบบภายนอก หรือ token รูปแบบพิเศษ ให้ใช้ **Lambda authorizer** แทน (REST API ก็ใช้ Lambda authorizer ตรวจ JWT ได้)"
+          ]
+        },
+        {
+          "type": "callout",
+          "variant": "tip",
+          "title": "Multi-tenant API",
+          "body": "แอปที่หลายลูกค้า (tenant) ใช้ร่วมกัน: ให้ User Pool ใส่ claim เช่น `custom:tenantId` ใน token แล้ว backend อ่านค่านี้จาก claims ของ authorizer เพื่อกรองข้อมูลเฉพาะ tenant นั้น. **อย่าเชื่อ tenant ID ที่ client ส่งมาใน body** เพราะแก้ปลอมได้"
+        }
+      ]
     }
   ],
   "questions": [

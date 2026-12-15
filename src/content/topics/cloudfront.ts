@@ -17,11 +17,11 @@ const topic: Topic = {
       "blocks": [
         {
           "type": "paragraph",
-          "text": "**Amazon CloudFront** คือ **Content Delivery Network (CDN)** ของ AWS ที่ช่วย **cache เนื้อหา** ไว้ที่จุดใกล้ผู้ใช้ทั่วโลก ทำให้ **read latency** ต่ำลงและเพิ่มประสบการณ์ผู้ใช้ ปัจจุบัน CloudFront มี **edge locations** มากกว่า **200+ จุด** ทั่วโลก"
+          "text": "**Amazon CloudFront** คือ **Content Delivery Network (CDN)** ของ AWS คือเครือข่ายที่เก็บสำเนา (**cache**) ของเนื้อหาไว้ใกล้ผู้ใช้ ทำให้โหลดเร็วขึ้น (**read latency** ต่ำลง) ปัจจุบันมี **edge locations** มากกว่า **200 จุด** ทั่วโลก"
         },
         {
           "type": "paragraph",
-          "text": "หลักการทำงาน: ผู้ใช้ขอเนื้อหา -> request ไปยัง **edge location** ที่ใกล้ที่สุด -> ถ้ามีใน cache (cache hit) ส่งกลับทันที -> ถ้าไม่มี (cache miss) edge จะดึงจาก **origin** มา cache ไว้แล้วส่งกลับ"
+          "text": "หลักการทำงาน 3 ขั้น: (1) ผู้ใช้ขอเนื้อหา request ไปที่ **edge location** ใกล้สุด (2) ถ้ามีใน cache (**cache hit**) ส่งกลับทันที (3) ถ้าไม่มี (**cache miss**) edge ไปดึงจาก **origin** (ต้นทาง) เก็บไว้ใน cache แล้วค่อยส่งกลับ"
         },
         {
           "type": "bulletList",
@@ -35,7 +35,7 @@ const topic: Topic = {
         {
           "type": "callout",
           "variant": "note",
-          "body": "CloudFront มีสองชั้น: **Edge Locations** (200+ จุด, ใกล้ผู้ใช้ที่สุด, รัน CloudFront Functions) และ **Regional Edge Caches** (ใหญ่กว่า, cache นานกว่า, รัน Lambda@Edge) ช่วยเพิ่ม cache hit ก่อนถึง origin",
+          "body": "CloudFront มีสองชั้น · **Edge Locations**: 200+ จุด ใกล้ผู้ใช้ที่สุด รัน CloudFront Functions · **Regional Edge Caches**: cache ใหญ่กว่าและเก็บนานกว่า รัน Lambda@Edge ชั้นนี้ช่วยเพิ่ม cache hit ก่อน request จะไปถึง origin",
           "title": "Edge Location vs Regional Edge Cache"
         }
       ]
@@ -72,7 +72,8 @@ const topic: Topic = {
           "items": [
             "**EC2 เป็น origin (แบบดั้งเดิม)**: instance ต้องเป็น **public** และ Security Group ต้อง **อนุญาต IP ของ CloudFront edge locations** (AWS เผยแพร่ list ของ IP range ไว้)",
             "**ALB เป็น origin (แบบดั้งเดิม)**: **ALB ต้องเป็น public** และ SG ของ ALB ต้องอนุญาต IP ของ edge locations ส่วน **EC2 หลัง ALB เป็น private ได้** (SG ของ EC2 อนุญาตเฉพาะ SG ของ ALB)",
-            "**VPC Origin** (ใหม่): ให้ CloudFront ส่ง traffic ไปยัง **ALB / NLB / EC2 ที่อยู่ใน private subnet** ผ่านการเชื่อมต่อ private โดยตรง ทำให้ CloudFront เป็น **จุดเข้าเดียว** ไม่ต้องเปิด origin เป็น public ข้อจำกัด: ใช้ **Gateway Load Balancer** ไม่ได้ และ NLB ที่มี TLS listener ใช้ไม่ได้"
+            "**VPC Origin** (ใหม่): CloudFront ส่ง traffic ไปหา **ALB / NLB / EC2 ที่อยู่ใน private subnet** ได้โดยตรง ไม่ต้องเปิด origin เป็น public ทำให้ CloudFront เป็น **ทางเข้าเดียว**",
+            "ข้อจำกัดของ VPC Origin: ใช้ **Gateway Load Balancer** ไม่ได้ และใช้ NLB ที่มี TLS listener ไม่ได้"
           ]
         },
         {
@@ -83,7 +84,7 @@ const topic: Topic = {
         },
         {
           "type": "paragraph",
-          "text": "**Origin Access Control (OAC)** คือวิธี **ใหม่ที่ AWS แนะนำ** ในปัจจุบัน ทดแทน **Origin Access Identity (OAI)** ซึ่งเป็น legacy ทั้งคู่มีเป้าหมายเดียวกันคือล็อก S3 ให้เข้าถึงได้ผ่าน CloudFront เท่านั้น โดยใช้ **S3 bucket policy** อนุญาตเฉพาะ CloudFront"
+          "text": "**Origin Access Control (OAC)** คือวิธี **ใหม่ที่ AWS แนะนำ** ใช้แทน **Origin Access Identity (OAI)** ที่เป็นของเก่า ทั้งสองมีเป้าหมายเดียวกัน คือให้ S3 เข้าถึงได้ผ่าน CloudFront เท่านั้น (ผู้ใช้เปิด S3 URL ตรงๆ ไม่ได้) โดยเขียน **S3 bucket policy** ให้อนุญาตเฉพาะ CloudFront"
         },
         {
           "type": "comparison",
@@ -199,11 +200,13 @@ const topic: Topic = {
         },
         {
           "type": "paragraph",
-          "text": "**Origin Request Policy** ระบุค่าที่จะ **ส่งไปยัง origin โดยไม่เอาไปใส่ใน cache key** (headers, cookies, query strings) ใช้เมื่อ origin ต้องการข้อมูลเพิ่ม เช่น `User-Agent` หรือ `Authorization` เพื่อ analytics/logic แต่เราไม่อยากให้ cache แตกเป็นหลายเวอร์ชัน นอกจากนี้ยัง **เพิ่ม CloudFront headers** (เช่น `CloudFront-Viewer-Country`) ส่งไป origin ได้ Managed policy ที่พบบ่อย: **AllViewer** (ส่งทุก header/cookie/query string ของ viewer ไป origin)"
+          "text": "**Origin Request Policy** กำหนดค่า (headers, cookies, query strings) ที่จะ **ส่งไปให้ origin แต่ไม่นับเป็นส่วนของ cache key** ใช้เมื่อ origin อยากรู้ข้อมูลเพิ่ม เช่น `User-Agent` สำหรับ analytics แต่เราไม่อยากให้ cache แตกเป็นหลายเวอร์ชัน"
         },
         {
           "type": "bulletList",
           "items": [
+            "ยัง **เพิ่ม CloudFront headers** (เช่น `CloudFront-Viewer-Country`) ส่งไป origin ได้ด้วย",
+            "Managed policy ที่พบบ่อย: **AllViewer** (ส่งทุก header/cookie/query string ของ viewer ไป origin)",
             "**ทุก header, cookie, query string ที่อยู่ใน Cache Key ถูกส่งไป origin อัตโนมัติ** (ไม่ต้องใส่ซ้ำใน Origin Request Policy)",
             "**Cache Policy** = อะไรทำให้ object \"ต่างกัน\" (cache key) + TTL",
             "**Origin Request Policy** = อะไรที่ origin \"ต้องการรู้\" แต่ไม่ควรทำให้ cache แตก"
@@ -514,7 +517,14 @@ const topic: Topic = {
             "**Sampling Rate**: เลือก **เปอร์เซ็นต์ (1–100)** ของ request ที่จะส่ง log เพื่อคุมต้นทุน",
             "เลือก **fields** ที่ต้องการ และเลือกใช้เฉพาะ **cache behavior (path pattern)** ที่สนใจได้",
             "ต้องมี **IAM role** ให้ CloudFront เขียนลง Kinesis data stream ได้",
-            "ปลายทางต่อได้ เช่น Kinesis Data Firehose / Lambda เพื่อส่งต่อไป S3, OpenSearch ฯลฯ"
+            "ถ้าอยากเก็บต่อ ให้ใช้ **Amazon Data Firehose** (ชื่อเดิม Kinesis Data Firehose) อ่านจาก stream แล้วส่งไป S3, Redshift, OpenSearch หรือบริการ log ของ third-party หรือเขียน consumer เองก็ได้ (ตรวจสอบจาก docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/real-time-logs.html)"
+          ]
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            "**Standard logging (v2)** ส่ง access log ได้ 3 ปลายทาง: **CloudWatch Logs**, **Amazon Data Firehose** และ **Amazon S3**",
+            "ไม่ต้องการ log แบบเกือบ real-time ใช้แบบนี้ได้ ส่วนถ้าต้อง monitor ทันที ให้ใช้ Real-Time Logs ข้างบน (ตรวจสอบจาก docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/standard-logging.html)"
           ]
         }
       ]

@@ -17,11 +17,11 @@ const topic: Topic = {
       "blocks": [
         {
           "type": "paragraph",
-          "text": "**Amazon VPC (Virtual Private Cloud)** คือ **virtual network** ส่วนตัวของคุณบน AWS ที่ทำงานอยู่ภายใน **Region เดียว** เปรียบเสมือน data center เสมือนที่คุณควบคุมเองได้เต็มที่ ทั้งการแบ่ง subnet, การกำหนด routing และการควบคุม security คุณ launch resources เช่น **EC2 instances** ลงไปภายใน VPC"
+          "text": "**Amazon VPC (Virtual Private Cloud)** คือ **virtual network** ส่วนตัวของคุณบน AWS อยู่ใน **Region เดียว** เปรียบเหมือน data center เสมือนที่คุณคุมเอง ทั้งการแบ่ง subnet, routing และ security แล้วค่อย launch resources เช่น **EC2 instances** ลงไปใน VPC"
         },
         {
           "type": "paragraph",
-          "text": "เมื่อสร้าง VPC คุณต้องกำหนด **CIDR range** (Classless Inter-Domain Routing) ซึ่งเป็นช่วงของ private IP addresses ที่ VPC จะใช้ เช่น `10.0.0.0/16`"
+          "text": "เมื่อสร้าง VPC ต้องกำหนด **CIDR range** (Classless Inter-Domain Routing) คือช่วง private IP ที่ VPC ใช้ เช่น `10.0.0.0/16` (เลขหลัง / ยิ่งน้อย ช่วง IP ยิ่งใหญ่)"
         },
         {
           "type": "bulletList",
@@ -46,22 +46,22 @@ const topic: Topic = {
       "blocks": [
         {
           "type": "paragraph",
-          "text": "**Subnet** คือการแบ่ง CIDR ของ VPC ออกเป็นช่วงย่อยๆ จุดสำคัญที่ต้องจำคือ **แต่ละ subnet ผูกกับ Availability Zone (AZ) เดียวเท่านั้น** ไม่สามารถข้าม AZ ได้ การกระจาย subnet หลาย AZ จึงเป็นพื้นฐานของ high availability"
+          "text": "**Subnet** คือช่วงย่อยที่แบ่งมาจาก CIDR ของ VPC ต้องจำว่า **subnet 1 ตัวอยู่ใน Availability Zone (AZ) เดียวเท่านั้น** ข้าม AZ ไม่ได้ ดังนั้นถ้าอยากได้ high availability ต้องสร้าง subnet กระจายหลาย AZ"
         },
         {
           "type": "callout",
           "variant": "warn",
-          "body": "กับดักข้อสอบ: AWS **reserve 5 IP addresses** ในทุก subnet (ไม่ใช่ 2) ได้แก่ network address, VPC router, DNS, reserved สำหรับอนาคต และ broadcast ดังนั้น subnet `/24` (256 IPs) ใช้งานจริงได้แค่ **251** IPs"
+          "body": "กับดักข้อสอบ: AWS **reserve 5 IP** ในทุก subnet (ไม่ใช่ 2) คือ network address, VPC router, DNS, เผื่ออนาคต และ broadcast ตัวอย่าง subnet `/24` มี 256 IP แต่ใช้ได้จริง **251** IP"
         },
         {
           "type": "subCard",
           "title": "Public Subnet",
-          "desc": "Subnet ที่มี route ไปยัง **Internet Gateway (IGW)** ใน route table จึงเข้าถึง internet ได้และถูกเข้าถึงจาก internet โดยตรง มักใช้วาง **Load Balancer**, **NAT Gateway** และ bastion host"
+          "desc": "Subnet ที่ route table มี route ไปยัง **Internet Gateway (IGW)** ทำให้ออก internet ได้ และ internet เข้าถึงได้โดยตรง มักวาง **Load Balancer**, **NAT Gateway** และ bastion host ไว้ที่นี่"
         },
         {
           "type": "subCard",
           "title": "Private Subnet",
-          "desc": "Subnet ที่**ไม่มี** route ตรงไปยัง IGW จึงเข้าถึงจาก internet ภายนอกไม่ได้ ใช้วาง application servers และ databases หากต้องออก internet (เช่นดึง update) ต้องผ่าน **NAT Gateway** ที่อยู่ใน public subnet"
+          "desc": "Subnet ที่**ไม่มี** route ตรงไปยัง IGW จึงถูกเข้าถึงจาก internet ไม่ได้ ใช้วาง application servers และ databases ถ้าต้องออก internet (เช่นดึง update) ให้ผ่าน **NAT Gateway** ที่อยู่ใน public subnet"
         },
         {
           "type": "callout",
@@ -98,7 +98,7 @@ const topic: Topic = {
         },
         {
           "type": "paragraph",
-          "text": "ทั้งคู่ให้ instance ใน **private subnet ออก internet ได้ทางเดียว (outbound)** เพื่อดาวน์โหลด patches/updates โดย internet จะ initiate connection เข้ามาไม่ได้ ต้องวางใน **public subnet**"
+          "text": "ทั้งคู่ให้ instance ใน **private subnet ออก internet ได้ทางเดียว (outbound)** เช่นเพื่อโหลด patches/updates ส่วน internet จะเริ่ม connection เข้ามาเองไม่ได้ ทั้ง NAT Gateway และ NAT Instance ต้องวางใน **public subnet**"
         },
         {
           "type": "comparison",
@@ -143,7 +143,7 @@ const topic: Topic = {
         {
           "type": "callout",
           "variant": "warn",
-          "body": "กับดัก: **NAT Gateway แต่ละตัวอยู่ใน AZ เดียว** หากต้องการ HA ต้องสร้าง NAT Gateway ในแต่ละ AZ และให้ private subnet ใน AZ นั้น route ไป NAT Gateway ของ AZ ตัวเอง — ถ้า NAT ของ AZ หนึ่งล่ม subnet AZ นั้นจะเสีย internet"
+          "body": "กับดัก: **NAT Gateway 1 ตัวอยู่ใน AZ เดียว** ถ้าต้องการ HA ให้สร้าง NAT Gateway ทุก AZ และให้ private subnet แต่ละ AZ route ไป NAT Gateway ของ AZ ตัวเอง ถ้า NAT ของ AZ ไหนล่ม เฉพาะ subnet ใน AZ นั้นจะออก internet ไม่ได้"
         }
       ]
     },
@@ -204,7 +204,7 @@ const topic: Topic = {
         {
           "type": "callout",
           "variant": "warn",
-          "body": "กับดัก NACL stateless: เนื่องจาก return traffic ไม่ถูก allow อัตโนมัติ ต้องเปิด **ephemeral ports (1024-65535)** ใน outbound rule สำหรับ response กลับ มิฉะนั้น connection จะใช้งานไม่ได้แม้ inbound เปิดแล้ว"
+          "body": "กับดัก NACL stateless: NACL ไม่จำการเชื่อมต่อ จึงไม่ allow response ให้อัตโนมัติ ต้องเปิด **ephemeral ports (1024-65535)** ใน outbound rule สำหรับ response กลับ ไม่งั้นใช้งานไม่ได้แม้ inbound เปิดแล้ว"
         },
         {
           "type": "paragraph",
@@ -244,13 +244,13 @@ const topic: Topic = {
       "blocks": [
         {
           "type": "paragraph",
-          "text": "**VPC Peering** เชื่อมต่อ VPC สองตัวเข้าด้วยกันผ่าน AWS network ให้สื่อสารกันได้เหมือนอยู่ใน network เดียว (ใช้ private IP) สามารถ peer ข้าม Region และข้าม Account ได้"
+          "text": "**VPC Peering** เชื่อม VPC สองตัวผ่าน AWS network ให้คุยกันด้วย private IP เหมือนอยู่ network เดียวกัน peer ข้าม Region และข้าม Account ได้"
         },
         {
           "type": "bulletList",
           "items": [
             "**CIDR ห้ามทับซ้อน (must not overlap)** มิฉะนั้น routing จะกำกวม",
-            "**Non-transitive**: ถ้า A peer B และ B peer C, A กับ C สื่อสารกันไม่ได้ ต้องสร้าง peering A-C โดยตรง",
+            "**Non-transitive** (ไม่ส่งต่อทอดกัน): ถ้า A peer B และ B peer C แล้ว A กับ C ยังคุยกันไม่ได้ ต้องสร้าง peering A-C เพิ่มเอง",
             "ต้อง **update route tables** ทั้งสองฝั่งเพื่อให้รู้เส้นทางไปยัง CIDR ของอีกฝั่ง",
             "สามารถอ้างอิง **Security Group ของ peer VPC** ได้ (ใน Region เดียวกัน)"
           ]
@@ -320,6 +320,65 @@ const topic: Topic = {
           "type": "callout",
           "variant": "tip",
           "body": "Tip ตัดสินใจในข้อสอบ: ถ้าเป็น **S3 หรือ DynamoDB** และเน้น **ประหยัด/ฟรี** -> เลือก **Gateway Endpoint** ถ้าเป็น service อื่น หรือต้องเข้าถึงจาก **on-premises** -> เลือก **Interface Endpoint (PrivateLink)**"
+        },
+        {
+          "type": "heading",
+          "text": "Endpoint Policy - คุมว่าใครทำอะไรผ่าน endpoint ได้"
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            "**Endpoint policy** คือ resource-based policy (JSON) ที่แนบกับ VPC endpoint เพื่อกำหนดว่า principal ไหนทำ action อะไรผ่าน endpoint นี้ได้",
+            "ถ้าไม่แนบ จะได้ **default policy** ที่ allow ทุกอย่าง (Principal `*`, Action `*`, Resource `*`)",
+            "Endpoint policy **ไม่ได้แทนที่** IAM policy หรือ resource policy (เช่น S3 bucket policy) ต้องผ่านทุกชั้นพร้อมกัน",
+            "ตัวอย่าง: endpoint policy ที่ allow เฉพาะ bucket `my-secure-bucket` ทำให้ใช้ endpoint นี้เข้า bucket อื่นไม่ได้",
+            "บริการบางตัวไม่รองรับ endpoint policy ถ้าไม่รองรับจะเข้าถึงได้เต็มที่ผ่าน endpoint",
+            "แก้ policy แล้วอาจใช้เวลาไม่กี่นาทีกว่าจะมีผล"
+          ]
+        },
+        {
+          "type": "heading",
+          "text": "จำกัด S3 bucket ให้เข้าได้เฉพาะผ่าน endpoint"
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            "ใน **bucket policy** ใช้ condition `aws:SourceVpce` เพื่อ deny ทุก request ที่ไม่ได้มาจาก endpoint ที่ระบุ (ใส่แค่ endpoint ID เช่น `vpce-1a2b3c4d`)",
+            "ใช้ `aws:SourceVpc` ถ้าอยากอนุญาตทั้ง VPC ที่อาจมีหลาย endpoint",
+            "**`aws:SourceIp` ใช้ไม่ได้** กับ request ที่ผ่าน VPC endpoint เพราะ S3 เห็นเป็น private IP ให้ใช้ `aws:VpcSourceIp` แทน",
+            "ระวัง: policy แบบนี้ทำให้เข้า bucket ผ่าน Console ไม่ได้ด้วย (เพราะ request จาก Console ไม่ได้มาจาก endpoint) และถ้าใส่ ID ผิดอาจล็อกตัวเองออกจาก bucket"
+          ]
+        },
+        {
+          "type": "heading",
+          "text": "Private DNS และ Troubleshooting"
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            "**Interface endpoint** เปิด **Private DNS** ได้ เมื่อเปิดแล้ว โค้ดเรียกชื่อ DNS ปกติของบริการ (เช่น `sqs.us-east-1.amazonaws.com`) แล้ว traffic จะวิ่งผ่าน endpoint เอง ไม่ต้องแก้โค้ด",
+            "ถ้าไม่เปิด Private DNS ต้องระบุ endpoint URL เองใน SDK/CLI (`--endpoint-url`)",
+            "ถ้าใช้ DNS ของ Amazon ต้องเปิด **DNS resolution และ DNS hostnames** ของ VPC",
+            "Gateway endpoint ใช้ได้เฉพาะใน Region เดียวกับ bucket และ **ไม่ขยายออกนอก VPC** (VPN, peering, Transit Gateway, Direct Connect ใช้ไม่ได้)",
+            "เข้า S3 ผ่าน endpoint ไม่ได้ ให้เช็ค: endpoint policy, DNS settings ของ VPC, route table (ต้องมี route ไป endpoint), security group outbound, bucket policy และ IAM permission"
+          ]
+        },
+        {
+          "type": "heading",
+          "text": "PrivateLink กับบริการ AI (DVA-C03)"
+        },
+        {
+          "type": "paragraph",
+          "text": "การเรียก **Amazon Bedrock** จากแอปใน VPC ให้ traffic ไม่ออก internet ทำได้ด้วย **interface endpoint (AWS PrivateLink)** ไม่ต้องใช้ IGW, NAT, VPN หรือ Direct Connect และ instance ไม่ต้องมี public IP"
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            "สร้าง interface endpoint ตามชนิดของ API: `com.amazonaws.<region>.bedrock` (control plane), `bedrock-runtime` (เรียก model เช่น `InvokeModel`/`Converse`), `bedrock-agent` (build-time ของ Agents), `bedrock-agent-runtime` (เรียก Agents/Knowledge Bases)",
+            "เปิด **Private DNS** แล้วเรียก `bedrock-runtime.<region>.amazonaws.com` ตามปกติ traffic จะไปผ่าน endpoint โดยไม่ต้องแก้โค้ด",
+            "แนบ **endpoint policy** เพื่อจำกัด action เช่น allow เฉพาะ `bedrock:InvokeModel` และ `bedrock:InvokeModelWithResponseStream`",
+            "หลักคิดเดียวกันใช้กับบริการอื่น เช่น SQS, Secrets Manager, CloudWatch Logs"
+          ]
         }
       ]
     },
@@ -386,7 +445,7 @@ const topic: Topic = {
       "blocks": [
         {
           "type": "paragraph",
-          "text": "สรุปสั้นๆ สำหรับทบทวนก่อนสอบ DVA-C02"
+          "text": "สรุปสั้นๆ สำหรับทบทวนก่อนสอบ"
         },
         {
           "type": "bulletList",

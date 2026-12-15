@@ -48,12 +48,12 @@ const topic: Topic = {
         {
           "type": "subCard",
           "title": "1) Synchronous Invocation",
-          "desc": "Caller รอผลลัพธ์ทันที (request-response) error ถูกส่งกลับให้ caller จัดการ retry เอง ตัวอย่าง trigger: **API Gateway, Application Load Balancer (ALB), Cognito, Lambda function URLs, การเรียกผ่าน CLI/SDK โดยตรง, Step Functions**"
+          "desc": "Caller รอผลลัพธ์ทันที (request-response) ถ้า error ฝั่ง caller ต้อง retry เอง ตัวอย่าง trigger: **API Gateway, Application Load Balancer (ALB), Cognito, Lambda function URLs, การเรียกผ่าน CLI/SDK โดยตรง, Step Functions, Amazon Data Firehose** (เรียก Lambda เพื่อแปลงข้อมูลก่อนส่งต่อ), **Amazon Lex, S3 Batch, VPC Lattice**"
         },
         {
           "type": "subCard",
           "title": "2) Asynchronous Invocation",
-          "desc": "Event เข้า internal queue ของ Lambda แล้ว return ทันที (caller ไม่รอผล) Lambda **retry อัตโนมัติ 2 ครั้ง** (รวม 3 ครั้ง) ส่ง failure ไปที่ **DLQ** หรือ **Destinations** ได้ ตัวอย่าง trigger: **S3, SNS, EventBridge, CloudWatch Events/Logs**"
+          "desc": "Event เข้า internal queue ของ Lambda แล้ว return ทันที (caller ไม่รอผล) Lambda **retry อัตโนมัติ 2 ครั้ง** (รวม 3 ครั้ง) ส่ง failure ไปที่ **DLQ** หรือ **Destinations** ได้ ตัวอย่าง trigger: **S3, SNS, EventBridge, CloudWatch Logs, CodeCommit, CodePipeline, CloudFormation, AWS Config, SES, IoT**"
         },
         {
           "type": "subCard",
@@ -71,7 +71,9 @@ const topic: Topic = {
             "กรณี **throttle (429) หรือ 5xx** Lambda จะ retry ต่อได้ถึง **6 ชม.** โดยเพิ่มช่วงเวลา (สูงสุด 5 นาที)",
             "เพราะอาจถูกเรียกซ้ำ ต้องออกแบบให้ **idempotent**",
             "**S3 -> Lambda**: ถ้า bucket **ไม่เปิด versioning** การเขียน key เดียวกันพร้อมกันอาจได้ event เพียงครั้งเดียว",
-            "**Schedule**: **EventBridge (CloudWatch Events) rule แบบ cron/rate** ทำ serverless cron ได้"
+            "**Schedule**: **EventBridge (CloudWatch Events) rule แบบ cron/rate** ทำ serverless cron ได้",
+            "**CodePipeline → Lambda**: เรียกฟังก์ชันเป็น action ใน pipeline ได้ (เป็น async) ฟังก์ชันต้องรายงานผลกลับ CodePipeline เองว่าสำเร็จหรือล้มเหลว",
+            "**Service เรียกแบบ sync มักหยุดรอก่อน function จบ**: API Gateway REST API รอ **29 วินาที** (default), HTTP API สูงสุด **30 วินาที**, Cognito user pool trigger รอ **5 วินาที** — function ยังรันต่อ (และถูกเก็บเงิน) แม้ caller เลิกรอแล้ว"
           ]
         }
       ]
@@ -88,7 +90,7 @@ const topic: Topic = {
         {
           "type": "bulletList",
           "items": [
-            "**ต้องให้ ELB invoke ได้**: เพิ่ม statement ใน **resource-based policy** ของ function ให้ principal `elasticloadbalancing.amazonaws.com` (`lambda:InvokeFunction`, จำกัดด้วย `--source-arn` target group) — console ทำให้อัตโนมัติ แต่ CLI ต้อง `aws lambda add-permission` เอง",
+            "**ต้องอนุญาตให้ ELB เรียกฟังก์ชันได้**: เพิ่ม statement ใน **resource-based policy** ของ function ให้ principal `elasticloadbalancing.amazonaws.com` ทำ `lambda:InvokeFunction` และจำกัดด้วย `--source-arn` ของ target group · console ทำให้เอง แต่ถ้าใช้ CLI ต้องรัน `aws lambda add-permission` เอง",
             "**1 target group = 1 function**; function กับ target group ต้องอยู่ **account และ Region เดียวกัน**; แนะนำลงทะเบียนด้วย **alias ARN**",
             "ขนาด body ของ request และ response สูงสุด **1 MB** (น้อยกว่า 6 MB ของ Lambda sync) และ **ไม่รองรับ WebSocket**",
             "event มี `requestContext.elb.targetGroupArn`, `httpMethod`, `path`, `queryStringParameters`, `headers`, `body`, `isBase64Encoded`",
@@ -102,7 +104,7 @@ const topic: Topic = {
         },
         {
           "type": "paragraph",
-          "text": "ถ้า client ส่ง header/query string key เดียวกันหลายค่า (เช่น `?name=foo&name=bar`) และ **ไม่ได้เปิด multi-value headers** ALB จะส่งเฉพาะ **ค่าสุดท้าย** เมื่อเปิด attribute `lambda.multi_value_headers.enabled` ที่ target group event จะใช้ `multiValueHeaders` / `multiValueQueryStringParameters` เป็น **array** และ response ก็ต้องใช้ `multiValueHeaders` แทน `headers`"
+          "text": "บางครั้ง client ส่ง key เดียวกันหลายค่า เช่น `?name=foo&name=bar` ถ้า **ไม่เปิด multi-value headers** ALB จะส่งให้ Lambda แค่ **ค่าสุดท้าย** (`bar`) · ถ้าเปิด attribute `lambda.multi_value_headers.enabled` ที่ target group ค่าจะมาเป็น **array** (`[\"foo\",\"bar\"]`) ใน `multiValueHeaders` / `multiValueQueryStringParameters` และ response ต้องใช้ `multiValueHeaders` แทน `headers`"
         },
         {
           "type": "comparison",
@@ -197,10 +199,22 @@ const topic: Topic = {
           "type": "bulletList",
           "items": [
             "**Stream (Kinesis/DynamoDB Streams)**: ตั้ง **`MaximumBatchingWindowInSeconds`** รอสะสม record เมื่อ traffic ต่ำ และ **`ParallelizationFactor`** (สูงสุด 10 batch ต่อ shard) ลำดับยังคงต่อ partition key",
-            "**SQS scaling (standard queue)**: เริ่มที่ **5 batch พร้อมกัน** แล้วเพิ่มได้อีกสูงสุด **300 concurrent invokes ต่อนาที** จน event source mapping หนึ่งตัวรันพร้อมกันได้สูงสุด **1,250** (default; ต้องการมากกว่านี้ใช้ **provisioned mode**) · จำกัดได้ด้วย **Maximum concurrency** (ตั้งที่ event source mapping, ค่า **2–1,000**) เพื่อกันไม่ให้ queue เดียวกิน reserved concurrency/โควต้าทั้ง account และใช้ร่วมกับ provisioned mode ไม่ได้",
-            "**SQS FIFO + Lambda**: concurrency ถูกจำกัดด้วย **จำนวน message group ID** หรือค่า Maximum concurrency (แล้วแต่ค่าไหนต่ำกว่า) เช่น มี 6 group และตั้ง max 10 ก็รันพร้อมกันได้แค่ 6 · ถ้า batch มี error จะ retry message ของ group นั้นจนจบก่อนรับ message ถัดไปของ group เดียวกัน",
-            "**Monitoring ที่ควรรู้**: `Invocations`, `Duration`, `Errors`, `Throttles`, `ConcurrentExecutions`, `AsyncDeliveryFailures`, **`IteratorAge`** (stream ช้ากว่าความจริงเท่าไร)"
+            "**SQS standard queue (scaling)**: เริ่มที่ **5 batch พร้อมกัน** แล้วเพิ่มได้อีกสูงสุด **300 concurrent invokes ต่อนาที**",
+            "เพดานของ event source mapping หนึ่งตัวคือ **1,250** invocation พร้อมกัน (ค่า default) ถ้าต้องการมากกว่านี้ให้ใช้ **provisioned mode**",
+            "ถ้าไม่อยากให้ queue เดียวกิน concurrency จนเต็ม ให้ตั้ง **Maximum concurrency** ที่ event source mapping (ค่า **2–1,000**) ช่วยกัน queue นั้นกินโควต้าทั้ง account หรือ reserved concurrency ของฟังก์ชัน (ใช้ร่วมกับ provisioned mode ไม่ได้)",
+            "**SQS FIFO + Lambda**: รันพร้อมกันได้ไม่เกิน **จำนวน message group ID** หรือค่า Maximum concurrency (เอาค่าที่ต่ำกว่า) เช่น มี 6 group ตั้ง max 10 ก็รันพร้อมกันได้แค่ 6",
+            "ถ้า batch มี error จะ retry message ของ group นั้นจนจบ ก่อนรับ message ถัดไปของ group เดียวกัน (เพื่อรักษาลำดับ)",
+            "**Monitoring ที่ควรรู้**: `Invocations`, `Duration`, `Errors`, `Throttles`, `ConcurrentExecutions`, `AsyncDeliveryFailures`, **`IteratorAge`** (stream ช้ากว่าความจริงเท่าไร)",
+            "**Event filtering (filter criteria)**: ตั้ง filter ที่ event source mapping เพื่อให้ Lambda เรียกฟังก์ชันเฉพาะ record ที่ตรงเงื่อนไข ช่วยลดจำนวน invocation และค่าใช้จ่าย รองรับ **SQS, Kinesis, DynamoDB Streams, Amazon MQ, MSK และ self-managed Kafka**",
+            "เขียน filter ด้วย syntax เดียวกับ **EventBridge event pattern** มีได้ **5 filter ต่อ mapping** (ขอเพิ่มได้ถึง 10) และ filter หลายอันเป็น **OR** — ตรงอันใดอันหนึ่งก็ถูกส่งให้ฟังก์ชัน",
+            "record ที่ **ไม่ตรง filter** จะไม่ถูกส่งให้ฟังก์ชัน: **SQS** ลบ message ทิ้งให้เอง ส่วน **Kinesis/DynamoDB** iterator ข้ามไป (record หมดอายุตาม retention ของ stream)",
+            "key ที่ใช้กรองข้อมูลต่างกันตามต้นทาง: SQS ใช้ `body`, Kinesis ใช้ `data`, DynamoDB Streams ใช้ `dynamodb`"
           ]
+        },
+        {
+          "type": "code",
+          "lang": "bash",
+          "text": "# ให้ฟังก์ชันทำงานเฉพาะ record ที่ eventName = INSERT (DynamoDB Streams)\naws lambda update-event-source-mapping \\\n  --uuid <esm-uuid> \\\n  --filter-criteria '{\"Filters\":[{\"Pattern\":\"{\\\"eventName\\\":[\\\"INSERT\\\"]}\"}]}'"
         }
       ]
     },
@@ -211,7 +225,7 @@ const topic: Topic = {
       "blocks": [
         {
           "type": "paragraph",
-          "text": "โดยปกติเมื่อ Lambda ประมวลผล batch จาก **SQS, Kinesis หรือ DynamoDB Streams** แล้ว **มี record เดียว fail (throw error) ทั้ง batch จะถือว่า fail** และถูก retry ทั้งหมด — record ที่สำเร็จไปแล้วก็จะถูกประมวลผลซ้ำ (duplicate) และใน stream อาจ block shard ไปเรื่อย ๆ"
+          "text": "โดยปกติ Lambda อ่านข้อมูลจาก **SQS, Kinesis หรือ DynamoDB Streams** เป็น batch (เช่น 10 รายการ) ถ้ามี **แค่ 1 รายการ fail (throw error) จะนับว่าทั้ง batch fail** แล้ว retry ทั้งก้อน ผลคือรายการที่สำเร็จไปแล้วถูกทำซ้ำ (duplicate) และใน stream อาจทำให้ shard ติดค้างไปเรื่อย ๆ"
         },
         {
           "type": "heading",
@@ -298,12 +312,12 @@ const topic: Topic = {
         {
           "type": "subCard",
           "title": "Event object",
-          "desc": "เป็น **JSON** ที่ผู้เรียกกำหนดโครงสร้าง — ต่างกันตามต้นทาง เช่น S3 ส่ง `Records[].s3.bucket/object`, SQS ส่ง `Records[]` ที่มี `body`, `messageId`, `receiptHandle`, API Gateway/ALB ส่ง HTTP request (`httpMethod`, `path`, `headers`, `body`) ถ้า invoke ตรงก็ส่ง JSON อะไรก็ได้ และ runtime แปลงเป็น object/dict ให้"
+          "desc": "เป็นข้อมูล **JSON** ที่ผู้เรียกส่งมาให้ฟังก์ชัน หน้าตาขึ้นกับต้นทาง เช่น S3 ส่ง `Records[].s3.bucket/object` · SQS ส่ง `Records[]` ที่มี `body`, `messageId`, `receiptHandle` · API Gateway/ALB ส่ง HTTP request (`httpMethod`, `path`, `headers`, `body`) · ถ้าเรียกตรงจะส่ง JSON อะไรก็ได้ runtime จะแปลงเป็น object/dict ให้เอง"
         },
         {
           "type": "subCard",
           "title": "Context object",
-          "desc": "ให้ข้อมูลของ invocation เช่น **`aws_request_id`** (ID ของ request), **`function_name`**, **`function_version`**, **`invoked_function_arn`** (บอกว่าเรียกผ่าน version/alias ไหน), **`memory_limit_in_mb`**, **`log_group_name`**, **`log_stream_name`**, method **`get_remaining_time_in_millis()`** (เหลือเวลาก่อน timeout กี่ ms) และ `identity` / `client_context` สำหรับ mobile (Cognito identity, client app info)"
+          "desc": "ให้ข้อมูลของ invocation นี้ เช่น **`aws_request_id`** (ID ของ request), **`function_name`**, **`function_version`**, **`invoked_function_arn`** (บอกว่าเรียกผ่าน version/alias ไหน), **`memory_limit_in_mb`**, **`log_group_name`**, **`log_stream_name`** · มี method **`get_remaining_time_in_millis()`** บอกว่าเหลือเวลาก่อน timeout กี่ ms · และ `identity` / `client_context` สำหรับแอป mobile (Cognito identity, ข้อมูล client app)"
         },
         {
           "type": "code",
@@ -377,7 +391,8 @@ const topic: Topic = {
         {
           "type": "bulletList",
           "items": [
-            "**Retry 2 แบบใน async**: ถ้า function **error/timeout** จะ retry อีก 2 ครั้ง (รอ 1 นาที แล้ว 2 นาที) · ถ้า **ถูก throttle (429) หรือ system error (5xx)** Lambda ส่ง event กลับเข้าคิวแล้วลองใหม่นานสูงสุด **6 ชั่วโมง** (ปรับด้วย `MaximumEventAgeInSeconds`) โดย interval เพิ่มแบบ exponential จาก **1 วินาที ถึงสูงสุด 5 นาที**",
+            "**Async retry แบบที่ 1** — ถ้า function **error/timeout**: retry อีก 2 ครั้ง (รอ 1 นาที แล้วรอ 2 นาที)",
+            "**Async retry แบบที่ 2** — ถ้า **ถูก throttle (429) หรือ system error (5xx)**: Lambda ส่ง event กลับเข้าคิวแล้วลองใหม่ได้นานสูงสุด **6 ชั่วโมง** (ปรับด้วย `MaximumEventAgeInSeconds`) ช่วงรอเพิ่มขึ้นเรื่อย ๆ จาก **1 วินาที ถึงสูงสุด 5 นาที**",
             "event อาจถูกส่งซ้ำได้ (คิวเป็น eventually consistent) จึงต้องเขียน function ให้ **idempotent**"
           ]
         },
@@ -409,7 +424,7 @@ const topic: Topic = {
             "**`AWSLambdaBasicExecutionRole`**: เขียน log ลง CloudWatch Logs (`logs:CreateLogGroup`, `CreateLogStream`, `PutLogEvents`)",
             "**`AWSLambdaVPCAccessExecutionRole`**: สิทธิ์ของ BasicExecution บวกสิทธิ์จัดการ ENI สำหรับฟังก์ชันที่อยู่ใน VPC",
             "**`AWSLambdaSQSQueueExecutionRole`**: `sqs:ReceiveMessage`, `sqs:DeleteMessage`, `sqs:GetQueueAttributes` + เขียน CloudWatch Logs สำหรับ event source mapping จาก SQS",
-            "**`AWSLambdaKinesisExecutionRole`**: อ่านจาก Kinesis Data Streams (`kinesis:GetRecords`, `GetShardIterator`, `DescribeStream`, `ListShards`, `ListStreams`, `SubscribeToShard` ฯลฯ) + เขียน CloudWatch Logs",
+            "**`AWSLambdaKinesisExecutionRole`**: อ่านจาก Kinesis Data Streams (เช่น `kinesis:GetRecords`, `GetShardIterator`, `DescribeStream`, `ListShards`) + เขียน CloudWatch Logs",
             "**`AWSLambdaDynamoDBExecutionRole`**: อ่าน DynamoDB Streams (`dynamodb:GetRecords`, `GetShardIterator`, `DescribeStream`, `ListStreams`) + เขียน CloudWatch Logs"
           ]
         },
@@ -447,7 +462,11 @@ const topic: Topic = {
             "**CPU เพิ่มขึ้นตาม memory โดยอัตโนมัติ** (proportional) — ที่ ~1,769 MB ได้ 1 vCPU เต็ม ถ้าฟังก์ชัน CPU-bound ให้ **เพิ่ม memory เพื่อเพิ่ม CPU**",
             "**Timeout: default 3 วินาที, สูงสุด 1,800 วินาที (30 นาที)** — เดิมสูงสุด 900 วินาที (15 นาที) ซึ่งข้อสอบเก่ามักยังอ้างถึง",
             "**/tmp ephemeral storage: default 512 MB, ปรับได้สูงสุด 10,240 MB (10 GB)** ข้อมูลใน /tmp อยู่แค่ชั่วคราว (อาจ reuse ข้าม invocation แต่ไม่การันตี)",
-            "**Environment variables** ใช้ส่ง config เข้าฟังก์ชัน เข้ารหัสด้วย **KMS** ได้ (at rest เข้ารหัสด้วย default KMS key อยู่แล้ว; encrypt ฝั่ง client/CMK เพิ่มได้)"
+            "**Environment variables** ใช้ส่ง config เข้าฟังก์ชันโดยไม่ต้องแก้โค้ด",
+            "ค่าเหล่านี้ถูกเข้ารหัส at rest ด้วย default KMS key อยู่แล้ว ถ้าอยากคุมเองให้ใช้ **customer managed key (CMK)** และเข้ารหัสฝั่ง client เพิ่มได้",
+            "**ค่า config ที่เปลี่ยนบ่อย หรือความลับ**: อย่าใส่เป็น plaintext ใน env var ให้เก็บใน **Secrets Manager / Parameter Store** (ความลับ) หรือ **AWS AppConfig** (feature flag และ config ที่เปลี่ยนได้โดยไม่ deploy ใหม่) แล้วให้ฟังก์ชันไปอ่านตอนรัน",
+            "เพื่อไม่ให้ต้องเรียก API ทุกครั้ง ให้แนบ **extension (เป็น layer)**: **AWS Parameters and Secrets Lambda Extension** (อ่าน Secrets Manager/Parameter Store ผ่าน `http://localhost:2773` และ cache ไว้ **300 วินาที** เป็น default) หรือ **AWS AppConfig Agent extension** (cache config/feature flag ลดจำนวน API call)",
+            "ถ้า secret ถูก rotate บ่อย ให้ลด cache TTL ด้วย env var `SECRETS_MANAGER_TTL` (ค่า 0–300 วินาที) ไม่เช่นนั้นฟังก์ชันอาจใช้ค่าเก่าได้นานสูงสุด 5 นาที"
           ]
         },
         {
@@ -477,7 +496,10 @@ const topic: Topic = {
             "**X-Ray**: เปิด **Active tracing** (`aws lambda update-function-configuration --tracing-config Mode=Active` หรือ `TracingConfig: Mode: Active` ใน CloudFormation, `Tracing: Active` ใน SAM) แล้ว Lambda ส่ง segment ให้เอง **ไม่ต้องรัน daemon** — ต้องมีสิทธิ์ `xray:PutTraceSegments` และ `xray:PutTelemetryRecords` (managed policy `AWSXRayDaemonWriteAccess`; console เพิ่มให้อัตโนมัติ)",
             "โหมด tracing มี `Active` กับ `PassThrough` (default: แค่ส่งต่อ trace header ไม่ส่ง trace เอง) — ปรับ **sampling rate ของ Lambda ไม่ได้** (1 request/วินาที + 5%)",
             "ถ้าต้องการ subsegment/annotation ของ downstream call ต้อง instrument โค้ดด้วย **X-Ray SDK/ADOT** เพิ่ม",
-            "env var ที่ X-Ray ใช้ใน Lambda: `_X_AMZN_TRACE_ID`, `AWS_XRAY_CONTEXT_MISSING`, `AWS_XRAY_DAEMON_ADDRESS` (Lambda ตั้งให้เอง)"
+            "env var ที่ X-Ray ใช้ใน Lambda: `_X_AMZN_TRACE_ID`, `AWS_XRAY_CONTEXT_MISSING`, `AWS_XRAY_DAEMON_ADDRESS` (Lambda ตั้งให้เอง)",
+            "**CloudWatch Lambda Insights**: เปิดโดยแนบ **Lambda Insights extension (layer)** แล้วจะได้ metric ระดับระบบ (CPU, memory, disk, network) และข้อมูล diagnostic เช่น **cold start** โดยส่ง performance log event 1 ก้อนต่อ invocation ไปที่ log group `/aws/lambda-insights` และแปลงเป็น metric ด้วย embedded metric format",
+            "**ปกปิดข้อมูลอ่อนไหวใน log (PII/PHI)**: ถ้า log ของฟังก์ชันมีเลขบัตร อีเมล หรือข้อมูลสุขภาพ ให้ใช้ **CloudWatch Logs data protection policy** ที่ log group (`/aws/lambda/<function>`) เลือก managed data identifier เช่น PII, PHI, credentials, financial แล้วค่าที่ตรงจะถูก **mask** ตอนอ่าน",
+            "คนที่ต้องเห็นค่าจริงต้องมีสิทธิ์ **`logs:Unmask`** · policy ทำงานกับ log ที่เข้ามา **หลังตั้งค่า** เท่านั้น (log เก่าไม่ถูก mask) · ดีที่สุดคืออย่า log ข้อมูลอ่อนไหวตั้งแต่ในโค้ด"
           ]
         },
         {
@@ -495,7 +517,7 @@ const topic: Topic = {
       "blocks": [
         {
           "type": "paragraph",
-          "text": "โดย default Lambda รันใน VPC ที่ AWS จัดการ (เข้าถึง internet ได้ แต่เข้าถึง resource ใน private VPC ของเราไม่ได้) ถ้าต้องเข้าถึง **RDS/ElastiCache/private resource** ต้อง config ให้ Lambda รันใน **VPC ของเรา** (ระบุ subnet + security group) Lambda จะสร้าง **ENI** ใน subnet นั้น"
+          "text": "โดย default Lambda รันใน VPC ของ AWS เอง จึงออก internet ได้ แต่เข้า resource ใน VPC ของเราไม่ได้ ถ้าต้องต่อ **RDS/ElastiCache/private resource** ให้ตั้งค่า Lambda ให้รันใน **VPC ของเรา** โดยระบุ subnet และ security group จากนั้น Lambda จะสร้าง **ENI** (การ์ดเครือข่ายเสมือน) ใน subnet นั้น"
         },
         {
           "type": "callout",
@@ -506,12 +528,17 @@ const topic: Topic = {
         {
           "type": "subCard",
           "title": "RDS Proxy",
-          "desc": "Lambda scale เร็วมากจนเปิด DB connection ท่วม (connection storm) **RDS Proxy** ช่วย **pool และ reuse connection** ลดภาระ DB, รองรับ **IAM authentication** และเพิ่ม failover เร็วขึ้น ต้องเข้าถึงผ่าน **VPC** (RDS Proxy ไม่ public)"
+          "desc": "Lambda scale ได้เร็วมาก ถ้ามี 500 instance ต่างคนต่างเปิด connection หา DB ก็จะท่วม (เรียกว่า connection storm) **RDS Proxy** คือตัวกลางที่ **เก็บ connection ไว้เป็น pool แล้วแบ่งกันใช้** DB จึงไม่ล้ม นอกจากนี้รองรับ **IAM authentication** และ failover เร็วขึ้น ต้องเรียกผ่าน **VPC** (RDS Proxy ไม่เปิด public)"
+        },
+        {
+          "type": "subCard",
+          "title": "Interface VPC endpoint (AWS PrivateLink) สำหรับ Lambda",
+          "desc": "ถ้า EC2 หรือ app ใน private subnet ต้อง **เรียก Lambda API** (เช่น `Invoke`) โดยไม่ผ่าน internet/NAT ให้สร้าง **interface VPC endpoint** ชื่อ `com.amazonaws.<region>.lambda` (ขับเคลื่อนด้วย **AWS PrivateLink**) แล้วเปิด private DNS ไว้ traffic จะอยู่ใน network ของ AWS ตลอดทาง · ติดตั้ง **endpoint policy** เพื่อจำกัดว่าใครเรียกฟังก์ชันไหนได้ · มีค่าใช้จ่ายของ PrivateLink ตามชั่วโมงและปริมาณข้อมูล · ย้ำ: endpoint นี้ใช้กับ **Lambda API** ไม่ใช่ **Function URL** (Function URL เรียกผ่าน public internet เท่านั้น)"
         },
         {
           "type": "subCard",
           "title": "Amazon EFS",
-          "desc": "Mount EFS เข้า Lambda เพื่อ **shared persistent file system** (ผ่าน EFS Access Point) ต้องอยู่ใน **VPC** เดียวกัน เหมาะกับ ML model ขนาดใหญ่หรือ data ที่หลายฟังก์ชันใช้ร่วม ระวัง connection burst limit ของ EFS"
+          "desc": "Mount EFS เข้า Lambda เพื่อใช้เป็น **file system ที่ข้อมูลไม่หาย และแชร์ได้หลายฟังก์ชัน** (ผ่าน EFS Access Point) ฟังก์ชันต้องอยู่ใน **VPC** เดียวกัน เหมาะกับ ML model ขนาดใหญ่หรือข้อมูลที่หลายฟังก์ชันใช้ร่วมกัน ระวังเรื่อง connection burst limit ของ EFS"
         },
         {
           "type": "subCard",
@@ -827,6 +854,26 @@ const topic: Topic = {
           ]
         },
         {
+          "type": "heading",
+          "text": "ตัวอย่าง Dockerfile & การ push ขึ้น ECR"
+        },
+        {
+          "type": "code",
+          "lang": "dockerfile",
+          "text": "# ใช้ AWS base image (มี Runtime Interface Client + RIE มาแล้ว)\nFROM public.ecr.aws/lambda/python:3.12\n\n# copy ไฟล์ไปที่ LAMBDA_TASK_ROOT (ตัวแปรที่ Lambda กำหนดให้)\nCOPY requirements.txt ${LAMBDA_TASK_ROOT}\nRUN pip install -r requirements.txt\nCOPY lambda_function.py ${LAMBDA_TASK_ROOT}\n\n# ชื่อ handler: <ไฟล์>.<ฟังก์ชัน>\nCMD [ \"lambda_function.handler\" ]"
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            "ขั้นตอน: `docker build` → login ECR ด้วย `aws ecr get-login-password | docker login ...` → `docker tag` → `docker push` → `aws lambda create-function --package-type Image --code ImageUri=<repositoryUri>:<tag>`",
+            "**ECR repository ต้องอยู่ Region เดียวกับฟังก์ชัน** (ใช้ image ข้าม account ได้ ถ้าอยู่ Region เดียวกันและตั้ง permission ครบทั้งสองฝั่ง)",
+            "image ต้องเป็น **Linux** และ build ให้ **หนึ่ง architecture** (x86_64 หรือ arm64) — ไม่รองรับ multi-architecture image",
+            "Lambda **ผูก image ตาม digest** ตอน deploy: ถ้าเรา push image ใหม่ด้วย tag เดิม (เช่น `latest`) ฟังก์ชัน **ไม่อัปเดตเอง** ต้องสั่ง `aws lambda update-function-code --image-uri ...` อีกครั้ง",
+            "**ECR lifecycle policy** ใช้ลบ image เก่าอัตโนมัติ (ภายใน 24 ชม. หลังเข้าเงื่อนไข) เช่น ลบ untagged image หรือเก็บแค่ N image ล่าสุด (`imageCountMoreThan`) หรือลบที่เก่ากว่า N วัน (`sinceImagePushed`) · rule ที่ `priority` เลขน้อยกว่าทำงานก่อน · ควรใช้ **preview** ตรวจก่อนเปิดใช้จริง",
+            "ให้ใช้ tag ที่ระบุเวอร์ชันได้ (เช่น git commit หรือเลข build) แทน `latest` อย่างเดียว เพื่อรู้ว่าฟังก์ชันใช้ image ตัวไหน และย้อนกลับได้"
+          ]
+        },
+        {
           "type": "callout",
           "variant": "note",
           "title": "ดูเพิ่ม",
@@ -924,7 +971,7 @@ const topic: Topic = {
       "blocks": [
         {
           "type": "paragraph",
-          "text": "**Function URL** คือ dedicated **HTTPS endpoint** ที่ผูกกับ function โดยตรง ไม่ต้องใช้ API Gateway/ALB รูปแบบ `https://<url-id>.lambda-url.<region>.on.aws` และ URL **ไม่เปลี่ยน** ตราบที่ยังไม่ลบ (dual-stack IPv4/IPv6) ผูกได้กับ **alias** หรือ **`$LATEST`** เท่านั้น (ไม่ใช่ version เลขอื่น) เรียกได้ **ผ่าน public internet เท่านั้น** (ไม่รองรับ PrivateLink)"
+          "text": "**Function URL** คือ **HTTPS endpoint** ของฟังก์ชันโดยตรง ไม่ต้องมี API Gateway/ALB หน้าตาเป็น `https://<url-id>.lambda-url.<region>.on.aws` (รองรับ IPv4/IPv6) และ URL **ไม่เปลี่ยน** จนกว่าจะลบ · ผูกได้กับ **alias** หรือ **`$LATEST`** เท่านั้น (ผูกกับ version เลขไม่ได้) · เรียกได้ **ผ่าน public internet เท่านั้น** (ไม่รองรับ PrivateLink)"
         },
         {
           "type": "comparison",
@@ -949,10 +996,13 @@ const topic: Topic = {
         {
           "type": "bulletList",
           "items": [
-            "ตั้ง **CORS** ที่ function URL ได้ (`AllowOrigins`, `AllowMethods`, `AllowHeaders`, `ExposeHeaders`, `AllowCredentials`, `MaxAge`) — ถ้าตั้งทั้งที่ URL และส่ง header เองในโค้ดอาจได้ header ซ้ำ ควรตั้งที่ URL ที่เดียว",
+            "ตั้ง **CORS** (อนุญาตให้เว็บคนละโดเมนเรียกได้) ที่ function URL ได้ เช่น `AllowOrigins`, `AllowMethods`, `AllowHeaders`, `ExposeHeaders`, `AllowCredentials`, `MaxAge` · อย่าตั้งซ้ำทั้งที่ URL และในโค้ด เพราะ header จะซ้ำ ให้ตั้งที่ URL ที่เดียว",
             "สร้างด้วย CLI: `aws lambda create-function-url-config --function-name my-fn --auth-type AWS_IAM [--qualifier prod]` หรือ CloudFormation `AWS::Lambda::Url`",
             "เป็น sync invocation; โหมด invoke: `BUFFERED` (default) หรือ `RESPONSE_STREAM` (streaming response)",
             "**Throttle**: ใช้ **reserved concurrency** จำกัด — RPS สูงสุด = **10 × reserved concurrency**; เกินจะได้ HTTP **429**; ตั้ง reserved concurrency = 0 เพื่อ **ปิด URL ฉุกเฉิน**",
+            "**ให้เข้าผ่าน CloudFront เท่านั้น**: ตั้ง function URL เป็น `AWS_IAM` แล้วสร้าง **Origin Access Control (OAC)** แบบ origin type **Lambda** ใน CloudFront — CloudFront จะ **เซ็นทุก request ด้วย SigV4** ให้ และเรา add-permission ให้ principal `cloudfront.amazonaws.com` โดยจำกัดด้วย `--source-arn` ของ distribution นั้น คนที่เรียก function URL ตรง ๆ จะถูกปฏิเสธ",
+            "ถ้า client ส่ง **POST/PUT** ผ่าน CloudFront + OAC ต้องคำนวณ SHA256 ของ body และใส่ใน header **`x-amz-content-sha256`** (Lambda ไม่รองรับ unsigned payload)",
+            "function URL ที่สร้างใหม่ต้องมีสิทธิ์ทั้ง `lambda:InvokeFunctionUrl` และ `lambda:InvokeFunction` (ตามที่ docs ระบุตั้งแต่ ต.ค. 2025) — ถ้าสิทธิ์ไม่ครบจะได้ **403 Forbidden** แม้ใช้ auth type `NONE`",
             "เมื่อเทียบกับ API Gateway: function URL **ถูก/ง่ายกว่า** แต่ไม่มี API keys, usage plans, request validation, WAF integration ในตัว, custom domain ตรง ๆ (ต้องผ่าน CloudFront) ฯลฯ"
           ]
         },
@@ -1112,6 +1162,52 @@ const topic: Topic = {
           "variant": "tip",
           "title": "Tips สำหรับการสอบ",
           "body": "โจทย์ 'ลด cost/latency' ของ Lambda ที่ต่อ DB: ย้าย connection นอก handler + RDS Proxy; 'CPU-bound ช้า' → เพิ่ม memory; 'หยุดฟังก์ชันที่วนซ้ำ' → reserved concurrency = 0"
+        }
+      ]
+    }
+,
+    {
+      "id": "lambda-extensions-testing",
+      "no": "23",
+      "title": "Lambda Extensions & Test Events",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "text": "**Lambda extension** คือโปรแกรมเสริมที่รันคู่กับฟังก์ชันใน execution environment เดียวกัน ใช้ต่อกับเครื่องมือ monitoring, security หรือ cache config โดยไม่ต้องแก้โค้ดฟังก์ชัน"
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            "**วิธีติดตั้ง**: แนบเป็น **layer** (ฟังก์ชันแบบ zip) หรือใส่ใน container image — ไฟล์ extension อยู่ที่ `/opt/extensions/`",
+            "**Internal extension**: รันเป็น thread ในโปรเซสเดียวกับ runtime · **External extension**: รันเป็นโปรเซสแยก จึงเขียนคนละภาษากับฟังก์ชันได้ และ **ทำงานต่อได้หลังฟังก์ชันตอบกลับแล้ว** (Lambda ไม่รอ external extension ก่อนส่ง response ให้ผู้เรียก)",
+            "extension **ใช้ CPU, memory, /tmp และ IAM role ร่วมกับฟังก์ชัน** จึงกินเวลา init และเพิ่ม duration ได้ · ขนาดนับรวมในลิมิต **250 MB** (unzipped) · ลงทะเบียนได้สูงสุด **10 extension** ต่อฟังก์ชัน",
+            "**Lifecycle**: `Init` (extension init → runtime init → function init) → `Invoke` → `Shutdown` · ตอน `Shutdown` มีเวลาเก็บกวาดจำกัด: **0 ms** (ไม่มี extension), **500 ms** (internal), **2,000 ms** (external) ถ้าเกินจะถูก `SIGKILL`",
+            "**ตัวอย่างที่ใช้บ่อย**: AWS Parameters and Secrets extension, AWS AppConfig Agent, CloudWatch Lambda Insights และ extension ของ partner (เช่น Datadog, Dynatrace, New Relic)",
+            "metric `PostRuntimeExtensionsDuration` บอกเวลาที่ extension ใช้หลังฟังก์ชันทำงานเสร็จ"
+          ]
+        },
+        {
+          "type": "heading",
+          "text": "Test events: ตัวอย่าง input สำหรับทดสอบ"
+        },
+        {
+          "type": "paragraph",
+          "text": "**Test event** คือ JSON ตัวอย่างที่เราบันทึกไว้ใช้กดทดสอบฟังก์ชันใน console (แท็บ Test) เช่น เก็บ request ของ `POST /orders` จาก API Gateway ไว้ แล้วกด Test ได้เลยโดยไม่ต้อง deploy ผ่าน API จริง (console เรียกฟังก์ชันแบบ synchronous)"
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            "**Private test event**: เห็นเฉพาะผู้สร้าง เก็บได้สูงสุด **10 อันต่อฟังก์ชัน** ไม่ต้องมีสิทธิ์เพิ่ม",
+            "**Shareable test event**: แชร์กับ user อื่นใน account เดียวกัน เก็บเป็น schema ใน **EventBridge schema registry** ชื่อ `lambda-testevent-schemas` ผู้ใช้ต้องมีสิทธิ์ `schemas:*` ที่เกี่ยวข้อง",
+            "ใช้ shareable test event กับ SAM ได้ด้วยคำสั่ง `sam remote test-event`",
+            "ถ้าลบฟังก์ชัน schema ของ shareable test event **ไม่ถูกลบตาม** ต้องไปลบใน EventBridge เอง"
+          ]
+        },
+        {
+          "type": "callout",
+          "variant": "tip",
+          "title": "Tips สำหรับการสอบ",
+          "body": "โจทย์ 'ต้องการให้ทั้งทีมใช้ test event เดียวกัน' → **shareable test event** (เก็บใน EventBridge schema registry) · 'เพิ่ม monitoring/cache config โดยไม่แก้โค้ด' → **Lambda extension (layer)**"
         }
       ]
     }

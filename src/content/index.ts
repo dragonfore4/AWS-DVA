@@ -29,6 +29,8 @@ import otherServerless from "./topics/other-serverless";
 import advancedIdentity from "./topics/advanced-identity";
 import securityEncryption from "./topics/security-encryption";
 import otherServices from "./topics/other-services";
+import generativeAi from "./topics/generative-ai";
+import aiAssistedDev from "./topics/ai-assisted-dev";
 import examTips from "./topics/exam-tips";
 
 /** Topics in Stephane Maarek DVA-C02 course order. */
@@ -61,6 +63,8 @@ export const topics: Topic[] = [
   advancedIdentity,
   securityEncryption,
   otherServices,
+  generativeAi,
+  aiAssistedDev,
   examTips,
 ];
 

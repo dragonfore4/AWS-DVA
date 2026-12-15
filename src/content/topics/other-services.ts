@@ -49,7 +49,7 @@ const topic: Topic = {
       "blocks": [
         {
           "type": "paragraph",
-          "text": "**Amazon SES** คือบริการส่งและรับอีเมลแบบ fully managed รองรับทั้ง **transactional emails** (เช่น order confirmation, password reset) และ **marketing/bulk emails** สามารถส่งผ่าน **SMTP interface** หรือ **AWS SDK/API** ได้ และมีฟีเจอร์ deliverability เช่น **DKIM, SPF, reputation dashboard, configuration sets**"
+          "text": "**Amazon SES** คือบริการส่งและรับอีเมลแบบ fully managed. ส่งได้ทั้ง **transactional emails** (เช่น order confirmation, password reset) และ **marketing/bulk emails**. ส่งผ่าน **SMTP** หรือ **AWS SDK/API** ก็ได้. มีเครื่องมือช่วยให้อีเมลไม่ตกกล่องสแปม (deliverability) เช่น **DKIM, SPF, reputation dashboard, configuration sets**"
         },
         {
           "type": "bulletList",
@@ -105,7 +105,7 @@ const topic: Topic = {
       "blocks": [
         {
           "type": "paragraph",
-          "text": "**Amazon OpenSearch Service** (เดิมชื่อ Amazon Elasticsearch Service) เป็น managed **search & analytics engine** ต่อยอดจาก open-source OpenSearch/Elasticsearch ใช้สำหรับ **full-text search**, **log analytics**, และ **operational analytics** มาพร้อม **OpenSearch Dashboards** (เดิมคือ Kibana) สำหรับ visualization"
+          "text": "**Amazon OpenSearch Service** (เดิมชื่อ Amazon Elasticsearch Service) เป็น managed **search & analytics engine**. ใช้ทำ **full-text search**, **log analytics** และ **operational analytics**. มี **OpenSearch Dashboards** (เดิมคือ Kibana) ไว้ทำกราฟ. ไม่รองรับ SQL ในตัว (เปิดได้ผ่าน plugin)"
         },
         {
           "type": "bulletList",
@@ -114,6 +114,19 @@ const topic: Topic = {
             "นิยมใช้คู่กับ **DynamoDB Streams + Lambda** เพื่อ index ข้อมูลให้ search ได้",
             "รับ log จาก **Amazon Data Firehose**, CloudWatch Logs ได้",
             "มีทั้งแบบ provisioned cluster และ **OpenSearch Serverless**"
+          ]
+        },
+        {
+          "type": "heading",
+          "text": "Pattern การส่งข้อมูลเข้า OpenSearch"
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            "**DynamoDB -> OpenSearch**: เปิด DynamoDB Streams -> Lambda อ่าน stream แล้ว index เข้า OpenSearch. แอปอ่าน/เขียนปกติกับ DynamoDB และ search ที่ OpenSearch",
+            "**CloudWatch Logs -> OpenSearch (real time)**: ตั้ง **subscription filter** ส่ง log ไป Lambda ที่ AWS จัดการให้ แล้ว Lambda เขียนเข้า OpenSearch",
+            "**CloudWatch Logs -> OpenSearch (near real time)**: subscription filter ส่ง log ไป **Amazon Data Firehose** แล้ว Firehose ส่งต่อเข้า OpenSearch (Firehose พักข้อมูลเป็นก้อนก่อนส่ง จึงช้ากว่าเล็กน้อย)",
+            "**Kinesis Data Streams -> OpenSearch**: ใช้ Lambda อ่าน stream (real time) หรือใช้ Firehose อ่านจาก stream (near real time) และให้ Firehose เรียก Lambda แปลงข้อมูลก่อนส่งได้"
           ]
         },
         {
@@ -131,7 +144,7 @@ const topic: Topic = {
       "blocks": [
         {
           "type": "paragraph",
-          "text": "**Amazon Athena** เป็น **serverless** interactive query service ใช้ **standard SQL** (Presto/Trino engine) query ข้อมูลที่เก็บใน **Amazon S3** โดยตรง ไม่ต้อง load ข้อมูลเข้า database ก่อน และ **ไม่ต้อง provision server** ใดๆ"
+          "text": "**Amazon Athena** เป็น query service แบบ **serverless**. เขียน **SQL มาตรฐาน** (engine Presto/Trino) ไปถามข้อมูลที่อยู่ใน **Amazon S3** ได้เลย ไม่ต้อง load เข้า database ก่อน และไม่ต้องดูแล server"
         },
         {
           "type": "bulletList",
@@ -160,6 +173,12 @@ const topic: Topic = {
           "variant": "tip",
           "body": "ใช้ **columnar format** เช่น **Apache Parquet หรือ ORC**, ทำ **data compression**, และ **partition** ข้อมูล (เช่นแบ่งตามวันที่) เพื่อให้ scan ข้อมูลน้อยลง = จ่ายน้อยลง",
           "title": "ลดราคา Athena (ออกสอบบ่อยมาก)"
+        },
+        {
+          "type": "callout",
+          "variant": "note",
+          "body": "**Partition** = แบ่งโฟลเดอร์ใน S3 ตามค่า column เช่น `s3://my-bucket/logs/year=2026/month=12/day=15/`. ถ้า query ใส่ `WHERE year=2026 AND month=12` Athena จะอ่านเฉพาะโฟลเดอร์ที่ตรง ไม่ scan ทั้งหมด จึงเร็วและถูกลง. ใช้คู่กับ Parquet/ORC (columnar) และบีบอัดไฟล์ (gzip, snappy, zstd ฯลฯ)",
+          "title": "Partition ใน S3 ทำงานยังไง"
         },
         {
           "type": "code",
@@ -344,7 +363,7 @@ const topic: Topic = {
       "blocks": [
         {
           "type": "paragraph",
-          "text": "**AWS AppConfig** (เป็นส่วนหนึ่งของ AWS Systems Manager) ใช้จัดการ **feature flags** และ **application configuration** โดย **แยกออกจากโค้ด** ทำให้เปลี่ยน config/เปิด-ปิด feature ได้โดยไม่ต้อง deploy โค้ดใหม่ จุดเด่นคือ **validate ก่อน deploy** และ **rollout แบบค่อยเป็นค่อยไป (gradual / canary)**"
+          "text": "**AWS AppConfig** (เป็นส่วนหนึ่งของ AWS Systems Manager) ใช้จัดการ **feature flags** และ **application configuration** แยกจากโค้ด. เปลี่ยน config หรือเปิด-ปิด feature ได้โดยไม่ต้อง deploy โค้ดใหม่ และไม่ต้อง restart แอป. จุดเด่น 2 อย่าง: **validate ก่อน deploy** และ **ค่อยๆ rollout (gradual / canary)**"
         },
         {
           "type": "bulletList",
@@ -353,6 +372,60 @@ const topic: Topic = {
             "**Deployment strategy**: ค่อยๆ rollout (linear/canary) ลดความเสี่ยง",
             "**Automatic rollback**: เมื่อ **CloudWatch Alarm** trigger จะ rollback config อัตโนมัติ",
             "ใช้กับ Lambda ได้ผ่าน **AppConfig Lambda extension** เพื่อ cache config ลด latency/cost"
+          ]
+        },
+        {
+          "type": "heading",
+          "text": "Feature flag และการ deploy"
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            "**Feature flag** = สวิตช์เปิด/ปิดฟีเจอร์โดยไม่ deploy โค้ด เช่น เปิดหน้า checkout ใหม่ ถ้ามีปัญหาปิดได้ทันที. flag เก็บเป็นค่าใน AppConfig (`enabled` + attribute เสริม)",
+            "**Deployment strategy** กำหนดว่าปล่อย config ให้แอปทีละกี่ % : แบบ **Linear** (เพิ่มเท่าๆ กันทุกก้าว) หรือ **Exponential** (เพิ่มเป็นทวีคูณ) ตัวอย่างสำเร็จรูป `AppConfig.Linear20PercentEvery6Minutes`",
+            "**Bake time** = ช่วงเฝ้าดู **CloudWatch alarm** หลัง deploy ถึง 100% แล้ว. ถ้า alarm ดัง AppConfig จะ **rollback** ให้อัตโนมัติ (ต้องให้สิทธิ์ AppConfig อ่าน alarm)",
+            "แอปที่ **poll** AppConfig จะได้ config ใหม่ตามรอบที่ strategy กำหนด"
+          ]
+        },
+        {
+          "type": "heading",
+          "text": "ดึง config มาใช้ (AppConfig Agent)"
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            "**Lambda**: เพิ่ม **AppConfig Agent Lambda extension** เป็น layer. ฟังก์ชันเรียก HTTP ไปที่ `localhost:2772` extension เก็บ cache ในเครื่องและ poll AppConfig เบื้องหลัง (default ทุก **45 วินาที** ปรับได้ด้วย env var `AWS_APPCONFIG_EXTENSION_POLL_INTERVAL_SECONDS`)",
+            "**EC2 / ECS / EKS / on-premises**: ใช้ AppConfig Agent ตัวเดียวกัน (ECS/EKS รันเป็น sidecar container)",
+            "หรือเรียก API ผ่าน SDK เอง: `StartConfigurationSession` แล้ว `GetLatestConfiguration` (service ชื่อ AppConfigData)"
+          ]
+        },
+        {
+          "type": "comparison",
+          "headers": [
+            "ต้องการ",
+            "ใช้อะไร"
+          ],
+          "rows": [
+            [
+              "config แบบ dynamic หรือ feature flag ที่ rollout/rollback ได้อย่างปลอดภัย",
+              "**AWS AppConfig**"
+            ],
+            [
+              "ค่า config ง่ายๆ",
+              "**SSM Parameter Store** (SecureString ถ้าเป็นค่าลับ)"
+            ],
+            [
+              "secret ที่ต้อง rotate อัตโนมัติ",
+              "**AWS Secrets Manager**"
+            ],
+            [
+              "ค่าคงที่ที่แทบไม่เปลี่ยน",
+              "**Lambda environment variables**"
+            ],
+            [
+              "ค่าที่ต่างกันตาม stage ของ API",
+              "**API Gateway stage variables**"
+            ]
           ]
         },
         {

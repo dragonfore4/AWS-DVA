@@ -17,7 +17,7 @@ const topic: Topic = {
       "blocks": [
         {
           "type": "paragraph",
-          "text": "**DNS (Domain Name System)** คือระบบที่แปลง human-friendly hostnames (เช่น www.google.com) ไปเป็น machine IP addresses (เช่น 172.217.18.36) เปรียบเสมือนสมุดโทรศัพท์ของอินเทอร์เน็ต DNS ใช้ **hierarchical naming structure** ที่เริ่มจาก root ลงมา"
+          "text": "**DNS (Domain Name System)** คือระบบที่แปลงชื่อที่คนอ่านง่าย (เช่น www.google.com) เป็น IP address ที่เครื่องใช้ (เช่น 172.217.18.36) เปรียบเหมือนสมุดโทรศัพท์ของอินเทอร์เน็ต ชื่อใน DNS เรียงเป็นชั้น (hierarchical) เริ่มจาก root ลงมา"
         },
         {
           "type": "heading",
@@ -41,7 +41,17 @@ const topic: Topic = {
         },
         {
           "type": "paragraph",
-          "text": "กระบวนการ resolve: Web Browser ถาม **Local DNS Server** (มักจัดการโดย ISP/บริษัท) ซึ่งจะไปถาม **Root DNS Server (ICANN)** > **TLD DNS Server (IANA)** > **SLD DNS Server (Domain Registrar)** จนได้ IP address กลับมาแล้ว cache ไว้ตาม TTL"
+          "text": "กระบวนการ resolve ทีละขั้น:"
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            "1) Web Browser ถาม **Local DNS Server** (ISP หรือบริษัทดูแล)",
+            "2) Local DNS Server ถาม **Root DNS Server** (ICANN) ได้คำตอบว่าไปถาม TLD server ไหน",
+            "3) ถาม **TLD DNS Server** (เช่น .com, IANA) ได้คำตอบว่าไปถาม SLD server ไหน",
+            "4) ถาม **SLD DNS Server** (Domain Registrar ดูแล) ได้ IP address จริงกลับมา",
+            "5) Local DNS Server จำ (cache) คำตอบไว้ตามเวลา **TTL**"
+          ]
         }
       ]
     },
@@ -52,7 +62,7 @@ const topic: Topic = {
       "blocks": [
         {
           "type": "paragraph",
-          "text": "**Amazon Route 53** เป็น highly available, scalable, fully managed และ **Authoritative DNS** (ลูกค้าสามารถ update DNS records ได้เอง) นอกจากนี้ยังเป็น **Domain Registrar** ด้วย ชื่อ 53 มาจาก port มาตรฐานของ DNS"
+          "text": "**Amazon Route 53** เป็นบริการ DNS ที่ highly available, scalable และ fully managed เป็น **Authoritative DNS** (เราแก้ DNS records เองได้) และเป็น **Domain Registrar** (ซื้อ domain ได้) ด้วย ชื่อ 53 มาจาก port มาตรฐานของ DNS"
         },
         {
           "type": "bulletList",
@@ -87,7 +97,16 @@ const topic: Topic = {
         {
           "type": "subCard",
           "title": "Private Hosted Zone",
-          "desc": "ใช้กับ records ที่ระบุวิธี route traffic **ภายใน VPC** (private domain names) สามารถ resolve ได้เฉพาะภายใน VPC ที่ associate ไว้ เช่น application1.company.internal ใช้กับ private resources เท่านั้น"
+          "desc": "ใช้กับ records ที่ระบุวิธี route traffic **ภายใน VPC** (private domain names) เช่น application1.company.internal ชื่อนี้ resolve ได้เฉพาะจาก VPC ที่ associate ไว้ จึงเหมาะกับ private resources เท่านั้น"
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            "Private hosted zone จะทำงานได้ต่อเมื่อ VPC เปิด **`enableDnsSupport`** และ **`enableDnsHostnames`** เป็น true ทั้งคู่",
+            "**Split-view DNS**: สร้าง public และ private hosted zone ที่ **ชื่อเดียวกัน** (เช่น example.com) แล้วคนใน VPC จะเห็นข้อมูลชุดหนึ่ง คนบน internet เห็นอีกชุดหนึ่ง",
+            "ถ้ามี zone ซ้อนกัน (เช่น example.com กับ accounting.example.com) Route 53 เลือก zone ที่ **ชื่อตรงที่สุด**",
+            "Health check ที่ผูกกับ record ใน private hosted zone ใช้ได้กับ failover, weighted, latency และอีกหลาย policy แต่ checker อยู่นอก VPC ต้องใช้ CloudWatch Alarm based health check สำหรับ private endpoint"
+          ]
         },
         {
           "type": "callout",
@@ -190,7 +209,7 @@ const topic: Topic = {
       "blocks": [
         {
           "type": "paragraph",
-          "text": "**Alias record** เป็น record เฉพาะของ Route 53 ที่ชี้ hostname ไปยัง **AWS resources** ทำงานเสมือน extension ของ DNS โดย Route 53 จัดการ mapping IP ที่เปลี่ยนแปลงให้อัตโนมัติ และ **ไม่มีค่าใช้จ่ายต่อ query**"
+          "text": "**Alias record** เป็น record เฉพาะของ Route 53 ที่ชี้ hostname ไปยัง **AWS resources** Route 53 ตามดู IP ที่เปลี่ยนไปของ resource ให้เอง และ **ไม่คิดค่า query**"
         },
         {
           "type": "comparison",
@@ -270,17 +289,17 @@ const topic: Topic = {
       "blocks": [
         {
           "type": "paragraph",
-          "text": "**Routing Policy** กำหนดว่า Route 53 ตอบ DNS queries อย่างไร (ไม่ได้ route traffic จริงเหมือน Load Balancer แต่ตอบกลับ IP/hostname) มี 8 แบบที่ออกสอบ"
+          "text": "**Routing Policy** กำหนดว่า Route 53 จะ **ตอบ** DNS query อย่างไร Route 53 ไม่ได้ส่ง traffic จริงเหมือน Load Balancer มันแค่ตอบ IP/hostname กลับไป แล้ว client ค่อยไปต่อเอง มี 8 แบบที่ออกสอบ"
         },
         {
           "type": "subCard",
           "title": "1. Simple",
-          "desc": "route traffic ไปยัง single resource สามารถใส่หลายค่าใน record เดียวได้ (client สุ่มเลือก) **ไม่สามารถ associate Health Check ได้** ใช้เมื่อ redirect ไป resource เดียว"
+          "desc": "ชี้ไปยัง resource เดียว ใส่หลายค่าใน record เดียวได้ (client สุ่มเลือกเอง) แต่ **ผูก Health Check ไม่ได้**"
         },
         {
           "type": "subCard",
           "title": "2. Weighted",
-          "desc": "ควบคุม **สัดส่วน (%)** ของ requests ไปยังแต่ละ resource ผ่านค่า weight (relative ไม่จำเป็นต้องรวมเป็น 100) ใช้กับ load balancing ระหว่าง regions, A/B testing, canary deployment รองรับ Health Checks; weight=0 หยุดส่ง traffic"
+          "desc": "กำหนด **สัดส่วน** ของ requests ไปแต่ละ resource ด้วยค่า weight (เป็นค่าเปรียบเทียบ ไม่ต้องรวมเป็น 100) เช่น weight 70 กับ 30 = ส่ง 70% และ 30% ใช้กับ A/B testing, canary deployment, กระจายระหว่าง regions รองรับ Health Checks ถ้า weight=0 จะไม่ส่ง traffic ไปที่นั้น"
         },
         {
           "type": "subCard",
@@ -295,7 +314,7 @@ const topic: Topic = {
         {
           "type": "subCard",
           "title": "5. Geolocation",
-          "desc": "route ตาม **ตำแหน่งของผู้ใช้** (Continent, Country, US State) เลือกที่เจาะจงที่สุดก่อน ควรสร้าง **default record** เผื่อ location ที่ไม่ match ใช้กับ website localization, content distribution"
+          "desc": "ตอบตาม **ตำแหน่งของผู้ใช้** (Continent, Country, US State) โดยเลือกที่เจาะจงที่สุดก่อน ควรสร้าง **default record** ไว้รับผู้ใช้ที่ไม่ตรงกับ location ไหนเลย ใช้กับ website localization, content distribution"
         },
         {
           "type": "subCard",
@@ -310,7 +329,7 @@ const topic: Topic = {
         {
           "type": "subCard",
           "title": "8. Multi-Value Answer",
-          "desc": "ตอบกลับได้สูงสุด **8 healthy records** ต่อ query (สุ่ม) ใช้กับ Health Checks ทำ client-side load balancing **ไม่ใช่สิ่งทดแทน ELB**"
+          "desc": "ตอบกลับได้สูงสุด **8 healthy records** ต่อ query (สุ่ม) ใช้ร่วมกับ Health Checks ให้ client เลือกเอง (client-side load balancing) **ไม่ใช่ตัวแทนของ ELB**"
         },
         {
           "type": "callout",
@@ -340,7 +359,8 @@ const topic: Topic = {
         {
           "type": "bulletList",
           "items": [
-            "**Request interval**: default **30 วินาที** หรือ **Fast = 10 วินาที** (**คิดเงินเพิ่ม**) และตั้งแล้วเปลี่ยนไม่ได้ ส่วน **failure threshold** คือจำนวนครั้งติดกันที่ต้องผ่าน/ไม่ผ่านก่อนเปลี่ยนสถานะ",
+            "**Request interval**: default **30 วินาที** หรือ **Fast = 10 วินาที** (**คิดเงินเพิ่ม**) ตั้งแล้วเปลี่ยนไม่ได้",
+            "**Failure threshold**: จำนวนครั้งติดกันที่ต้องผ่าน/ไม่ผ่าน ก่อนเปลี่ยนสถานะ healthy/unhealthy",
             "Health check ของ HTTP/HTTPS ใช้ได้กับ **endpoint ที่ public** และ firewall ต้องอนุญาต IP ของ Route 53 health checker",
             "**Traffic Flow**: ตัวแก้ไขแบบ visual สร้าง **traffic policy** (มี version) เพื่อวาง routing หลายชั้น เช่น geolocation + failover ได้"
           ]
@@ -359,12 +379,12 @@ const topic: Topic = {
         {
           "type": "subCard",
           "title": "1. Monitor an Endpoint",
-          "desc": "ตรวจ application/server/AWS resource ผ่าน endpoint โดยมี health checkers ~15 ตัวจากทั่วโลก ส่ง request ถ้า >18% รายงานว่า healthy ถือว่า Healthy รองรับ HTTP/HTTPS/TCP สามารถตั้ง threshold เช่น 3 (default) **endpoint ต้องตอบ status code 2xx/3xx**"
+          "desc": "ตรวจ application/server/AWS resource ผ่าน endpoint โดยมี health checkers ~15 ตัวจากทั่วโลกส่ง request ไปตรวจ ถ้ามากกว่า 18% ของ checker รายงานว่า healthy ถือว่า Healthy รองรับ HTTP/HTTPS/TCP ตั้ง threshold ได้ (default = 3) และ **endpoint ต้องตอบ status code 2xx/3xx**"
         },
         {
           "type": "subCard",
           "title": "2. Calculated Health Checks",
-          "desc": "**รวมผลของหลาย child health checks** เป็น parent เดียว ใช้ logic OR/AND/NOT และกำหนดจำนวนที่ต้อง pass ได้ ใช้เมื่อต้องการ maintenance website โดยไม่ทำให้ทุก health check fail"
+          "desc": "**รวมผลของหลาย child health checks** เป็น parent ตัวเดียว ใช้ logic OR/AND/NOT และกำหนดได้ว่าต้อง pass กี่ตัว ใช้เมื่อต้องการปิดปรับปรุง (maintenance) เว็บ โดยไม่ให้ health check ทั้งหมดกลายเป็น fail"
         },
         {
           "type": "subCard",

@@ -2,7 +2,7 @@ import type { Topic } from "../types";
 
 const topic: Topic = {
   "slug": "exam-tips",
-  "no": "29",
+  "no": "31",
   "title": "Exam Tips & Strategy",
   "subtitle": "Exam format, domains & test-taking strategy",
   "category": "other",
