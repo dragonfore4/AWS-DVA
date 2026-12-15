@@ -4,10 +4,10 @@ const topic: Topic = {
   "slug": "advanced-s3",
   "no": "10",
   "title": "Advanced Amazon S3",
-  "subtitle": "เจาะลึก Lifecycle Rules, Event Notifications, Performance, Tags & Metadata สำหรับ DVA-C02",
+  "subtitle": "เจาะลึก Lifecycle Rules, Event Notifications, Performance, Tags & Metadata สำหรับ DVA-C03",
   "category": "storage",
   "icon": "Box",
-  "summary": "หัวข้อ Advanced Amazon S3 รวมเรื่องที่ออกสอบบ่อยใน DVA-C02 ได้แก่ S3 Lifecycle Rules (transition + expiration, noncurrent versions, incomplete multipart, scope ด้วย prefix/tags) คู่กับ Storage Class Analysis ที่ช่วยแนะนำ, S3 Event Notifications (trigger SNS/SQS/Lambda หรือส่งเข้า EventBridge พร้อมเรื่อง resource policy และ latency), S3 Performance (baseline 3,500 PUT / 11,000 GET ต่อ prefix (GET เดิม 5,500), multipart upload, Transfer Acceleration, byte-range fetches) และ Object Tags & user-defined Metadata เน้นจำตัวเลข limit ให้แม่นและแยกแยะว่าเมื่อไรใช้เครื่องมือไหน",
+  "summary": "หัวข้อ Advanced Amazon S3 รวมเรื่องที่ออกสอบบ่อยใน DVA-C03 ได้แก่ S3 Lifecycle Rules (transition + expiration, noncurrent versions, incomplete multipart, scope ด้วย prefix/tags) คู่กับ Storage Class Analysis ที่ช่วยแนะนำ, S3 Event Notifications (trigger SNS/SQS/Lambda หรือส่งเข้า EventBridge พร้อมเรื่อง resource policy และ latency), S3 Performance (baseline 3,500 PUT / 11,000 GET ต่อ prefix (GET เดิม 5,500), multipart upload, Transfer Acceleration, byte-range fetches) และ Object Tags & user-defined Metadata เน้นจำตัวเลข limit ให้แม่นและแยกแยะว่าเมื่อไรใช้เครื่องมือไหน",
   "readMin": 18,
   "sections": [
     {
@@ -17,7 +17,15 @@ const topic: Topic = {
       "blocks": [
         {
           "type": "paragraph",
-          "text": "หัวข้อ **Advanced Amazon S3** ใน DVA-C02 ไม่ได้เน้นพื้นฐานการสร้าง bucket แต่เน้นการ **optimize cost, performance และ event-driven architecture** ข้อสอบมักเป็น scenario ให้เลือกเครื่องมือที่ถูกต้อง และถาม **ตัวเลข limit** ที่ต้องจำให้แม่น"
+          "text": "หัวข้อ **Advanced Amazon S3** ใน DVA-C03 ไม่ได้เน้นพื้นฐานการสร้าง bucket"
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            "เน้นการ **optimize cost, performance และ event-driven architecture**",
+            "ข้อสอบมักเป็น scenario ให้เลือกเครื่องมือที่ถูกต้อง",
+            "ถาม **ตัวเลข limit** ที่ต้องจำให้แม่น"
+          ]
         },
         {
           "type": "bulletList",
@@ -31,8 +39,16 @@ const topic: Topic = {
         {
           "type": "callout",
           "variant": "tip",
-          "body": "โจทย์มักให้ keyword เช่น \"ลดค่าใช้จ่ายอัตโนมัติตามอายุ\" => Lifecycle, \"ใกล้ผู้ใช้ทั่วโลก/เร่ง upload ข้ามทวีป\" => Transfer Acceleration, \"trigger เมื่อมี object ใหม่\" => Event Notifications. จับ keyword ให้แม่นจะตอบได้เร็ว",
+          "body": "โจทย์มักให้ keyword ให้จับคู่กับเครื่องมือ จับ keyword ให้แม่นจะตอบได้เร็ว",
           "title": "กลยุทธ์การอ่าน"
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            "\"ลดค่าใช้จ่ายอัตโนมัติตามอายุ\" => Lifecycle",
+            "\"ใกล้ผู้ใช้ทั่วโลก/เร่ง upload ข้ามทวีป\" => Transfer Acceleration",
+            "\"trigger เมื่อมี object ใหม่\" => Event Notifications"
+          ]
         }
       ]
     },
@@ -119,8 +135,16 @@ const topic: Topic = {
         {
           "type": "callout",
           "variant": "warn",
-          "body": "S3 Event Notifications ส่งภายใน **ไม่กี่วินาที** เป็นส่วนใหญ่ แต่บางครั้งอาจนานถึง **นาที** · ปกติส่ง **หนึ่งครั้งต่อ event** แต่ไม่รับประกัน (อาจซ้ำได้) · ถ้าโจทย์เน้นความน่าเชื่อถือ, replay หรือหลาย destination ให้เลือก **EventBridge**",
+          "body": "จุดที่ข้อสอบชอบถามเรื่องการส่ง event",
           "title": "กับดักข้อสอบ - Delivery & Latency"
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            "ส่งภายใน **ไม่กี่วินาที** เป็นส่วนใหญ่ แต่บางครั้งอาจนานถึง **นาที**",
+            "ปกติส่ง **หนึ่งครั้งต่อ event** แต่ไม่รับประกัน (อาจซ้ำได้)",
+            "ถ้าโจทย์เน้นความน่าเชื่อถือ, replay หรือหลาย destination ให้เลือก **EventBridge**"
+          ]
         }
       ]
     },
@@ -231,12 +255,29 @@ const topic: Topic = {
         {
           "type": "subCard",
           "title": "Multipart Upload",
-          "desc": "แบ่งไฟล์เป็นหลาย part แล้ว upload พร้อมกัน **แนะนำเมื่อไฟล์ > 100MB** และ **บังคับเมื่อไฟล์ > 5GB** (เพราะ single PUT ได้สูงสุด 5GB) ข้อดี: เร็วขึ้น และ part ที่ fail ส่งใหม่เฉพาะ part นั้นได้ · ควรตั้ง Lifecycle rule ลบ part ที่ค้างไม่ครบ"
+          "desc": "แบ่งไฟล์เป็นหลาย part แล้ว upload พร้อมกัน"
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            "**แนะนำ** เมื่อไฟล์ > 100MB",
+            "**บังคับ** เมื่อไฟล์ > 5GB (เพราะ single PUT ได้สูงสุด 5GB)",
+            "ข้อดี: เร็วขึ้น และ part ที่ fail ส่งใหม่เฉพาะ part นั้นได้",
+            "ควรตั้ง Lifecycle rule ลบ part ที่ค้างไม่ครบ"
+          ]
         },
         {
           "type": "subCard",
           "title": "S3 Transfer Acceleration",
-          "desc": "เร่งการ **upload/download** โดยให้ผู้ใช้ส่งไฟล์ไปที่ **AWS edge location** ใกล้ตัวก่อน แล้ว AWS ส่งต่อผ่าน private network ไปถึง bucket เหมาะกับการรับส่งข้าม region/ทวีป (เช่น ผู้ใช้ออสเตรเลีย upload ไป bucket ในสหรัฐฯ) ใช้ร่วมกับ multipart upload ได้"
+          "desc": "เร่งการ **upload/download** โดยผ่าน **AWS edge location** ใกล้ผู้ใช้"
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            "ผู้ใช้ส่งไฟล์ไปที่ edge location ใกล้ตัวก่อน แล้ว AWS ส่งต่อผ่าน private network ไปถึง bucket",
+            "เหมาะกับการรับส่งข้าม region/ทวีป (เช่น ผู้ใช้ออสเตรเลีย upload ไป bucket ในสหรัฐฯ)",
+            "ใช้ร่วมกับ multipart upload ได้"
+          ]
         },
         {
           "type": "subCard",
@@ -278,7 +319,15 @@ const topic: Topic = {
         {
           "type": "subCard",
           "title": "Object Tags",
-          "desc": "key-value สูงสุด **10 tags** ต่อ object แก้ไขได้ตลอด ใช้ 3 อย่าง: filter ใน **Lifecycle Rules**, คุมสิทธิ์ละเอียดด้วยเงื่อนไข tag ใน IAM/bucket policy (เช่น เข้าได้เฉพาะ object ที่มี tag ที่กำหนด) และจัดกลุ่มใน **Storage Class Analysis**"
+          "desc": "key-value สูงสุด **10 tags** ต่อ object แก้ไขได้ตลอด ใช้ 3 อย่าง"
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            "filter ใน **Lifecycle Rules**",
+            "คุมสิทธิ์ละเอียดด้วยเงื่อนไข tag ใน IAM/bucket policy (เช่น เข้าได้เฉพาะ object ที่มี tag ที่กำหนด)",
+            "จัดกลุ่มใน **Storage Class Analysis**"
+          ]
         },
         {
           "type": "subCard",

@@ -12,7 +12,7 @@ export default function Home() {
       <div className="mx-auto max-w-[1100px] px-5 md:px-8">
         <section className="mx-auto max-w-2xl py-16 text-center md:py-24">
           <div className="text-[0.72rem] font-medium uppercase tracking-[0.18em] text-[var(--ink-faint)]">
-            AWS Certification · DVA-C02
+            AWS Certification · DVA-C03
           </div>
           <h1 className="mt-5 font-serif text-[2.1rem] font-semibold leading-[1.12] tracking-tight text-[var(--ink)] sm:text-[2.9rem]">
             AWS Developer Associate
@@ -21,7 +21,7 @@ export default function Home() {
           </h1>
           <p className="mx-auto mt-6 max-w-xl text-[1.02rem] leading-7 text-[var(--ink-muted)]">
             บันทึกย่อระหว่างเตรียมสอบ <strong className="text-[var(--ink)]">AWS Certified
-            Developer – Associate (DVA-C02)</strong> อิงโครงสร้างคอร์ส{" "}
+            Developer – Associate (DVA-C03)</strong> อิงโครงสร้างคอร์ส{" "}
             <a
               href="https://www.udemy.com/course/aws-certified-developer-associate-dva-c01/"
               target="_blank"
@@ -55,7 +55,7 @@ export default function Home() {
 
         <footer data-site-footer className="border-t border-[var(--rule)] py-8 text-center text-[0.82rem] leading-7 text-[var(--ink-faint)]">
           <p>
-            จัดทำเพื่อทบทวนสอบ AWS Certified Developer – Associate (DVA-C02) · โครงสร้างอิงคอร์ส
+            จัดทำเพื่อทบทวนสอบ AWS Certified Developer – Associate (DVA-C03) · โครงสร้างอิงคอร์ส
             Stephane Maarek
             <a
               href="https://www.udemy.com/course/aws-certified-developer-associate-dva-c01/"

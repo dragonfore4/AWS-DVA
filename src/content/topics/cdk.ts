@@ -7,7 +7,7 @@ const topic: Topic = {
   "subtitle": "เขียน Infrastructure as Code ด้วยภาษาโปรแกรมจริง แล้ว synthesize เป็น CloudFormation",
   "category": "devtools",
   "icon": "Boxes",
-  "summary": "AWS Cloud Development Kit (CDK) ให้คุณนิยาม cloud infrastructure ด้วยภาษาโปรแกรมที่คุ้นเคย (TypeScript, JavaScript, Python, Java, C#, Go) แทนการเขียน YAML/JSON เปล่า ๆ แล้ว synthesize (cdk synth) ออกมาเป็น CloudFormation template เพื่อ deploy หัวข้อนี้ครอบคลุมลำดับชั้น App -> Stack -> Construct, ระดับ Constructs L1/L2/L3, คำสั่ง CDK CLI (init, synth, bootstrap, deploy, diff, destroy), CDK Bootstrapping (CDKToolkit stack ที่สร้าง S3/ECR สำหรับ assets), การ bundle assets ของ Lambda/Docker, การทำ Unit Testing และการเปรียบเทียบ CDK vs CloudFormation vs SAM ซึ่งเป็นจุดที่ออกสอบ DVA-C02 บ่อย",
+  "summary": "AWS Cloud Development Kit (CDK) ให้คุณนิยาม cloud infrastructure ด้วยภาษาโปรแกรมที่คุ้นเคย (TypeScript, JavaScript, Python, Java, C#, Go) แทนการเขียน YAML/JSON เปล่า ๆ แล้ว synthesize (cdk synth) ออกมาเป็น CloudFormation template เพื่อ deploy หัวข้อนี้ครอบคลุมลำดับชั้น App -> Stack -> Construct, ระดับ Constructs L1/L2/L3, คำสั่ง CDK CLI (init, synth, bootstrap, deploy, diff, destroy), CDK Bootstrapping (CDKToolkit stack ที่สร้าง S3/ECR สำหรับ assets), การ bundle assets ของ Lambda/Docker, การทำ Unit Testing และการเปรียบเทียบ CDK vs CloudFormation vs SAM ซึ่งเป็นจุดที่ออกสอบ DVA-C03 บ่อย",
   "readMin": 14,
   "sections": [
     {
@@ -17,7 +17,15 @@ const topic: Topic = {
       "blocks": [
         {
           "type": "paragraph",
-          "text": "**AWS Cloud Development Kit (CDK)** คือ framework สำหรับเขียน **Infrastructure as Code (IaC)** โดยใช้ **ภาษาโปรแกรมจริง** แทนการเขียน template เปล่า ๆ คุณเขียนโครงสร้าง infrastructure (เช่น Lambda, S3, DynamoDB, VPC) ด้วยภาษาที่คุ้นเคย แล้ว CDK จะทำการ **synthesize** โค้ดเหล่านั้นออกมาเป็น **CloudFormation template (JSON/YAML)** เพื่อนำไป deploy ต่อ"
+          "text": "**AWS Cloud Development Kit (CDK)** คือ framework สำหรับเขียน **Infrastructure as Code (IaC)** (เขียน infrastructure เป็นโค้ด) โดยใช้ **ภาษาโปรแกรมจริง** แทนการเขียน template เปล่า ๆ"
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            "เขียนโครงสร้าง infrastructure (เช่น Lambda, S3, DynamoDB, VPC) ด้วยภาษาที่คุ้นเคย",
+            "CDK จะ **synthesize** โค้ดเหล่านั้นออกมาเป็น **CloudFormation template (JSON/YAML)**",
+            "จากนั้นนำ template ไป deploy ต่อ"
+          ]
         },
         {
           "type": "bulletList",
@@ -109,12 +117,27 @@ const topic: Topic = {
           "type": "callout",
           "variant": "note",
           "title": "ทำไมต้อง synth ก่อน",
-          "body": "SAM CLI อ่านได้แค่ template (JSON/YAML) ไม่เข้าใจโค้ด CDK จึงต้องให้ `cdk synth` แปลงโค้ดเป็น template ก่อน · ถ้าโค้ด Lambda เป็น asset CDK จะ copy ไปไว้ใน `cdk.out` ให้ ซึ่งปิดได้ด้วย `--staging=false` เพื่อให้ SAM CLI อ่านไฟล์ต้นฉบับ (สะดวกตอน debug local)"
+          "body": "SAM CLI อ่านได้แค่ template (JSON/YAML) ไม่เข้าใจโค้ด CDK จึงต้องให้ `cdk synth` แปลงโค้ดเป็น template ก่อน"
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            "ถ้าโค้ด Lambda เป็น asset CDK จะ copy ไปไว้ใน `cdk.out` ให้",
+            "ปิดได้ด้วย `--staging=false` เพื่อให้ SAM CLI อ่านไฟล์ต้นฉบับ (สะดวกตอน debug local)"
+          ]
         },
         {
           "type": "callout",
           "variant": "tip",
-          "body": "ตัวช่วยจำสำหรับข้อสอบ: ถ้าโจทย์บอก 'serverless + YAML + test Lambda locally' -> **SAM** | ถ้าบอก 'เขียนด้วยภาษาโปรแกรม / reuse component / infra ครบทุกอย่าง' -> **CDK** | ถ้าบอก 'control template ทุก property แบบ raw' -> **CloudFormation**"
+          "body": "ตัวช่วยจำสำหรับข้อสอบ ดูคีย์เวิร์ดในโจทย์:"
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            "'serverless + YAML + test Lambda locally' -> **SAM**",
+            "'เขียนด้วยภาษาโปรแกรม / reuse component / infra ครบทุกอย่าง' -> **CDK**",
+            "'control template ทุก property แบบ raw' -> **CloudFormation**"
+          ]
         }
       ]
     },
@@ -365,7 +388,14 @@ const topic: Topic = {
         {
           "type": "callout",
           "variant": "warn",
-          "body": "กับดักข้อสอบ: ถ้า deploy แล้วเจอ error ทำนอง 'environment ... has not been bootstrapped' สาเหตุคือ **ยังไม่ได้รัน `cdk bootstrap`** ใน account/region นั้น · ไม่ใช่ปัญหา IAM permission หรือ synth · ต้อง bootstrap **แยกทุก account/region**"
+          "body": "กับดักข้อสอบ: ถ้า deploy แล้วเจอ error ทำนอง 'environment ... has not been bootstrapped' สาเหตุคือ **ยังไม่ได้รัน `cdk bootstrap`** ใน account/region นั้น"
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            "ไม่ใช่ปัญหา IAM permission หรือ synth",
+            "ต้อง bootstrap **แยกทุก account/region**"
+          ]
         }
       ]
     },
@@ -441,7 +471,7 @@ const topic: Topic = {
     {
       "id": "exam-summary",
       "no": "10",
-      "title": "สรุปจุดออกสอบ DVA-C02",
+      "title": "สรุปจุดออกสอบ DVA-C03",
       "blocks": [
         {
           "type": "bulletList",

@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## What this is
 
-A Thai-language study site for the **AWS Certified Developer – Associate (DVA-C02)** exam, ordered to follow Stephane Maarek's *Ultimate AWS Certified Developer Associate* course. 29 topics, ~2,130 interactive review questions in three sets per topic: **พื้นฐาน** (~740, `questions`), **ระดับกลาง** (~690, `midQuestions`) and **แนวข้อสอบจริง** (~690, `examQuestions`, hardest). Coverage was audited against the course syllabus and the official DVA-C02 in-scope list in Oct 2026 — see [CONTENT-AUDIT.md](CONTENT-AUDIT.md) (what was missing and what was added) and [DVA-SERVICE-SCOPE.md](DVA-SERVICE-SCOPE.md) (official in/out-of-scope services). Built as a fully **static** Next.js site (no server, no API routes). Content (`src/content/`) and quizzes are bilingual; most prose is Thai.
+A Thai-language study site for the **AWS Certified Developer – Associate (DVA-C03)** exam (DVA-C02 retired 30 Nov 2026), ordered to follow Stephane Maarek's *Ultimate AWS Certified Developer Associate* course. 31 topics (incl. Generative AI for Developers and AI-Assisted Development with Kiro), ~2,200 interactive review questions in three sets per topic: **พื้นฐาน** (~770, `questions`), **ระดับกลาง** (~720, `midQuestions`) and **แนวข้อสอบจริง** (~720, `examQuestions`, hardest). Coverage was audited against the course syllabus and the official DVA-C03 in-scope list (DVA-C02 list for older material) in Oct 2026 — see [CONTENT-AUDIT.md](CONTENT-AUDIT.md) (what was missing and what was added) and [DVA-SERVICE-SCOPE.md](DVA-SERVICE-SCOPE.md) (official in/out-of-scope services). Built as a fully **static** Next.js site (no server, no API routes). Content (`src/content/`) and quizzes are bilingual; most prose is Thai.
 
 ## Commands
 
@@ -49,7 +49,7 @@ The topic data files were originally **generated**, not hand-written. The pipeli
 
 ## Content accuracy conventions
 
-- Exam content follows the **official DVA-C02 in-scope list** first and Stephane's course second. When the two differ (e.g. Amazon Q Developer, CloudShell, WAF aren't really taught in the course), the in-scope list wins.
+- Exam content follows the **official DVA-C03 in-scope list (DVA-C02 list for older material)** first and Stephane's course second. When the two differ (e.g. Amazon Q Developer, CloudShell, WAF aren't really taught in the course), the in-scope list wins.
 - When AWS changes a limit or renames a service, state the **current** value and keep a note of the old one, because exam question pools lag behind (e.g. "SQS max 1 MiB — เดิม 256 KB", "Amazon Data Firehose (ชื่อเดิม Kinesis Data Firehose)"). Also check every quiz question whose correct answer depended on the old value.
 - Verify changed facts against docs.aws.amazon.com or the AWS What's New page before writing them; don't rely on memory.
 - Section `no` fields must stay sequential (`01`, `02`, …) within a file, section `id`s must be unique within a file, and topic `no` must match position in `topics[]`. Renumber when inserting.

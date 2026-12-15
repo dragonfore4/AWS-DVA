@@ -7,7 +7,7 @@ const topic: Topic = {
   "subtitle": "SQS, SNS, Kinesis decoupling & messaging",
   "category": "integration",
   "icon": "MessageSquare",
-  "summary": "Decouple ด้วย SQS, fan-out ด้วย SNS, stream ด้วย Kinesis พร้อมกับดักข้อสอบ DVA-C02",
+  "summary": "Decouple ด้วย SQS, fan-out ด้วย SNS, stream ด้วย Kinesis พร้อมกับดักข้อสอบ DVA-C03",
   "readMin": 11,
   "sections": [
     {
@@ -46,7 +46,15 @@ const topic: Topic = {
       "blocks": [
         {
           "type": "paragraph",
-          "text": "SQS เป็น fully managed queue ที่ producer ใช้ **SendMessage** ส่ง message เข้า queue และ consumer ใช้ **ReceiveMessage** ดึงไปประมวลผล จากนั้นต้องเรียก **DeleteMessage** เพื่อยืนยันว่าประมวลผลเสร็จ (ถ้าไม่ลบ message จะกลับมาให้ดึงใหม่) SQS มี 2 ประเภทหลัก"
+          "text": "SQS เป็น fully managed queue (คิวที่ AWS ดูแลให้) ที่แยกฝั่งส่งกับฝั่งรับออกจากกัน มี 2 ประเภทหลัก (ดูด้านล่าง)"
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            "**SendMessage**: producer ส่ง message เข้า queue",
+            "**ReceiveMessage**: consumer ดึง message ไปประมวลผล",
+            "**DeleteMessage**: consumer เรียกหลังประมวลผลเสร็จ เพื่อยืนยันว่าเสร็จแล้ว (ถ้าไม่ลบ message จะกลับมาให้ดึงใหม่)"
+          ]
         },
         {
           "type": "subCard",
@@ -56,7 +64,14 @@ const topic: Topic = {
         {
           "type": "subCard",
           "title": "FIFO Queue",
-          "desc": "รับประกัน **ordering** ตามลำดับการส่งภายใน message group และ **exactly-once processing** ผ่าน deduplication ชื่อ queue ต้องลงท้ายด้วย **.fifo** มี throughput จำกัดกว่า (300 msg/s หรือ 3,000 msg/s เมื่อ batch, สูงขึ้นได้ด้วย high throughput mode)"
+          "desc": "รับประกัน **ordering** ตามลำดับการส่งภายใน message group และ **exactly-once processing** ผ่าน deduplication"
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            "ชื่อ queue ต้องลงท้ายด้วย **.fifo**",
+            "throughput จำกัดกว่า Standard: **300 msg/s** หรือ **3,000 msg/s** เมื่อ batch (สูงขึ้นได้ด้วย high throughput mode)"
+          ]
         },
         {
           "type": "comparison",
@@ -110,7 +125,16 @@ const topic: Topic = {
       "blocks": [
         {
           "type": "paragraph",
-          "text": "**SQS Access Policy** คือ **resource-based policy** (JSON) ที่ผูกกับ queue เหมือน S3 bucket policy ใช้ใน 3 กรณี: (1) **cross-account access** — ให้ account อื่นส่ง/รับ message (2) ให้ **AWS service** (S3, SNS, EventBridge) เขียน message เข้า queue (3) ใส่เงื่อนไข เช่น IP หรือ `aws:SourceArn` แต่ถ้า user/role อยู่ใน **account เดียวกับ queue** ใช้แค่ IAM policy ก็พอ ไม่ต้องมี queue policy"
+          "text": "**SQS Access Policy** คือ **resource-based policy** (policy แบบ JSON ที่ผูกกับ queue โดยตรง) เหมือน S3 bucket policy ใช้ใน 3 กรณี"
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            "**cross-account access** — ให้ account อื่นส่ง/รับ message",
+            "ให้ **AWS service** (S3, SNS, EventBridge) เขียน message เข้า queue",
+            "ใส่เงื่อนไข เช่น IP หรือ `aws:SourceArn`",
+            "**ไม่ต้องใช้:** ถ้า user/role อยู่ใน **account เดียวกับ queue** ใช้แค่ IAM policy ก็พอ ไม่ต้องมี queue policy"
+          ]
         },
         {
           "type": "heading",
@@ -142,7 +166,7 @@ const topic: Topic = {
           "type": "callout",
           "variant": "warn",
           "title": "กับดักข้อสอบ: queue เข้ารหัสด้วย SSE-KMS",
-          "body": "ถ้า queue ใช้ **SSE-KMS ด้วย customer managed key** ผู้ส่ง (เช่น S3, SNS หรือ producer ต่าง account) ต้องมีสิทธิ์ใช้ KMS key ด้วย (`kms:GenerateDataKey`, `kms:Decrypt` ใน key policy) ไม่เช่นนั้นจะส่งไม่ได้แม้ queue policy จะอนุญาตแล้ว"
+          "body": "ถ้า queue ใช้ **SSE-KMS ด้วย customer managed key** ผู้ส่ง (เช่น S3, SNS หรือ producer ต่าง account) ต้องมีสิทธิ์ใช้ KMS key ด้วย (`kms:GenerateDataKey`, `kms:Decrypt` ใน key policy) ถ้าไม่มี จะส่งไม่ได้แม้ queue policy อนุญาตแล้ว"
         }
       ]
     },
@@ -153,7 +177,15 @@ const topic: Topic = {
       "blocks": [
         {
           "type": "paragraph",
-          "text": "เมื่อ consumer ดึง message ไป SQS จะซ่อน message นั้นชั่วคราว consumer ตัวอื่นจึงมองไม่เห็น เวลาที่ซ่อนนี้คือ **visibility timeout** (default 30 วินาที ตั้งได้ 0 วินาที ถึง 12 ชั่วโมง) แล้วเกิดได้ 2 กรณี: (1) consumer ทำเสร็จและลบ message ก่อนหมดเวลา — จบ (2) ทำไม่ทันจนหมดเวลา — message กลับมา visible และอาจถูกประมวลผลซ้ำ"
+          "text": "เมื่อ consumer ดึง message ไป SQS จะซ่อน message นั้นชั่วคราว consumer ตัวอื่นจึงมองไม่เห็น เวลาที่ซ่อนนี้คือ **visibility timeout**"
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            "**ตัวเลขที่ต้องจำ:** default **30 วินาที** ตั้งได้ตั้งแต่ 0 วินาที ถึง **12 ชั่วโมง**",
+            "**กรณีที่ 1:** consumer ทำเสร็จและลบ message ก่อนหมดเวลา — จบ",
+            "**กรณีที่ 2:** ทำไม่ทันจนหมดเวลา — message กลับมา visible และอาจถูกประมวลผลซ้ำ"
+          ]
         },
         {
           "type": "bulletList",
@@ -166,7 +198,7 @@ const topic: Topic = {
         {
           "type": "callout",
           "variant": "warn",
-          "body": "แยกให้ออก: **Delay queue** ซ่อน message ตั้งแต่เพิ่งส่งเข้ามา (ก่อน consume ครั้งแรก) ส่วน **visibility timeout** ซ่อน message หลังจากที่ consumer รับไปแล้ว ข้อสอบชอบสลับสองอันนี้ และ FIFO ตั้ง per-message delay ไม่ได้ (ได้แค่ระดับ queue)",
+          "body": "แยกให้ออก: **Delay queue** ซ่อน message ตั้งแต่เพิ่งส่งเข้ามา (ก่อน consume ครั้งแรก) ส่วน **visibility timeout** ซ่อน message หลังที่ consumer รับไปแล้ว ข้อสอบชอบสลับสองอันนี้ อีกข้อ: FIFO ตั้ง per-message delay ไม่ได้ (ได้แค่ระดับ queue)",
           "title": "กับดักข้อสอบ"
         }
       ]
@@ -178,7 +210,15 @@ const topic: Topic = {
       "blocks": [
         {
           "type": "paragraph",
-          "text": "**Dead Letter Queue (DLQ)** คือ queue สำรองสำหรับ message ที่ประมวลผลล้มเหลวซ้ำๆ วิธีตั้ง: ใส่ **redrive policy** ที่ source queue พร้อมค่า **maxReceiveCount** (เช่น 5) ถ้า message ถูกรับไปแล้วเกินจำนวนนี้ (SQS นับด้วย ReceiveCount) SQS จะย้าย message ไป DLQ ให้เรามาหาสาเหตุทีหลัง เมื่อแก้โค้ดแล้ว ใช้ **redrive feature** ส่ง message กลับ source queue ได้"
+          "text": "**Dead Letter Queue (DLQ)** คือ queue สำรองสำหรับ message ที่ประมวลผลล้มเหลวซ้ำๆ"
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            "**วิธีตั้ง:** ใส่ **redrive policy** ที่ source queue พร้อมค่า **maxReceiveCount** (เช่น 5)",
+            "ถ้า message ถูกรับไปแล้วเกินจำนวนนี้ (SQS นับด้วย ReceiveCount) SQS จะย้าย message ไป DLQ ให้เรามาหาสาเหตุทีหลัง",
+            "เมื่อแก้โค้ดแล้ว ใช้ **redrive feature** ส่ง message กลับ source queue ได้"
+          ]
         },
         {
           "type": "bulletList",
@@ -235,7 +275,7 @@ const topic: Topic = {
         {
           "type": "callout",
           "variant": "warn",
-          "body": "**SNS ยังจำกัด message ไว้ที่ 256 KB** ส่วน SQS ปัจจุบันคือ **1 MiB** (ข้อสอบเก่าอาจถือว่าทั้งคู่เป็น 256 KB เท่ากัน) อย่าตอบว่า SNS ไม่มี limit สำหรับ payload ใหญ่เกิน limit ให้คิดถึง **Extended Client + S3** (มีทั้งของ SQS และ SNS, สูงสุด 2 GB)",
+          "body": "**SNS ยังจำกัด message ไว้ที่ 256 KB** ส่วน SQS ปัจจุบันคือ **1 MiB** (ข้อสอบเก่าอาจถือว่าทั้งคู่เป็น 256 KB เท่ากัน) อย่าตอบว่า SNS ไม่มี limit. ถ้า payload ใหญ่เกิน limit ให้คิดถึง **Extended Client + S3** (มีทั้งของ SQS และ SNS, สูงสุด 2 GB)",
           "title": "กับดักข้อสอบ"
         }
       ]
@@ -247,7 +287,16 @@ const topic: Topic = {
       "blocks": [
         {
           "type": "paragraph",
-          "text": "**SNS** เป็น pub/sub: producer **publish** message ไปยัง **topic** ครั้งเดียว แล้ว SNS **push** สำเนาไปให้ทุก **subscription** ของ topic นั้น (เหมือนส่งข่าวเข้ากลุ่ม ทุกคนในกลุ่มได้รับ) subscriber เป็นได้ทั้ง SQS, Lambda, Amazon Data Firehose, HTTP/S endpoint, email, SMS และ mobile push และ topic หนึ่งมี subscription ได้จำนวนมาก"
+          "text": "**SNS** เป็น pub/sub (ส่งครั้งเดียว ถึงผู้รับหลายราย)"
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            "producer **publish** message ไปยัง **topic** ครั้งเดียว",
+            "SNS **push** สำเนาไปให้ทุก **subscription** ของ topic นั้น (เหมือนส่งข่าวเข้ากลุ่ม ทุกคนในกลุ่มได้รับ)",
+            "subscriber เป็นได้ทั้ง SQS, Lambda, Amazon Data Firehose, HTTP/S endpoint, email, SMS และ mobile push",
+            "topic หนึ่งมี subscription ได้จำนวนมาก"
+          ]
         },
         {
           "type": "heading",
@@ -255,7 +304,16 @@ const topic: Topic = {
         },
         {
           "type": "paragraph",
-          "text": "แทนที่จะให้ producer ส่งตรงไปทุก queue เอง ให้ publish ไป **SNS topic** ครั้งเดียว แล้วให้หลาย **SQS queue** subscribe เข้ากับ topic แต่ละ queue จะได้สำเนา message ของตัวเอง ข้อดีคือ message **persist** อยู่ใน SQS (ไม่หายถ้า consumer ล่ม), retry/DLQ ได้, และเพิ่ม subscriber ใหม่ภายหลังได้โดยไม่แตะ producer"
+          "text": "**Fan-out** คือให้ publish ไป **SNS topic** ครั้งเดียว แล้วให้หลาย **SQS queue** subscribe เข้ากับ topic (แทนที่จะให้ producer ส่งตรงไปทุก queue เอง) ข้อดี:"
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            "แต่ละ queue ได้สำเนา message ของตัวเอง",
+            "message **persist** อยู่ใน SQS (ไม่หายถ้า consumer ล่ม)",
+            "retry/DLQ ได้",
+            "เพิ่ม subscriber ใหม่ภายหลังได้โดยไม่แตะ producer"
+          ]
         },
         {
           "type": "code",
@@ -307,7 +365,16 @@ const topic: Topic = {
         },
         {
           "type": "paragraph",
-          "text": "แต่ละ subscription ใส่ **filter policy** (JSON) ได้ เพื่อรับเฉพาะ message ที่ตรงเงื่อนไข ตัวอย่าง: queue หนึ่งรับเฉพาะ order ที่สถานะ `placed` อีก queue รับเฉพาะ `cancelled` จาก topic เดียวกัน (subscription ที่ไม่มี filter policy จะได้ทุก message) โดย default จะตรวจจาก **message attributes** (ตั้ง `FilterPolicyScope` เป็น `MessageBody` เพื่อตรวจ body แทน) วิธีนี้ง่ายกว่าการสร้างหลาย topic"
+          "text": "แต่ละ subscription ใส่ **filter policy** (JSON) ได้ เพื่อรับเฉพาะ message ที่ตรงเงื่อนไข วิธีนี้ง่ายกว่าการสร้างหลาย topic"
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            "ตัวอย่าง: queue หนึ่งรับเฉพาะ order ที่สถานะ `placed` อีก queue รับเฉพาะ `cancelled` จาก topic เดียวกัน",
+            "subscription ที่ไม่มี filter policy จะได้ทุก message",
+            "โดย default จะตรวจจาก **message attributes**",
+            "ตั้ง `FilterPolicyScope` เป็น `MessageBody` เพื่อตรวจ body แทน"
+          ]
         },
         {
           "type": "code",
@@ -329,7 +396,16 @@ const topic: Topic = {
       "blocks": [
         {
           "type": "paragraph",
-          "text": "**Kinesis Data Streams** ใช้รับ streaming data ปริมาณมากแบบ real-time ข้อมูลถูกแบ่งเป็น **shards** (ช่องทางย่อยของ stream) producer ส่ง record พร้อม **partition key** แล้ว Kinesis เอา key ไป hash เพื่อเลือก shard ดังนั้น record ที่ key เดียวกันจะไปอยู่ shard เดียวกัน และเรียงลำดับ (**ordering**) กันภายใน shard นั้น โดยใช้ sequence number ที่ Kinesis ใส่ให้"
+          "text": "**Kinesis Data Streams** ใช้รับ streaming data ปริมาณมากแบบ real-time"
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            "ข้อมูลถูกแบ่งเป็น **shards** (ช่องทางย่อยของ stream)",
+            "producer ส่ง record พร้อม **partition key** แล้ว Kinesis เอา key ไป hash เพื่อเลือก shard",
+            "record ที่ key เดียวกันจะไปอยู่ shard เดียวกัน",
+            "record เรียงลำดับ (**ordering**) กันภายใน shard นั้น โดยใช้ sequence number ที่ Kinesis ใส่ให้"
+          ]
         },
         {
           "type": "bulletList",
@@ -392,7 +468,7 @@ const topic: Topic = {
           "type": "callout",
           "variant": "warn",
           "title": "กับดักข้อสอบ: เพิ่ม consumer แล้วอ่านช้าลง",
-          "body": "ถ้าโจทย์บอกว่า **เพิ่ม consumer application ตัวใหม่แล้ว consumer เดิมอ่านช้าลง / เจอ ReadProvisionedThroughputExceeded** แปลว่ากำลังแย่ง 2 MB/s และ 5 GetRecords/s ต่อ shard กันอยู่ → คำตอบคือ **Enhanced fan-out** ไม่ใช่เพิ่ม retention หรือเปลี่ยนไป Firehose"
+          "body": "ถ้าโจทย์บอกว่า **เพิ่ม consumer application ตัวใหม่แล้ว consumer เดิมอ่านช้าลง / เจอ ReadProvisionedThroughputExceeded** แปลว่าแย่ง 2 MB/s และ 5 GetRecords/s ต่อ shard กัน → ตอบ **Enhanced fan-out** (ไม่ใช่เพิ่ม retention หรือเปลี่ยนไป Firehose)"
         },
         {
           "type": "subCard",
@@ -430,7 +506,16 @@ const topic: Topic = {
       "blocks": [
         {
           "type": "paragraph",
-          "text": "**Amazon Data Firehose** (ชื่อเดิม Kinesis Data Firehose — ข้อสอบเก่าอาจใช้ชื่อนี้) เป็นบริการ fully managed ที่รับ streaming data แล้วส่งต่อไปปลายทางให้ ทำงานแบบ **near-real-time** (ไม่ใช่ real-time แท้) เพราะจะพักข้อมูลใน buffer จนครบ **buffer size** หรือ **buffer interval** ก่อนส่ง ไม่ต้องบริหาร shard และ **ไม่เก็บข้อมูลถาวร** (อ่านย้อนหลัง/replay ไม่ได้ ต่างจาก Data Streams)"
+          "text": "**Amazon Data Firehose** เป็นบริการ fully managed ที่รับ streaming data แล้วส่งต่อไปปลายทางให้"
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            "ทำงานแบบ **near-real-time** (ไม่ใช่ real-time แท้) เพราะพักข้อมูลใน buffer จนครบ **buffer size** หรือ **buffer interval** ก่อนส่ง",
+            "ไม่ต้องบริหาร shard",
+            "**ไม่เก็บข้อมูลถาวร** (อ่านย้อนหลัง/replay ไม่ได้ ต่างจาก Data Streams)",
+            "**ชื่อเดิม:** Kinesis Data Firehose (ข้อสอบเก่าอาจใช้ชื่อนี้)"
+          ]
         },
         {
           "type": "bulletList",
@@ -486,7 +571,14 @@ const topic: Topic = {
       "blocks": [
         {
           "type": "paragraph",
-          "text": "**Amazon Managed Service for Apache Flink** (ชื่อเดิม **Kinesis Data Analytics** — เปลี่ยนชื่อเมื่อ ส.ค. 2023 ข้อสอบเก่าอาจใช้ชื่อเดิม) คือบริการ fully managed สำหรับ **real-time stream processing** ด้วย framework **Apache Flink** ใช้วิเคราะห์/แปลงข้อมูลที่ไหลเข้ามาแบบต่อเนื่อง เช่น aggregation ตาม time window, anomaly detection, join stream แบบ real-time"
+          "text": "**Amazon Managed Service for Apache Flink** คือบริการ fully managed สำหรับ **real-time stream processing** ด้วย framework **Apache Flink**"
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            "ใช้วิเคราะห์/แปลงข้อมูลที่ไหลเข้ามาแบบต่อเนื่อง เช่น aggregation ตาม time window, anomaly detection, join stream แบบ real-time",
+            "**ชื่อเดิม:** **Kinesis Data Analytics** — เปลี่ยนชื่อเมื่อ ส.ค. 2023 (ข้อสอบเก่าอาจใช้ชื่อเดิม)"
+          ]
         },
         {
           "type": "bulletList",
@@ -504,10 +596,18 @@ const topic: Topic = {
           "lang": "sql"
         },
         {
+          "type": "bulletList",
+          "items": [
+            "**Data Streams** = ingest + เก็บ + replay",
+            "**Managed Service for Apache Flink** = ประมวลผล/วิเคราะห์ stream แบบ real-time (window, aggregation)",
+            "**Data Firehose** = โหลดข้อมูลไปปลายทาง (S3/Redshift/OpenSearch) แบบ near-real-time"
+          ]
+        },
+        {
           "type": "callout",
           "variant": "tip",
           "title": "Tips สำหรับการสอบ",
-          "body": "แยกบทบาท 3 ตัวให้ออก: **Data Streams = ingest + เก็บ + replay**, **Managed Service for Apache Flink = ประมวลผล/วิเคราะห์ stream แบบ real-time (window, aggregation)**, **Data Firehose = โหลดข้อมูลไปปลายทาง (S3/Redshift/OpenSearch) แบบ near-real-time** ถ้าโจทย์บอก \"real-time analytics ด้วย SQL/Flink บน Kinesis หรือ MSK\" → ตอบ **Managed Service for Apache Flink**"
+          "body": "แยกบทบาท 3 ตัวให้ออก (ดูรายการด้านบน) ถ้าโจทย์บอก \"real-time analytics ด้วย SQL/Flink บน Kinesis หรือ MSK\" → ตอบ **Managed Service for Apache Flink**"
         }
       ]
     },
@@ -518,7 +618,16 @@ const topic: Topic = {
       "blocks": [
         {
           "type": "paragraph",
-          "text": "เรื่อง **ordering** เป็นจุดตัดสินใจสำคัญ: **SQS FIFO** เรียงตาม message group, **SNS FIFO** เรียงตาม message group (ต้องคู่กับ SQS FIFO), และ **Kinesis** เรียงภายใน shard ตาม partition key ส่วน SQS Standard และ SNS Standard ไม่รับประกันลำดับ"
+          "text": "เรื่อง **ordering** เป็นจุดตัดสินใจสำคัญ"
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            "**SQS FIFO** เรียงตาม message group",
+            "**SNS FIFO** เรียงตาม message group (ต้องคู่กับ SQS FIFO)",
+            "**Kinesis** เรียงภายใน shard ตาม partition key",
+            "SQS Standard และ SNS Standard ไม่รับประกันลำดับ"
+          ]
         },
         {
           "type": "comparison",
@@ -717,7 +826,14 @@ const topic: Topic = {
         },
         {
           "type": "paragraph",
-          "text": "ปกติ (default) SNS ห่อ message ของเราไว้ใน JSON envelope ที่มี field เพิ่ม เช่น `Type`, `MessageId`, `TopicArn`, `Timestamp` ถ้าไม่อยากให้ subscriber ต้องแกะ envelope ให้เปิด **raw message delivery** แล้ว subscriber จะได้รับเฉพาะ message ต้นฉบับ"
+          "text": "ปกติ (default) SNS ห่อ message ของเราไว้ใน JSON envelope (ซองที่มี field เพิ่ม) เช่น `Type`, `MessageId`, `TopicArn`, `Timestamp`"
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            "ถ้าไม่อยากให้ subscriber ต้องแกะ envelope ให้เปิด **raw message delivery**",
+            "เมื่อเปิดแล้ว subscriber จะได้รับเฉพาะ message ต้นฉบับ"
+          ]
         },
         {
           "type": "bulletList",

@@ -1,10 +1,10 @@
-# AWS Developer Associate (DVA-C02) — โน้ตทบทวนสอบ
+# AWS Developer Associate (DVA-C03) — โน้ตทบทวนสอบ
 
-เว็บสรุปเนื้อหาเตรียมสอบ **AWS Certified Developer – Associate (DVA-C02)** เป็นภาษาไทย
+เว็บสรุปเนื้อหาเตรียมสอบ **AWS Certified Developer – Associate (DVA-C03)** เป็นภาษาไทย
 เรียงลำดับตามคอร์ส *Ultimate AWS Certified Developer Associate* ของ Stephane Maarek
 ออกแบบให้คล้ายเว็บ [aws-cpp.sirasith.net](https://aws-cpp.sirasith.net/)
 
-- **29 หัวข้อ** เรียงตามลำดับคอร์สจริงของ Stephane Maarek + จัดกลุ่มตามหมวด
+- **31 หัวข้อ** เรียงตามลำดับคอร์สจริงของ Stephane Maarek + จัดกลุ่มตามหมวด
 - **~1,430 คำถามทบทวน** แบบ interactive แยกเป็น 2 ชุดต่อหัวข้อ: **พื้นฐาน** (~740) และ **แนวข้อสอบจริง** (~690) เลือกสลับได้ที่ส่วนคำถามของแต่ละหัวข้อ
 - เนื้อหาสองภาษา (ไทย/อังกฤษ) พร้อม callouts (หมายเหตุ/เคล็ดลับ/ระวัง), ตารางเปรียบเทียบ, code/config
 - ดีไซน์โทน warm stone + IBM Plex Serif headings (ฟีลสบายตาแบบ Notion), sidebar แสดงสองมุมมองพร้อมกัน (ตามคอร์ส + ตามหมวด)
@@ -35,7 +35,7 @@ src/
   content/
     types.ts               Data model (Topic, Section, ContentBlock, QuizQuestion)
     index.ts               ลำดับคอร์ส + นิยามหมวด + helpers
-    topics/<slug>.ts        เนื้อหาแต่ละหัวข้อ (29 ไฟล์)
+    topics/<slug>.ts        เนื้อหาแต่ละหัวข้อ (31 ไฟล์)
 scripts/                   เครื่องมือ generate เนื้อหา (topic-meta, write-topics, content.json)
 ```
 

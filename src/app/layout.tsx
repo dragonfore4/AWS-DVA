@@ -33,9 +33,9 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "AWS Developer Associate (DVA-C02) — โน้ตทบทวนสอบ",
+  title: "AWS Developer Associate (DVA-C03) — โน้ตทบทวนสอบ",
   description:
-    "สรุปเนื้อหาทบทวนสอบ AWS Certified Developer Associate (DVA-C02) ภาษาไทย เรียงตามคอร์ส Stephane Maarek พร้อมแบบทดสอบท้ายบท",
+    "สรุปเนื้อหาทบทวนสอบ AWS Certified Developer Associate (DVA-C03) ภาษาไทย เรียงตามคอร์ส Stephane Maarek พร้อมแบบทดสอบท้ายบท",
 };
 
 // Set theme (data-theme) + saved font size before paint to avoid flashes.

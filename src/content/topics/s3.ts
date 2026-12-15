@@ -4,10 +4,10 @@ const topic: Topic = {
   "slug": "s3",
   "no": "08",
   "title": "Amazon S3",
-  "subtitle": "Object Storage หลักของ AWS: Buckets, Security, Versioning, Replication และ Storage Classes สำหรับสอบ DVA-C02",
+  "subtitle": "Object Storage หลักของ AWS: Buckets, Security, Versioning, Replication และ Storage Classes สำหรับสอบ DVA-C03",
   "category": "storage",
   "icon": "Box",
-  "summary": "Amazon S3 (Simple Storage Service) เป็นบริการ object storage หลักของ AWS ที่ออกข้อสอบบ่อยมากใน DVA-C02 เนื้อหานี้ครอบคลุมพื้นฐาน bucket/object, ระบบความปลอดภัยด้วย Bucket Policy และ Block Public Access, Static Website Hosting, Versioning เพื่อป้องกันการลบ/เขียนทับ, Replication (CRR/SRR), และ Storage Classes ทั้ง 7 แบบพร้อม durability, availability, use case และ retrieval ที่ต้องจำให้แม่น",
+  "summary": "Amazon S3 (Simple Storage Service) เป็นบริการ object storage หลักของ AWS ที่ออกข้อสอบบ่อยมากใน DVA-C03 เนื้อหานี้ครอบคลุมพื้นฐาน bucket/object, ระบบความปลอดภัยด้วย Bucket Policy และ Block Public Access, Static Website Hosting, Versioning เพื่อป้องกันการลบ/เขียนทับ, Replication (CRR/SRR), และ Storage Classes ทั้ง 7 แบบพร้อม durability, availability, use case และ retrieval ที่ต้องจำให้แม่น",
   "readMin": 22,
   "sections": [
     {
@@ -17,7 +17,14 @@ const topic: Topic = {
       "blocks": [
         {
           "type": "paragraph",
-          "text": "**Amazon S3 (Simple Storage Service)** เป็นบริการ **object storage** ที่ออกแบบให้เก็บข้อมูลได้แบบไม่จำกัด (infinitely scaling) เป็นหนึ่งใน building block หลักของ AWS ใช้ทำ backup, disaster recovery, data lake, static website, media hosting และอื่นๆ"
+          "text": "**Amazon S3 (Simple Storage Service)** คือบริการ **object storage** ที่เก็บข้อมูลได้แบบไม่จำกัด (infinitely scaling)"
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            "เป็นหนึ่งใน building block หลักของ AWS",
+            "ใช้ทำ backup, disaster recovery, data lake, static website, media hosting และอื่นๆ"
+          ]
         },
         {
           "type": "heading",
@@ -36,7 +43,17 @@ const topic: Topic = {
         {
           "type": "subCard",
           "title": "Namespace ของชื่อ bucket: Global vs Account Regional",
-          "desc": "แบบปกติ (**shared global namespace**) ชื่อต้องไม่ซ้ำกับทุกคนทั่วโลก แบบใหม่คือ **account regional namespace**: ชื่อจะเป็น `ชื่อที่คุณตั้ง-<account id>-<region>-an` เช่น `my-app-111122223333-us-west-2-an` ชื่อแบบนี้ account อื่นใช้ไม่ได้ จึงไม่ต้องกลัวชื่อชนกัน และใช้ชื่อเดิมซ้ำคนละ region ได้ ต้องใส่ header `x-amz-bucket-namespace: account-regional` ตอนสร้าง (ตรวจสอบจาก docs.aws.amazon.com/AmazonS3/latest/userguide/gpbucketnamespaces.html)"
+          "desc": "ชื่อ bucket มี 2 แบบ: แบบปกติ (**shared global namespace**) กับแบบใหม่ (**account regional namespace**)"
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            "**แบบปกติ:** ชื่อต้องไม่ซ้ำกับทุกคนทั่วโลก",
+            "**แบบ account regional:** ชื่อเป็น `ชื่อที่คุณตั้ง-<account id>-<region>-an` เช่น `my-app-111122223333-us-west-2-an`",
+            "account อื่นใช้ชื่อแบบนี้ไม่ได้ จึงไม่ต้องกลัวชื่อชนกัน และใช้ชื่อเดิมซ้ำคนละ region ได้",
+            "ต้องใส่ header `x-amz-bucket-namespace: account-regional` ตอนสร้าง",
+            "ตรวจสอบจาก docs.aws.amazon.com/AmazonS3/latest/userguide/gpbucketnamespaces.html"
+          ]
         },
         {
           "type": "heading",
@@ -56,8 +73,15 @@ const topic: Topic = {
         {
           "type": "callout",
           "variant": "warn",
-          "body": "ขนาด object สูงสุดคือ **50TB** (เดิม 5TB ก่อน ธ.ค. 2025 ข้อสอบบางข้อยังใช้เลขเดิม) แต่การ upload ครั้งเดียว (single operation) ทำได้สูงสุด **5GB** ดังนั้นไฟล์ที่ใหญ่กว่า 5GB **ต้อง** ใช้ multipart upload (รองรับ 5MB ถึง 50TB) อย่าสับสนตัวเลขสองตัวนี้",
+          "body": "อย่าสับสนเลขสองตัวนี้: ขนาด object สูงสุด **50TB** แต่ upload ครั้งเดียว (single operation) ได้สูงสุด **5GB**",
           "title": "กับดักข้อสอบ: 5GB vs 50TB"
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            "ไฟล์ที่ใหญ่กว่า 5GB **ต้อง** ใช้ multipart upload (รองรับ 5MB ถึง 50TB)",
+            "ขนาด object สูงสุดเดิมคือ 5TB ก่อน ธ.ค. 2025 ข้อสอบบางข้อยังใช้เลขเดิม"
+          ]
         }
       ]
     },
@@ -84,7 +108,7 @@ const topic: Topic = {
       "blocks": [
         {
           "type": "paragraph",
-          "text": "S3 ควบคุมการเข้าถึงได้หลายระดับ ทั้งระดับ user (IAM-based) และระดับ resource (resource-based) การเข้าใจความแตกต่างเป็นหัวใจของข้อสอบ DVA-C02"
+          "text": "S3 ควบคุมการเข้าถึงได้หลายระดับ ทั้งระดับ user (IAM-based) และระดับ resource (resource-based) การเข้าใจความแตกต่างเป็นหัวใจของข้อสอบ DVA-C03"
         },
         {
           "type": "heading",
@@ -105,7 +129,17 @@ const topic: Topic = {
         {
           "type": "subCard",
           "title": "S3 Bucket Policy",
-          "desc": "เป็น **resource-based JSON policy** (policy ที่แนบกับ bucket เอง) มี 4 ส่วนหลัก: **Resource** (bucket/object ที่ policy ใช้กับ), **Effect** (Allow หรือ Deny), **Action** (API ที่อนุญาต เช่น s3:GetObject), **Principal** (ใครได้สิทธิ์ เช่น account หรือ user) ใช้ทำ 3 อย่าง: ให้ public access, บังคับ encryption ตอน upload, และให้สิทธิ์ cross-account"
+          "desc": "เป็น **resource-based JSON policy** (policy ที่แนบกับ bucket เอง) มี 4 ส่วนหลัก ดังนี้"
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            "**Resource** = bucket/object ที่ policy ใช้กับ",
+            "**Effect** = Allow หรือ Deny",
+            "**Action** = API ที่อนุญาต เช่น s3:GetObject",
+            "**Principal** = ใครได้สิทธิ์ เช่น account หรือ user",
+            "ใช้ทำ 3 อย่าง: ให้ public access, บังคับ encryption ตอน upload, และให้สิทธิ์ cross-account"
+          ]
         },
         {
           "type": "code",
@@ -115,8 +149,16 @@ const topic: Topic = {
         {
           "type": "callout",
           "variant": "warn",
-          "body": "**Block Public Access** คือสวิตช์ป้องกันข้อมูลรั่ว ตั้งได้ทั้งระดับ account และ bucket และ **override** ทุก policy เปิดอยู่เป็น default ดังนั้นต่อให้ Bucket Policy เขียนให้ public แล้ว ถ้าสวิตช์นี้ยังเปิดอยู่ก็ยังเข้าไม่ได้ ต้อง **ปิด Block Public Access** ก่อน ออกข้อสอบบ่อยมาก",
+          "body": "**Block Public Access** คือสวิตช์ป้องกันข้อมูลรั่ว และ **override** ทุก policy ออกข้อสอบบ่อยมาก",
           "title": "กับดักข้อสอบ: Block Public Access"
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            "ตั้งได้ทั้งระดับ account และ bucket เปิดอยู่เป็น default",
+            "ต่อให้ Bucket Policy เขียนให้ public แล้ว ถ้าสวิตช์นี้ยังเปิดอยู่ก็ยังเข้าไม่ได้",
+            "ต้อง **ปิด Block Public Access** ก่อน"
+          ]
         },
         {
           "type": "comparison",
@@ -243,8 +285,10 @@ const topic: Topic = {
             "ต้องให้สิทธิ์ **IAM permissions** แก่ S3 ในการ replicate (proper IAM role)",
             "Replication เป็นแบบ **asynchronous**",
             "หลังเปิด replication จะ replicate เฉพาะ **object ใหม่** ที่เขียนเข้ามา",
-            "ถ้าอยากได้ object เก่า ให้ใช้ **S3 Batch Replication** (สั่งทำตามต้องการ) ซึ่งทำได้ทั้ง object ที่มีอยู่ก่อนเปิด replication และ object ที่เคย **replicate ไม่สำเร็จ** (ตรวจสอบจาก docs.aws.amazon.com/AmazonS3/latest/userguide/s3-batch-replication-batch.html)",
-            "**ไม่มี chaining:** สมมติ bucket1 replicate ไป bucket2 และ bucket2 replicate ไป bucket3 object ที่มาจาก bucket1 จะ **ไม่ถูกส่งต่อ** ไป bucket3"
+            "ถ้าอยากได้ object เก่า ให้ใช้ **S3 Batch Replication** (สั่งทำตามต้องการ)",
+            "Batch Replication ทำได้ทั้ง object ที่มีอยู่ก่อนเปิด replication และ object ที่เคย **replicate ไม่สำเร็จ** (ตรวจสอบจาก docs.aws.amazon.com/AmazonS3/latest/userguide/s3-batch-replication-batch.html)",
+            "**ไม่มี chaining:** object ที่มาจาก bucket1 จะ **ไม่ถูกส่งต่อ** ไป bucket3",
+            "ตัวอย่าง: bucket1 replicate ไป bucket2 และ bucket2 replicate ไป bucket3"
           ]
         },
         {
@@ -383,8 +427,17 @@ const topic: Topic = {
         {
           "type": "callout",
           "variant": "tip",
-          "body": "ข้อสอบมักให้ scenario แล้วถามว่าควรใช้ class ไหน จับคีย์เวิร์ด: **ถูกที่สุด + archive นานๆ = Deep Archive**, **archive แต่ต้องเร็ว = Glacier Instant Retrieval**, **access pattern ไม่แน่นอน = Intelligent-Tiering**, **re-creatable / ยอม AZ เดียว = One Zone-IA**",
+          "body": "ข้อสอบมักให้ scenario แล้วถามว่าควรใช้ class ไหน จับคีย์เวิร์ดตามรายการนี้",
           "title": "Tip สอบ: เลือก Storage Class"
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            "**ถูกที่สุด + archive นานๆ** = Deep Archive",
+            "**archive แต่ต้องเร็ว** = Glacier Instant Retrieval",
+            "**access pattern ไม่แน่นอน** = Intelligent-Tiering",
+            "**re-creatable / ยอม AZ เดียว** = One Zone-IA"
+          ]
         }
       ]
     }

@@ -4,10 +4,10 @@ const topic: Topic = {
   "slug": "cli-sdk",
   "no": "09",
   "title": "AWS Fundamentals: CLI, SDK & IAM",
-  "subtitle": "CLI Profiles, SDK, IMDS, Credentials Chain, Exponential Backoff และ SigV4 สำหรับ DVA-C02",
+  "subtitle": "CLI Profiles, SDK, IMDS, Credentials Chain, Exponential Backoff และ SigV4 สำหรับ DVA-C03",
   "category": "foundations",
   "icon": "KeyRound",
-  "summary": "หัวข้อนี้ครอบคลุมพื้นฐานสำคัญของการพัฒนาบน AWS ที่ออกสอบ DVA-C02 บ่อย ได้แก่ EC2 Instance Metadata Service (IMDS) สำหรับดึง IAM role credentials โดยไม่ต้องเก็บ access key, IMDSv1 vs IMDSv2 (token-based), การจัดการ AWS CLI named profiles และ MFA ผ่าน STS, ภาพรวม AWS SDK, ลำดับ Default Credentials Provider Chain (env vars ก่อน profile ก่อน instance role), กลยุทธ์ Exponential Backoff + jitter เมื่อเจอ throttling/5xx, Service Quotas และการลงนาม request ด้วย Signature v4 (SigV4) จุดที่ออกสอบเน้นคือลำดับ credentials chain, เงื่อนไขการ retry (5xx/throttling retry แต่ 4xx ไม่ retry), token-based IMDSv2 และความเข้าใจว่า SDK/CLI ทำ SigV4 signing ให้อัตโนมัติ",
+  "summary": "หัวข้อนี้ครอบคลุมพื้นฐานสำคัญของการพัฒนาบน AWS ที่ออกสอบ DVA-C03 บ่อย ได้แก่ EC2 Instance Metadata Service (IMDS) สำหรับดึง IAM role credentials โดยไม่ต้องเก็บ access key, IMDSv1 vs IMDSv2 (token-based), การจัดการ AWS CLI named profiles และ MFA ผ่าน STS, ภาพรวม AWS SDK, ลำดับ Default Credentials Provider Chain (env vars ก่อน profile ก่อน instance role), กลยุทธ์ Exponential Backoff + jitter เมื่อเจอ throttling/5xx, Service Quotas และการลงนาม request ด้วย Signature v4 (SigV4) จุดที่ออกสอบเน้นคือลำดับ credentials chain, เงื่อนไขการ retry (5xx/throttling retry แต่ 4xx ไม่ retry), token-based IMDSv2 และความเข้าใจว่า SDK/CLI ทำ SigV4 signing ให้อัตโนมัติ",
   "readMin": 22,
   "sections": [
     {
@@ -17,7 +17,14 @@ const topic: Topic = {
       "blocks": [
         {
           "type": "paragraph",
-          "text": "**EC2 Instance Metadata Service (IMDS)** ให้ EC2 instance \"ถามข้อมูลของตัวเอง\" ได้ เช่น instance-id หรือ AZ โดยไม่ต้องมี IAM permission. ใช้ URL พิเศษ (**link-local address**) คือ **http://169.254.169.254/latest/meta-data**. URL นี้เปิดได้จากภายใน instance เท่านั้น เข้าจากภายนอกไม่ได้"
+          "text": "**EC2 Instance Metadata Service (IMDS)** ให้ EC2 instance \"ถามข้อมูลของตัวเอง\" ได้ เช่น instance-id หรือ AZ โดยไม่ต้องมี IAM permission"
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            "ใช้ URL พิเศษ (**link-local address** = IP ที่ใช้ได้เฉพาะภายในเครื่อง/เครือข่ายท้องถิ่น) คือ **http://169.254.169.254/latest/meta-data**",
+            "URL นี้เปิดได้จากภายใน instance เท่านั้น เข้าจากภายนอกไม่ได้"
+          ]
         },
         {
           "type": "bulletList",
@@ -199,7 +206,14 @@ const topic: Topic = {
         {
           "type": "callout",
           "variant": "warn",
-          "body": "กับดักข้อสอบสุดคลาสสิก: EC2 มี IAM Role และมี **environment variables** ของ IAM user ตั้งไว้ด้วย. SDK จะใช้ **environment variables ก่อน** เพราะอยู่ลำดับสูงกว่า instance role. ถ้า env vars สิทธิ์ไม่พอ จะได้ AccessDenied ทั้งที่ role มีสิทธิ์"
+          "body": "กับดักข้อสอบสุดคลาสสิก: EC2 มี IAM Role และมี **environment variables** ของ IAM user ตั้งไว้ด้วย"
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            "SDK จะใช้ **environment variables ก่อน** เพราะอยู่ลำดับสูงกว่า instance role",
+            "ถ้า env vars สิทธิ์ไม่พอ จะได้ AccessDenied ทั้งที่ role มีสิทธิ์"
+          ]
         },
         {
           "type": "callout",
@@ -215,7 +229,14 @@ const topic: Topic = {
       "blocks": [
         {
           "type": "paragraph",
-          "text": "ถ้า API call ล้มเหลวเพราะ **throttling** (ถูกจำกัดอัตราเรียก เช่น ThrottlingException) หรือ **5xx Server Error** ให้ retry ด้วย **Exponential Backoff**. แปลว่ารอนานขึ้นเท่าตัวทุกครั้ง (เช่น 1s, 2s, 4s, 8s...). แล้วเพิ่ม **jitter** (เวลาสุ่มเล็กน้อย) เพื่อไม่ให้ client ทุกตัว retry พร้อมกัน"
+          "text": "ถ้า API call ล้มเหลวเพราะ **throttling** (ถูกจำกัดอัตราเรียก เช่น ThrottlingException) หรือ **5xx Server Error** ให้ retry ด้วย **Exponential Backoff**"
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            "**Exponential Backoff** แปลว่ารอนานขึ้นเท่าตัวทุกครั้ง (เช่น 1s, 2s, 4s, 8s...)",
+            "เพิ่ม **jitter** (เวลาสุ่มเล็กน้อย) เพื่อไม่ให้ client ทุกตัว retry พร้อมกัน"
+          ]
         },
         {
           "type": "comparison",
@@ -249,8 +270,12 @@ const topic: Topic = {
             "ถ้าเรียก API โดยตรง (ไม่ผ่าน SDK) ต้อง implement backoff + jitter เอง",
             "**4xx client errors ทั่วไปไม่ควร retry** เพราะ retry ไปก็ผิดเหมือนเดิม (ยกเว้น throttling)",
             "**jitter** ช่วยกัน thundering herd (client หลายตัว retry พร้อมกัน)",
-            "error เกิดเป็นครั้งคราว (intermittent) -> ใช้ exponential backoff. error เกิดต่อเนื่องเพราะชน limit จริง (consistent) -> ขอเพิ่ม limit ผ่าน **Service Quotas** console/API",
-            "**Service Quotas** แจ้งเตือนก่อนชน quota ได้: หน้า Service Quotas มีปุ่มสร้าง **CloudWatch alarm** ให้. หรือสร้างเองจาก usage metric ด้วย metric math `m1/SERVICE_QUOTA(m1)*100` แล้วตั้ง alarm เมื่อเกิน 80% (ส่งเข้า SNS) เพื่อรู้ล่วงหน้าว่าต้องขอเพิ่ม quota หรือปิด resource ที่ไม่ใช้ (เช่น Lambda concurrent executions)"
+            "error เกิดเป็นครั้งคราว (intermittent) -> ใช้ exponential backoff",
+            "error เกิดต่อเนื่องเพราะชน limit จริง (consistent) -> ขอเพิ่ม limit ผ่าน **Service Quotas** console/API",
+            "**Service Quotas** แจ้งเตือนก่อนชน quota ได้",
+            "วิธีง่าย: หน้า Service Quotas มีปุ่มสร้าง **CloudWatch alarm** ให้",
+            "วิธีสร้างเอง: ใช้ usage metric ด้วย metric math `m1/SERVICE_QUOTA(m1)*100` แล้วตั้ง alarm เมื่อเกิน 80% (ส่งเข้า SNS)",
+            "เป้าหมาย: รู้ล่วงหน้าว่าต้องขอเพิ่ม quota หรือปิด resource ที่ไม่ใช้ (เช่น Lambda concurrent executions)"
           ]
         },
         {

@@ -4,7 +4,7 @@ const topic: Topic = {
   "slug": "vpc",
   "no": "07",
   "title": "VPC Fundamentals",
-  "subtitle": "เครือข่ายพื้นฐานบน AWS สำหรับ DVA-C02 ตามคอร์ส Stephane Maarek",
+  "subtitle": "เครือข่ายพื้นฐานบน AWS สำหรับ DVA-C03 ตามคอร์ส Stephane Maarek",
   "category": "networking",
   "icon": "Network",
   "summary": "สรุปครบทุกองค์ประกอบของ VPC สำหรับ developer ตั้งแต่ CIDR, Subnet, IGW, NAT Gateway/Instance, Route Table, การเปรียบเทียบ NACL vs Security Group, VPC Flow Logs, VPC Peering, VPC Endpoints (Gateway/Interface), การเชื่อม on-premises ด้วย Site-to-Site VPN และ Direct Connect รวมถึง Three-Tier Architecture และ cheat sheet พร้อมกับดักข้อสอบและ quiz แนวสอบจริง",
@@ -17,7 +17,14 @@ const topic: Topic = {
       "blocks": [
         {
           "type": "paragraph",
-          "text": "**Amazon VPC (Virtual Private Cloud)** คือ **virtual network** ส่วนตัวของคุณบน AWS อยู่ใน **Region เดียว** เปรียบเหมือน data center เสมือนที่คุณคุมเอง ทั้งการแบ่ง subnet, routing และ security แล้วค่อย launch resources เช่น **EC2 instances** ลงไปใน VPC"
+          "text": "**Amazon VPC (Virtual Private Cloud)** คือ **virtual network** ส่วนตัวของคุณบน AWS อยู่ใน **Region เดียว**"
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            "เปรียบเหมือน data center เสมือนที่คุณคุมเอง ทั้งการแบ่ง subnet, routing และ security",
+            "แล้วค่อย launch resources เช่น **EC2 instances** ลงไปใน VPC"
+          ]
         },
         {
           "type": "paragraph",
@@ -374,7 +381,11 @@ const topic: Topic = {
         {
           "type": "bulletList",
           "items": [
-            "สร้าง interface endpoint ตามชนิดของ API: `com.amazonaws.<region>.bedrock` (control plane), `bedrock-runtime` (เรียก model เช่น `InvokeModel`/`Converse`), `bedrock-agent` (build-time ของ Agents), `bedrock-agent-runtime` (เรียก Agents/Knowledge Bases)",
+            "สร้าง interface endpoint ตามชนิดของ API:",
+            "`com.amazonaws.<region>.bedrock` (control plane)",
+            "`bedrock-runtime` (เรียก model เช่น `InvokeModel`/`Converse`)",
+            "`bedrock-agent` (build-time ของ Agents)",
+            "`bedrock-agent-runtime` (เรียก Agents/Knowledge Bases)",
             "เปิด **Private DNS** แล้วเรียก `bedrock-runtime.<region>.amazonaws.com` ตามปกติ traffic จะไปผ่าน endpoint โดยไม่ต้องแก้โค้ด",
             "แนบ **endpoint policy** เพื่อจำกัด action เช่น allow เฉพาะ `bedrock:InvokeModel` และ `bedrock:InvokeModelWithResponseStream`",
             "หลักคิดเดียวกันใช้กับบริการอื่น เช่น SQS, Secrets Manager, CloudWatch Logs"

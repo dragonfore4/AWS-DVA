@@ -33,7 +33,7 @@ import generativeAi from "./topics/generative-ai";
 import aiAssistedDev from "./topics/ai-assisted-dev";
 import examTips from "./topics/exam-tips";
 
-/** Topics in Stephane Maarek DVA-C02 course order. */
+/** Topics in Stephane Maarek course order (DVA-C03). */
 export const topics: Topic[] = [
   iam,
   ec2,

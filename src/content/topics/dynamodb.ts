@@ -17,11 +17,29 @@ const topic: Topic = {
       "blocks": [
         {
           "type": "paragraph",
-          "text": "**Amazon DynamoDB** เป็น **fully managed**, **serverless**, **NoSQL** database. AWS ดูแลให้ทั้งหมด เราไม่ต้องจัดการ server เอง. scale ได้ระดับใหญ่มาก (millions of requests per second, trillions of rows, 100s of TB storage). ตอบเร็วสม่ำเสมอ ระดับ **single-digit millisecond**"
+          "text": "**Amazon DynamoDB** คือ database แบบ **NoSQL** ที่เป็น **fully managed** และ **serverless**"
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            "AWS ดูแลให้ทั้งหมด เราไม่ต้องจัดการ server เอง",
+            "scale ได้ระดับใหญ่มาก: millions of requests per second, trillions of rows, 100s of TB storage",
+            "ตอบเร็วสม่ำเสมอ ระดับ **single-digit millisecond**"
+          ]
         },
         {
           "type": "paragraph",
-          "text": "DynamoDB เก็บข้อมูลแบบ **key-value** (ใช้ key หาค่า) และ **document** (เก็บ JSON ซ้อนกันได้). ข้อมูลถูก copy ไป **3 Availability Zones (AZ)** อัตโนมัติ จึง **available** และทนทานสูง. คุมสิทธิ์ด้วย IAM ได้โดยตรง และมี auto scaling ช่วยคุมต้นทุน"
+          "text": "DynamoDB เก็บข้อมูลได้ 2 แบบ และมีคุณสมบัติเด่นดังนี้"
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            "**key-value**: ใช้ key หาค่า",
+            "**document**: เก็บ JSON ซ้อนกันได้",
+            "ข้อมูลถูก copy ไป **3 Availability Zones (AZ)** อัตโนมัติ จึง **available** และทนทานสูง",
+            "คุมสิทธิ์ด้วย IAM ได้โดยตรง",
+            "มี auto scaling ช่วยคุมต้นทุน"
+          ]
         },
         {
           "type": "heading",
@@ -51,7 +69,15 @@ const topic: Topic = {
       "blocks": [
         {
           "type": "paragraph",
-          "text": "DynamoDB ประกอบด้วย **Tables**. แต่ละ table มี **Primary Key** ซึ่งต้องกำหนดตอนสร้างและเปลี่ยนทีหลังไม่ได้. ใน table มี **Items** (เหมือน row) ได้ไม่จำกัดจำนวน. แต่ละ item มี **Attributes** (เหมือน column) เพิ่มได้ตลอดเวลา และเป็น **null** ได้"
+          "text": "DynamoDB ประกอบด้วย **Tables** และมีองค์ประกอบดังนี้"
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            "**Primary Key**: ต้องกำหนดตอนสร้าง table และเปลี่ยนทีหลังไม่ได้",
+            "**Items** (เหมือน row): ใน table มีได้ไม่จำกัดจำนวน",
+            "**Attributes** (เหมือน column): เพิ่มได้ตลอดเวลา และเป็น **null** ได้"
+          ]
         },
         {
           "type": "callout",
@@ -71,7 +97,7 @@ const topic: Topic = {
         {
           "type": "subCard",
           "title": "2) Partition Key + Sort Key (Composite)",
-          "desc": "Primary key ประกอบจาก 2 attributes เช่น User_ID (partition) + Game_Timestamp (sort). **คู่ของสองค่า** ต้อง unique ต่อ item (partition key ซ้ำกันได้ ถ้า sort key ต่างกัน). ข้อมูลที่ partition key เดียวกันอยู่รวมกลุ่ม และเรียงตาม sort key. Sort key เดิมเรียกว่า Range key"
+          "desc": "Primary key ประกอบจาก 2 attributes เช่น User_ID (partition) + Game_Timestamp (sort). **คู่ของสองค่า** ต้อง unique ต่อ item (partition key ซ้ำกันได้ ถ้า sort key ต่างกัน). ข้อมูลที่ partition key เดียวกันอยู่รวมกลุ่ม และเรียงตาม sort key. (Sort key เดิมเรียกว่า Range key)"
         },
         {
           "type": "heading",
@@ -105,12 +131,12 @@ const topic: Topic = {
         {
           "type": "subCard",
           "title": "Provisioned Mode (default)",
-          "desc": "เรากำหนด **RCU (Read Capacity Units)** และ **WCU (Write Capacity Units)** ล่วงหน้า และจ่ายตามที่กำหนด. เปิด **Auto Scaling** ให้ปรับตามโหลดได้. เกินนิดหน่อยชั่วคราวได้ด้วย **Burst Capacity** แต่ถ้าเกินมากจะเจอ ProvisionedThroughputExceededException. เหมาะกับ workload ที่คาดการณ์ได้ และถูกกว่าเมื่อ traffic สม่ำเสมอ"
+          "desc": "**คืออะไร:** กำหนด **RCU (Read Capacity Units)** และ **WCU (Write Capacity Units)** ล่วงหน้า และจ่ายตามที่กำหนด. **ใช้เมื่อ:** workload คาดการณ์ได้ และถูกกว่าเมื่อ traffic สม่ำเสมอ. เปิด **Auto Scaling** ให้ปรับตามโหลดได้. **จำไว้สอบ:** เกินนิดหน่อยชั่วคราวได้ด้วย **Burst Capacity** แต่ถ้าเกินมากจะเจอ ProvisionedThroughputExceededException"
         },
         {
           "type": "subCard",
           "title": "On-Demand Mode",
-          "desc": "scale ขึ้นลงเองตาม workload ไม่ต้องวางแผน capacity. จ่ายตามจำนวน request จริง หน่วยคือ **RRU/WRU (Read/Write Request Units)**. ไม่ถูก throttle จาก capacity. แพงกว่า provisioned ราว 2.5 เท่า. เหมาะกับ traffic ที่ **unpredictable/spiky** หรือ workload ใหม่ที่ยังไม่รู้ pattern"
+          "desc": "**คืออะไร:** scale ขึ้นลงเองตาม workload ไม่ต้องวางแผน capacity และไม่ถูก throttle จาก capacity. **ใช้เมื่อ:** traffic **unpredictable/spiky** หรือ workload ใหม่ที่ยังไม่รู้ pattern. **ค่าใช้จ่าย:** จ่ายตามจำนวน request จริง หน่วยคือ **RRU/WRU (Read/Write Request Units)** และแพงกว่า provisioned ราว 2.5 เท่า"
         },
         {
           "type": "comparison",
@@ -165,7 +191,9 @@ const topic: Topic = {
           "type": "bulletList",
           "items": [
             "**DynamoDB Standard** (default): ค่า throughput (read/write) ถูกกว่า เหมาะเมื่อ **throughput เป็นต้นทุนหลัก** — AWS แนะนำสำหรับ workload ส่วนใหญ่",
-            "**DynamoDB Standard-IA (Infrequent Access)**: ค่า **storage ถูกกว่า** แต่ค่า read/write แพงกว่า เหมาะกับ table ที่ข้อมูลเยอะแต่ถูกเข้าถึงน้อย เช่น application log, ประวัติ order เก่า (**storage เป็นต้นทุนหลัก**) — ถ้าค่า storage เกิน **50%** ของค่า throughput ใน Standard การย้ายไป Standard-IA ช่วยลดค่าใช้จ่ายรวมได้",
+            "**DynamoDB Standard-IA (Infrequent Access)**: ค่า **storage ถูกกว่า** แต่ค่า read/write แพงกว่า (**storage เป็นต้นทุนหลัก**)",
+            "เหมาะกับ table ที่ข้อมูลเยอะแต่ถูกเข้าถึงน้อย เช่น application log, ประวัติ order เก่า",
+            "ถ้าค่า storage เกิน **50%** ของค่า throughput ใน Standard การย้ายไป Standard-IA ช่วยลดค่าใช้จ่ายรวมได้",
             "performance, durability และ availability **เท่ากัน**; ใช้ API และ endpoint เดิม **ไม่ต้องแก้โค้ด**; ใช้ร่วมกับ auto scaling, on-demand, TTL, backup, PITR, GSI ได้",
             "**GSI/LSI ใช้ table class เดียวกับ table**; **เปลี่ยน class ภายหลังได้** (Console/CLI/SDK/CloudFormation) โดย table ยังใช้งานได้ตามปกติ แต่เปลี่ยนได้ **ไม่เกิน 2 ครั้งใน 30 วัน**"
           ]
@@ -300,8 +328,12 @@ const topic: Topic = {
           ]
         },
         {
-          "type": "paragraph",
-          "text": "**ProjectionExpression** = ระบุ attribute ที่จะ return กลับมา (เหมือน SELECT columns). **FilterExpression** = กรอง item หลังอ่าน (ใช้ได้กับ non-key attribute, ไม่ช่วยประหยัด RCU). **Pagination** = เมื่อผลลัพธ์เกิน 1 MB จะมี LastEvaluatedKey ให้ส่งต่อใน ExclusiveStartKey ครั้งถัดไป"
+          "type": "bulletList",
+          "items": [
+            "**ProjectionExpression**: ระบุ attribute ที่จะ return กลับมา (เหมือน SELECT columns)",
+            "**FilterExpression**: กรอง item หลังอ่าน ใช้ได้กับ non-key attribute แต่ไม่ช่วยประหยัด RCU",
+            "**Pagination**: เมื่อผลลัพธ์เกิน 1 MB จะมี LastEvaluatedKey ให้ส่งต่อใน ExclusiveStartKey ครั้งถัดไป"
+          ]
         },
         {
           "type": "callout",
@@ -346,7 +378,14 @@ const topic: Topic = {
         },
         {
           "type": "paragraph",
-          "text": "**Atomic Counter** คือตัวนับที่บวก/ลบค่าได้ถูกต้อง แม้หลายคนเขียนพร้อมกัน. ใช้ UpdateItem กับ **UpdateExpression** เช่น `SET attr = attr + :val` โดยไม่ต้องอ่านค่าก่อน. ตัวอย่างงาน: นับจำนวนคนเข้าเว็บ (website visits) หรือ view count"
+          "text": "**Atomic Counter** คือตัวนับที่บวก/ลบค่าได้ถูกต้อง แม้หลายคนเขียนพร้อมกัน"
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            "ใช้ UpdateItem กับ **UpdateExpression** เช่น `SET attr = attr + :val` โดยไม่ต้องอ่านค่าก่อน",
+            "ตัวอย่างงาน: นับจำนวนคนเข้าเว็บ (website visits) หรือ view count"
+          ]
         },
         {
           "type": "code",
@@ -367,7 +406,7 @@ const topic: Topic = {
         {
           "type": "subCard",
           "title": "Local Secondary Index (LSI)",
-          "desc": "เป็น **alternative sort key** สำหรับ table โดยใช้ **partition key เดียวกัน** กับ base table. ต้องสร้างตอน **create table เท่านั้น** (เพิ่ม/ลบ/แก้ภายหลังไม่ได้). มีได้สูงสุด **5 LSI** ต่อ table. ใช้ RCU/WCU **ร่วมกับ base table** (ไม่มี throughput แยก). รองรับ attribute projection: KEYS_ONLY, INCLUDE, ALL"
+          "desc": "เป็น **alternative sort key** สำหรับ table โดยใช้ **partition key เดียวกัน** กับ base table. **จำไว้สอบ:** ต้องสร้างตอน **create table เท่านั้น** (เพิ่ม/ลบ/แก้ภายหลังไม่ได้), มีได้สูงสุด **5 LSI** ต่อ table, ใช้ RCU/WCU **ร่วมกับ base table** (ไม่มี throughput แยก). รองรับ attribute projection: KEYS_ONLY, INCLUDE, ALL"
         },
         {
           "type": "subCard",
@@ -417,7 +456,7 @@ const topic: Topic = {
         {
           "type": "callout",
           "variant": "warn",
-          "body": "ถ้า **writes ถูก throttle บน GSI** -> main table ก็จะถูก throttle ตามไปด้วย แม้ WCU ของ main table จะเหลือก็ตาม! ดังนั้นต้องเลือก GSI partition key ที่ดีและ provision WCU ให้ GSI เพียงพอ. ส่วน LSI ใช้ throughput ร่วมกับ base table จึงไม่มีปัญหานี้",
+          "body": "**writes ถูก throttle บน GSI** -> main table ก็ถูก throttle ตามไปด้วย แม้ WCU ของ main table จะเหลือก็ตาม! ดังนั้นต้องเลือก GSI partition key ที่ดี และ provision WCU ให้ GSI เพียงพอ. ส่วน LSI ใช้ throughput ร่วมกับ base table จึงไม่มีปัญหานี้",
           "title": "กับดักข้อสอบ: GSI throttling"
         },
         {
@@ -435,7 +474,15 @@ const topic: Topic = {
       "blocks": [
         {
           "type": "paragraph",
-          "text": "**PartiQL** เป็น SQL-compatible query language สำหรับ DynamoDB รองรับ **SELECT, INSERT, UPDATE, DELETE** ใช้ได้ทั้งใน **console, NoSQL Workbench, CLI และ API** (**ExecuteStatement / BatchExecuteStatement / ExecuteTransaction**) ไม่มี JOIN"
+          "text": "**PartiQL** เป็น SQL-compatible query language สำหรับ DynamoDB"
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            "รองรับ **SELECT, INSERT, UPDATE, DELETE** (ไม่มี JOIN)",
+            "ใช้ได้ทั้งใน **console, NoSQL Workbench, CLI และ API**",
+            "API ที่ใช้: **ExecuteStatement / BatchExecuteStatement / ExecuteTransaction**"
+          ]
         },
         {
           "type": "bulletList",
@@ -464,7 +511,18 @@ const topic: Topic = {
         },
         {
           "type": "paragraph",
-          "text": "**Optimistic Locking** ใช้ **version number attribute** เพื่อเช็กว่า item ยังไม่ถูกคนอื่นแก้ ก่อนเรา update/delete. ตัวอย่าง: A และ B อ่าน item ที่ version = 1 พร้อมกัน. A เขียนก่อน: version ตรง จึงสำเร็จและ version กลายเป็น 2. B เขียนทีหลัง: version ไม่ตรงแล้ว จึงล้มเหลว. วิธีเช็กคือใส่ ConditionExpression เทียบ version"
+          "text": "**Optimistic Locking** ใช้ **version number attribute** เพื่อเช็กว่า item ยังไม่ถูกคนอื่นแก้ ก่อนเรา update/delete โดยใส่ ConditionExpression เทียบ version"
+        },
+        {
+          "type": "paragraph",
+          "text": "ตัวอย่าง: A และ B อ่าน item ที่ version = 1 พร้อมกัน"
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            "A เขียนก่อน: version ตรง จึงสำเร็จและ version กลายเป็น 2",
+            "B เขียนทีหลัง: version ไม่ตรงแล้ว จึงล้มเหลว"
+          ]
         },
         {
           "type": "bulletList",
@@ -489,7 +547,15 @@ const topic: Topic = {
       "blocks": [
         {
           "type": "paragraph",
-          "text": "**DAX (DynamoDB Accelerator)** เป็น **fully managed, in-memory cache** ที่ทำมาสำหรับ DynamoDB โดยเฉพาะ. ลด latency ของการอ่านที่ cache ไว้จากระดับ millisecond เหลือ **microsecond**. ไม่ต้องแก้ logic ของแอป เพราะ DAX ใช้ API เดียวกับ DynamoDB (แค่ใช้ DAX client และชี้ไปที่ DAX endpoint)"
+          "text": "**DAX (DynamoDB Accelerator)** เป็น **fully managed, in-memory cache** ที่ทำมาสำหรับ DynamoDB โดยเฉพาะ"
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            "ลด latency ของการอ่านที่ cache ไว้จากระดับ millisecond เหลือ **microsecond**",
+            "ไม่ต้องแก้ logic ของแอป เพราะ DAX ใช้ API เดียวกับ DynamoDB",
+            "สิ่งที่ต้องทำมีแค่ใช้ DAX client และชี้ไปที่ DAX endpoint"
+          ]
         },
         {
           "type": "bulletList",
@@ -571,7 +637,7 @@ const topic: Topic = {
         {
           "type": "callout",
           "variant": "tip",
-          "body": "ถ้าโจทย์ต้องการ **trigger Lambda เมื่อมีข้อมูลใหม่/เปลี่ยน** ใน DynamoDB (เช่น ส่ง welcome email เมื่อมี user ใหม่) -> เปิด **DynamoDB Streams** แล้วต่อ **Lambda trigger** ผ่าน Event Source Mapping. ต้องเปิด Streams ก่อน Lambda ถึงจะอ่าน records ตั้งแต่ตอนนั้นเป็นต้นไป (records ก่อนหน้าจะไม่เห็น)",
+          "body": "โจทย์ต้องการ **trigger Lambda เมื่อมีข้อมูลใหม่/เปลี่ยน** ใน DynamoDB (เช่น ส่ง welcome email เมื่อมี user ใหม่) -> เปิด **DynamoDB Streams** แล้วต่อ **Lambda trigger** ผ่าน Event Source Mapping. ต้องเปิด Streams ก่อน เพราะ Lambda อ่าน records ได้ตั้งแต่ตอนนั้นเป็นต้นไป (records ก่อนหน้าจะไม่เห็น)",
           "title": "Tips: Streams + Lambda"
         },
         {
@@ -751,7 +817,7 @@ const topic: Topic = {
         {
           "type": "callout",
           "variant": "tip",
-          "body": "ProvisionedThroughputExceededException -> ใช้ **exponential backoff** (SDK ทำให้) + แก้ design. ConditionalCheckFailedException -> conditional write ไม่ผ่าน (ปกติในกรณี optimistic locking). ทั้งสองตัวเป็น error ที่ข้อสอบชอบถาม",
+          "body": "ProvisionedThroughputExceededException -> ใช้ **exponential backoff** (SDK ทำให้) + แก้ design. ConditionalCheckFailedException -> conditional write ไม่ผ่าน (ปกติในกรณี optimistic locking). สองตัวนี้เป็น error ที่ข้อสอบชอบถาม",
           "title": "Tips: API errors"
         }
       ]
@@ -838,9 +904,13 @@ const topic: Topic = {
         {
           "type": "bulletList",
           "items": [
-            "ทำ **replication ข้าม Region อัตโนมัติ** โดยไม่ต้องสร้างระบบ replicate เอง — **replica ใดก็รับทั้ง read และ write ได้** (multi-active) ใช้ API เดิม ไม่ต้องแก้แอป เหมาะกับ high availability / disaster recovery และ latency ต่ำใกล้ผู้ใช้ทั่วโลก",
+            "ทำ **replication ข้าม Region อัตโนมัติ** โดยไม่ต้องสร้างระบบ replicate เอง",
+            "**replica ใดก็รับทั้ง read และ write ได้** (multi-active) ใช้ API เดิม ไม่ต้องแก้แอป",
+            "เหมาะกับ high availability / disaster recovery และ latency ต่ำใกล้ผู้ใช้ทั่วโลก",
             "ถ้า Region หนึ่งมีปัญหา แอปย้าย traffic ไป replica ใน Region อื่นได้",
-            "ถ้าแก้ item เดียวกันต่าง Region พร้อมกัน ใช้ **last writer wins** ตัดสิน; โหมด consistency เริ่มต้นคือ **MREC (multi-Region eventual consistency)** และมี **MRSC (multi-Region strong consistency)** ให้เลือกตอนสร้าง (เปลี่ยนทีหลังไม่ได้)",
+            "ถ้าแก้ item เดียวกันต่าง Region พร้อมกัน ใช้ **last writer wins** ตัดสิน",
+            "consistency เริ่มต้นคือ **MREC (multi-Region eventual consistency)**",
+            "มี **MRSC (multi-Region strong consistency)** ให้เลือกตอนสร้าง (เปลี่ยนทีหลังไม่ได้)",
             "**Transaction** การันตี ACID เฉพาะใน **Region ที่เขียนต้นทาง** ไม่ข้าม Region | CloudWatch metric ของ global table คือ **`ReplicationLatency`**"
           ]
         },
@@ -851,11 +921,17 @@ const topic: Topic = {
         {
           "type": "bulletList",
           "items": [
-            "**DynamoDB Local** คือ DynamoDB เวอร์ชันดาวน์โหลดที่รัน **ในเครื่อง** (ดาวน์โหลดเป็น JAR ต้องมี JRE, Apache Maven dependency หรือ Docker image) ไว้ **พัฒนา/ทดสอบเท่านั้น** ไม่ใช้บน production — ประหยัดค่า throughput, storage, data transfer และไม่ต้องต่ออินเทอร์เน็ต",
-            "ใช้งานโดยชี้ endpoint ไปที่ **`http://localhost:8000`** (port default 8000, เปลี่ยนด้วย `-port`) เช่น `aws dynamodb list-tables --endpoint-url http://localhost:8000` — AWS CLI ต้องใส่ `--endpoint-url` **ทุกคำสั่ง**; ตอนขึ้น production แค่เอา local endpoint ออกจากโค้ด",
+            "**DynamoDB Local** คือ DynamoDB เวอร์ชันดาวน์โหลดที่รัน **ในเครื่อง** ไว้ **พัฒนา/ทดสอบเท่านั้น** ไม่ใช้บน production",
+            "ดาวน์โหลดเป็น JAR (ต้องมี JRE), Apache Maven dependency หรือ Docker image",
+            "ประหยัดค่า throughput, storage, data transfer และไม่ต้องต่ออินเทอร์เน็ต",
+            "ใช้งานโดยชี้ endpoint ไปที่ **`http://localhost:8000`** (port default 8000, เปลี่ยนด้วย `-port`) เช่น `aws dynamodb list-tables --endpoint-url http://localhost:8000`",
+            "AWS CLI ต้องใส่ `--endpoint-url` **ทุกคำสั่ง**",
+            "ตอนขึ้น production แค่เอา local endpoint ออกจากโค้ด",
             "option ที่ควรรู้: **`-inMemory`** (เก็บใน memory ข้อมูลหายเมื่อหยุด), **`-sharedDb`** (ใช้ไฟล์ database ไฟล์เดียวร่วมกัน), **`-dbPath`**",
             "**ข้อต่างจาก web service**: ค่า provisioned throughput ถูก **ละเลย**, ไม่รองรับ **PITR**, ไม่รองรับ tagging, parallel `Scan` ไม่รองรับ, ไม่ throw `TransactionConflictException`",
-            "ใช้คู่กับ **AWS SAM CLI** ได้: `sam local invoke` รัน Lambda ใน Docker container ในเครื่อง และ option `--docker-network` ให้ container ของ Lambda ต่อเข้า Docker network เดียวกับ container ของ DynamoDB Local ได้ ส่วน `sam local generate-event dynamodb ...` สร้าง event จำลองของ DynamoDB Streams ไว้ทดสอบ Lambda"
+            "ใช้คู่กับ **AWS SAM CLI** ได้: `sam local invoke` รัน Lambda ใน Docker container ในเครื่อง",
+            "option `--docker-network` ให้ container ของ Lambda ต่อเข้า Docker network เดียวกับ container ของ DynamoDB Local ได้",
+            "`sam local generate-event dynamodb ...` สร้าง event จำลองของ DynamoDB Streams ไว้ทดสอบ Lambda"
           ]
         }
       ]

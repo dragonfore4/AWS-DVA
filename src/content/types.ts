@@ -1,4 +1,4 @@
-// Data model for the AWS Developer Associate (DVA-C02) study site.
+// Data model for the AWS Developer Associate (DVA-C03) study site.
 // Content lives in typed data files under content/topics/*.ts
 
 /** Inline rich text: supports **bold** markers parsed at render time. */

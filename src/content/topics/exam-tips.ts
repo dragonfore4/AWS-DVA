@@ -7,17 +7,24 @@ const topic: Topic = {
   "subtitle": "Exam format, domains & test-taking strategy",
   "category": "other",
   "icon": "GraduationCap",
-  "summary": "รูปแบบข้อสอบ DVA-C02, น้ำหนัก domains, กลยุทธ์ทำข้อสอบ และหัวข้อออกบ่อย",
+  "summary": "รูปแบบข้อสอบ DVA-C03, น้ำหนัก domains, กลยุทธ์ทำข้อสอบ และหัวข้อออกบ่อย",
   "readMin": 10,
   "sections": [
     {
       "id": "exam-format-overview",
       "no": "01",
-      "title": "รูปแบบข้อสอบ DVA-C02 (Exam Format)",
+      "title": "รูปแบบข้อสอบ DVA-C03 (Exam Format)",
       "blocks": [
         {
           "type": "paragraph",
-          "text": "ข้อสอบ **AWS Certified Developer - Associate (DVA-C02)** เป็นข้อสอบระดับ Associate ที่เน้นการพัฒนา deploy และ maintain application บน AWS ก่อนลงสนามจริงต้องเข้าใจ **กติกาและรูปแบบ** ให้แม่นยำ เพราะการบริหารเวลาและความเข้าใจโครงสร้างข้อสอบมีผลต่อคะแนนโดยตรง"
+          "text": "ข้อสอบ **AWS Certified Developer - Associate (DVA-C03)** เป็นข้อสอบระดับ Associate ที่เน้นการพัฒนา deploy และ maintain application บน AWS"
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            "ต้องเข้าใจ **กติกาและรูปแบบ** ให้แม่นก่อนสอบจริง",
+            "เพราะการบริหารเวลาและความเข้าใจโครงสร้างข้อสอบมีผลต่อคะแนนโดยตรง"
+          ]
         },
         {
           "type": "bulletList",
@@ -27,7 +34,9 @@ const topic: Topic = {
             "**คะแนนผ่าน: 720/1000** (scaled score ไม่ใช่เปอร์เซ็นต์ตรง)",
             "**ประเภทคำถาม:** Multiple choice (เลือก 1 จาก 4) และ Multiple response (เลือก 2 ขึ้นไปตามที่โจทย์ระบุ)",
             "**ภาษา:** มีให้เลือกหลายภาษา รวมภาษาอังกฤษ ญี่ปุ่น เกาหลี และอื่นๆ",
-            "**ค่าสอบ:** 150 USD (ราคาอาจเปลี่ยนตามภูมิภาค)"
+            "**ค่าสอบ:** 150 USD (ราคาอาจเปลี่ยนตามภูมิภาค)",
+            "**DVA-C03 เป็นเวอร์ชันปัจจุบัน:** เปิดให้ลงทะเบียน 27 ต.ค. 2026 ส่วน DVA-C02 สอบได้ถึงวันสุดท้าย 30 พ.ย. 2026",
+            "**ของใหม่ใน DVA-C03:** Amazon Bedrock, Bedrock AgentCore, Amazon Quick, Kiro, Amazon Data Firehose และ AWS PrivateLink (ดูบท Generative AI และ AI-Assisted Development) พร้อม Task 2.3 เรื่องความปลอดภัยของ AI"
           ]
         },
         {
@@ -51,7 +60,7 @@ const topic: Topic = {
       "blocks": [
         {
           "type": "paragraph",
-          "text": "ข้อสอบ DVA-C02 แบ่งเป็น **4 domains** แต่ละ domain มีน้ำหนักต่างกัน การเข้าใจน้ำหนักช่วยจัดลำดับการทบทวน ควรลงแรงกับ domain ที่มีน้ำหนักมากก่อน โดยเฉพาะ **Domain 1 ที่ครอบคลุมถึง 32%**"
+          "text": "ข้อสอบ DVA-C03 แบ่งเป็น **4 domains** แต่ละ domain มีน้ำหนักต่างกัน การเข้าใจน้ำหนักช่วยจัดลำดับการทบทวน ควรลงแรงกับ domain ที่มีน้ำหนักมากก่อน โดยเฉพาะ **Domain 1 ที่ครอบคลุม 30%**"
         },
         {
           "type": "comparison",
@@ -65,25 +74,25 @@ const topic: Topic = {
             [
               "1",
               "Development with AWS Services",
-              "**32%**",
-              "Lambda, DynamoDB, API Gateway, SQS/SNS, S3, Step Functions"
+              "**30%**",
+              "Lambda, DynamoDB, API Gateway, SQS/SNS, S3, Step Functions, Amazon Bedrock (Generative AI), Kiro"
             ],
             [
               "2",
               "Security",
               "**26%**",
-              "IAM, STS, KMS, Cognito, Secrets Manager, encryption"
+              "IAM, STS, KMS, Cognito, Secrets Manager, encryption, ความปลอดภัยของ AI workloads (Task 2.3)"
             ],
             [
               "3",
-              "Deployment",
-              "**24%**",
-              "CI/CD (CodePipeline/Build/Deploy), CloudFormation, SAM, Beanstalk"
+              "Testing and Deployment",
+              "**22%**",
+              "CI/CD (CodePipeline/Build/Deploy), CloudFormation, SAM, Beanstalk, การทดสอบ"
             ],
             [
               "4",
               "Troubleshooting and Optimization",
-              "**18%**",
+              "**22%**",
               "CloudWatch, X-Ray, logging, performance tuning, caching"
             ]
           ]
@@ -91,12 +100,12 @@ const topic: Topic = {
         {
           "type": "callout",
           "variant": "tip",
-          "body": "ให้น้ำหนักการอ่านตาม % ของ domain แต่ **อย่าทิ้ง Domain 4 (18%)** เพราะข้อ Troubleshooting มักเป็น scenario-based ที่ต้องเข้าใจ X-Ray, CloudWatch Logs Insights และ error code ของ services ซึ่งทำคะแนนได้ง่ายถ้าเตรียมตัว",
+          "body": "ให้น้ำหนักการอ่านตาม % ของ domain แต่ **อย่าทิ้ง Domain 4 (22%)** เพราะข้อ Troubleshooting มักเป็น scenario-based ที่ต้องเข้าใจ X-Ray, CloudWatch Logs Insights และ error code ของ services ซึ่งทำคะแนนได้ง่ายถ้าเตรียมตัว",
           "title": "Tips สำหรับการสอบ"
         },
         {
           "type": "paragraph",
-          "text": "สังเกตว่า Domain 1 + Domain 2 รวมกันคือ **58%** ของข้อสอบ ดังนั้น **Lambda, DynamoDB, API Gateway, IAM, KMS** คือกลุ่มบริการที่ต้องแม่นที่สุด"
+          "text": "สังเกตว่า Domain 1 + Domain 2 รวมกันคือ **56%** ของข้อสอบ ดังนั้น **Lambda, DynamoDB, API Gateway, IAM, KMS** คือกลุ่มบริการที่ต้องแม่นที่สุด"
         }
       ]
     },
@@ -203,7 +212,7 @@ const topic: Topic = {
       "blocks": [
         {
           "type": "paragraph",
-          "text": "การจำคู่บริการที่ **สับสนกันบ่อย** จะช่วยให้ตัด distractor ได้เร็ว ต่อไปนี้คือคู่ที่ข้อสอบ DVA-C02 ชอบนำมาหลอก"
+          "text": "การจำคู่บริการที่ **สับสนกันบ่อย** จะช่วยให้ตัด distractor ได้เร็ว ต่อไปนี้คือคู่ที่ข้อสอบ DVA-C03 ชอบนำมาหลอก"
         },
         {
           "type": "comparison",
@@ -365,7 +374,7 @@ const topic: Topic = {
   ],
   "questions": [
     {
-      "q": "ข้อสอบ DVA-C02 มีคำถามทั้งหมด 65 ข้อ แต่มีกี่ข้อที่ถูกนำมาคิดคะแนนจริง?",
+      "q": "ข้อสอบ DVA-C03 มีคำถามทั้งหมด 65 ข้อ แต่มีกี่ข้อที่ถูกนำมาคิดคะแนนจริง?",
       "options": [
         "50 ข้อ (อีก 15 ข้อเป็น unscored)",
         "65 ข้อทั้งหมด",
@@ -376,7 +385,7 @@ const topic: Topic = {
       "explanation": "ข้อสอบ 65 ข้อ มี 50 ข้อที่คิดคะแนน (scored) และ 15 ข้อที่เป็น unscored/pretest questions ซึ่ง AWS ใช้ทดสอบคุณภาพคำถามในอนาคต ผู้สอบจะไม่รู้ว่าข้อไหนคิดคะแนน จึงต้องตั้งใจทำทุกข้อ"
     },
     {
-      "q": "คะแนนผ่าน (passing score) ของ DVA-C02 คือเท่าไรจากสเกล 100-1000?",
+      "q": "คะแนนผ่าน (passing score) ของ DVA-C03 คือเท่าไรจากสเกล 100-1000?",
       "options": [
         "700",
         "750",
@@ -387,18 +396,18 @@ const topic: Topic = {
       "explanation": "คะแนนผ่านคือ 720 จากสเกล 100-1000 โดยใช้ scaled scoring ไม่ใช่เปอร์เซ็นต์ตรงๆ เพราะคำถามแต่ละชุดมีความยากต่างกัน AWS จึงปรับ (scaled) ให้ยุติธรรม"
     },
     {
-      "q": "Domain ใดมีน้ำหนักมากที่สุดในข้อสอบ DVA-C02?",
+      "q": "Domain ใดมีน้ำหนักมากที่สุดในข้อสอบ DVA-C03?",
       "options": [
         "Domain 2: Security (26%)",
-        "Domain 3: Deployment (24%)",
-        "Domain 4: Troubleshooting and Optimization (18%)",
-        "Domain 1: Development with AWS Services (32%)"
+        "Domain 3: Testing and Deployment (22%)",
+        "Domain 4: Troubleshooting and Optimization (22%)",
+        "Domain 1: Development with AWS Services (30%)"
       ],
       "answerIndex": 3,
-      "explanation": "Domain 1 Development with AWS Services มีน้ำหนัก 32% มากที่สุด ครอบคลุม Lambda, DynamoDB, API Gateway, SQS/SNS การพัฒนา application โดยตรง รองลงมาคือ Security 26%, Deployment 24% และ Troubleshooting 18%"
+      "explanation": "Domain 1 Development with AWS Services มีน้ำหนัก 30% มากที่สุด ครอบคลุม Lambda, DynamoDB, API Gateway, SQS/SNS การพัฒนา application โดยตรง รองลงมาคือ Security 26%, Testing and Deployment 22% และ Troubleshooting and Optimization 22%"
     },
     {
-      "q": "เวลาในการทำข้อสอบ DVA-C02 คือเท่าไร?",
+      "q": "เวลาในการทำข้อสอบ DVA-C03 คือเท่าไร?",
       "options": [
         "90 นาที",
         "120 นาที",
@@ -414,7 +423,7 @@ const topic: Topic = {
         "เลือก 1 คำตอบที่ถูกที่สุด",
         "เลือก 2 หรือมากกว่า ตามที่โจทย์ระบุจำนวน (เช่น Choose TWO)",
         "เลือกทุกข้อที่เกี่ยวข้องโดยไม่จำกัดจำนวน",
-        "ห้ามมีในข้อสอบ DVA-C02"
+        "ห้ามมีในข้อสอบ DVA-C03"
       ],
       "answerIndex": 1,
       "explanation": "Multiple response จะระบุชัดเจนว่าให้เลือกกี่ข้อ เช่น (Choose TWO) หรือ (Choose THREE) ต้องเลือกให้ครบตามจำนวน หากเลือกผิดจำนวนหรือมีข้อผิดปนจะไม่ได้คะแนนข้อนั้น (ไม่มี partial credit)"
@@ -563,7 +572,7 @@ const topic: Topic = {
       "explanation": "โดยทั่วไปหลัง submit จะเห็นสถานะ pass/fail เบื้องต้น และ AWS จะส่งผลอย่างเป็นทางการ (พร้อม score และ section feedback ว่า domain ไหนแข็ง/อ่อน) ผ่าน AWS Certification account ภายในไม่กี่วัน ไม่มีการเฉลยรายข้อว่าตอบผิดข้อไหน"
     },
     {
-      "q": "ผู้สมัครสอบ DVA-C02 ปัจจุบันลงทะเบียนสอบผ่านผู้ให้บริการ delivery รายใด?",
+      "q": "ผู้สมัครสอบ DVA-C03 ปัจจุบันลงทะเบียนสอบผ่านผู้ให้บริการ delivery รายใด?",
       "options": [
         "เฉพาะที่ AWS office",
         "Coursera",
@@ -590,10 +599,10 @@ const topic: Topic = {
         "Domain 4: Troubleshooting and Optimization",
         "Domain 1: Development",
         "Domain 2: Security",
-        "Domain 3: Deployment"
+        "Domain 3: Testing and Deployment"
       ],
       "answerIndex": 0,
-      "explanation": "Domain 4 Troubleshooting and Optimization (18%) ครอบคลุมการ debug, root cause analysis, การใช้ CloudWatch Logs/Metrics, X-Ray สำหรับ tracing และการ optimize performance ของ application"
+      "explanation": "Domain 4 Troubleshooting and Optimization (22%) ครอบคลุมการ debug, root cause analysis, การใช้ CloudWatch Logs/Metrics, X-Ray สำหรับ tracing และการ optimize performance ของ application"
     },
     {
       "q": "ใน Lambda การลด cold start สำหรับ function ที่ต้องการ latency ต่ำคงที่ ควรใช้ feature ใด?",

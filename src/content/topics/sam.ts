@@ -25,7 +25,14 @@ const topic: Topic = {
         },
         {
           "type": "paragraph",
-          "text": "template ทุกไฟล์ต้องมีบรรทัด **Transform: AWS::Serverless-2016-10-31** บรรทัดนี้คือ **CloudFormation macro** ที่ขยาย SAM syntax ให้เป็น resource จริงหลายตัว ตัวอย่าง: Function 1 ตัว กลายเป็น Lambda function + IAM Role + Log Group + API Gateway"
+          "text": "template ทุกไฟล์ต้องมีบรรทัด **Transform: AWS::Serverless-2016-10-31**"
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            "บรรทัดนี้คือ **CloudFormation macro** ที่ขยาย SAM syntax ให้เป็น resource จริงหลายตัว",
+            "ตัวอย่าง: Function 1 ตัว กลายเป็น Lambda function + IAM Role + Log Group + API Gateway"
+          ]
         },
         {
           "type": "code",
@@ -129,7 +136,14 @@ const topic: Topic = {
         {
           "type": "subCard",
           "title": "sam sync และ SAM Accelerate",
-          "desc": "**`sam sync`** เป็นส่วนหนึ่งของ **SAM Accelerate** ใช้ส่งการแก้ไขในเครื่องขึ้น AWS ให้เร็ว โดยไม่ต้องรัน sam build + sam deploy ทุกครั้ง · แก้ **เฉพาะโค้ด** (เช่น Lambda function/layer) = เรียก **API ของบริการนั้นโดยตรง ไม่ผ่าน CloudFormation** จึงเร็วมาก (แต่ stack อาจเกิด drift) · แก้ **โครงสร้าง (infrastructure)** ใน template = deploy ผ่าน **CloudFormation** ตามปกติ"
+          "desc": "**`sam sync`** เป็นส่วนหนึ่งของ **SAM Accelerate** ใช้ส่งการแก้ไขในเครื่องขึ้น AWS ให้เร็ว โดยไม่ต้องรัน sam build + sam deploy ทุกครั้ง"
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            "แก้ **เฉพาะโค้ด** (เช่น Lambda function/layer) = เรียก **API ของบริการนั้นโดยตรง ไม่ผ่าน CloudFormation** จึงเร็วมาก (แต่ stack อาจเกิด drift)",
+            "แก้ **โครงสร้าง (infrastructure)** ใน template = deploy ผ่าน **CloudFormation** ตามปกติ"
+          ]
         },
         {
           "type": "bulletList",
@@ -163,7 +177,14 @@ const topic: Topic = {
         {
           "type": "subCard",
           "title": "AWS::Serverless::Function",
-          "desc": "สร้าง **Lambda function** + IAM execution role + trigger (ถ้ามี Events) · Events รองรับหลาย Type: Api, HttpApi, S3, SNS, SQS, Schedule, DynamoDB, Kinesis ฯลฯ · property สำคัญ: Runtime, Handler, MemorySize, Timeout, Policies, AutoPublishAlias, DeploymentPreference"
+          "desc": "สร้าง **Lambda function** + IAM execution role + trigger (ถ้ามี Events)"
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            "Events รองรับหลาย Type: Api, HttpApi, S3, SNS, SQS, Schedule, DynamoDB, Kinesis ฯลฯ",
+            "property สำคัญ: Runtime, Handler, MemorySize, Timeout, Policies, AutoPublishAlias, DeploymentPreference"
+          ]
         },
         {
           "type": "subCard",
@@ -241,7 +262,10 @@ const topic: Topic = {
         {
           "type": "bulletList",
           "items": [
-            "ตัวอย่าง template: **DynamoDBCrudPolicy**, **DynamoDBReadPolicy**, **S3ReadPolicy**, **S3CrudPolicy**, **SQSPollerPolicy** (poll SQS: ReceiveMessage/DeleteMessage/ChangeMessageVisibility), **SQSSendMessagePolicy**, **SNSPublishMessagePolicy**, **LambdaInvokePolicy**",
+            "ตัวอย่าง template สำหรับ DynamoDB: **DynamoDBCrudPolicy**, **DynamoDBReadPolicy**",
+            "ตัวอย่างสำหรับ S3: **S3ReadPolicy**, **S3CrudPolicy**",
+            "ตัวอย่างสำหรับ SQS: **SQSPollerPolicy** (poll SQS: ReceiveMessage/DeleteMessage/ChangeMessageVisibility), **SQSSendMessagePolicy**",
+            "ตัวอย่างสำหรับ SNS / Lambda: **SNSPublishMessagePolicy**, **LambdaInvokePolicy**",
             "ลดความเสี่ยงให้สิทธิ์เกินจำเป็น (over-permissive)",
             "ยังใช้ raw IAM policy / managed policy ARN ผสมได้"
           ]
@@ -368,7 +392,16 @@ const topic: Topic = {
         },
         {
           "type": "paragraph",
-          "text": "ตอน dev ใน template **CodeUri ชี้ไปที่โฟลเดอร์ในเครื่อง** · เมื่อรัน **sam package/deploy** SAM จะ zip โค้ดแล้วอัปขึ้น **S3 bucket** และเขียน template ใหม่ให้ CodeUri ชี้ไป **S3 URI** · จากนั้น CloudFormation ดึงโค้ดจาก S3 ไป deploy · ถ้าเป็น container image จะอัปขึ้น **ECR** แทน"
+          "text": "ตอน dev ใน template **CodeUri ชี้ไปที่โฟลเดอร์ในเครื่อง** ส่วนตอน deploy เป็นดังนี้"
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            "เมื่อรัน **sam package/deploy** SAM จะ zip โค้ดแล้วอัปขึ้น **S3 bucket**",
+            "SAM เขียน template ใหม่ให้ CodeUri ชี้ไป **S3 URI**",
+            "จากนั้น CloudFormation ดึงโค้ดจาก S3 ไป deploy",
+            "ถ้าเป็น container image จะอัปขึ้น **ECR** แทน"
+          ]
         },
         {
           "type": "callout",
@@ -413,7 +446,9 @@ const topic: Topic = {
             "ใช้ **`Mappings`/`Conditions`** เลือกค่าตาม environment (เช่น memory/timeout ต่างกันใน prod)",
             "**ตั้งชื่อ stack ต่างกัน** ต่อ environment (`--stack-name my-app-prod`) เพื่อให้ resource แยกชุดกัน",
             "หรือใช้ **คนละ AWS account** ต่อ environment (แนะนำสำหรับ prod)",
-            "ค่า config ที่เปลี่ยนตาม environment (เช่น URL, feature flag) เก็บใน **Parameter Store** และ secret เก็บใน **Secrets Manager** ได้ แล้วให้ template ดึงด้วย Parameter แบบ SSM หรือ dynamic reference `{{resolve:...}}` (ดูหัวข้อ CloudFormation)",
+            "ค่า config ที่เปลี่ยนตาม environment (เช่น URL, feature flag) เก็บใน **Parameter Store**",
+            "secret เก็บใน **Secrets Manager** ได้",
+            "ให้ template ดึงด้วย Parameter แบบ SSM หรือ dynamic reference `{{resolve:...}}` (ดูหัวข้อ CloudFormation)",
             "ใช้ `AutoPublishAlias: !Ref Stage` เพื่อให้ alias ตรงกับ stage"
           ]
         }
@@ -475,8 +510,19 @@ const topic: Topic = {
         {
           "type": "callout",
           "variant": "tip",
-          "body": "จุดที่ออกบ่อย: (1) Transform: AWS::Serverless-2016-10-31 (2) AutoPublishAlias + DeploymentPreference ต้องคู่กันสำหรับ traffic shifting (3) Canary = ก้อนเดียวแล้วรอ vs Linear = เพิ่มเท่าๆ กัน (4) Policy Templates สำหรับ least-privilege (5) sam local start-api vs start-lambda (6) SAR สำหรับ reuse/แชร์ app",
+          "body": "จุดที่ออกสอบบ่อย มีดังนี้",
           "title": "Tips สำหรับการสอบ"
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            "Transform: AWS::Serverless-2016-10-31",
+            "AutoPublishAlias + DeploymentPreference ต้องคู่กันสำหรับ traffic shifting",
+            "Canary = ก้อนเดียวแล้วรอ vs Linear = เพิ่มเท่าๆ กัน",
+            "Policy Templates สำหรับ least-privilege",
+            "sam local start-api vs start-lambda",
+            "SAR สำหรับ reuse/แชร์ app"
+          ]
         }
       ]
     }

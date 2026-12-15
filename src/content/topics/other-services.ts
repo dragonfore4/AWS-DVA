@@ -4,10 +4,10 @@ const topic: Topic = {
   "slug": "other-services",
   "no": "28",
   "title": "Other Services for the Exam",
-  "subtitle": "บริการเสริมที่ออกสอบ DVA-C02: SES, OpenSearch, Athena, MSK, ACM, WAF, Macie, AppConfig, Q Developer, CloudShell",
+  "subtitle": "บริการเสริมที่ออกสอบ DVA-C03: SES, OpenSearch, Athena, MSK, ACM, WAF, Macie, AppConfig, Q Developer, CloudShell",
   "category": "other",
   "icon": "Puzzle",
-  "summary": "สรุปบริการเสริม (Other Services) ที่ออกสอบ AWS Certified Developer Associate (DVA-C02) ตามคอร์ส Stephane Maarek ครอบคลุม Amazon SES, OpenSearch Service, Athena, MSK, AWS Certificate Manager (ACM) และ Private CA, Amazon Macie, AWS AppConfig, AWS WAF, Amazon Q Developer และ AWS CloudShell พร้อมจุดที่ออกสอบบ่อย กับดักข้อสอบ และตารางเปรียบเทียบ เน้นจดจำว่า \"เมื่อไรเลือกใช้บริการใด\"",
+  "summary": "สรุปบริการเสริม (Other Services) ที่ออกสอบ AWS Certified Developer Associate (DVA-C03) ตามคอร์ส Stephane Maarek ครอบคลุม Amazon SES, OpenSearch Service, Athena, MSK, AWS Certificate Manager (ACM) และ Private CA, Amazon Macie, AWS AppConfig, AWS WAF, Amazon Q Developer และ AWS CloudShell พร้อมจุดที่ออกสอบบ่อย กับดักข้อสอบ และตารางเปรียบเทียบ เน้นจดจำว่า \"เมื่อไรเลือกใช้บริการใด\"",
   "readMin": 28,
   "sections": [
     {
@@ -17,7 +17,7 @@ const topic: Topic = {
       "blocks": [
         {
           "type": "paragraph",
-          "text": "หัวข้อ **Other Services** ในข้อสอบ DVA-C02 มักเป็นคำถามแนว **\"เลือกบริการให้ถูกกับ use case\"** มากกว่าถามรายละเอียดลึก กลยุทธ์คือจำให้ได้ว่าแต่ละบริการ **ทำหน้าที่อะไร** และ **เมื่อไรควรเลือกใช้** เพื่อตัด distractor ออกได้เร็ว"
+          "text": "หัวข้อ **Other Services** ในข้อสอบ DVA-C03 มักเป็นคำถามแนว **\"เลือกบริการให้ถูกกับ use case\"** มากกว่าถามรายละเอียดลึก กลยุทธ์คือจำให้ได้ว่าแต่ละบริการ **ทำหน้าที่อะไร** และ **เมื่อไรควรเลือกใช้** เพื่อตัด distractor ออกได้เร็ว"
         },
         {
           "type": "bulletList",
@@ -37,8 +37,23 @@ const topic: Topic = {
         {
           "type": "callout",
           "variant": "tip",
-          "body": "เมื่อเจอคำถาม จับ keyword ใน scenario: เห็น **\"email\"** นึกถึง SES, เห็น **\"full-text search / log analytics\"** นึกถึง OpenSearch, เห็น **\"query S3 with SQL / serverless\"** นึกถึง Athena, เห็น **\"Kafka\"** นึกถึง MSK, เห็น **\"TLS certificate\"** นึกถึง ACM, เห็น **\"PII / sensitive data in S3\"** นึกถึง Macie, เห็น **\"feature flag\"** นึกถึง AppConfig, เห็น **\"SQL injection / XSS / rate limit ต่อ IP\"** นึกถึง WAF, เห็น **\"AI code suggestions\"** นึกถึง Q Developer, เห็น **\"CLI บน browser\"** นึกถึง CloudShell",
+          "body": "เมื่อเจอคำถาม ให้จับ keyword ใน scenario แล้วจับคู่กับบริการตามรายการนี้",
           "title": "กลยุทธ์ทำข้อสอบ"
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            "เห็น **\"email\"** = SES",
+            "เห็น **\"full-text search / log analytics\"** = OpenSearch",
+            "เห็น **\"query S3 with SQL / serverless\"** = Athena",
+            "เห็น **\"Kafka\"** = MSK",
+            "เห็น **\"TLS certificate\"** = ACM",
+            "เห็น **\"PII / sensitive data in S3\"** = Macie",
+            "เห็น **\"feature flag\"** = AppConfig",
+            "เห็น **\"SQL injection / XSS / rate limit ต่อ IP\"** = WAF",
+            "เห็น **\"AI code suggestions\"** = Q Developer",
+            "เห็น **\"CLI บน browser\"** = CloudShell"
+          ]
         }
       ]
     },
@@ -49,7 +64,15 @@ const topic: Topic = {
       "blocks": [
         {
           "type": "paragraph",
-          "text": "**Amazon SES** คือบริการส่งและรับอีเมลแบบ fully managed. ส่งได้ทั้ง **transactional emails** (เช่น order confirmation, password reset) และ **marketing/bulk emails**. ส่งผ่าน **SMTP** หรือ **AWS SDK/API** ก็ได้. มีเครื่องมือช่วยให้อีเมลไม่ตกกล่องสแปม (deliverability) เช่น **DKIM, SPF, reputation dashboard, configuration sets**"
+          "text": "**Amazon SES** คือบริการส่งและรับอีเมลแบบ fully managed"
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            "ส่งได้ทั้ง **transactional emails** (เช่น order confirmation, password reset) และ **marketing/bulk emails**",
+            "ส่งผ่าน **SMTP** หรือ **AWS SDK/API** ก็ได้",
+            "มีเครื่องมือช่วยให้อีเมลไม่ตกกล่องสแปม (deliverability) เช่น **DKIM, SPF, reputation dashboard, configuration sets**"
+          ]
         },
         {
           "type": "bulletList",
@@ -105,7 +128,16 @@ const topic: Topic = {
       "blocks": [
         {
           "type": "paragraph",
-          "text": "**Amazon OpenSearch Service** (เดิมชื่อ Amazon Elasticsearch Service) เป็น managed **search & analytics engine**. ใช้ทำ **full-text search**, **log analytics** และ **operational analytics**. มี **OpenSearch Dashboards** (เดิมคือ Kibana) ไว้ทำกราฟ. ไม่รองรับ SQL ในตัว (เปิดได้ผ่าน plugin)"
+          "text": "**Amazon OpenSearch Service** คือ managed **search & analytics engine**"
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            "ใช้ทำ **full-text search**, **log analytics** และ **operational analytics**",
+            "มี **OpenSearch Dashboards** ไว้ทำกราฟ (เดิมคือ Kibana)",
+            "ไม่รองรับ SQL ในตัว (เปิดได้ผ่าน plugin)",
+            "ชื่อเดิมของบริการคือ Amazon Elasticsearch Service"
+          ]
         },
         {
           "type": "bulletList",
@@ -177,8 +209,16 @@ const topic: Topic = {
         {
           "type": "callout",
           "variant": "note",
-          "body": "**Partition** = แบ่งโฟลเดอร์ใน S3 ตามค่า column เช่น `s3://my-bucket/logs/year=2026/month=12/day=15/`. ถ้า query ใส่ `WHERE year=2026 AND month=12` Athena จะอ่านเฉพาะโฟลเดอร์ที่ตรง ไม่ scan ทั้งหมด จึงเร็วและถูกลง. ใช้คู่กับ Parquet/ORC (columnar) และบีบอัดไฟล์ (gzip, snappy, zstd ฯลฯ)",
+          "body": "**Partition** = แบ่งโฟลเดอร์ใน S3 ตามค่า column",
           "title": "Partition ใน S3 ทำงานยังไง"
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            "ตัวอย่าง: `s3://my-bucket/logs/year=2026/month=12/day=15/`",
+            "ถ้า query ใส่ `WHERE year=2026 AND month=12` Athena จะอ่านเฉพาะโฟลเดอร์ที่ตรง ไม่ scan ทั้งหมด จึงเร็วและถูกลง",
+            "ใช้คู่กับ Parquet/ORC (columnar) และบีบอัดไฟล์ (gzip, snappy, zstd ฯลฯ)"
+          ]
         },
         {
           "type": "code",
@@ -194,7 +234,15 @@ const topic: Topic = {
       "blocks": [
         {
           "type": "paragraph",
-          "text": "**Amazon MSK** เป็น **fully managed Apache Kafka** ทำให้รัน Kafka clusters บน AWS ได้โดยไม่ต้องดูแล broker เอง เหมาะมากกับการ **migrate** workload ที่ใช้ Kafka อยู่แล้วเพราะใช้ **Kafka API และ tooling เดิม** ได้ทันที มี **MSK Serverless** ให้เลือกด้วย"
+          "text": "**Amazon MSK** คือ **fully managed Apache Kafka**"
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            "รัน Kafka clusters บน AWS ได้โดยไม่ต้องดูแล broker เอง",
+            "เหมาะมากกับการ **migrate** workload ที่ใช้ Kafka อยู่แล้ว เพราะใช้ **Kafka API และ tooling เดิม** ได้ทันที",
+            "มี **MSK Serverless** ให้เลือกด้วย"
+          ]
         },
         {
           "type": "comparison",
@@ -229,8 +277,16 @@ const topic: Topic = {
         {
           "type": "callout",
           "variant": "warn",
-          "body": "ข้อสอบชอบถามว่า message ขนาดใหญ่ควรใช้อะไร: **Kinesis Data Streams รองรับ record ได้สูงสุด 10 MiB** (**เดิม 1 MB** — ข้อสอบเก่ายังอาจใช้ค่านี้) และขยายเกินนั้นไม่ได้ ส่วน **MSK default 1 MB แต่ปรับ config ให้ใหญ่กว่านั้นได้** ดังนั้นถ้าต้องส่ง message ใหญ่กว่าเพดานของ Kinesis MSK เป็นคำตอบ",
+          "body": "ข้อสอบชอบถามว่า message ขนาดใหญ่ควรใช้อะไร ดูเลขต่อไปนี้",
           "title": "กับดัก: ขนาด message"
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            "**Kinesis Data Streams** รองรับ record ได้สูงสุด **10 MiB** และขยายเกินนั้นไม่ได้ (**เดิม 1 MB** ข้อสอบเก่ายังอาจใช้ค่านี้)",
+            "**MSK** default 1 MB แต่ปรับ config ให้ใหญ่กว่านั้นได้",
+            "ถ้าต้องส่ง message ใหญ่กว่าเพดานของ Kinesis คำตอบคือ MSK"
+          ]
         },
         {
           "type": "bulletList",
@@ -320,7 +376,14 @@ const topic: Topic = {
       "blocks": [
         {
           "type": "paragraph",
-          "text": "**Amazon Macie** เป็น fully managed **data security & data privacy** service ที่ใช้ **machine learning และ pattern matching** เพื่อ **ค้นหา จัดประเภท และปกป้อง sensitive data** โดยเฉพาะ **PII** (Personally Identifiable Information เช่น เลขบัตรประชาชน, credit card) ที่เก็บอยู่ใน **Amazon S3**"
+          "text": "**Amazon Macie** เป็น fully managed **data security & data privacy** service"
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            "ใช้ **machine learning และ pattern matching** เพื่อ **ค้นหา จัดประเภท และปกป้อง sensitive data**",
+            "เน้น **PII** (Personally Identifiable Information เช่น เลขบัตรประชาชน, credit card) ที่เก็บอยู่ใน **Amazon S3**"
+          ]
         },
         {
           "type": "bulletList",
@@ -363,7 +426,14 @@ const topic: Topic = {
       "blocks": [
         {
           "type": "paragraph",
-          "text": "**AWS AppConfig** (เป็นส่วนหนึ่งของ AWS Systems Manager) ใช้จัดการ **feature flags** และ **application configuration** แยกจากโค้ด. เปลี่ยน config หรือเปิด-ปิด feature ได้โดยไม่ต้อง deploy โค้ดใหม่ และไม่ต้อง restart แอป. จุดเด่น 2 อย่าง: **validate ก่อน deploy** และ **ค่อยๆ rollout (gradual / canary)**"
+          "text": "**AWS AppConfig** (ส่วนหนึ่งของ AWS Systems Manager) ใช้จัดการ **feature flags** และ **application configuration** แยกจากโค้ด"
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            "เปลี่ยน config หรือเปิด-ปิด feature ได้โดยไม่ต้อง deploy โค้ดใหม่ และไม่ต้อง restart แอป",
+            "จุดเด่น 2 อย่าง: **validate ก่อน deploy** และ **ค่อยๆ rollout (gradual / canary)**"
+          ]
         },
         {
           "type": "bulletList",
@@ -394,7 +464,10 @@ const topic: Topic = {
         {
           "type": "bulletList",
           "items": [
-            "**Lambda**: เพิ่ม **AppConfig Agent Lambda extension** เป็น layer. ฟังก์ชันเรียก HTTP ไปที่ `localhost:2772` extension เก็บ cache ในเครื่องและ poll AppConfig เบื้องหลัง (default ทุก **45 วินาที** ปรับได้ด้วย env var `AWS_APPCONFIG_EXTENSION_POLL_INTERVAL_SECONDS`)",
+            "**Lambda**: เพิ่ม **AppConfig Agent Lambda extension** เป็น layer (ชุดโค้ดเสริมที่แนบกับฟังก์ชัน)",
+            "ฟังก์ชันเรียก HTTP ไปที่ `localhost:2772`",
+            "extension เก็บ cache ในเครื่องและ poll AppConfig เบื้องหลัง",
+            "default poll ทุก **45 วินาที** ปรับได้ด้วย env var `AWS_APPCONFIG_EXTENSION_POLL_INTERVAL_SECONDS`",
             "**EC2 / ECS / EKS / on-premises**: ใช้ AppConfig Agent ตัวเดียวกัน (ECS/EKS รันเป็น sidecar container)",
             "หรือเรียก API ผ่าน SDK เอง: `StartConfigurationSession` แล้ว `GetLatestConfiguration` (service ชื่อ AppConfigData)"
           ]
@@ -449,7 +522,15 @@ const topic: Topic = {
       "blocks": [
         {
           "type": "paragraph",
-          "text": "**AWS WAF** เป็น **web application firewall ระดับ Layer 7 (HTTP/HTTPS)** ใช้ป้องกันเว็บแอป/API จากการโจมตีทั่วไป เช่น **SQL injection**, **cross-site scripting (XSS)**, bot และการยิง request ถี่ผิดปกติ ทำงานโดยตรวจ **เนื้อหาของ HTTP request** (IP, header, query string, body, URI) แล้วตัดสิน **Allow / Block / Count / CAPTCHA**"
+          "text": "**AWS WAF** เป็น **web application firewall ระดับ Layer 7 (HTTP/HTTPS)**"
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            "ป้องกันเว็บแอป/API จากการโจมตีทั่วไป เช่น **SQL injection**, **cross-site scripting (XSS)**, bot และการยิง request ถี่ผิดปกติ",
+            "ตรวจ **เนื้อหาของ HTTP request** (IP, header, query string, body, URI)",
+            "แล้วตัดสิน **Allow / Block / Count / CAPTCHA**"
+          ]
         },
         {
           "type": "heading",
@@ -470,7 +551,14 @@ const topic: Topic = {
           "type": "callout",
           "variant": "warn",
           "title": "กับดัก: WAF ใช้กับ NLB ไม่ได้",
-          "body": "**AWS WAF ติดตั้งกับ Network Load Balancer (NLB) ไม่ได้** เพราะ NLB ทำงานที่ Layer 4 (TCP/UDP) ไม่เห็น HTTP request ถ้าโจทย์ต้องการ WAF + fixed IP ให้ใช้ **Global Accelerator หน้า ALB** (ติด WAF ที่ ALB) หรือวาง CloudFront ไว้ข้างหน้า และถ้าโจทย์บอก EC2 ตรงๆ ต้องมี ALB/CloudFront คั่นก่อน"
+          "body": "**AWS WAF ติดตั้งกับ Network Load Balancer (NLB) ไม่ได้** เพราะ NLB ทำงานที่ Layer 4 (TCP/UDP) ไม่เห็น HTTP request"
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            "ถ้าโจทย์ต้องการ WAF + fixed IP ให้ใช้ **Global Accelerator หน้า ALB** (ติด WAF ที่ ALB) หรือวาง CloudFront ไว้ข้างหน้า",
+            "ถ้าโจทย์บอก EC2 ตรงๆ ต้องมี ALB/CloudFront คั่นก่อน"
+          ]
         },
         {
           "type": "heading",
@@ -531,7 +619,17 @@ const topic: Topic = {
           "type": "callout",
           "variant": "tip",
           "title": "Exam pattern",
-          "body": "เห็น **\"SQL injection / XSS / block ตามประเทศ / rate limit ต่อ IP\"** = **AWS WAF**. เห็น **\"DDoS\"** = **AWS Shield** (Advanced ถ้าต้องการ DRT/cost protection). เห็น **\"เปิด/ปิด port หรือ IP ระดับ instance/subnet\"** = Security Group / NACL. ถ้าต้องการ **rate limit ต่อ client ของ API** ใน API Gateway อาจใช้ **usage plan throttling** ได้ แต่ถ้าต้องการ block ตาม IP อัตโนมัติ = WAF rate-based rule"
+          "body": "จับ keyword แล้วเลือกบริการตามรายการนี้"
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            "**\"SQL injection / XSS / block ตามประเทศ / rate limit ต่อ IP\"** = **AWS WAF**",
+            "**\"DDoS\"** = **AWS Shield** (Advanced ถ้าต้องการ DRT/cost protection)",
+            "**\"เปิด/ปิด port หรือ IP ระดับ instance/subnet\"** = Security Group / NACL",
+            "ถ้าต้องการ **rate limit ต่อ client ของ API** ใน API Gateway อาจใช้ **usage plan throttling** ได้",
+            "แต่ถ้าต้องการ block ตาม IP อัตโนมัติ = WAF rate-based rule"
+          ]
         }
       ]
     },
@@ -542,7 +640,15 @@ const topic: Topic = {
       "blocks": [
         {
           "type": "paragraph",
-          "text": "**Amazon Q Developer** คือ **generative AI coding assistant** ของ AWS (สร้างบน Amazon Bedrock) ช่วยเขียน ทำความเข้าใจ และดูแลโค้ด/แอปบน AWS เมื่อ **เมษายน 2024** AWS ได้รวม **Amazon CodeWhisperer** เข้ามาเป็นส่วนหนึ่งของ Amazon Q Developer — ข้อสอบหรือแบบฝึกหัดเก่าอาจยังใช้ชื่อ **CodeWhisperer** ให้ถือว่าเป็นตัวเดียวกัน"
+          "text": "**Amazon Q Developer** คือ **generative AI coding assistant** ของ AWS (สร้างบน Amazon Bedrock)"
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            "ช่วยเขียน ทำความเข้าใจ และดูแลโค้ด/แอปบน AWS",
+            "เมื่อ **เมษายน 2024** AWS รวม **Amazon CodeWhisperer** เข้ามาเป็นส่วนหนึ่งของ Amazon Q Developer",
+            "ข้อสอบหรือแบบฝึกหัดเก่าอาจยังใช้ชื่อ **CodeWhisperer** ให้ถือว่าเป็นตัวเดียวกัน"
+          ]
         },
         {
           "type": "heading",
@@ -612,12 +718,22 @@ const topic: Topic = {
           "type": "callout",
           "variant": "tip",
           "title": "Exam pattern",
-          "body": "เห็น **\"AI coding companion / code suggestions ใน IDE\"** = **Amazon Q Developer** (หรือ CodeWhisperer ในข้อเก่า). เห็น **\"แสดง license ของโค้ดที่คล้าย open source\"** = **reference tracking**. เห็น **\"อัปเกรด Java version อัตโนมัติ\"** = **code transformation**. อย่าสับสนกับ **CodeGuru Reviewer** (ML code review ของ repo/pull request) และ **Amazon Q Business** (AI assistant ตอบคำถามจากข้อมูลองค์กร ไม่ใช่ coding assistant)"
+          "body": "จับ keyword แล้วเลือกคำตอบตามรายการนี้"
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            "**\"AI coding companion / code suggestions ใน IDE\"** = **Amazon Q Developer** (หรือ CodeWhisperer ในข้อเก่า)",
+            "**\"แสดง license ของโค้ดที่คล้าย open source\"** = **reference tracking**",
+            "**\"อัปเกรด Java version อัตโนมัติ\"** = **code transformation**",
+            "อย่าสับสนกับ **CodeGuru Reviewer** (ML code review ของ repo/pull request)",
+            "อย่าสับสนกับ **Amazon Q Business** (AI assistant ตอบคำถามจากข้อมูลองค์กร ไม่ใช่ coding assistant)"
+          ]
         },
         {
           "type": "callout",
           "variant": "note",
-          "body": "AWS ประกาศว่าจะยุติการ support **Amazon Q Developer IDE plugins** ในวันที่ **30 เมษายน 2027** และแนะนำให้ย้ายไปใช้ **Kiro** (AI IDE/agent ของ AWS) แต่ในขอบเขต DVA-C02 ปัจจุบันยังระบุ Amazon Q Developer อยู่"
+          "body": "AWS ประกาศว่าจะยุติการ support **Amazon Q Developer IDE plugins** ในวันที่ **30 เมษายน 2027** และแนะนำให้ย้ายไปใช้ **Kiro** (AI IDE/agent ของ AWS) แต่ในขอบเขต DVA-C03 ปัจจุบันยังระบุ Amazon Q Developer อยู่"
         }
       ]
     },
@@ -628,7 +744,15 @@ const topic: Topic = {
       "blocks": [
         {
           "type": "paragraph",
-          "text": "**AWS CloudShell** คือ **browser-based shell** ที่เปิดได้จาก AWS Management Console โดยตรง (ไอคอน terminal บนแถบด้านบน) **pre-authenticated** ด้วย credentials ของ user/role ที่ login console อยู่ — จึงรัน AWS CLI ได้ทันทีโดย **ไม่ต้อง configure access key** และสิทธิ์ที่ได้ = สิทธิ์ IAM ของ principal นั้น"
+          "text": "**AWS CloudShell** คือ **browser-based shell** ที่เปิดได้จาก AWS Management Console โดยตรง (ไอคอน terminal บนแถบด้านบน)"
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            "**pre-authenticated** ด้วย credentials ของ user/role ที่ login console อยู่",
+            "จึงรัน AWS CLI ได้ทันที โดย **ไม่ต้อง configure access key**",
+            "สิทธิ์ที่ได้ = สิทธิ์ IAM ของ principal นั้น"
+          ]
         },
         {
           "type": "bulletList",
@@ -645,7 +769,15 @@ const topic: Topic = {
           "type": "callout",
           "variant": "tip",
           "title": "Exam pattern",
-          "body": "เห็น **\"รัน AWS CLI จาก browser ได้ทันทีโดยไม่ต้องติดตั้ง/ตั้งค่า credentials บนเครื่อง\"** = **AWS CloudShell**. ถ้าคำสั่ง CLI ใน CloudShell ได้ **AccessDenied** ให้แก้ที่ **IAM permission ของ user/role ที่ login console** (ไม่ใช่รัน `aws configure` ใส่ access key). ถ้าต้องการ shell เข้า EC2 แบบไม่เปิด port 22 = **Systems Manager Session Manager** ไม่ใช่ CloudShell"
+          "body": "จับ keyword แล้วเลือกคำตอบตามรายการนี้"
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            "**\"รัน AWS CLI จาก browser ได้ทันทีโดยไม่ต้องติดตั้ง/ตั้งค่า credentials บนเครื่อง\"** = **AWS CloudShell**",
+            "ถ้าคำสั่ง CLI ใน CloudShell ได้ **AccessDenied** ให้แก้ที่ **IAM permission ของ user/role ที่ login console** (ไม่ใช่รัน `aws configure` ใส่ access key)",
+            "ถ้าต้องการ shell เข้า EC2 แบบไม่เปิด port 22 = **Systems Manager Session Manager** ไม่ใช่ CloudShell"
+          ]
         }
       ]
     }

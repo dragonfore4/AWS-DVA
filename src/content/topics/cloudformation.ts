@@ -17,7 +17,14 @@ const topic: Topic = {
       "blocks": [
         {
           "type": "paragraph",
-          "text": "**AWS CloudFormation** คือบริการ **Infrastructure as Code (IaC)** ที่ให้เราเขียน **template** (ไฟล์ YAML หรือ JSON) เพื่อประกาศว่าต้องการ AWS resources อะไรบ้าง แล้ว CloudFormation จะไป provision และจัดการให้ทั้งหมดแบบอัตโนมัติ แทนการกดสร้างทีละตัวใน Console (manual)"
+          "text": "**AWS CloudFormation** คือบริการ **Infrastructure as Code (IaC)** (เขียนโครงสร้างพื้นฐานเป็นโค้ด)"
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            "เราเขียน **template** (ไฟล์ YAML หรือ JSON) ประกาศว่าต้องการ resources อะไร",
+            "CloudFormation provision และจัดการให้อัตโนมัติ แทนการกดสร้างทีละตัวใน Console (manual)"
+          ]
         },
         {
           "type": "bulletList",
@@ -97,7 +104,15 @@ const topic: Topic = {
           "type": "callout",
           "variant": "tip",
           "title": "Change Set: ดูก่อนว่าจะเปลี่ยนอะไร",
-          "body": "**Change Set** = ตัวอย่าง (preview) ของการ update แสดงว่า resource ไหนจะ Add / Modify / Remove และจะถูก **Replace** หรือไม่ โดยยังไม่แตะ stack จริง · สร้างหลายอันเปรียบเทียบกันได้ แล้วค่อย **execute** อันที่ต้องการ (หลัง execute change set อื่นของ stack จะถูกลบ) · **ไม่รับประกันว่า update จะสำเร็จ** (ปัญหาตอนรันจริงอาจยังเกิดได้) · `validate-template` ตรวจแค่ syntax ของ template ส่วน change set ดู 'ผลที่จะเกิด' กับ stack"
+          "body": "**Change Set** = ตัวอย่าง (preview) ของการ update แสดงว่า resource ไหนจะ Add / Modify / Remove และจะถูก **Replace** หรือไม่ โดยยังไม่แตะ stack จริง"
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            "สร้างหลายอันเปรียบเทียบกันได้ แล้วค่อย **execute** อันที่ต้องการ (หลัง execute change set อื่นของ stack จะถูกลบ)",
+            "**ไม่รับประกันว่า update จะสำเร็จ** (ปัญหาตอนรันจริงอาจยังเกิดได้)",
+            "`validate-template` ตรวจแค่ syntax ของ template ส่วน change set ดู 'ผลที่จะเกิด' กับ stack"
+          ]
         },
         {
           "type": "heading",
@@ -141,7 +156,7 @@ const topic: Topic = {
           "type": "callout",
           "variant": "note",
           "title": "ฟังก์ชันแบบย่อ (short form)",
-          "body": "ใน YAML เขียน intrinsic function ได้ 2 แบบ: **long form** `Fn::Base64: ...` หรือ **short form** `!Ref`, `!Sub`, `!GetAtt`, `!Join` ฯลฯ — ข้อควรระวัง: **ห้ามซ้อน short form ของฟังก์ชันเดียวกันติดกัน** (เช่น `!GetAtt !GetAtt`) ให้ใช้ long form ชั้นนอกแทน"
+          "body": "ใน YAML เขียน intrinsic function ได้ 2 แบบ: **long form** `Fn::Base64: ...` หรือ **short form** `!Ref`, `!Sub`, `!GetAtt`, `!Join` ฯลฯ · **ข้อควรระวัง: ห้ามซ้อน short form ของฟังก์ชันเดียวกันติดกัน** (เช่น `!GetAtt !GetAtt`) ให้ใช้ long form ชั้นนอกแทน"
         }
       ]
     },
@@ -222,7 +237,14 @@ const topic: Topic = {
         },
         {
           "type": "paragraph",
-          "text": "**Parameters** ใช้รับค่าจากภายนอกตอน deploy ทำให้ template ยืดหยุ่นและ reuse ได้ มี properties สำคัญเช่น Type, Default, AllowedValues, AllowedPattern, MinLength/MaxLength, **NoEcho** (ซ่อนค่า เช่น password)"
+          "text": "**Parameters** ใช้รับค่าจากภายนอกตอน deploy ทำให้ template ยืดหยุ่นและ reuse ได้ · properties สำคัญ:"
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            "Type, Default, AllowedValues, AllowedPattern, MinLength/MaxLength",
+            "**NoEcho** (ซ่อนค่า เช่น password)"
+          ]
         },
         {
           "type": "bulletList",
@@ -252,7 +274,15 @@ const topic: Topic = {
         },
         {
           "type": "paragraph",
-          "text": "อย่าเขียน password หรือค่า config ที่เปลี่ยนบ่อยลงใน template ตรง ๆ ให้เก็บไว้ใน **Systems Manager Parameter Store** หรือ **Secrets Manager** แล้วเขียน **dynamic reference** รูปแบบ `{{resolve:...}}` ใน template CloudFormation จะไปดึงค่าจริงให้ตอนสร้างหรืออัปเดต stack"
+          "text": "อย่าเขียน password หรือค่า config ที่เปลี่ยนบ่อยลงใน template ตรง ๆ"
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            "เก็บไว้ใน **Systems Manager Parameter Store** หรือ **Secrets Manager**",
+            "ใน template เขียน **dynamic reference** รูปแบบ `{{resolve:...}}`",
+            "CloudFormation ไปดึงค่าจริงให้ตอนสร้างหรืออัปเดต stack"
+          ]
         },
         {
           "type": "comparison",
@@ -300,7 +330,7 @@ const topic: Topic = {
           "type": "callout",
           "variant": "tip",
           "title": "Tips สำหรับการสอบ",
-          "body": "\"ไม่ต้องการเก็บ database password ใน template หรือใน Git\" -> ใช้ **dynamic reference** ไปที่ **Secrets Manager** (หรือ `ssm-secure`) · ส่วน Parameter แบบ `NoEcho` แค่ซ่อนค่าตอนแสดงผล แต่ผู้ใช้ยังต้องพิมพ์ค่านั้นเองทุกครั้ง · ถ้าอยากได้ค่า config ล่าสุดจาก Parameter Store ให้ใช้ **SSM Parameter Type** ใน Parameters"
+          "body": "\"ไม่ต้องการเก็บ database password ใน template หรือใน Git\" -> ใช้ **dynamic reference** ไปที่ **Secrets Manager** (หรือ `ssm-secure`) · `NoEcho` แค่ซ่อนค่าตอนแสดงผล ผู้ใช้ยังต้องพิมพ์ค่าเองทุกครั้ง · อยากได้ค่า config ล่าสุดจาก Parameter Store -> **SSM Parameter Type** ใน Parameters"
         },
         {
           "type": "heading",
@@ -330,7 +360,15 @@ const topic: Topic = {
       "blocks": [
         {
           "type": "paragraph",
-          "text": "section **Outputs** (optional) ประกาศค่าที่อยากให้เห็นหลัง stack สร้างเสร็จ — ดูได้ใน console/CLI (`describe-stacks`) หรือ **Export** ออกไปให้ stack อื่นนำไปใช้ เช่น VPC ID, Subnet ID, Security Group ID แยก stack เครือข่ายออกจาก stack แอป"
+          "text": "section **Outputs** (optional) ประกาศค่าที่อยากให้เห็นหลัง stack สร้างเสร็จ"
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            "ดูได้ใน console/CLI (`describe-stacks`)",
+            "หรือ **Export** ออกไปให้ stack อื่นนำไปใช้ เช่น VPC ID, Subnet ID, Security Group ID",
+            "ใช้แยก stack เครือข่ายออกจาก stack แอป"
+          ]
         },
         {
           "type": "code",
@@ -534,7 +572,15 @@ const topic: Topic = {
       "blocks": [
         {
           "type": "paragraph",
-          "text": "โดย default CloudFormation ใช้ **สิทธิ์ของผู้ที่สั่ง** (session จาก user/role ของเรา) สร้าง/แก้/ลบ resource ถ้าต้องการให้ **CloudFormation ใช้ IAM role เฉพาะ** แทน ให้สร้าง **service role** (trust policy = `cloudformation.amazonaws.com`) แล้วระบุตอน create/update stack (`--role-arn`)"
+          "text": "โดย default CloudFormation ใช้ **สิทธิ์ของผู้ที่สั่ง** (session จาก user/role ของเรา) สร้าง/แก้/ลบ resource"
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            "**ใช้เมื่อ:** อยากให้ **CloudFormation ใช้ IAM role เฉพาะ** แทน",
+            "สร้าง **service role** (trust policy = `cloudformation.amazonaws.com`)",
+            "ระบุตอน create/update stack (`--role-arn`)"
+          ]
         },
         {
           "type": "bulletList",
@@ -552,7 +598,7 @@ const topic: Topic = {
           "type": "callout",
           "variant": "tip",
           "title": "Tips สำหรับการสอบ",
-          "body": "\"ให้ user สร้าง stack ได้ทั้งที่ user ไม่มีสิทธิ์สร้าง resource เหล่านั้นโดยตรง\" -> **CloudFormation service role + iam:PassRole**  |  อย่าสับสนกับ **Capabilities (CAPABILITY_IAM)** ที่เป็นการยอมรับว่า template จะสร้าง IAM resource"
+          "body": "\"ให้ user สร้าง stack ได้ทั้งที่ user ไม่มีสิทธิ์สร้าง resource เหล่านั้นโดยตรง\" -> **CloudFormation service role + iam:PassRole** · อย่าสับสนกับ **Capabilities (CAPABILITY_IAM)** ซึ่งเป็นการยอมรับว่า template จะสร้าง IAM resource"
         }
       ]
     },
@@ -622,7 +668,7 @@ const topic: Topic = {
         {
           "type": "callout",
           "variant": "warn",
-          "body": "**S3 bucket ที่ยังมี object** จะลบไม่ได้แม้ DeletionPolicy เป็น Delete (ต้อง empty ก่อน) และ **Snapshot** ใช้ได้เฉพาะ resource ที่รองรับ snapshot (RDS, EBS Volume, ElastiCache cluster, Redshift, Neptune, DocumentDB) ไม่ใช่ทุก resource",
+          "body": "**S3 bucket ที่ยังมี object** จะลบไม่ได้แม้ DeletionPolicy เป็น Delete (ต้อง empty ก่อน) · **Snapshot** ใช้ได้เฉพาะ resource ที่รองรับ snapshot (RDS, EBS Volume, ElastiCache cluster, Redshift, Neptune, DocumentDB) ไม่ใช่ทุก resource",
           "title": "กับดักข้อสอบ: S3 และ Snapshot"
         }
       ]
@@ -666,7 +712,14 @@ const topic: Topic = {
       "blocks": [
         {
           "type": "paragraph",
-          "text": "**Custom Resource** (`AWS::CloudFormation::CustomResource` หรือ `Custom::<ชื่อ>`) ให้เราเขียน **provisioning logic เอง** ที่ CloudFormation จะเรียกตอน create / update / delete stack ใช้กับสิ่งที่ CloudFormation ยังไม่รองรับ เช่น resource ภายนอก AWS, empty S3 bucket ก่อนลบ, ดึงค่า dynamic (เช่น AMI ล่าสุด)"
+          "text": "**Custom Resource** (`AWS::CloudFormation::CustomResource` หรือ `Custom::<ชื่อ>`) ให้เราเขียน **provisioning logic เอง** ที่ CloudFormation จะเรียกตอน create / update / delete stack"
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            "**ใช้เมื่อ:** ทำสิ่งที่ CloudFormation ยังไม่รองรับ",
+            "ตัวอย่าง: resource ภายนอก AWS, empty S3 bucket ก่อนลบ, ดึงค่า dynamic (เช่น AMI ล่าสุด)"
+          ]
         },
         {
           "type": "bulletList",
@@ -690,7 +743,7 @@ const topic: Topic = {
           "type": "callout",
           "variant": "tip",
           "title": "Tips สำหรับการสอบ",
-          "body": "\"ทำสิ่งที่ CloudFormation ไม่รองรับ / ล้าง S3 bucket ก่อนลบ stack / เรียก API ภายนอกตอน deploy\" -> **Custom Resource (Lambda-backed)**  |  \"stack ค้างตอนลบเพราะ Lambda ไม่ส่ง response\" -> ตรวจว่าส่ง SUCCESS/FAILED ไป ResponseURL (cfn-response) ครบทั้ง Create/Update/Delete"
+          "body": "\"ทำสิ่งที่ CloudFormation ไม่รองรับ / ล้าง S3 bucket ก่อนลบ stack / เรียก API ภายนอกตอน deploy\" -> **Custom Resource (Lambda-backed)** · \"stack ค้างตอนลบเพราะ Lambda ไม่ส่ง response\" -> ตรวจว่าส่ง SUCCESS/FAILED ไป ResponseURL (cfn-response) ครบทั้ง Create/Update/Delete"
         }
       ]
     },

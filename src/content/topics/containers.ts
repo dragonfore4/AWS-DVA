@@ -17,7 +17,7 @@ const topic: Topic = {
       "blocks": [
         {
           "type": "paragraph",
-          "text": "**Docker** คือเครื่องมือที่ห่อ application ไว้ใน **container** (กล่องที่มีทั้งโค้ดและของที่โค้ดต้องใช้) กล่องนี้รันบน **Docker daemon** ของเครื่องไหนก็ได้ และทำงานเหมือนกันทุกที่ (predictable) ส่วน **Virtual Machine (VM)** ต้องมี OS ของตัวเองต่อเครื่อง แต่ container **ใช้ kernel ของ host ร่วมกัน** จึงเบากว่า เร็วกว่า และกิน resource น้อยกว่า"
+          "text": "**Docker** ห่อ application ไว้ใน **container** (กล่องที่มีทั้งโค้ดและของที่โค้ดต้องใช้) กล่องนี้รันบน **Docker daemon** ของเครื่องไหนก็ได้ และทำงานเหมือนกันทุกที่ ต่างจาก **VM** ที่ต้องมี OS ของตัวเอง เพราะ container **ใช้ kernel ของ host ร่วมกัน** จึงเบา เร็ว และกิน resource น้อยกว่า"
         },
         {
           "type": "paragraph",
@@ -138,7 +138,7 @@ const topic: Topic = {
         {
           "type": "callout",
           "variant": "warn",
-          "body": "การ scale **tasks** ไม่ได้เพิ่ม **EC2 instances** ให้เอง ถ้า instance เต็มแล้ว task ใหม่ก็ไม่มีที่รัน บน EC2 launch type ต้อง scale instance แยก โดยใช้ **ECS Cluster Capacity Providers** (แนะนำ ผูกกับ ASG แล้วเพิ่ม instance ให้อัตโนมัติ) หรือ ASG scaling ปกติ ส่วน **Fargate** ไม่มีปัญหานี้เพราะไม่มี instance ให้ดูแล",
+          "body": "scale **tasks** ไม่ได้เพิ่ม **EC2 instances** ให้เอง ถ้า instance เต็ม task ใหม่ก็ไม่มีที่รัน | บน EC2 launch type ต้อง scale instance แยก ด้วย **Capacity Providers** (แนะนำ ผูกกับ ASG) หรือ ASG scaling ปกติ | **Fargate** ไม่มีปัญหานี้ เพราะไม่มี instance ให้ดูแล",
           "title": "กับดักข้อสอบ (EC2 launch type)"
         }
       ]
@@ -268,17 +268,17 @@ const topic: Topic = {
         {
           "type": "subCard",
           "title": "ECS tasks ถูกเรียกโดย event (EventBridge)",
-          "desc": "ลำดับ: ผู้ใช้ upload ไฟล์ขึ้น **S3** -> S3 ส่ง event ไป **EventBridge** -> rule สั่งรัน **ECS task** (Fargate) -> task ประมวลผลไฟล์แล้วเขียนผลลง **DynamoDB**  |  task ใช้ **Task Role** เข้าถึง S3/DynamoDB ส่วน EventBridge ใช้ role ของตัวเองเพื่อสั่ง RunTask"
+          "desc": "ลำดับ: upload ไฟล์ขึ้น **S3** -> S3 ส่ง event ไป **EventBridge** -> rule สั่งรัน **ECS task** (Fargate) -> task ประมวลผลแล้วเขียนผลลง **DynamoDB** | task ใช้ **Task Role** เข้า S3/DynamoDB | EventBridge ใช้ role ของตัวเองสั่ง RunTask"
         },
         {
           "type": "subCard",
           "title": "Scheduled tasks (EventBridge Scheduler / cron)",
-          "desc": "รัน ECS task **ตามเวลา** เช่น batch job ทุก 1 ชม. ตั้ง schedule แบบ **rate** หรือ **cron expression** ใน EventBridge (Scheduler) โดย target = ECS task — เหมาะกับงาน backup, log scan, batch ที่ไม่ต้องรันตลอดเวลา (ไม่ใช่ service)"
+          "desc": "รัน ECS task **ตามเวลา** เช่น batch ทุก 1 ชม. ตั้ง schedule แบบ **rate** หรือ **cron** ใน EventBridge (Scheduler) โดย target = ECS task เหมาะกับ backup, log scan, batch ที่ไม่ต้องรันตลอด (ไม่ใช่ service)"
         },
         {
           "type": "subCard",
           "title": "SQS queue + ECS Service Auto Scaling",
-          "desc": "**ECS service** ที่ทำหน้าที่ worker อ่านงานจาก **SQS queue** แล้ว scale จำนวน task ตาม **ApproximateNumberOfMessagesVisible** (CloudWatch metric/alarm -> Application Auto Scaling) — decouple ผู้ส่งงานกับผู้ประมวลผลและ scale ตามปริมาณงานจริง"
+          "desc": "**ECS service** เป็น worker อ่านงานจาก **SQS queue** แล้ว scale จำนวน task ตาม **ApproximateNumberOfMessagesVisible** (CloudWatch alarm -> Application Auto Scaling) แยกผู้ส่งงานออกจากผู้ประมวลผล และ scale ตามงานจริง"
         },
         {
           "type": "subCard",
@@ -294,7 +294,7 @@ const topic: Topic = {
           "type": "callout",
           "variant": "tip",
           "title": "Tips สำหรับการสอบ",
-          "body": "งานที่ต้อง **รันตามเวลา** -> EventBridge schedule/cron -> ECS task  |  งานที่ **เกิดจาก event** (เช่น S3 upload) -> EventBridge rule -> ECS task  |  worker ที่ scale ตาม **จำนวน message ใน queue** -> ECS service + SQS + Application Auto Scaling  |  ECS ไม่ได้ trigger เอง ต้องมี EventBridge เป็นตัวสั่ง RunTask"
+          "body": "**ตามเวลา** -> EventBridge schedule/cron -> ECS task | **เกิดจาก event** (เช่น S3 upload) -> EventBridge rule -> ECS task | **scale ตามจำนวน message ใน queue** -> ECS service + SQS + Application Auto Scaling | ECS trigger เองไม่ได้ ต้องมี EventBridge สั่ง RunTask"
         }
       ]
     },
@@ -305,7 +305,7 @@ const topic: Topic = {
       "blocks": [
         {
           "type": "paragraph",
-          "text": "**Task Definition** คือ JSON metadata ที่บอก ECS ว่าจะ run container อย่างไร — เปรียบเหมือน blueprint โดยใน task definition จะมี **container definitions** (run ได้สูงสุด **10 containers** ต่อ 1 task definition) กำหนดสิ่งต่าง ๆ เช่น image name, port binding, memory/CPU, environment variables, IAM roles, logging config, data volumes"
+          "text": "**Task Definition** คือ JSON ที่บอก ECS ว่าจะ run container อย่างไร (เหมือน blueprint) ข้างในมี **container definitions** (สูงสุด **10 containers** ต่อ 1 task definition) ระบุ image, port, memory/CPU, environment variables, IAM roles, logging, data volumes"
         },
         {
           "type": "heading",
@@ -372,7 +372,7 @@ const topic: Topic = {
         {
           "type": "callout",
           "variant": "warn",
-          "body": "อย่าสับสน! **Task Role** ให้สิทธิ์แก่ application code ที่ run อยู่ใน container (เช่น write S3) ส่วน **Task Execution Role** ให้สิทธิ์แก่ ECS infrastructure ในการ pull image และ push log โจทย์มักถามว่า container ตัวหนึ่งต้อง access DynamoDB ต้องแก้อะไร -> คำตอบคือกำหนด **ECS Task Role** ใน task definition ไม่ใช่ EC2 instance role",
+          "body": "อย่าสับสน! **Task Role** = สิทธิ์ของโค้ดในแอป (เช่น เขียน S3) | **Task Execution Role** = สิทธิ์ของ ECS เองตอน pull image และ push log | โจทย์ \"container ต้อง access DynamoDB\" -> กำหนด **ECS Task Role** ใน task definition ไม่ใช่ EC2 instance role",
           "title": "กับดักข้อสอบที่พบบ่อย"
         },
         {
@@ -439,13 +439,13 @@ const topic: Topic = {
         {
           "type": "callout",
           "variant": "warn",
-          "body": "S3 bucket ธรรมดา **mount เป็น file system ให้ ECS tasks ไม่ได้** ถ้าโจทย์ถามถึง persistent shared file storage ที่ mount เข้า container หลายตัว/หลาย AZ แบบคลาสสิก -> คำตอบคือ **EFS** ไม่ใช่ S3 หรือ EBS (EBS ผูกกับ AZ เดียวและ attach ได้จำกัด) ข้อยกเว้นคือ **S3 Files** (ดูหัวข้อด้านบน) ซึ่งเป็นบริการใหม่ที่ทำให้ bucket ดูเป็น file system",
+          "body": "S3 bucket ธรรมดา **mount เป็น file system ให้ ECS tasks ไม่ได้** | โจทย์ \"shared storage ที่ mount เข้า container หลายตัว/หลาย AZ\" -> **EFS** ไม่ใช่ S3 หรือ EBS (EBS ผูกกับ AZ เดียว) | ข้อยกเว้นคือ **S3 Files** (ดูด้านบน) ซึ่งทำให้ bucket ดูเป็น file system",
           "title": "กับดักข้อสอบ"
         },
         {
           "type": "subCard",
           "title": "S3 Files (ใหม่)",
-          "desc": "บริการที่ทำให้ **S3 bucket ดูเป็น file system** แล้ว mount เข้า task ได้ (ตั้งค่าใน task definition ที่ `s3filesVolumeConfiguration` ระบุ ARN ของ file system) การเปลี่ยนแปลงจะ sync กลับ bucket อัตโนมัติ ต้องมี **Task Role** และเปิด transit encryption เสมอ รองรับ Fargate, ECS Managed Instances และ EC2 (ตามเอกสาร ECS ปัจจุบัน) เหมาะกับ container ที่ต้องอ่านเขียนไฟล์ข้อมูลที่อยู่ใน S3 อยู่แล้ว"
+          "desc": "ทำให้ **S3 bucket ดูเป็น file system** แล้ว mount เข้า task ได้ | ตั้งใน task definition ที่ `s3filesVolumeConfiguration` (ระบุ ARN ของ file system) | ข้อมูลที่เปลี่ยน sync กลับ bucket เอง | ต้องมี **Task Role** และเปิด transit encryption เสมอ | รองรับ Fargate, ECS Managed Instances, EC2"
         },
         {
           "type": "bulletList",
@@ -548,7 +548,7 @@ const topic: Topic = {
         {
           "type": "callout",
           "variant": "warn",
-          "body": "ถ้า ECS task **pull image จาก ECR ไม่ได้** สาเหตุที่พบบ่อยคือ **Task Execution Role** (บน Fargate) หรือ **EC2 Instance Role** (บน EC2) ขาดสิทธิ์ ECR (`ecr:GetDownloadUrlForLayer`, `ecr:BatchGetImage`, `ecr:GetAuthorizationToken`) — ไม่ใช่ปัญหาที่ Task Role ของ application",
+          "body": "ECS task **pull image จาก ECR ไม่ได้** มักเพราะ **Task Execution Role** (Fargate) หรือ **EC2 Instance Role** (EC2) ขาดสิทธิ์ ECR (`ecr:GetDownloadUrlForLayer`, `ecr:BatchGetImage`, `ecr:GetAuthorizationToken`) ไม่ใช่ปัญหาของ Task Role",
           "title": "กับดักข้อสอบ"
         }
       ]
@@ -648,12 +648,12 @@ const topic: Topic = {
       "blocks": [
         {
           "type": "paragraph",
-          "text": "AWS Copilot อยู่ในรายการ Containers ของ exam guide DVA-C02 และปรากฏในหัวข้อ deployment (เช่น Copilot environments สำหรับ integration testing)"
+          "text": "AWS Copilot อยู่ในรายการ Containers ของ exam guide DVA-C03 และปรากฏในหัวข้อ deployment (เช่น Copilot environments สำหรับ integration testing)"
         },
         {
           "type": "subCard",
           "title": "AWS Copilot",
-          "desc": "**CLI tool** ที่ช่วย build, release, operate production-ready containerized applications บน **ECS และ Fargate** ช่วยสร้าง infrastructure (ALB, ECR, ECS) ให้อัตโนมัติจาก config ง่าย ๆ โฟกัสที่ application ไม่ต้องเขียน infra เยอะ"
+          "desc": "**CLI** ช่วย build, release และ operate containerized app บน **ECS และ Fargate** สร้าง ALB, ECR, ECS ให้จาก config ง่าย ๆ ไม่ต้องเขียน infra เอง"
         },
         {
           "type": "callout",

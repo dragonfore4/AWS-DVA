@@ -44,7 +44,7 @@ const topic: Topic = {
       "blocks": [
         {
           "type": "paragraph",
-          "text": "**EC2 (Elastic Compute Cloud)** คือบริการ **IaaS (Infrastructure as a Service)** ที่ให้เราเช่า virtual servers (เรียกว่า **instances**) บน cloud ของ AWS คำว่า IaaS แปลว่า AWS ดูแลเครื่องจริงให้ เราดูแล OS และแอปเอง EC2 เป็นบริการพื้นฐานที่สำคัญมากในข้อสอบ เพราะบริการอื่นจำนวนมากต่อยอดมาจาก EC2"
+          "text": "**EC2 (Elastic Compute Cloud)** คือบริการเช่า virtual servers (เรียกว่า **instances**) บน cloud ของ AWS เป็นแบบ **IaaS** คือ AWS ดูแลเครื่องจริง เราดูแล OS และแอปเอง สำคัญมากในข้อสอบ เพราะบริการอื่นจำนวนมากต่อยอดจาก EC2"
         },
         {
           "type": "bulletList",
@@ -255,7 +255,7 @@ const topic: Topic = {
       "blocks": [
         {
           "type": "paragraph",
-          "text": "**SSH (Secure Shell)** คือ protocol ที่ใช้สั่งงาน Linux/Mac instance จากระยะไกลผ่าน **TCP port 22** ส่วน Windows instance ใช้ **RDP port 3389** แทน Key pair มี 2 ส่วนเหมือนกุญแจกับแม่กุญแจ **public key** (แม่กุญแจ) อยู่บน instance ส่วน **private key (.pem)** (ตัวกุญแจ) อยู่กับคุณ"
+          "text": "**SSH (Secure Shell)** ใช้สั่งงาน Linux/Mac instance จากระยะไกลผ่าน **TCP port 22** (Windows ใช้ **RDP port 3389**) Key pair มี 2 ส่วนเหมือนแม่กุญแจกับกุญแจ: **public key** (แม่กุญแจ) อยู่บน instance ส่วน **private key (.pem)** (กุญแจ) อยู่กับคุณ"
         },
         {
           "type": "callout",
@@ -329,7 +329,7 @@ const topic: Topic = {
           "type": "callout",
           "variant": "warn",
           "title": "กับดักข้อสอบ",
-          "body": "จำ 3 คู่: **Timeout = network (SG/NACL/route)**, **Refused = application**, **Permission denied = key/username**. ถ้า private key หาย และ instance เป็น **EBS-backed** ให้ stop instance, detach root volume, ไปแนบกับ instance ชั่วคราว แล้วแก้ไฟล์ `authorized_keys` (instance-store root volume กู้วิธีนี้ไม่ได้)"
+          "body": "จำ 3 คู่: **Timeout = network (SG/NACL/route)** · **Refused = application** · **Permission denied = key/username** | ถ้า private key หาย (เฉพาะ **EBS-backed**): stop instance → detach root volume → แนบกับ instance ชั่วคราว → แก้ `authorized_keys` (instance-store กู้วิธีนี้ไม่ได้)"
         },
         {
           "type": "callout",
@@ -373,7 +373,7 @@ const topic: Topic = {
       "blocks": [
         {
           "type": "paragraph",
-          "text": "แอป/CLI บน EC2 ที่ต้องเรียก AWS API (เช่น `aws iam list-users`) **ห้ามใช้ `aws configure` ใส่ access key ไว้บน instance** เพราะ key หลุดง่าย ให้ **attach IAM Role** แทน โดย role จะส่งถึง EC2 ผ่าน **Instance Profile** (ตัวห่อ role ที่ Console สร้างให้อัตโนมัติ)"
+          "text": "แอปบน EC2 ที่ต้องเรียก AWS API **ห้ามใช้ `aws configure` ใส่ access key ไว้บน instance** เพราะ key หลุดง่าย ให้ **attach IAM Role** แทน role ส่งถึง EC2 ผ่าน **Instance Profile** (ตัวห่อ role ที่ Console สร้างให้เอง)"
         },
         {
           "type": "bulletList",
@@ -410,7 +410,20 @@ const topic: Topic = {
         {
           "type": "subCard",
           "title": "Reserved Instances (RI)",
-          "desc": "Commit **1 หรือ 3 ปี** ส่วนลดสูงสุด ~72%. **Standard RI** ส่วนลดมากแต่ยืดหยุ่นน้อย. **Convertible RI** เปลี่ยน instance attributes ได้แต่ส่วนลดน้อยกว่า. เหมาะกับ workload steady ระยะยาว เช่น database. **Payment options**: All Upfront / Partial Upfront / No Upfront (จ่ายล่วงหน้ามากกว่า = ส่วนลดมากกว่า). **Scope**: **Regional** RI ใช้ส่วนลดกับ instance ใน AZ ไหนก็ได้ของ Region แต่ **ไม่จอง capacity**, **Zonal** RI ผูก AZ เดียวและ **จอง capacity** ใน AZ นั้น (ราคาเท่ากัน). ส่วนลดใช้กับ On-Demand instance ที่ attribute ตรง (instance type, Region ฯลฯ). RI ไม่ต่ออายุเอง หมดอายุแล้วคิด On-Demand. ขาย Standard RI ที่ไม่ใช้ต่อได้ใน **Reserved Instance Marketplace**"
+          "desc": "สัญญาจอง **1 หรือ 3 ปี** ได้ส่วนลดสูงสุด ~72% เหมาะกับ workload ที่รันนิ่งยาว ๆ เช่น database"
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            "**Standard RI** ส่วนลดมาก แต่ยืดหยุ่นน้อย",
+            "**Convertible RI** เปลี่ยน instance attributes ได้ แต่ส่วนลดน้อยกว่า",
+            "**Payment options**: All Upfront / Partial Upfront / No Upfront (จ่ายล่วงหน้ามากกว่า = ส่วนลดมากกว่า)",
+            "**Regional RI** ใช้ส่วนลดกับ instance ใน AZ ไหนก็ได้ของ Region แต่ **ไม่จอง capacity**",
+            "**Zonal RI** ผูก AZ เดียวและ **จอง capacity** ใน AZ นั้น (ราคาเท่ากัน)",
+            "ส่วนลดใช้กับ On-Demand instance ที่ attribute ตรง (instance type, Region ฯลฯ)",
+            "RI ไม่ต่ออายุเอง หมดอายุแล้วคิดราคา On-Demand",
+            "ขาย Standard RI ที่ไม่ใช้ต่อได้ใน **Reserved Instance Marketplace**"
+          ]
         },
         {
           "type": "subCard",
@@ -420,12 +433,12 @@ const topic: Topic = {
         {
           "type": "subCard",
           "title": "Capacity Reservations",
-          "desc": "**จองความจุ (capacity) ของ On-Demand** ใน **AZ ที่ระบุ** เพื่อรับประกันว่ามี instance ให้รันเมื่อต้องการ **ไม่มีข้อผูกมัดระยะเวลา และไม่ลดราคา** (คิดราคา On-Demand ทั้งที่ใช้หรือไม่ก็ตาม). **ลดราคาได้** ถ้าใช้ร่วมกับ Savings Plans หรือ Regional RI. ต่างจาก Zonal RI ที่ผูก 1–3 ปีและได้ส่วนลด"
+          "desc": "**จอง capacity ของ On-Demand** ใน **AZ ที่ระบุ** เพื่อให้แน่ใจว่ามี instance รันเมื่อต้องการ **ไม่ผูกระยะเวลา และไม่ลดราคา** (คิดราคา On-Demand ทั้งที่ใช้หรือไม่) จะลดราคาได้ถ้าใช้ร่วมกับ Savings Plans หรือ Regional RI ต่างจาก Zonal RI ที่ผูก 1–3 ปีและได้ส่วนลด"
         },
         {
           "type": "subCard",
           "title": "Spot Instances",
-          "desc": "ราคาถูกที่สุด (ลดได้ถึง ~90%) แต่ AWS **reclaim ได้** เมื่อ Spot price เกินที่กำหนด มี **interruption notice ล่วงหน้า 2 นาที**. เหมาะกับงานทน interruption: batch, data analysis, CI/CD. ใช้ร่วมกับ **Spot Fleet** เพื่อรวม Spot + On-Demand ตาม strategy"
+          "desc": "ถูกที่สุด (ลดได้ถึง ~90%) แต่ AWS **เรียกคืนได้** เมื่อ Spot price เกินที่ตั้ง โดยแจ้งล่วงหน้า **2 นาที** เหมาะกับงานที่ถูกหยุดได้ เช่น batch, data analysis, CI/CD ใช้ **Spot Fleet** รวม Spot + On-Demand ได้"
         },
         {
           "type": "subCard",
@@ -573,7 +586,7 @@ const topic: Topic = {
         "IMDSv2 ถูก disable"
       ],
       "answerIndex": 0,
-      "explanation": "Connection timeout มักเกิดจาก Security Group หรือ firewall บล็อก traffic (packet หายไปเงียบๆ ไม่มีการตอบกลับ). ส่วน connection refused หมายถึงไปถึง host แล้วแต่ไม่มี service ฟังที่ port นั้น (แอปไม่ run). โจทย์ DVA-C02 ชอบแยกสองคำนี้"
+      "explanation": "Connection timeout มักเกิดจาก Security Group หรือ firewall บล็อก traffic (packet หายไปเงียบๆ ไม่มีการตอบกลับ). ส่วน connection refused หมายถึงไปถึง host แล้วแต่ไม่มี service ฟังที่ port นั้น (แอปไม่ run). โจทย์ DVA-C03 ชอบแยกสองคำนี้"
     },
     {
       "q": "Security Group มีคุณสมบัติเป็น stateful หมายความว่าอย่างไร?",
@@ -683,7 +696,7 @@ const topic: Topic = {
         "Refused = key pair ผิด; Timeout = AMI ผิด"
       ],
       "answerIndex": 1,
-      "explanation": "Connection refused = packet ไปถึง host ได้ (network/SG ผ่าน) แต่ไม่มี application ฟังที่ port นั้น หรือ service ปฏิเสธ — เป็นปัญหาระดับแอป. Connection timeout = ไม่มีการตอบกลับเลย มักเกิดจาก Security Group/NACL/firewall บล็อก หรือ routing ผิด — เป็นปัญหาระดับ network. นี่เป็นจุดที่ DVA-C02 ชอบถาม"
+      "explanation": "Connection refused = packet ไปถึง host ได้ (network/SG ผ่าน) แต่ไม่มี application ฟังที่ port นั้น หรือ service ปฏิเสธ — เป็นปัญหาระดับแอป. Connection timeout = ไม่มีการตอบกลับเลย มักเกิดจาก Security Group/NACL/firewall บล็อก หรือ routing ผิด — เป็นปัญหาระดับ network. นี่เป็นจุดที่ DVA-C03 ชอบถาม"
     },
     {
       "q": "งาน steady-state ที่รัน 24/7 ตลอดทั้งปีด้วย instance type เดิมใน region เดิม ต้องการประหยัดสูงสุด ควรเลือก?",

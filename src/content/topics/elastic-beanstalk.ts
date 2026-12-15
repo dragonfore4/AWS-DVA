@@ -17,7 +17,15 @@ const topic: Topic = {
       "blocks": [
         {
           "type": "paragraph",
-          "text": "**AWS Elastic Beanstalk** คือบริการแบบ **PaaS (Platform as a Service)** คือผู้ให้บริการเตรียมเครื่องและ platform ให้ เราแค่ upload code (เช่น JAR, WAR, ZIP) แล้ว EB จะสร้างและดูแล **EC2, Auto Scaling Group (ASG), Elastic Load Balancer (ELB), RDS** ให้เอง ไม่ต้องตั้งค่า infrastructure ด้วยมือ"
+          "text": "**AWS Elastic Beanstalk** คือบริการแบบ **PaaS (Platform as a Service)** คือผู้ให้บริการเตรียมเครื่องและ platform ให้"
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            "เราแค่ upload code (เช่น JAR, WAR, ZIP)",
+            "EB จะสร้างและดูแล **EC2, Auto Scaling Group (ASG), Elastic Load Balancer (ELB), RDS** ให้เอง",
+            "ไม่ต้องตั้งค่า infrastructure ด้วยมือ"
+          ]
         },
         {
           "type": "paragraph",
@@ -205,7 +213,14 @@ const topic: Topic = {
         {
           "type": "subCard",
           "title": "Immutable",
-          "desc": "สร้าง instance ชุดใหม่บน **temporary ASG** ถ้า healthy ทั้งหมดจึงย้ายเข้า ASG เดิมแล้วลบของเก่า — **zero downtime** และ **rollback เร็วสุด** (แค่ terminate ASG ใหม่) ข้อเสียคือ **ช้าสุด และ cost สูงสุด** เพราะมี instance 2 ชุดพร้อมกัน ไม่มีช่วงที่ 2 versions รันปนกัน"
+          "desc": "สร้าง instance ชุดใหม่บน **temporary ASG** ถ้า healthy ทั้งหมดจึงย้ายเข้า ASG เดิมแล้วลบของเก่า"
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            "**ข้อดี:** **zero downtime**, **rollback เร็วสุด** (แค่ terminate ASG ใหม่), ไม่มีช่วงที่ 2 versions รันปนกัน",
+            "**ข้อเสีย:** **ช้าสุด และ cost สูงสุด** เพราะมี instance 2 ชุดพร้อมกัน"
+          ]
         },
         {
           "type": "subCard",
@@ -274,7 +289,7 @@ const topic: Topic = {
         {
           "type": "callout",
           "variant": "warn",
-          "body": "อย่าสับสน **Rolling** กับ **Rolling with additional batch**: ตัวแรก **ลด capacity** ระหว่าง deploy, ตัวหลัง **ไม่ลด capacity** (เพิ่ม batch ก่อน). และจำว่า **Blue/Green ไม่ใช่ deployment policy ใน dropdown** ต้องทำเองด้วยการสร้าง env ใหม่ + Swap URLs",
+          "body": "อย่าสับสน **Rolling** กับ **Rolling with additional batch**: ตัวแรก **ลด capacity** ระหว่าง deploy ตัวหลัง **ไม่ลด capacity** (เพิ่ม batch ก่อน). **Blue/Green ไม่ใช่ deployment policy ใน dropdown** ต้องสร้าง env ใหม่ + Swap URLs เอง",
           "title": "กับดักข้อสอบ"
         }
       ]
@@ -331,7 +346,15 @@ const topic: Topic = {
       "blocks": [
         {
           "type": "paragraph",
-          "text": "ทุกครั้งที่ upload/deploy code ใหม่ EB จะสร้าง **application version** ใหม่ (source bundle เก็บใน **S3**) quota default คือ **1,000 versions ต่อ Region** (นับรวมทุก application, ขอเพิ่มได้ผ่าน Service Quotas) ถ้าเต็ม จะสร้าง version ใหม่ไม่ได้ จึงตั้ง **Lifecycle Policy** ให้ลบ version เก่าอัตโนมัติ"
+          "text": "ทุกครั้งที่ upload/deploy code ใหม่ EB จะสร้าง **application version** ใหม่ (source bundle เก็บใน **S3**)"
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            "quota default คือ **1,000 versions ต่อ Region** (นับรวมทุก application, ขอเพิ่มได้ผ่าน Service Quotas)",
+            "ถ้าเต็ม จะสร้าง version ใหม่ไม่ได้",
+            "จึงตั้ง **Lifecycle Policy** ให้ลบ version เก่าอัตโนมัติ"
+          ]
         },
         {
           "type": "bulletList",
@@ -385,7 +408,10 @@ const topic: Topic = {
         {
           "type": "bulletList",
           "items": [
-            "**X-Ray daemon**: เปิดได้ผ่าน console/option setting `aws:elasticbeanstalk:xray` -> `XRayEnabled: true` หรือใส่ไฟล์ **`.ebextensions/xray-daemon.config`** ในโค้ด (instance profile ต้องมีสิทธิ์เขียน X-Ray และโค้ดต้องใช้ X-Ray SDK; Multicontainer Docker รุ่นเก่าไม่มี daemon ให้)"
+            "**X-Ray daemon**: เปิดได้ผ่าน console/option setting `aws:elasticbeanstalk:xray` -> `XRayEnabled: true`",
+            "หรือใส่ไฟล์ **`.ebextensions/xray-daemon.config`** ในโค้ด",
+            "**เงื่อนไข:** instance profile ต้องมีสิทธิ์เขียน X-Ray และโค้ดต้องใช้ X-Ray SDK",
+            "Multicontainer Docker รุ่นเก่าไม่มี daemon ให้"
           ]
         }
       ]
@@ -397,7 +423,14 @@ const topic: Topic = {
       "blocks": [
         {
           "type": "paragraph",
-          "text": "เบื้องหลัง **ทุก environment ของ EB ถูกสร้างและจัดการด้วย CloudFormation stack** (ชื่อรูปแบบ `awseb-e-xxxxxxxxxx-stack`) ซึ่งรวม Auto Scaling group, load balancer, security group, CloudWatch alarms ฯลฯ — ดูได้ในหน้า CloudFormation console"
+          "text": "เบื้องหลัง **ทุก environment ของ EB ถูกสร้างและจัดการด้วย CloudFormation stack** (ชื่อรูปแบบ `awseb-e-xxxxxxxxxx-stack`)"
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            "stack นี้รวม Auto Scaling group, load balancer, security group, CloudWatch alarms ฯลฯ",
+            "ดูได้ในหน้า CloudFormation console"
+          ]
         },
         {
           "type": "bulletList",
@@ -518,7 +551,11 @@ const topic: Topic = {
             "**Database deletion policy** มี 3 แบบ: **Create snapshot**, **Retain**, **Delete** — ใช้ตัดสินว่า DB เกิดอะไรขึ้นตอน decouple หรือ terminate environment (Retain = DB ยังอยู่ เหมาะ production)",
             "**ต้อง apply deletion policy ให้เสร็จก่อน แล้วค่อย decouple ในอีกรอบแยกกัน**",
             "ถ้าทำพร้อมกัน EB จะใช้ policy เดิมที่ active อยู่ ถ้าเดิมเป็น Delete หรือ Snapshot DB อาจหาย",
-            "วิธีคลาสสิก (ทีละขั้น): (1) สร้าง **RDS snapshot** และเปิด **deletion protection** (2) สร้าง environment ใหม่ที่ต่อ RDS เดิมจากภายนอก (เพิ่ม security group ให้ EC2 ของ EB เข้า RDS ได้) (3) swap CNAME แบบ Blue/Green (4) terminate environment เก่า",
+            "**วิธีคลาสสิก (ทีละขั้น):**",
+            "ขั้น 1: สร้าง **RDS snapshot** และเปิด **deletion protection**",
+            "ขั้น 2: สร้าง environment ใหม่ที่ต่อ RDS เดิมจากภายนอก (เพิ่ม security group ให้ EC2 ของ EB เข้า RDS ได้)",
+            "ขั้น 3: swap CNAME แบบ Blue/Green",
+            "ขั้น 4: terminate environment เก่า",
             "DB ที่ decouple แล้วใช้ได้กับ **หลาย environment** และทำ **blue/green deployment** ได้ ซึ่งแบบ coupled ทำไม่ได้"
           ]
         },

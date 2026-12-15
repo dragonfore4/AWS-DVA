@@ -17,11 +17,28 @@ const topic: Topic = {
       "blocks": [
         {
           "type": "paragraph",
-          "text": "**AWS STS (Security Token Service)** คือบริการที่ออก **temporary security credentials** ให้ใช้เข้าถึง AWS resources แบบมีเวลาจำกัด ประกอบด้วย Access Key ID + Secret Access Key + **Session Token** ใช้ได้กับ IAM user, IAM role, federated user และ user จาก identity provider ภายนอก credentials เหล่านี้ **หมดอายุเอง** จึงไม่ต้องหมุน (rotate) หรือเพิกถอนด้วยมือ"
+          "text": "**AWS STS (Security Token Service)** คือบริการที่ออก **temporary security credentials** (ชุดกุญแจชั่วคราว) ให้เข้าถึง AWS resources แบบมีเวลาจำกัด"
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            "**ประกอบด้วย:** Access Key ID + Secret Access Key + **Session Token**",
+            "**ใช้ได้กับ:** IAM user, IAM role, federated user และ user จาก identity provider ภายนอก",
+            "**หมดอายุเอง** จึงไม่ต้องหมุน (rotate) หรือเพิกถอนด้วยมือ"
+          ]
         },
         {
           "type": "paragraph",
-          "text": "อายุของ temporary credentials ขึ้นกับ API ที่เรียก สำหรับ **AssumeRole** ค่า default คือ **1 ชั่วโมง** ขอสั้นสุด **15 นาที** และยาวสุดเท่า **Maximum session duration** ของ role ซึ่งตั้งได้สูงสุด **12 ชั่วโมง** ข้อยกเว้นคือ **role chaining** (เอา credentials ของ role หนึ่งไป assume อีก role ต่อ) จะจำกัดที่ 1 ชั่วโมง"
+          "text": "อายุของ temporary credentials ขึ้นกับ API ที่เรียก ตัวเลขของ **AssumeRole** ที่ต้องจำ:"
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            "ค่า default คือ **1 ชั่วโมง**",
+            "ขอสั้นสุด **15 นาที**",
+            "ขอยาวสุดเท่า **Maximum session duration** ของ role ซึ่งตั้งได้สูงสุด **12 ชั่วโมง**",
+            "**ข้อยกเว้น (จำไว้สอบ):** **role chaining** (เอา credentials ของ role หนึ่งไป assume อีก role ต่อ) จำกัดที่ 1 ชั่วโมง"
+          ]
         },
         {
           "type": "heading",
@@ -50,7 +67,7 @@ const topic: Topic = {
         {
           "type": "subCard",
           "title": "GetFederationToken",
-          "desc": "ออก credentials ให้ **federated user** โดยเรียกจาก IAM user (เช่น proxy/identity broker ของบริษัท) สิทธิ์ที่ได้คือ intersection ของสิทธิ์ IAM user กับ session policy ที่ส่งไป (intersection = เอาเฉพาะส่วนที่ทั้งสองฝั่งอนุญาตตรงกัน)"
+          "desc": "ออก credentials ให้ **federated user** โดยเรียกจาก IAM user (เช่น proxy/identity broker ของบริษัท) · สิทธิ์ที่ได้ = intersection ของสิทธิ์ IAM user กับ session policy ที่ส่งไป (intersection = เอาเฉพาะส่วนที่ทั้งสองฝั่งอนุญาตตรงกัน)"
         },
         {
           "type": "subCard",
@@ -142,7 +159,7 @@ const topic: Topic = {
         {
           "type": "callout",
           "variant": "warn",
-          "body": "credentials แบบ **long-term access key** (ไม่ผ่าน STS) จะไม่มี key `aws:MultiFactorAuthPresent` อยู่ใน request เลย ถ้าเขียน policy แบบ Deny ให้ใช้ `BoolIfExists` (แปลว่า \"เช็คเฉพาะเมื่อ key นี้มีอยู่\") ไม่เช่นนั้นผลอาจไม่ตรงที่ตั้งใจ"
+          "body": "credentials แบบ **long-term access key** (ไม่ผ่าน STS) จะไม่มี key `aws:MultiFactorAuthPresent` ใน request เลย · ถ้าเขียน policy แบบ Deny ให้ใช้ `BoolIfExists` (แปลว่า \"เช็คเฉพาะเมื่อ key นี้มีอยู่\") · ไม่เช่นนั้นผลอาจไม่ตรงที่ตั้งใจ"
         }
       ]
     },
@@ -185,7 +202,7 @@ const topic: Topic = {
           "type": "callout",
           "variant": "note",
           "title": "ทบทวนจากหัวข้อ IAM",
-          "body": "หลักพื้นฐาน **Explicit Deny > Explicit Allow > Implicit Deny** และการรวมหลายชั้น (SCP / permission boundary / identity / resource / session policy) อธิบายไว้แล้วในหัวข้อ **01 IAM** (Policy Evaluation Logic) ส่วนนี้เน้นการประเมิน **IAM policy คู่กับ resource-based policy** และกรณี **cross-account**"
+          "body": "หลักพื้นฐาน **Explicit Deny > Explicit Allow > Implicit Deny** และการรวมหลายชั้น (SCP / permission boundary / identity / resource / session policy) อธิบายไว้แล้วในหัวข้อ **01 IAM** (Policy Evaluation Logic) · ส่วนนี้เน้น **IAM policy คู่กับ resource-based policy** และกรณี **cross-account**"
         },
         {
           "type": "heading",
@@ -258,7 +275,15 @@ const topic: Topic = {
       "blocks": [
         {
           "type": "paragraph",
-          "text": "ถ้าต้องการให้ user แต่ละคนเข้าถึงได้เฉพาะ \"โฟลเดอร์ของตัวเอง\" ใน S3 (เช่น `my-bucket/home/alice/`) ไม่ควรสร้าง policy แยกทีละคน (ไม่ scale) แต่ให้ใช้ **policy variable** เช่น **`${aws:username}`** ซึ่งจะถูกแทนค่าด้วยชื่อ user ที่ส่ง request ตอนประเมิน policy"
+          "text": "**โจทย์:** ให้ user แต่ละคนเข้าถึงได้เฉพาะ \"โฟลเดอร์ของตัวเอง\" ใน S3 (เช่น `my-bucket/home/alice/`)"
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            "ไม่ควรสร้าง policy แยกทีละคน (ไม่ scale)",
+            "ให้ใช้ **policy variable** เช่น **`${aws:username}`**",
+            "ตัวแปรนี้ถูกแทนค่าด้วยชื่อ user ที่ส่ง request ตอนประเมิน policy"
+          ]
         },
         {
           "type": "code",
@@ -380,7 +405,15 @@ const topic: Topic = {
       "blocks": [
         {
           "type": "paragraph",
-          "text": "หลาย service ต้องใช้ IAM role เพื่อทำงานแทนเรา เช่น EC2 instance profile, Lambda execution role, ECS task role, CodePipeline service role ตอนสร้างหรือแก้ resource เรา \"ส่งต่อ\" role ให้ service ใช้ เรียกว่าการ **pass role** ตัวอย่างเช่น ตอนสร้าง Lambda function เราเลือก execution role ให้มัน คนที่ทำแบบนี้ต้องมีสิทธิ์ **`iam:PassRole`** บน role นั้น"
+          "text": "**คืออะไร:** การ \"ส่งต่อ\" role ให้ service ใช้ เรียกว่า **pass role** · คนที่ทำต้องมีสิทธิ์ **`iam:PassRole`** บน role นั้น"
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            "หลาย service ต้องใช้ IAM role ทำงานแทนเรา เช่น EC2 instance profile, Lambda execution role, ECS task role, CodePipeline service role",
+            "ตอนสร้างหรือแก้ resource เราเป็นคนเลือก role ส่งให้ service",
+            "ตัวอย่าง: ตอนสร้าง Lambda function เราเลือก execution role ให้มัน"
+          ]
         },
         {
           "type": "bulletList",
@@ -401,7 +434,14 @@ const topic: Topic = {
         },
         {
           "type": "paragraph",
-          "text": "**ไม่ได้** — role จะถูก pass ให้ service ได้ก็ต่อเมื่อ **trust policy** ของ role อนุญาตให้ service principal นั้น assume เช่น role ที่ trust `ec2.amazonaws.com` ใช้กับ Lambda ไม่ได้ ถ้าต้องการให้ Lambda ใช้ต้อง trust `lambda.amazonaws.com`"
+          "text": "**ไม่ได้** — role จะถูก pass ให้ service ได้ก็ต่อเมื่อ **trust policy** ของ role อนุญาตให้ service principal นั้น assume"
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            "role ที่ trust `ec2.amazonaws.com` ใช้กับ Lambda ไม่ได้",
+            "ถ้าจะให้ Lambda ใช้ ต้อง trust `lambda.amazonaws.com`"
+          ]
         },
         {
           "type": "code",
@@ -489,7 +529,14 @@ const topic: Topic = {
       "blocks": [
         {
           "type": "paragraph",
-          "text": "**ABAC (Attribute-Based Access Control)** คือการให้สิทธิ์ตาม **attribute** ซึ่งใน AWS คือ **tag** แนวคิดสั้นๆ: ถ้า tag ของคนที่เรียก (principal) ตรงกับ tag ของ resource ก็อนุญาต เช่น user ที่มี tag `project=Star` เปิดได้เฉพาะ EC2 ที่มี tag `project=Star`"
+          "text": "**ABAC (Attribute-Based Access Control)** คือการให้สิทธิ์ตาม **attribute** ซึ่งใน AWS คือ **tag**"
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            "**หลักคิด:** ถ้า tag ของคนที่เรียก (principal) ตรงกับ tag ของ resource ก็อนุญาต",
+            "**ตัวอย่าง:** user ที่มี tag `project=Star` เปิดได้เฉพาะ EC2 ที่มี tag `project=Star`"
+          ]
         },
         {
           "type": "bulletList",
@@ -533,7 +580,7 @@ const topic: Topic = {
           "type": "callout",
           "variant": "tip",
           "title": "ตัวอย่าง multi-tenant",
-          "body": "แอปหนึ่งตัวรองรับหลายลูกค้า (tenant) โดยใช้ role เดียว: ตอน assume role ใส่ session tag `tenant=A` แล้วเขียน policy ให้อ่านได้เฉพาะ object ที่มี tag `tenant=A` เช่น ใช้ `s3:ExistingObjectTag/tenant` เทียบกับ `${aws:PrincipalTag/tenant}` ลูกค้า B จะมองไม่เห็นข้อมูลของ A แม้ใช้ role เดียวกัน"
+          "body": "แอปหนึ่งตัวรองรับหลายลูกค้า (tenant) โดยใช้ role เดียว · ตอน assume role ใส่ session tag `tenant=A` · เขียน policy ให้อ่านได้เฉพาะ object ที่มี tag `tenant=A` (ใช้ `s3:ExistingObjectTag/tenant` เทียบกับ `${aws:PrincipalTag/tenant}`) · ผล: ลูกค้า B มองไม่เห็นข้อมูลของ A แม้ใช้ role เดียวกัน"
         }
       ]
     },
@@ -552,7 +599,7 @@ const topic: Topic = {
           "type": "callout",
           "variant": "tip",
           "title": "STS APIs",
-          "body": "บังคับใช้ MFA กับ API → `GetSessionToken` + condition `aws:MultiFactorAuthPresent`. อยากรู้ว่า CLI ใช้ identity ไหน → `GetCallerIdentity`. ได้ encoded error จาก EC2 → `DecodeAuthorizationMessage` (ต้องมีสิทธิ์ `sts:DecodeAuthorizationMessage`)"
+          "body": "บังคับใช้ MFA กับ API → `GetSessionToken` + condition `aws:MultiFactorAuthPresent` · อยากรู้ว่า CLI ใช้ identity ไหน → `GetCallerIdentity` · ได้ encoded error จาก EC2 → `DecodeAuthorizationMessage` (ต้องมีสิทธิ์ `sts:DecodeAuthorizationMessage`)"
         },
         {
           "type": "callout",
@@ -564,7 +611,7 @@ const topic: Topic = {
           "type": "callout",
           "variant": "tip",
           "title": "IAM ขั้นสูง",
-          "body": "อยากให้ทุก user เข้าถึงโฟลเดอร์ของตัวเองด้วย policy เดียว → `${aws:username}`. ให้ service ใช้ role → ผู้ตั้งค่าต้องมี `iam:PassRole` และ trust policy ของ role ต้อง trust service นั้น. ให้สิทธิ์ตาม tag ของคนเรียกกับ tag ของ resource → **ABAC** (`aws:PrincipalTag` เทียบ `aws:ResourceTag`) และส่ง tag ตอน assume role ด้วย session tags (ต้องมี `sts:TagSession`)"
+          "body": "ทุก user เข้าถึงโฟลเดอร์ของตัวเองด้วย policy เดียว → `${aws:username}` · ให้ service ใช้ role → ผู้ตั้งค่าต้องมี `iam:PassRole` และ trust policy ของ role ต้อง trust service นั้น · ให้สิทธิ์ตาม tag ของคนเรียกกับ tag ของ resource → **ABAC** (`aws:PrincipalTag` เทียบ `aws:ResourceTag`) · ส่ง tag ตอน assume role → session tags (ต้องมี `sts:TagSession`)"
         },
         {
           "type": "callout",

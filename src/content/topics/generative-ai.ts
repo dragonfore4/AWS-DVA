@@ -61,7 +61,7 @@ const topic: Topic = {
           "type": "callout",
           "variant": "warn",
           "title": "นอกขอบเขต DVA-C03",
-          "body": "ข้อสอบ **ไม่ถาม** เรื่องเลือก foundation model, เทคนิค prompt engineering หรือการออกแบบ RAG architecture และไม่ถามการออกแบบ AI governance ทั้งองค์กร บทนี้จึงสอนเฉพาะ **การเรียกใช้** และ **การทำให้ปลอดภัย** ซึ่งเป็นสิ่งที่ developer ต้องทำ (Task 2.3)"
+          "body": "ข้อสอบ **ไม่ถาม** เรื่องเลือก foundation model, เทคนิค prompt engineering, การออกแบบ RAG architecture และการออกแบบ AI governance ทั้งองค์กร · บทนี้จึงสอนเฉพาะ 2 อย่างที่ developer ต้องทำ (Task 2.3): **การเรียกใช้** และ **การทำให้ปลอดภัย**"
         }
       ]
     },
@@ -130,13 +130,23 @@ const topic: Topic = {
         },
         {
           "type": "paragraph",
-          "text": "ใช้กับงานที่มีเอกสารต้นทาง เช่น สรุปหรือถาม-ตอบ ตัวตรวจให้คะแนน 2 อย่าง คือ **grounding** (คำตอบอิงจากต้นทางไหม) และ **relevance** (ตรงกับคำถามไหม) ถ้าคะแนนต่ำกว่า threshold ที่ตั้ง (0 ถึง 0.99) คำตอบจะถูกบล็อก ค่า 1 ใช้ไม่ได้เพราะจะบล็อกทุกอย่าง ตรวจเฉพาะ **output** เพราะต้องมีคำตอบของโมเดลก่อน"
+          "text": "ใช้กับงานที่มีเอกสารต้นทาง เช่น สรุปหรือถาม-ตอบ ตัวตรวจให้คะแนน 2 อย่าง"
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            "**grounding**: คำตอบอิงจากต้นทางไหม",
+            "**relevance**: ตรงกับคำถามไหม",
+            "ถ้าคะแนนต่ำกว่า threshold ที่ตั้ง (0 ถึง 0.99) คำตอบจะถูกบล็อก",
+            "ค่า 1 ใช้ไม่ได้ เพราะจะบล็อกทุกอย่าง",
+            "ตรวจเฉพาะ **output** เพราะต้องมีคำตอบของโมเดลก่อน"
+          ]
         },
         {
           "type": "callout",
           "variant": "warn",
           "title": "กับดัก: tool use",
-          "body": "ถ้า agent/โมเดลใช้ tool (function calling) guardrail **ไม่ตรวจ** argument ที่โมเดลสร้างใน `toolUse.input`, ผลลัพธ์ใน `toolResult` และคำอธิบายใน `toolSpec` ดังนั้น PII ที่ไหลผ่านช่องเหล่านี้จะไม่ถูกบล็อกหรือ mask ต้องป้องกันที่ฝั่ง tool เอง"
+          "body": "ถ้า agent/โมเดลใช้ tool (function calling) guardrail **ไม่ตรวจ** 3 จุดนี้: argument ที่โมเดลสร้างใน `toolUse.input`, ผลลัพธ์ใน `toolResult` และคำอธิบายใน `toolSpec` · PII ที่ไหลผ่านจุดเหล่านี้จึงไม่ถูกบล็อกหรือ mask ต้องป้องกันที่ฝั่ง tool เอง"
         },
         {
           "type": "callout",
@@ -224,7 +234,10 @@ const topic: Topic = {
           "type": "bulletList",
           "items": [
             "**guardrailVersion**: `DRAFT` คือ working draft ที่ยังแก้ได้ ส่วน **version เลขที่** สร้างจาก `CreateGuardrailVersion` แล้วระบุเลขนั้นในโค้ด",
-            "**guardContent** บอกว่าข้อความส่วนไหนให้ guardrail ตรวจ ถ้ามี guardContent อยู่ที่ใดที่หนึ่งในข้อความ guardrail จะตรวจ **เฉพาะ** บล็อก guardContent เท่านั้น ถ้าไม่มีเลย จะตรวจทุกข้อความใน messages (แต่ system prompt จะไม่ถูกตรวจ จนกว่าจะใส่ guardContent ใน system)",
+            "**guardContent** บอกว่าข้อความส่วนไหนให้ guardrail ตรวจ",
+            "ถ้ามี guardContent ที่ใดที่หนึ่งในข้อความ guardrail จะตรวจ **เฉพาะ** บล็อก guardContent เท่านั้น",
+            "ถ้าไม่มี guardContent เลย จะตรวจทุกข้อความใน messages",
+            "system prompt จะไม่ถูกตรวจ จนกว่าจะใส่ guardContent ใน system",
             "สิทธิ์ที่ต้องมีเพิ่ม: `bedrock:ApplyGuardrail` บน guardrail นั้น",
             "**trace** เปิดไว้เพื่อดูว่าตัวไหนบล็อก"
           ]
@@ -279,7 +292,8 @@ const topic: Topic = {
           "type": "bulletList",
           "items": [
             "ปัจจุบันโมเดลส่วนใหญ่ **เปิดให้ใช้เองตอนเรียกครั้งแรก** ไม่ต้องกดขอหน้า console (ยกเว้น GovCloud)",
-            "โมเดลของผู้ให้บริการภายนอกที่ขายผ่าน AWS Marketplace จะ subscribe ให้อัตโนมัติตอนเรียกครั้งแรก ตัวที่เรียกต้องมี `aws-marketplace:Subscribe`, `aws-marketplace:Unsubscribe`, `aws-marketplace:ViewSubscriptions` (ต้องใช้เฉพาะครั้งแรกของ account)",
+            "โมเดลของผู้ให้บริการภายนอกที่ขายผ่าน AWS Marketplace จะ subscribe ให้อัตโนมัติตอนเรียกครั้งแรก",
+            "ตัวที่เรียกต้องมี `aws-marketplace:Subscribe`, `aws-marketplace:Unsubscribe`, `aws-marketplace:ViewSubscriptions` (ต้องใช้เฉพาะครั้งแรกของ account)",
             "Anthropic รุ่นก่อน Claude Opus 4.7 ต้องกรอก **use case form** (First Time Use) ก่อนเรียก ทำครั้งเดียวต่อ account หรือที่ management account ของ organization",
             "ระหว่างตั้งค่า อาจได้ `AccessDeniedException` ชั่วคราวได้"
           ]
@@ -468,7 +482,7 @@ const topic: Topic = {
           "type": "callout",
           "variant": "tip",
           "title": "Tips สำหรับการสอบ",
-          "body": "\"ต้องพิสูจน์ว่าใครถามอะไร\" = invocation logging · \"ใครเรียก API\" = CloudTrail · \"ช้า/ถูก throttle\" = CloudWatch metrics · \"PII โผล่ใน log\" = data protection policy (KMS ไม่ได้ mask ให้ คนที่ถอดรหัสได้ก็ยังเห็นข้อความจริง)"
+          "body": "\"ต้องพิสูจน์ว่าใครถามอะไร\" = invocation logging · \"ใครเรียก API\" = CloudTrail · \"ช้า/ถูก throttle\" = CloudWatch metrics · \"PII โผล่ใน log\" = data protection policy · KMS ไม่ได้ mask ให้ คนที่ถอดรหัสได้ก็ยังเห็นข้อความจริง"
         }
       ]
     },
@@ -479,7 +493,16 @@ const topic: Topic = {
       "blocks": [
         {
           "type": "paragraph",
-          "text": "**Knowledge Bases for Amazon Bedrock** คือฟีเจอร์ managed ที่ช่วยให้โมเดลตอบจาก **เอกสารของเราเอง** โดย Bedrock ดูแลขั้นตอนเตรียมข้อมูล (แบ่งเอกสาร, แปลงเป็น embedding, เก็บลง vector store) และขั้นตอนค้นหาให้ เราแค่ต่อ data source และเรียก API นี่คือการ \"ใช้\" ฟีเจอร์ ไม่ใช่การออกแบบ RAG"
+          "text": "**Knowledge Bases for Amazon Bedrock** คือฟีเจอร์ managed ที่ช่วยให้โมเดลตอบจาก **เอกสารของเราเอง**"
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            "Bedrock ดูแลขั้นตอนเตรียมข้อมูลให้: แบ่งเอกสาร, แปลงเป็น embedding (ตัวเลขแทนความหมาย), เก็บลง vector store",
+            "Bedrock ดูแลขั้นตอนค้นหาให้ด้วย",
+            "เราแค่ต่อ data source และเรียก API",
+            "นี่คือการ \"ใช้\" ฟีเจอร์ ไม่ใช่การออกแบบ RAG"
+          ]
         },
         {
           "type": "comparison",
@@ -615,7 +638,15 @@ const topic: Topic = {
         },
         {
           "type": "paragraph",
-          "text": "ถ้า agent เรียก tool ด้วย IAM role เดียว ทุกผู้ใช้จะมีสิทธิ์เท่ากัน IAM บอกไม่ได้ว่า \"เห็นเฉพาะแถวของผู้ใช้ที่ login\" ผลคือผู้ใช้ A อาจได้ข้อมูลของผู้ใช้ B ทางแก้คือ **ส่งตัวตนของผู้ใช้ไปกับทุก tool call** แล้วจำกัด query ด้วยตัวตนนั้น"
+          "text": "ถ้า agent เรียก tool ด้วย IAM role เดียว ทุกผู้ใช้จะมีสิทธิ์เท่ากัน"
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            "IAM บอกไม่ได้ว่า \"เห็นเฉพาะแถวของผู้ใช้ที่ login\"",
+            "ผลคือผู้ใช้ A อาจได้ข้อมูลของผู้ใช้ B",
+            "ทางแก้: **ส่งตัวตนของผู้ใช้ไปกับทุก tool call** แล้วจำกัด query ด้วยตัวตนนั้น"
+          ]
         },
         {
           "type": "heading",
@@ -677,7 +708,16 @@ const topic: Topic = {
         },
         {
           "type": "paragraph",
-          "text": "การกระทำเสี่ยง เช่น คืนเงินหรือลบข้อมูล ควรให้คนอนุมัติก่อน รูปแบบที่ใช้กัน: agent **หยุด** และส่ง tool call ที่รออยู่กลับไปยังแอป แอปแสดงการกระทำที่แน่นอนให้คนดู แล้วส่ง Approve หรือ Reject กลับ tool แบบอ่านอย่างเดียวยังทำงานอัตโนมัติได้ ขั้นตอนอนุมัติต้องอยู่ใน **โค้ดของ agent/แอป** ไม่ใช่แค่เขียนใน prompt เพราะ prompt บังคับไม่ได้"
+          "text": "การกระทำเสี่ยง เช่น คืนเงินหรือลบข้อมูล ควรให้คนอนุมัติก่อน รูปแบบที่ใช้กันมีดังนี้"
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            "agent **หยุด** และส่ง tool call ที่รออยู่กลับไปยังแอป",
+            "แอปแสดงการกระทำที่แน่นอนให้คนดู แล้วส่ง Approve หรือ Reject กลับ",
+            "tool แบบอ่านอย่างเดียวยังทำงานอัตโนมัติได้",
+            "ขั้นตอนอนุมัติต้องอยู่ใน **โค้ดของ agent/แอป** ไม่ใช่แค่เขียนใน prompt เพราะ prompt บังคับไม่ได้"
+          ]
         },
         {
           "type": "callout",

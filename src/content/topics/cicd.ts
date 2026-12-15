@@ -17,12 +17,19 @@ const topic: Topic = {
       "blocks": [
         {
           "type": "paragraph",
-          "text": "**CI/CD** คือแนวคิดที่ทำให้การ build, test, และ deploy โค้ดเป็นแบบอัตโนมัติ เพื่อปล่อยซอฟต์แวร์ได้บ่อยและปลอดภัยขึ้น ก่อนจะเข้าบริการแต่ละตัวของ AWS ต้องแยกให้ออกว่า **CI**, **Continuous Delivery**, และ **Continuous Deployment** ต่างกันตรงไหน เพราะข้อสอบชอบถามเชิงนิยาม"
+          "text": "**CI/CD** คือแนวคิดที่ทำให้การ build, test, และ deploy โค้ดเป็นแบบอัตโนมัติ เพื่อปล่อยซอฟต์แวร์ได้บ่อยและปลอดภัยขึ้น"
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            "**จำไว้สอบ:** ก่อนเข้าบริการแต่ละตัวของ AWS ต้องแยกให้ออกว่า **CI**, **Continuous Delivery**, และ **Continuous Deployment** ต่างกันตรงไหน",
+            "ข้อสอบชอบถามเชิงนิยาม"
+          ]
         },
         {
           "type": "subCard",
           "title": "Continuous Integration (CI)",
-          "desc": "นักพัฒนา push โค้ดเข้า code repository (เช่น CodeCommit/GitHub) บ่อยๆ จากนั้น build server (เช่น **CodeBuild**) จะ build + test โค้ดอัตโนมัติ แล้วรายงานผล feedback กลับให้เร็ว เป้าหมายคือ หา bug เร็ว, release เร็ว, deliver บ่อย"
+          "desc": "นักพัฒนา push โค้ดเข้า code repository (เช่น CodeCommit/GitHub) บ่อยๆ แล้ว build server (เช่น **CodeBuild**) build + test โค้ดอัตโนมัติ และรายงานผล feedback กลับให้เร็ว. เป้าหมาย: หา bug เร็ว, release เร็ว, deliver บ่อย"
         },
         {
           "type": "subCard",
@@ -89,7 +96,15 @@ const topic: Topic = {
       "blocks": [
         {
           "type": "paragraph",
-          "text": "**CodeCommit** เป็น Git repository ที่ AWS ดูแลให้ (managed) — เป็น private repo, ใช้สิทธิ์ผ่าน IAM และเข้ารหัสด้วย KMS ให้อัตโนมัติ. ไม่ต้องจำตัวเลข size limit ของ repo. สิ่งที่ออกสอบจริงคือ **การ authenticate** และ **notifications**"
+          "text": "**CodeCommit** เป็น Git repository ที่ AWS ดูแลให้ (managed)"
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            "เป็น private repo, ใช้สิทธิ์ผ่าน IAM และเข้ารหัสด้วย KMS ให้อัตโนมัติ",
+            "ไม่ต้องจำตัวเลข size limit ของ repo",
+            "**จำไว้สอบ:** สิ่งที่ออกสอบจริงคือ **การ authenticate** และ **notifications**"
+          ]
         },
         {
           "type": "heading",
@@ -134,7 +149,16 @@ const topic: Topic = {
           "type": "callout",
           "variant": "note",
           "title": "สถานะ CodeCommit และ CodeConnections",
-          "body": "**กรกฎาคม 2024** AWS ปิด CodeCommit สำหรับ **ลูกค้าใหม่** (สร้าง repo ใหม่ไม่ได้ถ้าไม่เคยใช้มาก่อน) ส่วน **ลูกค้าเดิมยังใช้งานได้ตามปกติ** ต่อมาเมื่อ **24 พฤศจิกายน 2025** AWS ประกาศให้ CodeCommit **กลับมาเป็น General Availability** และเปิดรับลูกค้าใหม่อีกครั้ง. ในทางปฏิบัติ source ที่พบบ่อยของ CodePipeline คือ **GitHub / GitLab / Bitbucket** ที่เชื่อมผ่าน **AWS CodeConnections** (เดิมชื่อ **CodeStar Connections** — resource เก่าที่ใช้ namespace `codestar-connections` ยังใช้ได้) ซึ่งเป็น resource ที่มี ARN ใช้ร่วมกับ CodePipeline/CodeBuild/CodeDeploy ได้โดยไม่ต้องเก็บ token เอง. เนื้อหา CodeCommit (authentication, IAM, notifications) ยังอยู่ในขอบเขต DVA-C02"
+          "body": "**สถานะปัจจุบัน:** CodeCommit กลับมาเป็น **General Availability** และเปิดรับลูกค้าใหม่แล้ว (ประกาศเมื่อ **24 พฤศจิกายน 2025**). เนื้อหา CodeCommit (authentication, IAM, notifications) ยังอยู่ในขอบเขต DVA-C03"
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            "**ที่ใช้จริงบ่อย:** source ของ CodePipeline มักเป็น **GitHub / GitLab / Bitbucket** ที่เชื่อมผ่าน **AWS CodeConnections** (ตัวกลางเชื่อม repo ภายนอก)",
+            "CodeConnections เป็น resource ที่มี ARN ใช้ร่วมกับ CodePipeline/CodeBuild/CodeDeploy ได้ โดยไม่ต้องเก็บ token เอง",
+            "ชื่อเดิมคือ **CodeStar Connections** — resource เก่าที่ใช้ namespace `codestar-connections` ยังใช้ได้",
+            "**ประวัติ:** **กรกฎาคม 2024** AWS ปิด CodeCommit สำหรับ **ลูกค้าใหม่** (สร้าง repo ใหม่ไม่ได้ถ้าไม่เคยใช้มาก่อน) ส่วน **ลูกค้าเดิมยังใช้งานได้ตามปกติ**"
+          ]
         }
       ]
     },
@@ -145,7 +169,14 @@ const topic: Topic = {
       "blocks": [
         {
           "type": "paragraph",
-          "text": "**CodePipeline** คือเครื่องมือที่ร้อยขั้นตอน CI/CD ให้ทำงานต่อกันเป็นสายพาน (orchestrate) และดูเป็นภาพได้: **Source → Build → Test → Deploy** (เพิ่ม stage อื่นเองได้). ทำหน้าที่เชื่อม CodeCommit, CodeBuild, CodeDeploy เข้าด้วยกัน"
+          "text": "**CodePipeline** คือเครื่องมือที่ร้อยขั้นตอน CI/CD ให้ทำงานต่อกันเป็นสายพาน (orchestrate) และดูเป็นภาพได้"
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            "ลำดับหลัก: **Source → Build → Test → Deploy** (เพิ่ม stage อื่นเองได้)",
+            "ทำหน้าที่เชื่อม CodeCommit, CodeBuild, CodeDeploy เข้าด้วยกัน"
+          ]
         },
         {
           "type": "heading",
@@ -163,8 +194,15 @@ const topic: Topic = {
         {
           "type": "callout",
           "variant": "warn",
-          "body": "ถ้า pipeline ทำงาน fail ให้ตรวจ CloudWatch Events/EventBridge และ IAM Role/Service Role ของ CodePipeline ก่อน. ถ้า stage ไม่ trigger เมื่อ push code คำตอบมักเป็น EventBridge rule (ไม่ใช่ periodic polling). ปัญหา 'pipeline ทำไม่ได้บาง action' มักเป็น permission ใน service role",
+          "body": "**แก้ปัญหา pipeline:** ถ้า pipeline ทำงาน fail ให้ตรวจ CloudWatch Events/EventBridge และ IAM Role/Service Role ของ CodePipeline ก่อน",
           "title": "กับดักข้อสอบ: pipeline หยุดที่ stage หนึ่ง"
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            "stage ไม่ trigger เมื่อ push code: คำตอบมักเป็น EventBridge rule (ไม่ใช่ periodic polling)",
+            "pipeline ทำบาง action ไม่ได้: มักเป็น permission ใน service role"
+          ]
         },
         {
           "type": "callout",
@@ -199,7 +237,11 @@ const topic: Topic = {
             "ชื่อ branch ใช้ wildcard ได้ เช่น `release/*` หรือ `v*` — filter เดียวครอบคลุม v1, v2, v3.1 ได้หมด",
             "**file path filter** เป็นเงื่อนไขเพิ่มจาก branch filter: ต้องตรง **ทั้งคู่** pipeline ถึงเริ่ม. ตัวอย่าง: filter `main` + `src/**` — push `src/app.js` เข้า main = รัน, แต่ push `docs/guide.md` เข้า main = ไม่รัน",
             "ถ้า exclude กับ include ตรงพร้อมกัน **exclude ชนะ**",
-            "**Execution mode** คือสิ่งที่เกิดเมื่อมี run ใหม่เข้ามาขณะ stage ยังไม่ว่าง: **SUPERSEDED** (default) = run ใหม่สุดที่รอแทนที่ run ที่รออยู่ | **QUEUED** = เข้าคิวรันตามลำดับ | **PARALLEL** = รันพร้อมกันทุก run. **QUEUED และ PARALLEL ต้องใช้ pipeline V2**"
+            "**Execution mode** คือสิ่งที่เกิดเมื่อมี run ใหม่เข้ามาขณะ stage ยังไม่ว่าง มี 3 แบบ:",
+            "**SUPERSEDED** (default) = run ใหม่สุดที่รอแทนที่ run ที่รออยู่",
+            "**QUEUED** = เข้าคิวรันตามลำดับ",
+            "**PARALLEL** = รันพร้อมกันทุก run",
+            "**QUEUED และ PARALLEL ต้องใช้ pipeline V2**"
           ]
         },
         {
@@ -235,7 +277,15 @@ const topic: Topic = {
       "blocks": [
         {
           "type": "paragraph",
-          "text": "**CodeBuild** เป็น build service ที่ AWS ดูแลให้ — compile โค้ด, รัน test, สร้าง artifacts. ไม่ต้องดูแล build server เอง และจ่ายตามนาทีที่ใช้. Source มาจาก CodeCommit/S3/GitHub/Bitbucket. คำสั่ง build เขียนไว้ในไฟล์ **buildspec.yml** ที่ **root ของ source code** (หรือใส่ inline ใน console ก็ได้)"
+          "text": "**CodeBuild** เป็น build service ที่ AWS ดูแลให้ — compile โค้ด, รัน test, สร้าง artifacts"
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            "ไม่ต้องดูแล build server เอง และจ่ายตามนาทีที่ใช้",
+            "Source มาจาก CodeCommit/S3/GitHub/Bitbucket",
+            "คำสั่ง build เขียนไว้ในไฟล์ **buildspec.yml** ที่ **root ของ source code** (หรือใส่ inline ใน console ก็ได้)"
+          ]
         },
         {
           "type": "heading",
@@ -280,7 +330,9 @@ const topic: Topic = {
             "**Local Build** — ทำได้โดยติดตั้ง **CodeBuild Agent** บนเครื่อง (รันใน Docker) เพื่อ debug buildspec ลึกๆ ก่อน push",
             "CodeBuild สามารถรันใน **VPC** เพื่อเข้าถึง resource ส่วนตัว (RDS, ElastiCache, internal service)",
             "Caching เก็บได้ที่ **S3** (เช่น dependencies) หรือ **local cache** เพื่อลดเวลา build",
-            "**S3 cache**: เก็บชุดเดียว ทุก build ใช้ร่วมกันได้ (กำหนด path ใน `cache` ของ buildspec) | **Local cache**: เก็บบนเครื่อง build เครื่องเดียว ไม่แชร์ข้ามเครื่อง มี 3 mode คือ source cache, Docker layer cache, custom cache. หนึ่ง project เลือกใช้ cache ได้ **ชนิดเดียว** (S3 หรือ local)",
+            "**S3 cache**: เก็บชุดเดียว ทุก build ใช้ร่วมกันได้ (กำหนด path ใน `cache` ของ buildspec)",
+            "**Local cache**: เก็บบนเครื่อง build เครื่องเดียว ไม่แชร์ข้ามเครื่อง มี 3 mode คือ source cache, Docker layer cache, custom cache",
+            "หนึ่ง project เลือกใช้ cache ได้ **ชนิดเดียว** (S3 หรือ local)",
             "Build environment เป็น Docker — ใช้ image ของ AWS หรือ custom image ของเราเองจาก ECR ได้"
           ]
         },
@@ -317,7 +369,9 @@ const topic: Topic = {
         {
           "type": "bulletList",
           "items": [
-            "**CodeBuild ใน VPC**: default build รัน **นอก VPC** จึงเข้า RDS/ElastiCache ใน private subnet ไม่ได้. ต้องตั้ง VPC config (VPC, subnet, security group) และเลือก **private subnet** ที่มี **NAT gateway** เพื่อให้ build ออก internet ได้ (internet gateway ใช้แทน NAT ไม่ได้)",
+            "**CodeBuild ใน VPC**: default build รัน **นอก VPC** จึงเข้า RDS/ElastiCache ใน private subnet ไม่ได้",
+            "วิธีแก้: ตั้ง VPC config (VPC, subnet, security group)",
+            "เลือก **private subnet** ที่มี **NAT gateway** เพื่อให้ build ออก internet ได้ (internet gateway ใช้แทน NAT ไม่ได้)",
             "ถ้าไม่อยากให้ traffic ออก internet ใช้ **interface VPC endpoint (AWS PrivateLink)** ของ CodeBuild ได้",
             "**Logs**: ส่งไป **CloudWatch Logs** และ/หรือ **S3**",
             "**Artifacts** ใน S3 เข้ารหัสด้วย **KMS**",
@@ -333,7 +387,14 @@ const topic: Topic = {
       "blocks": [
         {
           "type": "paragraph",
-          "text": "**CodeDeploy** deploy application ให้อัตโนมัติไปยัง **EC2, on-premises, AWS Lambda และ ECS**. EC2/on-prem ต้องติดตั้ง **CodeDeploy Agent** (Lambda/ECS ไม่ต้อง). ไฟล์ที่บอกว่าจะ deploy อย่างไรคือ **appspec.yml** ซึ่งเนื้อหาต่างกันตามชนิด compute"
+          "text": "**CodeDeploy** deploy application ให้อัตโนมัติไปยัง **EC2, on-premises, AWS Lambda และ ECS**"
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            "EC2/on-prem ต้องติดตั้ง **CodeDeploy Agent** (Lambda/ECS ไม่ต้อง)",
+            "ไฟล์ที่บอกว่าจะ deploy อย่างไรคือ **appspec.yml** ซึ่งเนื้อหาต่างกันตามชนิด compute"
+          ]
         },
         {
           "type": "heading",
@@ -387,8 +448,17 @@ const topic: Topic = {
         {
           "type": "callout",
           "variant": "note",
-          "body": "appspec.yml ของ Lambda/ECS ระบุ resource (function หรือ task definition) และ hooks คนละชุดกับ EC2. Lambda มี BeforeAllowTraffic และ AfterAllowTraffic. ECS มี BeforeInstall, AfterInstall, AfterAllowTestTraffic, BeforeAllowTraffic, AfterAllowTraffic. hooks ของ EC2 (เช่น ApplicationStart) ใช้กับ Lambda/ECS ไม่ได้. hook ของ Lambda/ECS คือ **Lambda function** ที่ถูกเรียกครั้งเดียวต่อ deployment (ใช้ตรวจ health แล้ว fail เพื่อ rollback ได้)",
+          "body": "appspec.yml ของ Lambda/ECS ระบุ resource (function หรือ task definition) และ hooks คนละชุดกับ EC2",
           "title": "appspec สำหรับ Lambda / ECS"
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            "**Lambda** มี BeforeAllowTraffic และ AfterAllowTraffic",
+            "**ECS** มี BeforeInstall, AfterInstall, AfterAllowTestTraffic, BeforeAllowTraffic, AfterAllowTraffic",
+            "hooks ของ EC2 (เช่น ApplicationStart) ใช้กับ Lambda/ECS ไม่ได้",
+            "hook ของ Lambda/ECS คือ **Lambda function** ที่ถูกเรียกครั้งเดียวต่อ deployment (ใช้ตรวจ health แล้ว fail เพื่อ rollback ได้)"
+          ]
         },
         {
           "type": "bulletList",
@@ -396,7 +466,9 @@ const topic: Topic = {
             "**EC2/on-prem**: ไฟล์ต้องชื่อ **`appspec.yml`** (YAML) และอยู่ที่ **root ของ revision/source** ไม่เช่นนั้น deployment fail. ใช้ section `files` + `hooks`",
             "**Lambda/ECS**: ใช้ YAML หรือ JSON ก็ได้ ใช้ section `Resources` + `Hooks`",
             "**On-premises**: ต้องลง CodeDeploy agent และ **register instance** ด้วย `aws deploy register-on-premises-instance`",
-            "**Deployment group** = เป้าหมายที่จะ deploy + วิธี deploy (service role, deployment configuration, load balancer, alarm + auto rollback). เลือกเป้าหมายด้วย **tag** ของ EC2 หรือ Auto Scaling group ได้. หนึ่ง application มีได้หลาย group เช่น dev, prod"
+            "**Deployment group** = เป้าหมายที่จะ deploy + วิธี deploy (service role, deployment configuration, load balancer, alarm + auto rollback)",
+            "เลือกเป้าหมายด้วย **tag** ของ EC2 หรือ Auto Scaling group ได้",
+            "หนึ่ง application มีได้หลาย group เช่น dev, prod"
           ]
         },
         {
@@ -423,8 +495,15 @@ const topic: Topic = {
         {
           "type": "callout",
           "variant": "tip",
-          "body": "Canary/Linear ใช้กับ Lambda และ ECS (traffic shifting). HalfAtATime/OneAtATime/AllAtOnce ใช้กับ EC2/On-prem. ถ้าโจทย์ถามว่า script ตรวจ health หลัง deploy ใส่ที่ hook ไหน = ValidateService. ถ้า backup ก่อนติดตั้ง = BeforeInstall",
+          "body": "**จำไว้สอบ:** Canary/Linear ใช้กับ Lambda และ ECS (traffic shifting). HalfAtATime/OneAtATime/AllAtOnce ใช้กับ EC2/On-prem",
           "title": "Tips สำหรับการสอบ"
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            "โจทย์ถามว่า script ตรวจ health หลัง deploy ใส่ที่ hook ไหน = ValidateService",
+            "โจทย์ถามว่า backup ก่อนติดตั้ง = BeforeInstall"
+          ]
         }
       ]
     },
@@ -439,7 +518,16 @@ const topic: Topic = {
         },
         {
           "type": "paragraph",
-          "text": "ลำดับ hooks สำคัญมาก: **ApplicationStop → DownloadBundle → BeforeInstall → Install → AfterInstall → ApplicationStart → ValidateService**. หมายเหตุ: **DownloadBundle** และ **Install** เป็น step ที่ CodeDeploy agent ทำเอง เราเขียน script ใส่ hooks อื่นได้. ถ้ามี Load Balancer จะมี hook เพิ่ม: **BeforeBlockTraffic / BlockTraffic / AfterBlockTraffic** (ถอด instance ออกจาก LB ก่อน deploy) และ **BeforeAllowTraffic / AllowTraffic / AfterAllowTraffic** (ใส่กลับหลัง deploy) — โดย **BlockTraffic และ AllowTraffic** agent ทำเอง ใส่ script ไม่ได้"
+          "text": "ลำดับ hooks สำคัญมาก: **ApplicationStop → DownloadBundle → BeforeInstall → Install → AfterInstall → ApplicationStart → ValidateService**"
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            "**DownloadBundle** และ **Install** เป็น step ที่ CodeDeploy agent ทำเอง เราเขียน script ใส่ hooks อื่นได้",
+            "ถ้ามี Load Balancer จะมี hook เพิ่มสำหรับถอด instance ออกจาก LB ก่อน deploy: **BeforeBlockTraffic / BlockTraffic / AfterBlockTraffic**",
+            "และ hook สำหรับใส่กลับหลัง deploy: **BeforeAllowTraffic / AllowTraffic / AfterAllowTraffic**",
+            "**BlockTraffic และ AllowTraffic** agent ทำเอง ใส่ script ไม่ได้"
+          ]
         },
         {
           "type": "bulletList",
@@ -490,7 +578,14 @@ const topic: Topic = {
       "blocks": [
         {
           "type": "paragraph",
-          "text": "**CodeArtifact** เป็น artifact/package repository แบบ managed สำหรับเก็บและแชร์ **software dependencies** ทำงานร่วมกับ package manager มาตรฐาน: **npm, Maven/Gradle, pip, NuGet, yarn, twine** ฯลฯ ช่วยให้ทีมไม่ต้องตั้ง Nexus/Artifactory เอง"
+          "text": "**CodeArtifact** เป็น artifact/package repository แบบ managed สำหรับเก็บและแชร์ **software dependencies**"
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            "ทำงานร่วมกับ package manager มาตรฐาน: **npm, Maven/Gradle, pip, NuGet, yarn, twine** ฯลฯ",
+            "ช่วยให้ทีมไม่ต้องตั้ง Nexus/Artifactory เอง"
+          ]
         },
         {
           "type": "bulletList",

@@ -31,7 +31,7 @@ export async function generateMetadata({
   const topic = getTopic(slug);
   if (!topic) return {};
   return {
-    title: `${topic.no} · ${topic.title} — AWS DVA-C02`,
+    title: `${topic.no} · ${topic.title} — AWS DVA-C03`,
     description: topic.summary,
   };
 }

@@ -4,7 +4,7 @@ const topic: Topic = {
   "slug": "route53",
   "no": "06",
   "title": "Route 53",
-  "subtitle": "เจาะลึก DNS, Hosted Zones, Records, Routing Policies และ Health Checks สำหรับสอบ DVA-C02",
+  "subtitle": "เจาะลึก DNS, Hosted Zones, Records, Routing Policies และ Health Checks สำหรับสอบ DVA-C03",
   "category": "networking",
   "icon": "Globe",
   "summary": "Route 53 คือ managed authoritative DNS และ domain registrar ของ AWS ที่ให้ 100% SLA บทนี้ปูพื้นฐาน DNS แล้วเจาะลึกหัวข้อที่ออกสอบบ่อย ได้แก่ Public vs Private Hosted Zones, record types, ความต่างระหว่าง Alias vs CNAME (จุดออกสอบสำคัญ), TTL, Routing Policies ทั้ง 8 แบบพร้อมสถานการณ์ที่ควรเลือกใช้แต่ละแบบ และ Health Checks 3 ประเภทที่ใช้คู่กับ Failover",
@@ -17,7 +17,15 @@ const topic: Topic = {
       "blocks": [
         {
           "type": "paragraph",
-          "text": "**DNS (Domain Name System)** คือระบบที่แปลงชื่อที่คนอ่านง่าย (เช่น www.google.com) เป็น IP address ที่เครื่องใช้ (เช่น 172.217.18.36) เปรียบเหมือนสมุดโทรศัพท์ของอินเทอร์เน็ต ชื่อใน DNS เรียงเป็นชั้น (hierarchical) เริ่มจาก root ลงมา"
+          "text": "**DNS (Domain Name System)** คือระบบที่แปลงชื่อที่คนอ่านง่ายเป็น IP address ที่เครื่องใช้"
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            "ตัวอย่าง: www.google.com เป็น 172.217.18.36",
+            "เปรียบเหมือนสมุดโทรศัพท์ของอินเทอร์เน็ต",
+            "ชื่อใน DNS เรียงเป็นชั้น (hierarchical) เริ่มจาก root ลงมา"
+          ]
         },
         {
           "type": "heading",
@@ -155,7 +163,7 @@ const topic: Topic = {
         {
           "type": "callout",
           "variant": "warn",
-          "body": "CNAME ไม่สามารถสร้างบน top node ของ DNS namespace (zone apex / root domain) ได้ เช่น สร้าง CNAME สำหรับ example.com ไม่ได้ แต่สร้างสำหรับ www.example.com ได้ ถ้าโจทย์ต้องการชี้ root domain ไปยัง AWS resource ต้องใช้ Alias",
+          "body": "CNAME สร้างบน top node ของ DNS namespace (zone apex / root domain) ไม่ได้ เช่น สร้าง CNAME สำหรับ example.com ไม่ได้ แต่สร้างสำหรับ www.example.com ได้. ถ้าโจทย์ต้องการชี้ root domain ไปยัง AWS resource -> ต้องใช้ Alias",
           "title": "กับดักข้อสอบ: CNAME กับ root domain"
         }
       ]
@@ -197,7 +205,7 @@ const topic: Topic = {
         {
           "type": "callout",
           "variant": "tip",
-          "body": "แนวปฏิบัติที่ดีคือลด TTL ลงล่วงหน้า (เช่นเป็น 60s) ก่อนวางแผนเปลี่ยน record เพื่อให้ client cache ข้อมูลเก่าสั้นที่สุด เมื่อเปลี่ยนเสร็จค่อยปรับ TTL กลับขึ้นได้ สำหรับ Alias records ไม่ต้องตั้ง TTL เพราะ Route 53 จัดการให้",
+          "body": "แนวปฏิบัติที่ดี: ลด TTL ลงล่วงหน้า (เช่นเป็น 60s) ก่อนวางแผนเปลี่ยน record เพื่อให้ client cache ข้อมูลเก่าสั้นที่สุด. เมื่อเปลี่ยนเสร็จค่อยปรับ TTL กลับขึ้นได้. สำหรับ Alias records ไม่ต้องตั้ง TTL เพราะ Route 53 จัดการให้",
           "title": "Tip: ลด TTL ก่อนเปลี่ยน record"
         }
       ]
@@ -299,7 +307,7 @@ const topic: Topic = {
         {
           "type": "subCard",
           "title": "2. Weighted",
-          "desc": "กำหนด **สัดส่วน** ของ requests ไปแต่ละ resource ด้วยค่า weight (เป็นค่าเปรียบเทียบ ไม่ต้องรวมเป็น 100) เช่น weight 70 กับ 30 = ส่ง 70% และ 30% ใช้กับ A/B testing, canary deployment, กระจายระหว่าง regions รองรับ Health Checks ถ้า weight=0 จะไม่ส่ง traffic ไปที่นั้น"
+          "desc": "**คืออะไร:** กำหนด **สัดส่วน** ของ requests ไปแต่ละ resource ด้วยค่า weight (เป็นค่าเปรียบเทียบ ไม่ต้องรวมเป็น 100) เช่น weight 70 กับ 30 = ส่ง 70% และ 30%. **ใช้เมื่อ:** A/B testing, canary deployment, กระจายระหว่าง regions. **จำไว้สอบ:** รองรับ Health Checks และ weight=0 จะไม่ส่ง traffic ไปที่นั้น"
         },
         {
           "type": "subCard",
@@ -334,7 +342,7 @@ const topic: Topic = {
         {
           "type": "callout",
           "variant": "tip",
-          "body": "% หรือ A/B test = Weighted, performance/response time = Latency-based, DR/disaster recovery = Failover, ตาม country/continent = Geolocation, ขยาย/ย่อพื้นที่ด้วย bias = Geoproximity, client-side LB หลาย record = Multi-Value Answer",
+          "body": "% หรือ A/B test = Weighted. performance/response time = Latency-based. DR/disaster recovery = Failover. ตาม country/continent = Geolocation. ขยาย/ย่อพื้นที่ด้วย bias = Geoproximity. client-side LB หลาย record = Multi-Value Answer",
           "title": "Tip สอบ: จับคู่ keyword กับ policy"
         }
       ]
@@ -379,7 +387,7 @@ const topic: Topic = {
         {
           "type": "subCard",
           "title": "1. Monitor an Endpoint",
-          "desc": "ตรวจ application/server/AWS resource ผ่าน endpoint โดยมี health checkers ~15 ตัวจากทั่วโลกส่ง request ไปตรวจ ถ้ามากกว่า 18% ของ checker รายงานว่า healthy ถือว่า Healthy รองรับ HTTP/HTTPS/TCP ตั้ง threshold ได้ (default = 3) และ **endpoint ต้องตอบ status code 2xx/3xx**"
+          "desc": "**คืออะไร:** ตรวจ application/server/AWS resource ผ่าน endpoint โดยมี health checkers ~15 ตัวจากทั่วโลกส่ง request ไปตรวจ. **เกณฑ์:** ถ้ามากกว่า 18% ของ checker รายงานว่า healthy ถือว่า Healthy. รองรับ HTTP/HTTPS/TCP และตั้ง threshold ได้ (default = 3). **จำไว้สอบ:** **endpoint ต้องตอบ status code 2xx/3xx**"
         },
         {
           "type": "subCard",
