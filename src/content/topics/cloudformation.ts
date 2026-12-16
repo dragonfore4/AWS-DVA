@@ -625,7 +625,7 @@ const topic: Topic = {
     {
       "id": "deletion-policy",
       "no": "13",
-      "title": "DeletionPolicy, UpdateReplacePolicy และ DependsOn",
+      "title": "DeletionPolicy, UpdateReplacePolicy, UpdatePolicy, CreationPolicy และ DependsOn",
       "blocks": [
         {
           "type": "paragraph",
@@ -670,6 +670,63 @@ const topic: Topic = {
           "variant": "warn",
           "body": "**S3 bucket ที่ยังมี object** จะลบไม่ได้แม้ DeletionPolicy เป็น Delete (ต้อง empty ก่อน) · **Snapshot** ใช้ได้เฉพาะ resource ที่รองรับ snapshot (RDS, EBS Volume, ElastiCache cluster, Redshift, Neptune, DocumentDB) ไม่ใช่ทุก resource",
           "title": "กับดักข้อสอบ: S3 และ Snapshot"
+        },
+        {
+          "type": "heading",
+          "text": "UpdatePolicy: ควบคุมวิธี update ของ resource"
+        },
+        {
+          "type": "paragraph",
+          "text": "**UpdatePolicy** บอก CloudFormation ว่าจะ **update resource บางชนิดอย่างไร** (ไม่ใช่เรื่องลบหรือ replace แบบ 2 ตัวบน) ใช้กับ resource เฉพาะ เช่น Auto Scaling group และ Lambda alias"
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            "**AutoScalingRollingUpdate** — ทยอยเปลี่ยน **instance** ใน Auto Scaling group ทีละชุด (ไม่ replace ทั้ง group)",
+            "**AutoScalingReplacingUpdate** — สร้าง **Auto Scaling group ใหม่ทั้งตัว** พร้อม instance ใหม่ ถ้าล้มเหลวจะ rollback กลับไปใช้ group เดิม (ต้องมี EC2 capacity พอสำหรับทั้ง group เก่าและใหม่)",
+            "**AutoScalingScheduledAction**, **AutoScalingInstanceRefresh** — policy อื่นของ Auto Scaling group",
+            "**CodeDeployLambdaAliasUpdate** — ใช้กับ Lambda alias",
+            "ยังมีของ ElastiCache/OpenSearch (`UseOnlineResharding`, `EnableVersionUpgrade`) และ AppStream fleet อีกด้วย"
+          ]
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            "ค่าที่ตั้งใน **AutoScalingRollingUpdate**: `MaxBatchSize` (เปลี่ยนพร้อมกันได้กี่ instance, default **1**, สูงสุด **100**)",
+            "`MinInstancesInService` (จำนวน instance ขั้นต่ำที่ต้องรันอยู่ระหว่าง update) และ `MinSuccessfulInstancesPercent`",
+            "`PauseTime` (รอระหว่างชุด รูปแบบ ISO 8601 เช่น `PT5M`) — ถ้า `WaitOnResourceSignals: true` จะเป็น **timeout รอ signal** (default `PT5M`)",
+            "`SuspendProcesses` (ระงับ process ของ Auto Scaling ระหว่าง update เช่น `AZRebalance`, `ReplaceUnhealthy`)"
+          ]
+        },
+        {
+          "type": "heading",
+          "text": "CreationPolicy: รอ signal ก่อนถือว่าสร้างเสร็จ"
+        },
+        {
+          "type": "paragraph",
+          "text": "**CreationPolicy** ทำให้ resource **ยังไม่เป็น `CREATE_COMPLETE`** จนกว่าจะได้รับ **success signal** ครบตามจำนวน หรือหมดเวลา ใช้เมื่อสร้าง resource แล้วยังต้องรอให้โปรแกรมบนเครื่องติดตั้งเสร็จ"
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            "ส่ง signal ด้วย **`cfn-signal`** (helper script บน instance) หรือ API **`SignalResource`**",
+            "ตั้ง `ResourceSignal`: `Count` (จำนวน signal ที่ต้องได้ default **1**) และ `Timeout` (เวลารอสูงสุด)",
+            "ได้ **failure signal** หรือ **หมดเวลาก่อนได้ signal ครบ** -> การสร้าง resource ล้มเหลว และ stack **rollback**",
+            "ใช้ได้กับ **4 ชนิด resource เท่านั้น**: `AWS::AutoScaling::AutoScalingGroup`, `AWS::EC2::Instance`, `AWS::CloudFormation::WaitCondition` และ `AWS::AppStream::Fleet`",
+            "ทำงานเฉพาะตอน **สร้าง** resource (ไม่ใช่ตอน update)",
+            "กับ Auto Scaling group ใช้ `AutoScalingCreationPolicy.MinSuccessfulInstancesPercent` (0–100, default **100**) กำหนดสัดส่วน instance ที่ต้องส่ง success"
+          ]
+        },
+        {
+          "type": "code",
+          "lang": "yaml",
+          "text": "Resources:\n  WebServer:\n    Type: AWS::EC2::Instance\n    CreationPolicy:\n      ResourceSignal:\n        Count: 1\n        Timeout: PT10M   # รอ signal สูงสุด 10 นาที\n  AppGroup:\n    Type: AWS::AutoScaling::AutoScalingGroup\n    UpdatePolicy:\n      AutoScalingRollingUpdate:\n        MinInstancesInService: 1\n        MaxBatchSize: 2\n        WaitOnResourceSignals: true\n        PauseTime: PT10M"
+        },
+        {
+          "type": "callout",
+          "variant": "tip",
+          "title": "จำ 4 attribute นี้ให้แยก",
+          "body": "**DeletionPolicy** = ตอนลบ | **UpdateReplacePolicy** = ตอน resource ถูก replace | **UpdatePolicy** = วิธี update ASG/Lambda alias | **CreationPolicy** = รอ signal ตอนสร้าง (`cfn-signal`) | โจทย์ \"รอให้ติดตั้งแอปบน EC2 เสร็จก่อนถือว่า stack สร้างเสร็จ\" -> **CreationPolicy** | \"update ASG ทีละ instance ไม่ให้ downtime\" -> **UpdatePolicy (AutoScalingRollingUpdate)**"
         }
       ]
     },

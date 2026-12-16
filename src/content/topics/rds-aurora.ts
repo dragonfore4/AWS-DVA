@@ -322,17 +322,20 @@ const topic: Topic = {
         {
           "type": "callout",
           "variant": "tip",
-          "body": "ข้อดีของ **IAM Database Authentication** มี 3 ข้อ",
+          "body": "ข้อดีของ **IAM Database Authentication** มี 3 ข้อ (ข้อสุดท้ายคือสิ่งที่โจทย์ชอบถาม)",
           "title": "Tip ข้อสอบ: IAM Authentication กับ EC2/Lambda"
         },
         {
           "type": "bulletList",
           "items": [
-            "traffic ระหว่างแอปกับ RDS ถูกเข้ารหัสด้วย SSL",
-            "จัดการ users ที่ IAM จุดเดียว ไม่ต้องกระจาย password หลายที่",
-            "ใช้ **IAM Role** ของ EC2/Lambda เข้า DB ได้ จึงไม่ต้อง hardcode password",
-            "โจทย์มักถามว่า \"จะหลีกเลี่ยงการเก็บ DB password อย่างไร\""
+            "**ข้อ 1:** traffic ระหว่างแอปกับ RDS ถูกเข้ารหัสด้วย SSL",
+            "**ข้อ 2:** จัดการ users ที่ IAM จุดเดียว ไม่ต้องกระจาย password หลายที่",
+            "**ข้อ 3:** ใช้ **IAM Role** ของ EC2/Lambda เข้า DB ได้ จึงไม่ต้อง hardcode password"
           ]
+        },
+        {
+          "type": "paragraph",
+          "text": "**โจทย์มักถามว่า** \"จะหลีกเลี่ยงการเก็บ DB password ในโค้ดอย่างไร\" คำตอบคือ IAM Database Authentication (หรือ Secrets Manager)"
         },
         {
           "type": "callout",
@@ -363,7 +366,11 @@ const topic: Topic = {
         {
           "type": "bulletList",
           "items": [
-            "**Automated backups**: RDS ทำ snapshot รายวัน + เก็บ **transaction log** ไว้ ทำให้ **Point-in-Time Restore** ไปยังเวลาใดก็ได้ภายใน **retention period** (ตั้งได้ **1–35 วัน**, ตั้งเป็น 0 = ปิด)",
+            "**Automated backups**: RDS ทำ 2 อย่างอัตโนมัติ คือ (1) **snapshot เต็มวันละ 1 ครั้ง** และ (2) อัปโหลด **transaction log** (บันทึกทุกการเปลี่ยนแปลงข้อมูล) ไป S3 **ทุก 5 นาที**",
+            "**retention period** = จำนวนวันที่เก็บ backup ไว้ ตั้งได้ **1–35 วัน** (ตั้งเป็น 0 = ปิด automated backups)",
+            "**Point-in-Time Restore (PITR)** = กู้ไปยัง **วินาทีไหนก็ได้** ภายใน retention period (ถึงเวลาล่าสุดที่ `LatestRestorableTime` ซึ่งช้ากว่าปัจจุบันประมาณ 5 นาที)",
+            "**ทำไม snapshot รายวันแต่กู้ได้ทุกเวลา:** RDS หยิบ snapshot ล่าสุดก่อนเวลาที่เลือก แล้ว **เล่น transaction log ซ้ำ** ต่อจากนั้นจนถึงเวลานั้น",
+            "ตัวอย่าง: snapshot ตอน 02:00, ลบตารางผิดตอน 14:37 -> กู้ไปที่ 14:36 ได้ โดยใช้ snapshot 02:00 + log จนถึง 14:36",
             "**Manual snapshot**: สั่งเอง **เก็บได้นานเท่าที่ต้องการ** และไม่ถูกลบเมื่อลบ DB instance",
             "การ restore จะ **สร้าง DB instance ใหม่** ไม่ได้ทับตัวเดิม"
           ]
@@ -383,7 +390,6 @@ const topic: Topic = {
         {
           "type": "bulletList",
           "items": [
-            "RDS อัปโหลด **transaction log ไป S3 ทุก 5 นาที** จึง restore ได้ถึงเวลาล่าสุดที่ `LatestRestorableTime` (ต่างจาก snapshot รายวันอย่างเดียว)",
             "ถ้าอยากให้ **read replica เป็น Multi-AZ ด้วย** เพื่อ DR ก็ทำได้ (replica เป็น Multi-AZ แยกจาก primary)"
           ]
         }
