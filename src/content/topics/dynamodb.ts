@@ -17,14 +17,14 @@ const topic: Topic = {
       "blocks": [
         {
           "type": "paragraph",
-          "text": "**Amazon DynamoDB** คือ database แบบ **NoSQL** ที่เป็น **fully managed** และ **serverless**"
+          "text": "**Amazon DynamoDB** คือ database แบบ **NoSQL** (ไม่ใช้ตารางสัมพันธ์แบบ SQL) ที่เป็น **fully managed** และ **serverless** (AWS ดูแลเครื่องให้ เราไม่ต้องสร้างหรือดูแล server)"
         },
         {
           "type": "bulletList",
           "items": [
             "AWS ดูแลให้ทั้งหมด เราไม่ต้องจัดการ server เอง",
             "scale ได้ระดับใหญ่มาก: millions of requests per second, trillions of rows, 100s of TB storage",
-            "ตอบเร็วสม่ำเสมอ ระดับ **single-digit millisecond**"
+            "ตอบเร็วสม่ำเสมอ ระดับ **single-digit millisecond** (ไม่เกินหลักหน่วยมิลลิวินาที)"
           ]
         },
         {
@@ -36,9 +36,9 @@ const topic: Topic = {
           "items": [
             "**key-value**: ใช้ key หาค่า",
             "**document**: เก็บ JSON ซ้อนกันได้",
-            "ข้อมูลถูก copy ไป **3 Availability Zones (AZ)** อัตโนมัติ จึง **available** และทนทานสูง",
-            "คุมสิทธิ์ด้วย IAM ได้โดยตรง",
-            "มี auto scaling ช่วยคุมต้นทุน"
+            "ข้อมูลถูก copy ไป **3 Availability Zones (AZ = data center คนละกลุ่มใน Region เดียวกัน)** อัตโนมัติ จึง **available** (ใช้งานได้ต่อเนื่อง) และทนทานสูง",
+            "คุมสิทธิ์ด้วย IAM (ระบบจัดการสิทธิ์ของ AWS) ได้โดยตรง",
+            "มี auto scaling (ปรับ capacity ขึ้นลงเองตามโหลด) ช่วยคุมต้นทุน"
           ]
         },
         {
@@ -46,11 +46,15 @@ const topic: Topic = {
           "text": "NoSQL vs SQL Database"
         },
         {
+          "type": "paragraph",
+          "text": "ข้อสอบมักถามว่าเมื่อไหร่ใช้ NoSQL แทน SQL จึงต้องรู้ข้อจำกัดของ NoSQL ที่ส่งผลต่อการออกแบบ"
+        },
+        {
           "type": "bulletList",
           "items": [
-            "**NoSQL** databases ไม่รองรับ **query joins** (หรือรองรับจำกัด) และไม่มีการทำ aggregation แบบ SUM, AVG ฝั่ง database",
-            "NoSQL databases scale แบบ **horizontally** (เพิ่ม node) ต่างจาก SQL ที่มักจะ scale แบบ vertical",
-            "ข้อมูลทุกอย่างที่ query ควรอยู่ใน row/item เดียว (denormalized) เพราะไม่มี join",
+            "**NoSQL** databases ไม่รองรับ **query joins** (การดึงข้อมูลจากหลายตารางมารวมกัน) (หรือรองรับจำกัด) และไม่มีการทำ aggregation แบบ SUM, AVG ฝั่ง database",
+            "NoSQL databases scale แบบ **horizontally** (เพิ่ม node = เพิ่มจำนวนเครื่อง) ต่างจาก SQL ที่มักจะ scale แบบ vertical (ใช้เครื่องใหญ่ขึ้น)",
+            "ข้อมูลทุกอย่างที่ query ควรอยู่ใน row/item เดียว (denormalized = เก็บข้อมูลซ้ำรวมไว้ที่เดียว ไม่แยกตาราง) เพราะไม่มี join",
             "DynamoDB เป็น NoSQL database (ไม่ใช่ relational) ต่างจาก RDS/Aurora ที่เป็น SQL"
           ]
         },
@@ -69,14 +73,14 @@ const topic: Topic = {
       "blocks": [
         {
           "type": "paragraph",
-          "text": "DynamoDB ประกอบด้วย **Tables** และมีองค์ประกอบดังนี้"
+          "text": "DynamoDB ประกอบด้วย **Tables** และมีองค์ประกอบดังนี้ (เทียบกับ SQL เพื่อให้เห็นภาพ)"
         },
         {
           "type": "bulletList",
           "items": [
-            "**Primary Key**: ต้องกำหนดตอนสร้าง table และเปลี่ยนทีหลังไม่ได้",
-            "**Items** (เหมือน row): ใน table มีได้ไม่จำกัดจำนวน",
-            "**Attributes** (เหมือน column): เพิ่มได้ตลอดเวลา และเป็น **null** ได้"
+            "**Primary Key** (ค่าที่ใช้ระบุตัว item แต่ละตัวให้ไม่ซ้ำกัน): ต้องกำหนดตอนสร้าง table และเปลี่ยนทีหลังไม่ได้",
+            "**Items** (เหมือน row = แถวข้อมูล 1 รายการ): ใน table มีได้ไม่จำกัดจำนวน",
+            "**Attributes** (เหมือน column = ช่องข้อมูลใน item): เพิ่มได้ตลอดเวลา และเป็น **null** ได้"
           ]
         },
         {
@@ -88,6 +92,10 @@ const topic: Topic = {
         {
           "type": "heading",
           "text": "ประเภทของ Primary Key"
+        },
+        {
+          "type": "paragraph",
+          "text": "Primary key มี 2 แบบ ต่างกันที่ใช้ attribute เดียวหรือสองตัว (partition = กลุ่มที่เก็บข้อมูลจริง DynamoDB ใช้ hash ของ partition key เลือกว่า item ไปอยู่ที่ไหน)"
         },
         {
           "type": "subCard",
@@ -104,11 +112,15 @@ const topic: Topic = {
           "text": "Data Types ที่รองรับ"
         },
         {
+          "type": "paragraph",
+          "text": "attribute แต่ละตัวมีชนิดข้อมูล แบ่งเป็น 3 กลุ่มดังนี้"
+        },
+        {
           "type": "bulletList",
           "items": [
             "**Scalar Types**: String, Number, Binary, Boolean, Null",
-            "**Document Types**: List, Map (รองรับ nested JSON)",
-            "**Set Types**: String Set, Number Set, Binary Set"
+            "**Document Types**: List (รายการเรียงลำดับ), Map (คู่ key-value) (รองรับ nested JSON = JSON ซ้อนกัน)",
+            "**Set Types**: String Set, Number Set, Binary Set (กลุ่มค่าที่ไม่ซ้ำกัน)"
           ]
         },
         {
@@ -131,7 +143,7 @@ const topic: Topic = {
         {
           "type": "subCard",
           "title": "Provisioned Mode (default)",
-          "desc": "**คืออะไร:** กำหนด **RCU (Read Capacity Units)** และ **WCU (Write Capacity Units)** ล่วงหน้า และจ่ายตามที่กำหนด. **ใช้เมื่อ:** workload คาดการณ์ได้ และถูกกว่าเมื่อ traffic สม่ำเสมอ. เปิด **Auto Scaling** ให้ปรับตามโหลดได้. **จำไว้สอบ:** เกินนิดหน่อยชั่วคราวได้ด้วย **Burst Capacity** แต่ถ้าเกินมากจะเจอ ProvisionedThroughputExceededException"
+          "desc": "**คืออะไร:** กำหนด **RCU (Read Capacity Units)** และ **WCU (Write Capacity Units)** ล่วงหน้า และจ่ายตามที่กำหนด. **ใช้เมื่อ:** workload คาดการณ์ได้ และถูกกว่าเมื่อ traffic สม่ำเสมอ. เปิด **Auto Scaling** ให้ปรับตามโหลดได้. **จำไว้สอบ:** เกินนิดหน่อยชั่วคราวได้ด้วย **Burst Capacity** (capacity สำรองที่สะสมไว้ใช้ชั่วคราว) แต่ถ้าเกินมากจะเจอ ProvisionedThroughputExceededException (error แปลว่าถูก throttle = ถูกจำกัดเพราะขอเกินที่ provision)"
         },
         {
           "type": "subCard",
@@ -188,13 +200,21 @@ const topic: Topic = {
           "text": "นอกจาก capacity mode แล้ว ทุก table ยังมี **table class** อีกแกนหนึ่งที่กำหนดโครงสร้างราคา (แยกจาก Provisioned/On-Demand และใช้ร่วมกันได้)"
         },
         {
+          "type": "heading",
+          "text": "เปรียบเทียบ Standard กับ Standard-IA"
+        },
+        {
+          "type": "paragraph",
+          "text": "สองคลาสนี้ต่างกันที่ว่าราคาส่วนไหนถูก ระหว่างค่า throughput (ค่าอ่าน/เขียน) กับค่า storage (ค่าเก็บข้อมูล)"
+        },
+        {
           "type": "bulletList",
           "items": [
             "**DynamoDB Standard** (default): ค่า throughput (read/write) ถูกกว่า เหมาะเมื่อ **throughput เป็นต้นทุนหลัก** — AWS แนะนำสำหรับ workload ส่วนใหญ่",
             "**DynamoDB Standard-IA (Infrequent Access)**: ค่า **storage ถูกกว่า** แต่ค่า read/write แพงกว่า (**storage เป็นต้นทุนหลัก**)",
             "เหมาะกับ table ที่ข้อมูลเยอะแต่ถูกเข้าถึงน้อย เช่น application log, ประวัติ order เก่า",
             "ถ้าค่า storage เกิน **50%** ของค่า throughput ใน Standard การย้ายไป Standard-IA ช่วยลดค่าใช้จ่ายรวมได้",
-            "performance, durability และ availability **เท่ากัน**; ใช้ API และ endpoint เดิม **ไม่ต้องแก้โค้ด**; ใช้ร่วมกับ auto scaling, on-demand, TTL, backup, PITR, GSI ได้",
+            "performance, durability และ availability **เท่ากัน**; ใช้ API และ endpoint เดิม **ไม่ต้องแก้โค้ด**; ใช้ร่วมกับ auto scaling, on-demand, TTL, backup, PITR (Point-in-Time Recovery = กู้ table ย้อนไปจุดเวลาใดก็ได้), GSI ได้",
             "**GSI/LSI ใช้ table class เดียวกับ table**; **เปลี่ยน class ภายหลังได้** (Console/CLI/SDK/CloudFormation) โดย table ยังใช้งานได้ตามปกติ แต่เปลี่ยนได้ **ไม่เกิน 2 ครั้งใน 30 วัน**"
           ]
         }
@@ -208,6 +228,10 @@ const topic: Topic = {
         {
           "type": "heading",
           "text": "Write Capacity Units (WCU)"
+        },
+        {
+          "type": "paragraph",
+          "text": "ใน Provisioned mode เราต้องบอก DynamoDB ว่าต้องการเขียน/อ่านเท่าไรต่อวินาที หน่วยนั้นคือ WCU (ฝั่งเขียน) และ RCU (ฝั่งอ่าน) ข้อสอบชอบให้คำนวณ เริ่มจาก WCU"
         },
         {
           "type": "bulletList",
@@ -224,6 +248,10 @@ const topic: Topic = {
         {
           "type": "heading",
           "text": "Read Capacity Units (RCU)"
+        },
+        {
+          "type": "paragraph",
+          "text": "RCU ขึ้นกับขนาด item (ปัดขึ้นทีละ 4 KB) และชนิดการอ่าน คือ eventually consistent (อาจเห็นข้อมูลเก่าเล็กน้อย) หรือ strongly consistent (เห็นข้อมูลล่าสุดเสมอ)"
         },
         {
           "type": "bulletList",
@@ -258,7 +286,7 @@ const topic: Topic = {
       "blocks": [
         {
           "type": "paragraph",
-          "text": "**Basic Operations (APIs)** ของ DynamoDB แบ่งเป็นกลุ่ม **Write**, **Read** และ **Batch**"
+          "text": "**Basic Operations (APIs)** ของ DynamoDB แบ่งเป็นกลุ่ม **Write** (เขียน/แก้/ลบ), **Read** (อ่าน) และ **Batch** (ทำหลาย item ใน call เดียว) ต้องแยกให้ออกว่า API ไหนทำอะไร"
         },
         {
           "type": "heading",
@@ -268,7 +296,7 @@ const topic: Topic = {
           "type": "bulletList",
           "items": [
             "**PutItem**: สร้าง item ใหม่ หรือ **แทนที่ทั้ง item** ถ้า primary key เดิมมีอยู่ (ใช้ WCU)",
-            "**UpdateItem**: แก้ **เฉพาะ attribute** ของ item ที่มีอยู่ หรือสร้าง item ใหม่ถ้ายังไม่มี (upsert) รองรับ **Atomic Counter**",
+            "**UpdateItem**: แก้ **เฉพาะ attribute** ของ item ที่มีอยู่ หรือสร้าง item ใหม่ถ้ายังไม่มี (upsert) รองรับ **Atomic Counter** (ตัวนับที่เพิ่ม/ลดค่าได้ถูกต้อง ดูหัวข้อ 06)",
             "**DeleteItem**: ลบ item เดียว (เลือกใส่ condition ได้) | **DeleteTable**: ลบทั้ง table เร็วกว่า DeleteItem ทีละตัวมาก",
             "ถ้าเพิ่งสร้าง table แล้วเขียนทันที อาจได้ **ResourceNotFoundException** เพราะ table ยังไม่เป็น **ACTIVE** (ยังเป็น CREATING) -> เรียก `DescribeTable` เช็กซ้ำจน status เป็น ACTIVE ก่อนค่อยเขียน"
           ]
@@ -276,6 +304,10 @@ const topic: Topic = {
         {
           "type": "heading",
           "text": "Read: GetItem / Query / Scan"
+        },
+        {
+          "type": "paragraph",
+          "text": "GetItem อ่าน item เดียวตาม key ส่วน Query และ Scan อ่านหลาย item (ดูรายละเอียดด้านล่าง)"
         },
         {
           "type": "bulletList",
@@ -289,6 +321,10 @@ const topic: Topic = {
           "text": "Query Operation"
         },
         {
+          "type": "paragraph",
+          "text": "Query คือวิธีอ่านหลาย item ที่มี partition key เดียวกันอย่างมีประสิทธิภาพ ควรเลือกใช้แทน Scan เสมอเมื่อทำได้"
+        },
+        {
           "type": "bulletList",
           "items": [
             "**Query** ดึง items ตาม **partition key value** (ต้องระบุ =) และ optional sort key condition (=, <, <=, >, >=, between, begins_with)",
@@ -296,12 +332,16 @@ const topic: Topic = {
             "FilterExpression ใช้ได้เฉพาะ **non-key attributes** (ห้ามใส่ partition key / sort key)",
             "FilterExpression **ไม่ลด RCU** เพราะ filter ทำหลังอ่านแล้ว และข้อจำกัด 1 MB นับก่อน filter",
             "Query มีประสิทธิภาพดีกว่า Scan มาก เพราะอ่านเฉพาะ partition ที่เกี่ยวข้อง",
-            "Query ได้สูงสุด 1 MB ของข้อมูลต่อครั้ง ใช้ **pagination** เพื่ออ่านต่อ"
+            "Query ได้สูงสุด 1 MB ของข้อมูลต่อครั้ง ใช้ **pagination** (แบ่งผลลัพธ์เป็นหน้าๆ แล้วอ่านต่อทีละหน้า) เพื่ออ่านต่อ"
           ]
         },
         {
           "type": "heading",
           "text": "Scan Operation"
+        },
+        {
+          "type": "paragraph",
+          "text": "Scan คือการอ่านทุก item ใน table จึงแพงและช้า ใช้เฉพาะเมื่อจำเป็นจริงๆ"
         },
         {
           "type": "bulletList",
@@ -317,6 +357,10 @@ const topic: Topic = {
           "text": "Batch Operations (BatchGetItem / BatchWriteItem)"
         },
         {
+          "type": "paragraph",
+          "text": "Batch ช่วยลดจำนวน network call เมื่อต้องอ่าน/เขียนหลาย item แต่ไม่ใช่ transaction และมีเพดานจำนวน item ต่อครั้ง"
+        },
+        {
           "type": "bulletList",
           "items": [
             "**BatchGetItem**: อ่านได้สูงสุด **100 items** และ **16 MB** ต่อ call (ข้ามหลาย table ได้). ขอเกิน 100 items -> `ValidationException`",
@@ -326,6 +370,14 @@ const topic: Topic = {
             "ส่วนที่ทำไม่สำเร็จจะอยู่ใน **UnprocessedItems** ให้ retry ด้วย **exponential backoff** (รอนานขึ้นเรื่อย ๆ ทุกครั้งที่ลองใหม่)",
             "Batch **ไม่ใช่ transaction**: บาง item อาจสำเร็จ บาง item ล้มเหลว (ถ้าต้อง all-or-nothing ใช้ **TransactWriteItems**)"
           ]
+        },
+        {
+          "type": "heading",
+          "text": "สรุปตัวช่วยของ Read: Projection, Filter, Pagination"
+        },
+        {
+          "type": "paragraph",
+          "text": "สามตัวนี้ใช้กับ Query/Scan เพื่อเลือก attribute กรองผล และอ่านต่อเมื่อผลลัพธ์เกิน 1 MB"
         },
         {
           "type": "bulletList",
@@ -350,11 +402,15 @@ const topic: Topic = {
       "blocks": [
         {
           "type": "paragraph",
-          "text": "DynamoDB รองรับการเขียนแบบมีเงื่อนไขเพื่อป้องกัน race condition และ data corruption โดยใช้ **ConditionExpression**"
+          "text": "DynamoDB รองรับการเขียนแบบมีเงื่อนไขเพื่อป้องกัน race condition (หลายคนเขียนพร้อมกันจนผลผิด) และ data corruption (ข้อมูลเสียหาย) โดยใช้ **ConditionExpression** (เงื่อนไขที่ต้องเป็นจริงก่อนจึงจะเขียน)"
         },
         {
           "type": "heading",
           "text": "Conditional Writes"
+        },
+        {
+          "type": "paragraph",
+          "text": "Conditional write คือการสั่งเขียนแบบ \"ทำเมื่อเงื่อนไขจริงเท่านั้น\" ใช้ได้กับ API เขียนทุกตัว"
         },
         {
           "type": "bulletList",
@@ -363,6 +419,10 @@ const topic: Topic = {
             "ฟังก์ชันที่ใช้ได้: **attribute_exists**, **attribute_not_exists**, **attribute_type**, **contains**, **begins_with**, size",
             "ถ้าเงื่อนไขไม่ผ่านจะได้ ConditionalCheckFailedException และไม่เสีย write capacity เต็ม"
           ]
+        },
+        {
+          "type": "paragraph",
+          "text": "รูปแบบที่ใช้บ่อยและจุดที่ต้องไม่สับสนกับ filter มีดังนี้"
         },
         {
           "type": "bulletList",
@@ -379,6 +439,10 @@ const topic: Topic = {
         {
           "type": "paragraph",
           "text": "**Atomic Counter** คือตัวนับที่บวก/ลบค่าได้ถูกต้อง แม้หลายคนเขียนพร้อมกัน"
+        },
+        {
+          "type": "paragraph",
+          "text": "วิธีทำคือใช้ UpdateItem บอกให้ DynamoDB บวกค่าเองที่ฝั่ง server ไม่ต้องอ่านมาแก้แล้วเขียนกลับ จึงไม่มีปัญหาเขียนทับกัน"
         },
         {
           "type": "bulletList",
@@ -406,7 +470,7 @@ const topic: Topic = {
         {
           "type": "subCard",
           "title": "Local Secondary Index (LSI)",
-          "desc": "เป็น **alternative sort key** สำหรับ table โดยใช้ **partition key เดียวกัน** กับ base table. **จำไว้สอบ:** ต้องสร้างตอน **create table เท่านั้น** (เพิ่ม/ลบ/แก้ภายหลังไม่ได้), มีได้สูงสุด **5 LSI** ต่อ table, ใช้ RCU/WCU **ร่วมกับ base table** (ไม่มี throughput แยก). รองรับ attribute projection: KEYS_ONLY, INCLUDE, ALL"
+          "desc": "เป็น **alternative sort key** (sort key ทางเลือก ให้เรียง/query ตาม attribute อื่นได้) สำหรับ table โดยใช้ **partition key เดียวกัน** กับ base table. **จำไว้สอบ:** ต้องสร้างตอน **create table เท่านั้น** (เพิ่ม/ลบ/แก้ภายหลังไม่ได้), มีได้สูงสุด **5 LSI** ต่อ table, ใช้ RCU/WCU **ร่วมกับ base table** (ไม่มี throughput แยก). รองรับ attribute projection (เลือกว่า index เก็บ attribute อะไรของ item มาด้วย): KEYS_ONLY, INCLUDE, ALL"
         },
         {
           "type": "subCard",
@@ -474,7 +538,7 @@ const topic: Topic = {
       "blocks": [
         {
           "type": "paragraph",
-          "text": "**PartiQL** เป็น SQL-compatible query language สำหรับ DynamoDB"
+          "text": "**PartiQL** เป็น SQL-compatible query language สำหรับ DynamoDB ช่วยให้คนที่คุ้นกับ SQL เขียน query ได้โดยไม่ต้องจำ API เฉพาะของ DynamoDB"
         },
         {
           "type": "bulletList",
@@ -483,6 +547,10 @@ const topic: Topic = {
             "ใช้ได้ทั้งใน **console, NoSQL Workbench, CLI และ API**",
             "API ที่ใช้: **ExecuteStatement / BatchExecuteStatement / ExecuteTransaction**"
           ]
+        },
+        {
+          "type": "paragraph",
+          "text": "PartiQL จะถูกแปลงเป็น Query หรือ Scan ตามเงื่อนไข WHERE จึงมีผลต่อ RCU เหมือนกัน"
         },
         {
           "type": "bulletList",
@@ -515,7 +583,7 @@ const topic: Topic = {
         },
         {
           "type": "paragraph",
-          "text": "ตัวอย่าง: A และ B อ่าน item ที่ version = 1 พร้อมกัน"
+          "text": "ตัวอย่าง: A และ B อ่าน item ที่ version = 1 พร้อมกัน แล้วต่างคนต่างจะเขียนกลับ (optimistic = คิดในแง่ดีว่าไม่ชนกัน แต่ตรวจตอนเขียน)"
         },
         {
           "type": "bulletList",
@@ -523,6 +591,10 @@ const topic: Topic = {
             "A เขียนก่อน: version ตรง จึงสำเร็จและ version กลายเป็น 2",
             "B เขียนทีหลัง: version ไม่ตรงแล้ว จึงล้มเหลว"
           ]
+        },
+        {
+          "type": "paragraph",
+          "text": "วิธีทำจริงใน DynamoDB คือเก็บเลข version ไว้ใน item แล้วใช้ ConditionExpression ตรวจตอนเขียน"
         },
         {
           "type": "bulletList",
@@ -547,7 +619,7 @@ const topic: Topic = {
       "blocks": [
         {
           "type": "paragraph",
-          "text": "**DAX (DynamoDB Accelerator)** เป็น **fully managed, in-memory cache** ที่ทำมาสำหรับ DynamoDB โดยเฉพาะ"
+          "text": "**DAX (DynamoDB Accelerator)** เป็น **fully managed, in-memory cache** (ที่เก็บข้อมูลชั่วคราวใน RAM ให้อ่านซ้ำได้เร็ว) ที่ทำมาสำหรับ DynamoDB โดยเฉพาะ"
         },
         {
           "type": "bulletList",
@@ -558,14 +630,26 @@ const topic: Topic = {
           ]
         },
         {
+          "type": "heading",
+          "text": "รายละเอียดการทำงานของ DAX"
+        },
+        {
+          "type": "paragraph",
+          "text": "DAX อยู่หน้า DynamoDB ในรูป cluster (กลุ่มเครื่อง) แอปอ่านผ่าน DAX ก่อน ถ้ามีใน cache ก็ตอบทันที ดูค่าสำคัญได้ดังนี้"
+        },
+        {
           "type": "bulletList",
           "items": [
             "แก้ปัญหา **hot key** (อ่าน item เดิมซ้ำ ๆ จำนวนมาก) ได้ดี",
-            "**TTL ของ cache** default **5 นาที** (300 วินาที) ปรับได้",
+            "**TTL ของ cache** (อายุของข้อมูลใน cache ก่อนหมดอายุ) default **5 นาที** (300 วินาที) ปรับได้",
             "DAX มี 2 caches: **Item Cache** (สำหรับ GetItem/BatchGetItem) และ **Query Cache** (สำหรับ Query/Scan)",
             "Cluster มีได้สูงสุด **10 nodes** ต่อ cluster, แนะนำ multi-AZ (อย่างน้อย 3 nodes ใน production)",
-            "Secured ด้วย encryption at rest (KMS), VPC, IAM, CloudTrail"
+            "Secured ด้วย encryption at rest (KMS = บริการจัดการ key เข้ารหัส), VPC (เครือข่ายส่วนตัว), IAM, CloudTrail (บันทึก API call)"
           ]
+        },
+        {
+          "type": "paragraph",
+          "text": "ข้อสอบชอบให้เลือกระหว่าง DAX กับ ElastiCache (cache ทั่วไป) ต่างกันตรงที่ DAX ใช้ API ของ DynamoDB ไม่ต้องแก้โค้ดมาก"
         },
         {
           "type": "comparison",
@@ -614,6 +698,10 @@ const topic: Topic = {
           "text": "**DynamoDB Streams** คือบันทึกการเปลี่ยนแปลงของ item ใน table (create/update/delete) เรียงตามลำดับที่เกิดขึ้น. ใช้ทำงานต่อเมื่อข้อมูลเปลี่ยนแบบ real-time เช่น ส่ง email. ข้อมูลใน stream เก็บไว้ **24 ชั่วโมง**"
         },
         {
+          "type": "paragraph",
+          "text": "Streams ปกติไม่ได้ทำอะไรเอง ต้องมีตัวอ่าน เช่น Lambda (บริการรันโค้ดโดยไม่ต้องมี server) เพื่อให้เกิดงานต่อเมื่อข้อมูลเปลี่ยน"
+        },
+        {
           "type": "bulletList",
           "items": [
             "ใช้ร่วมกับ **Lambda triggers** (Event Source Mapping) เพื่อประมวลผลเมื่อข้อมูลเปลี่ยน",
@@ -624,6 +712,10 @@ const topic: Topic = {
         {
           "type": "heading",
           "text": "StreamViewType (ข้อมูลที่ส่งใน stream)"
+        },
+        {
+          "type": "paragraph",
+          "text": "StreamViewType คือตัวเลือกตอนเปิด Streams ว่าจะให้แต่ละ record มีข้อมูลของ item มากน้อยแค่ไหน (image = สำเนา item ทั้งตัว)"
         },
         {
           "type": "bulletList",
@@ -641,9 +733,17 @@ const topic: Topic = {
           "title": "Tips: Streams + Lambda"
         },
         {
+          "type": "heading",
+          "text": "รายละเอียดเพิ่มเติมของ Streams"
+        },
+        {
+          "type": "paragraph",
+          "text": "หัวข้อนี้อธิบายว่า Streams แบ่งข้อมูลอย่างไร Lambda ต้องมีสิทธิ์อะไร และเมื่อไหร่ควรย้ายไปใช้ Kinesis"
+        },
+        {
           "type": "bulletList",
           "items": [
-            "**Shard**: Streams ถูกแบ่งเป็น shard (จัดการอัตโนมัติ) ต่างจาก Kinesis Data Streams ที่ตั้ง shard เอง",
+            "**Shard**: Streams ถูกแบ่งเป็น shard (ช่องย่อยที่เก็บ record, จัดการอัตโนมัติ) ต่างจาก Kinesis Data Streams ที่ตั้ง shard เอง",
             "Records ที่ **ไม่ถูกเก็บย้อนหลัง** — จะเห็นเฉพาะการเปลี่ยนแปลงหลังเปิด Streams",
             "Lambda ต้องมี IAM permission อ่าน stream: `dynamodb:GetRecords`, `GetShardIterator`, `DescribeStream`, `ListStreams`",
             "Lambda อ่านผ่าน **Event Source Mapping** ซึ่ง **poll stream เอง** แล้วเรียก function แบบ **synchronous** พร้อม batch ของ records",
@@ -662,9 +762,13 @@ const topic: Topic = {
           "text": "Time To Live (TTL)"
         },
         {
+          "type": "paragraph",
+          "text": "**TTL (Time To Live)** ใช้ล้างข้อมูลหมดอายุ เช่น session โดยไม่ต้องเขียนโค้ดลบเอง และไม่เสียค่า write"
+        },
+        {
           "type": "bulletList",
           "items": [
-            "**TTL** ลบ item โดยอัตโนมัติหลังจากเวลาที่กำหนด (expiry timestamp ใน Unix epoch seconds)",
+            "**TTL** ลบ item โดยอัตโนมัติหลังจากเวลาที่กำหนด (expiry timestamp = เวลาหมดอายุ ใน Unix epoch seconds = จำนวนวินาทีนับจาก 1 ม.ค. 1970)",
             "การลบเกิดขึ้นภายในประมาณ **48 ชั่วโมง** หลังหมดอายุ (ไม่ใช่ทันที)",
             "TTL **ไม่ใช้ WCU** (ไม่มีค่าใช้จ่าย capacity ในการลบ)",
             "Item ที่ถูก TTL ลบ จะถูกลบจาก LSI/GSI ด้วย และส่ง event เข้า DynamoDB Streams (REMOVE)",
@@ -676,6 +780,14 @@ const topic: Topic = {
           "variant": "warn",
           "body": "TTL ลบ item ภายใน **48 ชม.** หลังหมดอายุ ไม่ใช่ทันที! application อาจยังเห็น expired item อยู่ ถ้าต้องการให้ query ไม่เห็น expired item ควรใช้ **FilterExpression** กรอง item ที่หมดอายุออกฝั่ง app เอง",
           "title": "กับดักข้อสอบ: TTL ไม่ลบทันที"
+        },
+        {
+          "type": "heading",
+          "text": "วิธีเปิด TTL และพฤติกรรมของ item ที่หมดอายุ"
+        },
+        {
+          "type": "paragraph",
+          "text": "TTL ต้องระบุ attribute ที่เก็บเวลาหมดอายุ และ item ที่หมดอายุยังมีสถานะพิเศษจนกว่าจะถูกลบจริง"
         },
         {
           "type": "bulletList",
@@ -701,8 +813,8 @@ const topic: Topic = {
           "items": [
             "**`--projection-expression`**: เลือกเฉพาะ attribute ที่ต้องการให้คืนกลับ",
             "**`--filter-expression`**: กรองผลลัพธ์ฝั่ง server หลังอ่านแล้ว (ไม่ประหยัด RCU)",
-            "**`--page-size`**: จำนวน item ต่อ **API call** (default 1000) — ใช้ลด timeout เมื่อ table ใหญ่ CLI ยังดึงครบทุกหน้าให้",
-            "**`--max-items`**: จำนวน item สูงสุดที่ **CLI คืนทั้งหมด** — ถ้ามีเหลือ จะคืน **`NextToken`**",
+            "**`--page-size`**: จำนวน item ต่อ **API call** (การเรียก API 1 ครั้ง) (default 1000) — ใช้ลด timeout เมื่อ table ใหญ่ CLI ยังดึงครบทุกหน้าให้",
+            "**`--max-items`**: จำนวน item สูงสุดที่ **CLI คืนทั้งหมด** — ถ้ามีเหลือ จะคืน **`NextToken`** (ตัวชี้ตำแหน่งสำหรับอ่านหน้าถัดไป)",
             "**`--starting-token`**: ใส่ `NextToken` จากครั้งก่อนเพื่ออ่านต่อ",
             "ต่างจาก API ดิบที่ใช้ `Limit` + `LastEvaluatedKey` / `ExclusiveStartKey`"
           ]
@@ -725,11 +837,15 @@ const topic: Topic = {
           "text": "**DynamoDB Transactions** ให้ความสามารถ **ACID** (Atomicity, Consistency, Isolation, Durability) ข้ามหลาย items และหลาย tables แบบ all-or-nothing — ทุก operation สำเร็จทั้งหมด หรือ fail ทั้งหมด"
         },
         {
+          "type": "paragraph",
+          "text": "Transaction มีสองโหมด และใช้ capacity มากกว่า operation ปกติ จึงต้องจำตัวคูณนี้ไว้คำนวณ"
+        },
+        {
           "type": "bulletList",
           "items": [
             "มี 2 modes: **Read Transactions** (TransactGetItems) และ **Write Transactions** (TransactWriteItems)",
             "เป็น **strongly consistent** reads สำหรับ transactional reads",
-            "**ใช้ capacity 2 เท่า**: transactional write ใช้ **2 WCU** ต่อ item (1 KB), transactional read ใช้ **2 RCU** ต่อ item (4 KB) เพราะต้อง prepare + commit",
+            "**ใช้ capacity 2 เท่า**: transactional write ใช้ **2 WCU** ต่อ item (1 KB), transactional read ใช้ **2 RCU** ต่อ item (4 KB) เพราะต้อง prepare + commit (เตรียมการก่อน แล้วค่อยยืนยันผลจริง)",
             "รองรับสูงสุด **100 items** หรือ **4 MB** ของข้อมูลต่อ transaction",
             "Use cases: financial transactions, ระบบจองที่ต้อง consistency, multiplayer games"
           ]
@@ -756,6 +872,10 @@ const topic: Topic = {
         {
           "type": "paragraph",
           "text": "การเก็บ **session state** ของ web app (เช่น login session, shopping cart) ที่ใช้ร่วมกันหลาย server"
+        },
+        {
+          "type": "paragraph",
+          "text": "เปรียบเทียบที่เก็บ session ตัวเลือกต่างๆ ว่าตัวไหนแชร์ข้าม server ได้ และตัวไหนเหมาะกับเงื่อนไขใด"
         },
         {
           "type": "bulletList",
@@ -794,9 +914,13 @@ const topic: Topic = {
           "text": "วิธีแก้ Throttling"
         },
         {
+          "type": "paragraph",
+          "text": "แนวทางแก้มีทั้งฝั่งโค้ด (retry) ฝั่งการออกแบบ key และฝั่ง capacity ดังนี้"
+        },
+        {
           "type": "bulletList",
           "items": [
-            "**Exponential Backoff** เมื่อเจอ exception (SDK ทำ retry แบบ exponential backoff ให้อัตโนมัติ)",
+            "**Exponential Backoff** (ลองใหม่โดยรอนานขึ้นเรื่อยๆ ทุกครั้ง) เมื่อเจอ exception (SDK ทำ retry แบบ exponential backoff ให้อัตโนมัติ)",
             "ออกแบบ **partition key ให้กระจายดี** (high cardinality) เพื่อเลี่ยง hot partition",
             "ถ้า RCU เป็นปัญหาเพราะอ่าน item เดิมซ้ำ ๆ -> ใช้ **DAX**",
             "เปิด **DynamoDB Auto Scaling** หรือเปลี่ยนเป็น **On-Demand mode**"
@@ -805,6 +929,10 @@ const topic: Topic = {
         {
           "type": "heading",
           "text": "Write Sharding"
+        },
+        {
+          "type": "paragraph",
+          "text": "Write sharding คือเทคนิคเพิ่มส่วนต่อท้ายให้ partition key เพื่อกระจายการเขียนที่กระจุกอยู่ที่ key เดียว"
         },
         {
           "type": "bulletList",
@@ -836,6 +964,10 @@ const topic: Topic = {
           "text": "เนื่องจาก item สูงสุด **400 KB** ถ้าต้องเก็บข้อมูลใหญ่กว่านี้ (เช่น รูปภาพ, ไฟล์, blob) ให้ใช้ pattern: เก็บ object จริงใน **Amazon S3** แล้วเก็บเฉพาะ **metadata + reference (S3 object key/URL)** ใน DynamoDB"
         },
         {
+          "type": "paragraph",
+          "text": "S3 (บริการเก็บไฟล์/object) รับไฟล์ใหญ่ได้ ส่วน DynamoDB เก็บเฉพาะข้อมูลอธิบายไฟล์และตัวชี้ไปหาไฟล์"
+        },
+        {
           "type": "bulletList",
           "items": [
             "เก็บไฟล์ใหญ่ใน **S3**, เก็บ pointer/metadata ใน DynamoDB",
@@ -848,6 +980,10 @@ const topic: Topic = {
           "variant": "warn",
           "body": "โจทย์ถามว่าจะเก็บรูป/ไฟล์ใหญ่กว่า 400 KB อย่างไร -> **เก็บไฟล์ใน S3 แล้วเก็บ S3 reference/metadata ใน DynamoDB**. อย่าตอบว่าเก็บ binary ลง DynamoDB ตรง ๆ หรือ split หลาย item (เป็นทางเลือกที่ผิดในข้อสอบ)",
           "title": "กับดักข้อสอบ: เก็บไฟล์ใหญ่"
+        },
+        {
+          "type": "heading",
+          "text": "ทางเลือกเสริม: ให้ S3 แจ้ง Lambda เมื่อมีไฟล์ใหม่"
         },
         {
           "type": "bulletList",
@@ -867,6 +1003,10 @@ const topic: Topic = {
           "text": "Backup & Restore"
         },
         {
+          "type": "paragraph",
+          "text": "DynamoDB มี backup 2 แบบ คือ สั่งทำเองเมื่อต้องการ (on-demand) และกู้ย้อนเวลาต่อเนื่อง (PITR)"
+        },
+        {
           "type": "bulletList",
           "items": [
             "**On-demand backup**: เก็บตามต้องการ ไม่กระทบ performance  |  **PITR (Point-in-Time Recovery)**: กู้คืนได้ถึง **35 วัน** ระดับวินาที ตั้งช่วงได้ 1–35 วัน (restore ได้ข้าม Region)",
@@ -876,6 +1016,10 @@ const topic: Topic = {
         {
           "type": "heading",
           "text": "Export to / Import from Amazon S3"
+        },
+        {
+          "type": "paragraph",
+          "text": "Export/Import ใช้ย้ายข้อมูลทั้ง table ระหว่าง DynamoDB กับ S3 โดยไม่กินความสามารถอ่าน/เขียนของ table"
         },
         {
           "type": "bulletList",
@@ -890,6 +1034,10 @@ const topic: Topic = {
           "text": "Table Cleanup & Copy"
         },
         {
+          "type": "paragraph",
+          "text": "เมื่อต้องล้างหรือคัดลอก table ทั้งก้อน มีวิธีที่เร็วและถูกกว่าการลบทีละ item"
+        },
+        {
           "type": "bulletList",
           "items": [
             "**ล้างทั้ง table**: **DeleteTable แล้วสร้างใหม่** (เร็วและถูกกว่า Scan + DeleteItem ทีละ item มาก)",
@@ -900,6 +1048,10 @@ const topic: Topic = {
         {
           "type": "heading",
           "text": "Global Tables (multi-Region, multi-active)"
+        },
+        {
+          "type": "paragraph",
+          "text": "Global Table คือ table เดียวที่มีสำเนา (replica) อยู่หลาย Region และ sync กันเอง ใช้ทำ DR (Disaster Recovery = แผนกู้ระบบ) และลด latency ให้ผู้ใช้ทั่วโลก"
         },
         {
           "type": "bulletList",
@@ -919,6 +1071,10 @@ const topic: Topic = {
           "text": "DynamoDB Local (พัฒนาและทดสอบในเครื่อง)"
         },
         {
+          "type": "paragraph",
+          "text": "DynamoDB Local ให้นักพัฒนาลองเขียนโค้ดกับ DynamoDB บนเครื่องตัวเองโดยไม่ต้องใช้ AWS จริง ข้อควรรู้มีดังนี้"
+        },
+        {
           "type": "bulletList",
           "items": [
             "**DynamoDB Local** คือ DynamoDB เวอร์ชันดาวน์โหลดที่รัน **ในเครื่อง** ไว้ **พัฒนา/ทดสอบเท่านั้น** ไม่ใช้บน production",
@@ -929,7 +1085,7 @@ const topic: Topic = {
             "ตอนขึ้น production แค่เอา local endpoint ออกจากโค้ด",
             "option ที่ควรรู้: **`-inMemory`** (เก็บใน memory ข้อมูลหายเมื่อหยุด), **`-sharedDb`** (ใช้ไฟล์ database ไฟล์เดียวร่วมกัน), **`-dbPath`**",
             "**ข้อต่างจาก web service**: ค่า provisioned throughput ถูก **ละเลย**, ไม่รองรับ **PITR**, ไม่รองรับ tagging, parallel `Scan` ไม่รองรับ, ไม่ throw `TransactionConflictException`",
-            "ใช้คู่กับ **AWS SAM CLI** ได้: `sam local invoke` รัน Lambda ใน Docker container ในเครื่อง",
+            "ใช้คู่กับ **AWS SAM CLI** (เครื่องมือสร้าง/ทดสอบแอป serverless) ได้: `sam local invoke` รัน Lambda ใน Docker container ในเครื่อง",
             "option `--docker-network` ให้ container ของ Lambda ต่อเข้า Docker network เดียวกับ container ของ DynamoDB Local ได้",
             "`sam local generate-event dynamodb ...` สร้าง event จำลองของ DynamoDB Streams ไว้ทดสอบ Lambda"
           ]
@@ -946,24 +1102,40 @@ const topic: Topic = {
           "text": "Security"
         },
         {
+          "type": "paragraph",
+          "text": "ความปลอดภัยของ DynamoDB แบ่งเป็นการคุมสิทธิ์ระดับ item (fine-grained = ละเอียดถึงระดับ item) การเข้ารหัส และเส้นทางเครือข่าย"
+        },
+        {
           "type": "bulletList",
           "items": [
             "**IAM fine-grained access**: ใช้ condition **`dynamodb:LeadingKeys`** ให้ผู้ใช้เข้าถึงเฉพาะ item ที่ partition key ตรงกับตัวเอง",
             "ข้อควรจำ: ชื่อ key เป็นพหูพจน์ (`LeadingKeys`) และต้องใช้คู่กับ **`ForAllValues`** เช่น `ForAllValues:StringEquals`",
-            "**Encryption at rest** ด้วย **KMS** (เปิดตลอด) และ **TLS** ระหว่างทาง  |  **VPC endpoint (gateway)** เพื่อเข้าถึงโดยไม่ออก internet"
+            "**Encryption at rest** ด้วย **KMS** (เปิดตลอด) และ **TLS** ระหว่างทาง  |  **VPC endpoint (gateway)** (ทางลัดส่วนตัวจาก VPC ไป DynamoDB) เพื่อเข้าถึงโดยไม่ออก internet"
           ]
+        },
+        {
+          "type": "heading",
+          "text": "Encryption, การยืนยันตัวตน และ audit"
+        },
+        {
+          "type": "paragraph",
+          "text": "ต่อจากภาพรวมด้านบน นี่คือรายละเอียดเรื่องชนิด key เข้ารหัส วิธียืนยันตัวตนของแอป และการบันทึก API call"
         },
         {
           "type": "bulletList",
           "items": [
             "**Encryption at rest** มี 3 แบบ: **AWS owned key** (default, ฟรี), **AWS managed key** (`aws/dynamodb`), **customer managed key** (KMS CMK) — เปิดตลอดเวลา ปิดไม่ได้",
-            "**Authentication/authorization**: IAM — ใช้ **IAM role** กับ application (ไม่ฝัง access key) | **Web Identity Federation / Cognito** ให้ mobile app เข้าถึงแบบจำกัดสิทธิ์ผ่าน `dynamodb:LeadingKeys`",
+            "**Authentication/authorization**: IAM — ใช้ **IAM role** กับ application (ไม่ฝัง access key) | **Web Identity Federation / Cognito** (ให้ผู้ใช้ล็อกอินผ่านผู้ให้บริการภายนอก/บริการ user ของ AWS แล้วได้สิทธิ์ชั่วคราว) ให้ mobile app เข้าถึงแบบจำกัดสิทธิ์ผ่าน `dynamodb:LeadingKeys`",
             "**CloudTrail** บันทึก API call ระดับ control plane และ data plane (ถ้าเปิด data events)"
           ]
         },
         {
           "type": "heading",
           "text": "Resource-based Policy และการแยกข้อมูลหลาย tenant"
+        },
+        {
+          "type": "paragraph",
+          "text": "นอกจาก IAM policy ที่แนบกับผู้ใช้แล้ว DynamoDB ยังรับ policy ที่แนบกับตัว resource เอง และใช้แยกข้อมูลของลูกค้าหลายรายใน table เดียวได้"
         },
         {
           "type": "bulletList",

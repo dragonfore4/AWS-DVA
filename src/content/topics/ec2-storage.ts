@@ -20,17 +20,29 @@ const topic: Topic = {
           "text": "**Amazon EBS (Elastic Block Store)** คือ **network drive** ที่ผูกติดกับ EC2 instance เปรียบเหมือน \"USB stick ที่เสียบผ่านสายเครือข่าย\""
         },
         {
-          "type": "bulletList",
-          "items": [
-            "**เก็บแบบ persistent:** ข้อมูลยังอยู่แม้ instance ถูก terminate ถ้าตั้งค่าถูก",
-            "**ข้อเสีย:** เพราะเป็น network drive จึงมี latency เล็กน้อย และใช้ network bandwidth ของ instance"
-          ]
+          "type": "heading",
+          "text": "จุดเด่นและข้อเสียของ EBS"
         },
         {
           "type": "bulletList",
           "items": [
-            "EBS volume **ผูกอยู่กับ 1 Availability Zone (AZ)** เท่านั้น — ต้องการย้ายข้าม AZ ต้องทำผ่าน **snapshot**",
-            "โดย default 1 EBS volume **attach ได้กับ 1 instance** ในเวลาเดียวกัน (ยกเว้น Multi-Attach ของ io1/io2)",
+            "**เก็บแบบ persistent** (ข้อมูลไม่หายเมื่อปิดเครื่อง): ข้อมูลยังอยู่แม้ instance ถูก terminate (ลบ instance ทิ้ง) ถ้าตั้งค่าถูก",
+            "**ข้อเสีย:** เพราะเป็น network drive จึงมี latency (ความหน่วง) เล็กน้อย และใช้ network bandwidth ของ instance"
+          ]
+        },
+        {
+          "type": "heading",
+          "text": "กฎพื้นฐานของ EBS volume"
+        },
+        {
+          "type": "paragraph",
+          "text": "กฎด้านล่างเป็นพื้นฐานที่ข้อสอบชอบถาม โดยเฉพาะเรื่อง AZ (Availability Zone = data center กลุ่มหนึ่งใน Region) และจำนวน instance ที่ attach ได้"
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            "EBS volume **ผูกอยู่กับ 1 Availability Zone (AZ)** เท่านั้น — ต้องการย้ายข้าม AZ ต้องทำผ่าน **snapshot** (ภาพ backup ของ volume ดูหัวข้อถัดไป)",
+            "โดย default 1 EBS volume **attach ได้กับ 1 instance** ในเวลาเดียวกัน (ยกเว้น Multi-Attach ของ io1/io2 = ฟีเจอร์ให้หลาย instance ใช้ volume เดียวกัน ดูหัวข้อ 06)",
             "มี free tier: **30 GB** ของ gp2/gp3 หรือ io1/io2 ต่อเดือน",
             "ต้อง provision capacity ล่วงหน้า (size เป็น GB และ IOPS) และจ่ายตามที่ provision ไว้",
             "สามารถ **เพิ่ม size ระหว่างใช้งานได้** (online) แต่ลดไม่ได้"
@@ -54,6 +66,10 @@ const topic: Topic = {
           "text": "**EBS Snapshot** คือการ backup volume ไปเก็บที่ S3 (ที่ AWS จัดการให้ ไม่เห็นใน bucket ของเรา)"
         },
         {
+          "type": "paragraph",
+          "text": "Snapshot ใช้ทั้งเป็น backup และเป็นทางเดียวที่ย้าย volume ข้าม AZ/Region ได้ จึงควรเข้าใจกลไกพื้นฐานก่อน"
+        },
+        {
           "type": "bulletList",
           "items": [
             "snapshot เป็นแบบ **incremental** คือ backup เฉพาะ block ที่เปลี่ยนไปจาก snapshot ครั้งก่อน จึงประหยัดพื้นที่",
@@ -66,21 +82,29 @@ const topic: Topic = {
           "text": "ฟีเจอร์สำคัญของ Snapshot"
         },
         {
+          "type": "paragraph",
+          "text": "ฟีเจอร์เหล่านี้ช่วยเรื่องการย้ายข้อมูล ประหยัดค่าเก็บ กู้คืนที่ลบพลาด และเร่งความเร็วตอน restore (restore = สร้าง volume ใหม่จาก snapshot)"
+        },
+        {
           "type": "bulletList",
           "items": [
             "**Snapshot ใช้ย้าย volume ข้าม AZ และข้าม Region ได้** — สร้าง snapshot แล้ว copy ไป Region อื่น จากนั้น restore เป็น volume ใหม่",
-            "**EBS Snapshot Archive**: ย้าย snapshot ไป archive tier ราคาถูกลงสูงสุด 75% แต่ restore ใช้เวลา **24-72 ชั่วโมง**",
-            "**Recycle Bin for EBS Snapshots**: ตั้ง retention rule กู้คืน snapshot ที่ถูกลบโดยไม่ตั้งใจ ระยะเวลา retention ตั้งได้ 1 วัน ถึง 1 ปี",
-            "**Fast Snapshot Restore (FSR)**: volume ที่ restore จาก snapshot ได้ full performance ทันที ไม่ต้องรอ initialize (มีค่าใช้จ่ายเพิ่ม)",
+            "**EBS Snapshot Archive**: ย้าย snapshot ไป archive tier (ชั้นเก็บแบบถูก ไม่ค่อยได้ใช้) ราคาถูกลงสูงสุด 75% แต่ restore ใช้เวลา **24-72 ชั่วโมง**",
+            "**Recycle Bin for EBS Snapshots**: ตั้ง retention rule (กฎว่าเก็บของที่ลบไว้กี่วัน) กู้คืน snapshot ที่ถูกลบโดยไม่ตั้งใจ ระยะเวลา retention ตั้งได้ 1 วัน ถึง 1 ปี",
+            "**Fast Snapshot Restore (FSR)**: โดยปกติ volume ที่ restore จาก snapshot จะมี latency สูงตอนเข้าถึง block ครั้งแรก (initialize) แต่ FSR ทำให้ได้ full performance ทันที ไม่ต้องรอ (มีค่าใช้จ่ายเพิ่ม)",
             "FSR ต้อง enable ทีละคู่ snapshot + AZ และ snapshot ที่ copy หรือสร้างใหม่จะไม่ได้ FSR ตามมาโดยอัตโนมัติ"
           ]
+        },
+        {
+          "type": "heading",
+          "text": "รายละเอียดเพิ่มเติมของ Archive, Recycle Bin และการลบ snapshot"
         },
         {
           "type": "bulletList",
           "items": [
             "**Snapshot Archive** แปลง incremental snapshot เป็น **full snapshot** ก่อนย้ายไป archive tier",
             "Archive ถูกลงสูงสุด 75% สำหรับ snapshot ที่เก็บ **90 วันขึ้นไป** แต่ restore กลับ standard tier ใช้ **24-72 ชม.**",
-            "**Recycle Bin** ใช้ได้กับทั้ง snapshot และ AMI (retention 1 วัน - 1 ปี)",
+            "**Recycle Bin** (ถังขยะที่เก็บของที่ลบไว้ชั่วคราวให้กู้คืนได้) ใช้ได้กับทั้ง snapshot และ AMI (retention 1 วัน - 1 ปี)",
             "ลบ snapshot ตัวกลางได้โดย snapshot ถัดไปไม่เสีย เพราะ EBS เก็บ block ที่ยังถูกอ้างอิงไว้ให้เอง",
             "ถ้ามี snapshot สถานะ `pending` ของ volume เดียวกันหลายตัวพร้อมกัน volume อาจช้าลงจนกว่าจะเสร็จ จึงไม่ควรสั่งซ้ำถี่ๆ"
           ]
@@ -122,18 +146,30 @@ const topic: Topic = {
           ]
         },
         {
+          "type": "heading",
+          "text": "AMI สร้างมาจากอะไร และมาจากไหนได้บ้าง"
+        },
+        {
+          "type": "paragraph",
+          "text": "ส่วนนี้อธิบายว่า AMI ประกอบด้วยอะไร มีกี่แหล่งที่มา และเรื่องที่ต้องระวังตอนสร้าง AMI จาก instance ที่กำลังรัน"
+        },
+        {
           "type": "bulletList",
           "items": [
             "AMI สร้างมาจาก **EBS snapshot** ของ root volume (+ block device mapping ของ volume อื่น) และ launch permissions",
             "แหล่งที่มา: **Public AMI** (AWS, เช่น Amazon Linux 2023), **ของเราเอง** (custom — ดูแลเอง), **AWS Marketplace AMI** (vendor ขาย/ติด license)",
-            "เมื่อ launch จาก custom AMI instance ได้ software พร้อมใช้ -> boot เร็วขึ้น ไม่ต้องรัน user data ยาวๆ",
-            "ตอน **Create Image** ถ้าไม่ใส่ `--no-reboot` EC2 จะ **reboot instance** ก่อน เพื่อให้ file system นิ่ง ได้ AMI และ snapshot ที่ consistent",
-            "**EC2 Image Builder** ใช้ automate การสร้าง/ทดสอบ/กระจาย AMI (golden image pipeline)"
+            "เมื่อ launch จาก custom AMI instance ได้ software พร้อมใช้ -> boot เร็วขึ้น ไม่ต้องรัน user data (สคริปต์ที่รันตอน boot ครั้งแรก) ยาวๆ",
+            "ตอน **Create Image** ถ้าไม่ใส่ `--no-reboot` EC2 จะ **reboot instance** ก่อน เพื่อให้ file system นิ่ง ได้ AMI และ snapshot ที่ consistent (ข้อมูลครบสอดคล้องกัน)",
+            "**EC2 Image Builder** ใช้ automate การสร้าง/ทดสอบ/กระจาย AMI (golden image pipeline = สายพานสร้าง AMI มาตรฐานอัตโนมัติ)"
           ]
         },
         {
           "type": "heading",
           "text": "ขั้นตอนการสร้าง Custom AMI"
+        },
+        {
+          "type": "paragraph",
+          "text": "Custom AMI คือ AMI ที่เราสร้างเองจาก instance ที่ตั้งค่าไว้แล้ว มี 4 ขั้นตอนดังนี้"
         },
         {
           "type": "bulletList",
@@ -149,12 +185,16 @@ const topic: Topic = {
           "text": "Copy AMI ข้าม Region / Account"
         },
         {
+          "type": "paragraph",
+          "text": "AMI ผูกกับ Region เดียว ถ้าต้องใช้ใน Region หรือ account อื่น (เช่นทำ DR = Disaster Recovery แผนกู้ระบบ) ต้อง copy หรือแชร์ ตามกฎด้านล่าง"
+        },
+        {
           "type": "bulletList",
           "items": [
             "**Cross-Region copy**: copy AMI ไป Region อื่นได้ (ใช้ทำ Disaster Recovery / global deployment) AMI ใหม่จะได้ ID ใหม่ใน Region ปลายทาง",
             "**Cross-Account**: แชร์ AMI ให้ account อื่นผ่าน launch permission หรือ copy ข้าม account ได้",
             "แชร์แล้ว owner ยังเป็น account เดิม",
-            "ถ้า AMI หรือ snapshot encrypt ด้วย **customer managed KMS key** ต้อง share KMS key ให้ account ปลายทางด้วย ไม่งั้น copy/launch ไม่ได้"
+            "ถ้า AMI หรือ snapshot encrypt ด้วย **customer managed KMS key** (KMS = บริการจัดการ key เข้ารหัส) ต้อง share KMS key ให้ account ปลายทางด้วย ไม่งั้น copy/launch ไม่ได้"
           ]
         },
         {
@@ -180,11 +220,19 @@ const topic: Topic = {
           "text": "**EC2 Instance Store** คือ disk ที่อยู่ติดกับ physical host จริง (ไม่ใช่ network drive แบบ EBS)"
         },
         {
+          "type": "paragraph",
+          "text": "ข้อดีคือเร็วมาก ข้อเสียคือข้อมูลไม่ถาวร (IOPS = จำนวนครั้งอ่าน/เขียนต่อวินาที, throughput = ปริมาณข้อมูลต่อวินาที)"
+        },
+        {
           "type": "bulletList",
           "items": [
             "**performance สูงมาก** ทั้ง IOPS และ throughput (หลายแสนถึงล้าน IOPS)",
             "เป็น **ephemeral storage** (ที่เก็บชั่วคราว) คือข้อมูล **หายเมื่อ instance ถูก stop หรือ terminate** (รวมถึงเมื่อ hardware fail)"
           ]
+        },
+        {
+          "type": "heading",
+          "text": "ควรใช้เมื่อไหร่ และข้อควรระวัง"
         },
         {
           "type": "bulletList",
@@ -199,13 +247,7 @@ const topic: Topic = {
           "type": "callout",
           "variant": "tip",
           "title": "Tips สำหรับการสอบ",
-          "body": "Keyword ที่ชี้ไปที่ Instance Store: 'highest IOPS', 'maximum I/O performance', 'temporary/ephemeral', 'cache/buffer/scratch'."
-        },
-        {
-          "type": "bulletList",
-          "items": [
-            "ถ้าโจทย์เน้นว่าข้อมูลต้อง persist หลัง stop/terminate -> ตัด Instance Store ออกทันที เลือก EBS แทน"
-          ]
+          "body": "Keyword ที่ชี้ไปที่ Instance Store: 'highest IOPS', 'maximum I/O performance', 'temporary/ephemeral', 'cache/buffer/scratch'. ในทางกลับกัน ถ้าโจทย์เน้นว่าข้อมูลต้อง persist หลัง stop/terminate -> ตัด Instance Store ออกทันที เลือก EBS แทน"
         }
       ]
     },
@@ -216,13 +258,13 @@ const topic: Topic = {
       "blocks": [
         {
           "type": "paragraph",
-          "text": "EBS มี 6 ประเภทแบ่งเป็น 2 กลุ่ม"
+          "text": "EBS มี 6 ประเภทแบ่งเป็น 2 กลุ่ม (SSD = ดิสก์แฟลช เร็ว, HDD = ดิสก์จานหมุน ช้ากว่าแต่ถูก) เลือกให้ตรงกับลักษณะงานเป็นเรื่องที่ข้อสอบถามบ่อย"
         },
         {
           "type": "bulletList",
           "items": [
             "**SSD-based** (gp2, gp3, io1, io2 Block Express): เหมาะกับ workload ที่เน้น **IOPS** เช่น database และ boot volume",
-            "**HDD-based** (st1, sc1): เหมาะกับ workload ที่เน้น **throughput** ราคาถูก ใช้เป็น boot volume ไม่ได้"
+            "**HDD-based** (st1, sc1): เหมาะกับ workload ที่เน้น **throughput** ราคาถูก ใช้เป็น boot volume (volume ที่เก็บ OS สำหรับ boot เครื่อง) ไม่ได้"
           ]
         },
         {
@@ -237,6 +279,10 @@ const topic: Topic = {
           "desc": "คุ้มค่ากว่า gp2 ประมาณ 20% และปรับ IOPS / throughput ได้อิสระจาก size ของ volume"
         },
         {
+          "type": "paragraph",
+          "text": "ค่าของ gp3 (baseline = ค่าที่ได้เป็นพื้นฐานโดยไม่ต้องจ่ายเพิ่ม) และเพดานที่ปรับเพิ่มได้ มีดังนี้"
+        },
+        {
           "type": "bulletList",
           "items": [
             "Baseline 3,000 IOPS และ 125 MiB/s เป็นค่าเริ่มต้น",
@@ -249,12 +295,16 @@ const topic: Topic = {
         {
           "type": "subCard",
           "title": "gp2 (General Purpose SSD - รุ่นเก่า)",
-          "desc": "IOPS ผูกกับ size: 3 IOPS ต่อ 1 GB สูงสุด 16,000 IOPS (ที่ size 5,334 GB) volume เล็กกว่า 1 TB มี burst ได้ถึง 3,000 IOPS"
+          "desc": "IOPS ผูกกับ size: 3 IOPS ต่อ 1 GB สูงสุด 16,000 IOPS (ที่ size 5,334 GB) volume เล็กกว่า 1 TB มี burst (พุ่งชั่วคราวเกินค่าปกติ) ได้ถึง 3,000 IOPS ต่างจาก gp3 ที่ตั้ง IOPS แยกจาก size ได้"
         },
         {
           "type": "subCard",
           "title": "io1 / io2 Block Express (Provisioned IOPS SSD)",
           "desc": "สำหรับ mission-critical / database ที่ต้องการ IOPS สูงและ latency ต่ำ"
+        },
+        {
+          "type": "paragraph",
+          "text": "io1/io2 คือ Provisioned IOPS = กำหนด IOPS ที่ต้องการเองได้ (และจ่ายตามนั้น) ข้อจำกัดของแต่ละรุ่นมีดังนี้ (Nitro = ระบบ hardware รุ่นใหม่ของ EC2)"
         },
         {
           "type": "bulletList",
@@ -263,8 +313,8 @@ const topic: Topic = {
             "IOPS ที่ provision ได้ขึ้นกับ size: io1 ได้สูงสุด **50 IOPS ต่อ GiB** (ต้อง volume ≥ 1,280 GiB จึงได้ 64,000)",
             "io2 Block Express ได้สูงสุด **1,000 IOPS ต่อ GiB**",
             "io2 Block Express: สูงสุด 256,000 IOPS, latency ต่ำกว่า 1 ms, size ถึง 64 TiB",
-            "io2 durability สูงกว่า io1 และราคาต่อ GB เท่ากัน",
-            "รองรับ EBS Multi-Attach"
+            "io2 durability (ความทนทานของข้อมูล ไม่สูญหาย) สูงกว่า io1 และราคาต่อ GB เท่ากัน",
+            "รองรับ EBS Multi-Attach (หลาย instance ใช้ volume เดียวกัน ดูหัวข้อ 06)"
           ]
         },
         {
@@ -332,10 +382,12 @@ const topic: Topic = {
           ]
         },
         {
-          "type": "callout",
-          "variant": "tip",
-          "title": "Tips สำหรับการสอบ",
-          "body": "ตัวเลขที่ต้องจำ และวิธีเลือกชนิด volume"
+          "type": "heading",
+          "text": "Tips สำหรับการสอบ: ตัวเลขที่ต้องจำ และวิธีเลือกชนิด volume"
+        },
+        {
+          "type": "paragraph",
+          "text": "ข้อสอบมักให้ scenario ที่บอกความต้องการ (IOPS, latency, ราคา) แล้วให้เลือกชนิด volume จึงต้องจำเพดานของแต่ละชนิดและ keyword ดังนี้"
         },
         {
           "type": "bulletList",
@@ -363,6 +415,10 @@ const topic: Topic = {
           "text": "**EBS Multi-Attach** ให้ volume เดียว attach กับ **EC2 instance ได้สูงสุด 16 ตัว** พร้อมกัน เหมาะกับ application ที่ต้องการ high availability และเขียนข้อมูลพร้อมกันหลายตัว"
         },
         {
+          "type": "paragraph",
+          "text": "Multi-Attach มีเงื่อนไขที่ต้องครบ ไม่เช่นนั้นข้อมูลอาจเสียหาย"
+        },
+        {
           "type": "bulletList",
           "items": [
             "ใช้ได้เฉพาะ **io1/io2**",
@@ -382,13 +438,7 @@ const topic: Topic = {
           "type": "callout",
           "variant": "warn",
           "title": "กับดัก: root volume หายตอน terminate",
-          "body": "ถ้า scenario ต้องการเก็บข้อมูลใน root volume ไว้หลัง terminate ต้องไป**ปิด (uncheck) Delete on Termination** ของ root volume เพราะ default คือ true (ลบทิ้ง)"
-        },
-        {
-          "type": "bulletList",
-          "items": [
-            "ในทางกลับกัน ถ้าอยากให้ data volume เพิ่มเติมถูกลบตามไปด้วย ต้องเปิด true เอง"
-          ]
+          "body": "ถ้า scenario ต้องการเก็บข้อมูลใน root volume ไว้หลัง terminate ต้องไป**ปิด (uncheck) Delete on Termination** ของ root volume เพราะ default คือ true (ลบทิ้ง) ในทางกลับกัน ถ้าอยากให้ data volume เพิ่มเติมถูกลบตามไปด้วย ต้องเปิด true เอง"
         }
       ]
     },
@@ -399,7 +449,7 @@ const topic: Topic = {
       "blocks": [
         {
           "type": "paragraph",
-          "text": "EBS Encryption ใช้ **AWS KMS (AES-256)** เข้ารหัสข้อมูลต่อไปนี้"
+          "text": "EBS Encryption ใช้ **AWS KMS** (Key Management Service = บริการจัดการ key เข้ารหัส) แบบ **AES-256** เข้ารหัสข้อมูลต่อไปนี้ (at rest = ข้อมูลที่เก็บอยู่, in transit = ข้อมูลที่กำลังส่งผ่านเครือข่าย)"
         },
         {
           "type": "bulletList",
@@ -409,6 +459,14 @@ const topic: Topic = {
             "snapshots ทั้งหมด และ volume ที่สร้างจาก snapshot",
             "ผลกระทบต่อ latency น้อยมาก และ AWS จัดการ key ให้แบบโปร่งใส"
           ]
+        },
+        {
+          "type": "heading",
+          "text": "กฎการเข้ารหัสของ snapshot และ volume"
+        },
+        {
+          "type": "paragraph",
+          "text": "สถานะ encrypted จะส่งต่อจาก volume ไป snapshot และกลับมาเป็น volume ใหม่ตามกฎเหล่านี้"
         },
         {
           "type": "bulletList",
@@ -422,6 +480,10 @@ const topic: Topic = {
         {
           "type": "heading",
           "text": "วิธี encrypt volume ที่ยัง unencrypted"
+        },
+        {
+          "type": "paragraph",
+          "text": "EBS ไม่มีปุ่มเข้ารหัส volume ที่มีอยู่แล้วโดยตรง ต้องอ้อมผ่าน snapshot 4 ขั้นตอน"
         },
         {
           "type": "bulletList",
@@ -450,6 +512,10 @@ const topic: Topic = {
           "text": "**Amazon EFS** คือ **managed NFS (network file system)** ที่ **mount พร้อมกันได้จากหลาย EC2 instance ข้ามหลาย AZ** (multi-AZ)"
         },
         {
+          "type": "paragraph",
+          "text": "ต่างจาก EBS ที่ผูกกับ 1 AZ และปกติต่อได้ทีละ instance EFS เป็นไดรฟ์ไฟล์กลางที่หลายเครื่องใช้ร่วมกัน"
+        },
+        {
           "type": "bulletList",
           "items": [
             "**ใช้เมื่อ:** shared storage เช่น content management, web serving, data sharing, WordPress",
@@ -459,11 +525,19 @@ const topic: Topic = {
           ]
         },
         {
+          "type": "heading",
+          "text": "การเชื่อมต่อและการใช้งานร่วมกับบริการอื่น"
+        },
+        {
+          "type": "paragraph",
+          "text": "EC2 ไม่ได้ต่อ EFS ตรงๆ แต่ mount (ต่อเป็นโฟลเดอร์) ผ่านจุดเชื่อมต่อที่เรียกว่า mount target"
+        },
+        {
           "type": "bulletList",
           "items": [
-            "เข้าถึงผ่าน **mount target** — สร้างได้ **1 ต่อ AZ** (ใน subnet เดียวของ AZ นั้น) ผูกกับ security group ที่ต้องเปิด **NFS port 2049** (mount ด้วย DNS name ของ file system, ใช้ `amazon-efs-utils` mount helper)",
+            "เข้าถึงผ่าน **mount target** — สร้างได้ **1 ต่อ AZ** (ใน subnet เดียวของ AZ นั้น) ผูกกับ security group (firewall ของ instance) ที่ต้องเปิด **NFS port 2049** (mount ด้วย DNS name ของ file system, ใช้ `amazon-efs-utils` mount helper)",
             "**Regional** file system มี mount target หลาย AZ; **One Zone** มี mount target เดียว",
-            "mount จาก on-premises ได้ผ่าน **Direct Connect / VPN**",
+            "mount จาก on-premises (เซิร์ฟเวอร์ในองค์กร) ได้ผ่าน **Direct Connect / VPN** (สายเชื่อมต่อเฉพาะ / อุโมงค์เข้ารหัสไปยัง AWS)",
             "**EFS Access Points** — จุดเข้าถึงเฉพาะแอป บังคับ POSIX user/group และ root directory (ใช้กับ Lambda/ECS ได้)",
             "ผูกกับ **Lambda** (mount EFS) และ **ECS/Fargate** ให้ shared storage ได้",
             "backup ด้วย **AWS Backup** และ replicate ข้าม region ด้วย **EFS Replication**"
@@ -472,6 +546,10 @@ const topic: Topic = {
         {
           "type": "heading",
           "text": "Performance Modes (เลือกตอนสร้าง EFS)"
+        },
+        {
+          "type": "paragraph",
+          "text": "Performance mode กำหนดว่า EFS จะเน้น latency ต่ำหรือ throughput/parallelism สูง มี 2 แบบ"
         },
         {
           "type": "subCard",
@@ -488,6 +566,10 @@ const topic: Topic = {
           "text": "Throughput Modes"
         },
         {
+          "type": "paragraph",
+          "text": "Throughput mode กำหนดว่า EFS ให้ปริมาณข้อมูลต่อวินาทีเท่าไร มี 3 แบบ ต่างกันที่ว่าค่านี้ผูกกับขนาดข้อมูล กำหนดเอง หรือปรับอัตโนมัติ"
+        },
+        {
           "type": "bulletList",
           "items": [
             "**Bursting**: throughput ขึ้นกับขนาด file system ยิ่งข้อมูลเยอะ baseline ยิ่งสูง (**50 MiB/s ต่อ TiB** ของ Standard storage)",
@@ -499,6 +581,10 @@ const topic: Topic = {
         {
           "type": "heading",
           "text": "Storage Classes (EFS-IA)"
+        },
+        {
+          "type": "paragraph",
+          "text": "Storage class คือชั้นเก็บข้อมูลที่ราคาต่างกันตามความถี่ที่เข้าถึงไฟล์ ช่วยลดค่าใช้จ่ายโดยไม่ต้องแก้แอป"
         },
         {
           "type": "bulletList",
@@ -514,6 +600,10 @@ const topic: Topic = {
         {
           "type": "heading",
           "text": "Encryption, Access Control & Availability"
+        },
+        {
+          "type": "paragraph",
+          "text": "ส่วนนี้ครอบคลุมการเข้ารหัส (ขณะเก็บและขณะส่ง) การควบคุมสิทธิ์ และตัวเลือกความพร้อมใช้งานของ EFS"
         },
         {
           "type": "bulletList",
@@ -542,6 +632,10 @@ const topic: Topic = {
         {
           "type": "paragraph",
           "text": "นี่คือหัวข้อที่ออกสอบบ่อยที่สุดของบทนี้ ต้องแยกให้ออกว่าแต่ละแบบเหมาะกับ scenario ใด โดยดูที่ keyword"
+        },
+        {
+          "type": "paragraph",
+          "text": "จับคู่ keyword ในโจทย์กับ storage ที่ถูกต้องดังนี้"
         },
         {
           "type": "bulletList",
@@ -605,10 +699,12 @@ const topic: Topic = {
           ]
         },
         {
-          "type": "callout",
-          "variant": "tip",
-          "title": "Tips สำหรับการสอบ",
-          "body": "Decision shortcut"
+          "type": "heading",
+          "text": "Tips สำหรับการสอบ: Decision shortcut"
+        },
+        {
+          "type": "paragraph",
+          "text": "สรุปทางลัดเลือก storage เมื่ออ่านโจทย์"
         },
         {
           "type": "bulletList",
@@ -623,7 +719,7 @@ const topic: Topic = {
           "type": "callout",
           "variant": "tip",
           "title": "Section Cleanup",
-          "body": "ลบ resource ที่สร้างตอนเรียน เพื่อกันค่าใช้จ่าย"
+          "body": "ลบ resource ที่สร้างตอนเรียน เพื่อกันค่าใช้จ่าย ตามรายการนี้: terminate instance, ลบ volume ที่ไม่ได้ใช้, deregister AMI พร้อมลบ snapshot, ลบ EFS"
         },
         {
           "type": "bulletList",

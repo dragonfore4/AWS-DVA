@@ -200,6 +200,10 @@ const topic: Topic = {
           "lang": "python"
         },
         {
+          "type": "paragraph",
+          "text": "วิธีเลือก API และข้อควรระวังเวลาเรียกโมเดลจากโค้ด:"
+        },
+        {
           "type": "bulletList",
           "items": [
             "ถ้าต้องการสลับโมเดลโดยไม่แก้โค้ด ให้ใช้ **Converse**",
@@ -229,6 +233,10 @@ const topic: Topic = {
           "type": "code",
           "text": "resp = client.converse(\n    modelId=\"amazon.nova-lite-v1:0\",\n    messages=[{\"role\": \"user\", \"content\": [\n        {\"guardContent\": {\"text\": {\"text\": user_text}}}]}],\n    guardrailConfig={\n        \"guardrailIdentifier\": \"GUARDRAIL_ID\",\n        \"guardrailVersion\": \"1\",\n        \"trace\": \"enabled\",\n    },\n)\nif resp[\"stopReason\"] == \"guardrail_intervened\":\n    show(resp[\"output\"][\"message\"])  # ข้อความที่ guardrail ใส่มาให้",
           "lang": "python"
+        },
+        {
+          "type": "paragraph",
+          "text": "ความหมายของ field ในโค้ดตัวอย่างข้างบน และสิทธิ์ที่ต้องมี:"
         },
         {
           "type": "bulletList",
@@ -389,9 +397,13 @@ const topic: Topic = {
           ]
         },
         {
+          "type": "paragraph",
+          "text": "หลังสร้าง endpoint แล้ว มีเรื่อง DNS และ policy ที่ต้องตั้งให้ถูก:"
+        },
+        {
           "type": "bulletList",
           "items": [
-            "เปิด **Private DNS** แล้วโค้ดเดิมใช้ต่อได้เลย ชื่อ `bedrock-runtime.REGION.amazonaws.com` จะชี้เข้า endpoint",
+            "เปิด **Private DNS** (ให้ชื่อ DNS ปกติของบริการชี้เข้า endpoint ใน VPC) แล้วโค้ดเดิมใช้ต่อได้เลย ชื่อ `bedrock-runtime.REGION.amazonaws.com` จะชี้เข้า endpoint",
             "ถ้าไม่เปิด Private DNS ต้องระบุ `endpoint_url` ของ VPC endpoint ใน SDK",
             "**endpoint policy** จำกัดว่าผ่าน endpoint นี้เรียก action/โมเดลอะไรได้ endpoint policy และ IAM policy ต้อง **อนุญาตทั้งคู่**",
             "เงื่อนไข `aws:SourceVpce` ใช้บังคับให้เรียกผ่าน endpoint เท่านั้น ส่วน `aws:SourceIp` จะไม่มีค่าเมื่อเรียกผ่าน VPC endpoint"
@@ -498,7 +510,7 @@ const topic: Topic = {
         {
           "type": "bulletList",
           "items": [
-            "Bedrock ดูแลขั้นตอนเตรียมข้อมูลให้: แบ่งเอกสาร, แปลงเป็น embedding (ตัวเลขแทนความหมาย), เก็บลง vector store",
+            "Bedrock ดูแลขั้นตอนเตรียมข้อมูลให้: แบ่งเอกสาร, แปลงเป็น embedding (ตัวเลขแทนความหมาย), เก็บลง vector store (ฐานข้อมูลที่ค้นตามความหมายได้)",
             "Bedrock ดูแลขั้นตอนค้นหาให้ด้วย",
             "เราแค่ต่อ data source และเรียก API",
             "นี่คือการ \"ใช้\" ฟีเจอร์ ไม่ใช่การออกแบบ RAG"
@@ -520,6 +532,10 @@ const topic: Topic = {
               "ค้นหา แล้วให้โมเดลเขียนคำตอบพร้อม citation ให้ในครั้งเดียว"
             ]
           ]
+        },
+        {
+          "type": "paragraph",
+          "text": "รายละเอียดเพิ่มเติมที่ developer ควรรู้เมื่อใช้ Knowledge Base:"
         },
         {
           "type": "bulletList",
@@ -592,7 +608,7 @@ const topic: Topic = {
         {
           "type": "bulletList",
           "items": [
-            "ทุก session ได้ **microVM ของตัวเอง** (CPU, memory, filesystem แยกกัน)",
+            "ทุก session ได้ **microVM ของตัวเอง** (เครื่องเสมือนขนาดเล็กที่แยกขาดจากกัน: CPU, memory, filesystem แยกกัน)",
             "จบ session แล้ว microVM ถูกทำลายและล้างหน่วยความจำ ไม่มีข้อมูลข้ามผู้ใช้",
             "ฝั่งเราต้องส่ง **`runtimeSessionId` ที่ไม่ซ้ำ** ต่อผู้ใช้/บทสนทนา และเก็บความสัมพันธ์ user ↔ session ใน backend",
             "session อยู่ได้สูงสุดประมาณ 8 ชั่วโมง และหยุดเองถ้าไม่มีการใช้งาน 15 นาที (ค่าเริ่มต้น ปรับได้)",
@@ -606,7 +622,7 @@ const topic: Topic = {
         {
           "type": "bulletList",
           "items": [
-            "รวม Lambda, OpenAPI/Smithy API และ MCP server หลายตัวไว้ที่ **endpoint เดียว**",
+            "รวม Lambda, OpenAPI/Smithy API และ MCP server (MCP = Model Context Protocol มาตรฐานให้ agent เรียก tool) หลายตัวไว้ที่ **endpoint เดียว**",
             "มี **semantic search** ให้ agent ค้นหา tool ที่เหมาะกับงาน เมื่อมี tool เป็นร้อย",
             "ตรวจสิทธิ์ขาเข้า (inbound) ด้วย **JWT** หรือ **IAM** และจัดการ credential ขาออก (outbound) ต่อแต่ละ target ให้"
           ]
@@ -655,7 +671,7 @@ const topic: Topic = {
         {
           "type": "bulletList",
           "items": [
-            "ขาเข้า: ผู้ใช้ส่ง **JWT** จาก IdP (เช่น Cognito, Okta) ให้ runtime ตรวจ",
+            "ขาเข้า: ผู้ใช้ส่ง **JWT** (JSON Web Token = โทเคนที่ลงลายเซ็นเพื่อยืนยันตัวตน) จาก IdP (Identity Provider = ระบบล็อกอิน เช่น Cognito, Okta) ให้ runtime ตรวจ",
             "ขาออก: ใช้ **credential provider** (OAuth 2.0, API key) เรียก API ภายนอก **แทนผู้ใช้** โดยไม่ฝัง secret ในโค้ด",
             "token เก็บใน **token vault** ที่ AgentCore ดูแล เข้ารหัสด้วย KMS",
             "รองรับทั้งแบบ machine-to-machine (client credentials) และแบบที่ผู้ใช้กดยินยอม (authorization code)"
@@ -669,6 +685,10 @@ const topic: Topic = {
           "type": "code",
           "text": "# ไม่ปลอดภัย: user_id มาจากโมเดล ซึ่ง prompt injection แก้ได้\ndef get_orders(event, ctx):\n    uid = event[\"user_id\"]\n    return query(owner=uid)\n\n# ปลอดภัย: user_id มาจาก token ที่ตรวจแล้ว\ndef get_orders(event, ctx):\n    uid = user_id_from_verified_jwt(ctx)\n    return query(owner=uid)",
           "lang": "python"
+        },
+        {
+          "type": "paragraph",
+          "text": "โมเดลเป็นตัวสร้าง argument ของ tool ถ้าเชื่อ ID ที่โมเดลส่งมา ผู้โจมตีก็หลอกให้ดูข้อมูลคนอื่นได้ โค้ดตัวอย่างข้างบนแสดงแนวทางที่ถูก และมีเหตุผลดังนี้:"
         },
         {
           "type": "bulletList",

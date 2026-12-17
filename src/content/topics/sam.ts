@@ -25,12 +25,16 @@ const topic: Topic = {
         },
         {
           "type": "paragraph",
-          "text": "template ทุกไฟล์ต้องมีบรรทัด **Transform: AWS::Serverless-2016-10-31**"
+          "text": "template (ไฟล์ YAML/JSON ที่อธิบายว่าจะสร้าง resource อะไรบ้าง) ทุกไฟล์ต้องมีบรรทัด **Transform: AWS::Serverless-2016-10-31**"
+        },
+        {
+          "type": "paragraph",
+          "text": "บรรทัด Transform นี้บอก CloudFormation ว่าไฟล์นี้เขียนด้วยไวยากรณ์ย่อของ SAM ให้ช่วยขยายก่อนสร้างจริง"
         },
         {
           "type": "bulletList",
           "items": [
-            "บรรทัดนี้คือ **CloudFormation macro** ที่ขยาย SAM syntax ให้เป็น resource จริงหลายตัว",
+            "บรรทัดนี้คือ **CloudFormation macro** (ตัวช่วยที่แปลง template ก่อนสร้าง resource) ที่ขยาย SAM syntax ให้เป็น resource จริงหลายตัว",
             "ตัวอย่าง: Function 1 ตัว กลายเป็น Lambda function + IAM Role + Log Group + API Gateway"
           ]
         },
@@ -40,11 +44,15 @@ const topic: Topic = {
           "lang": "yaml"
         },
         {
+          "type": "paragraph",
+          "text": "สรุปสิ่งที่ควรจำจากตัวอย่างด้านบนเกี่ยวกับ Transform และความสัมพันธ์กับ CloudFormation"
+        },
+        {
           "type": "bulletList",
           "items": [
             "**Transform: AWS::Serverless-2016-10-31** = ค่าคงที่ ต้องจำเป๊ะ (วันที่ 2016-10-31)",
             "SAM ใช้ **engine ของ CloudFormation** ทั้งหมด: stack, change set, rollback",
-            "ผสม **raw CloudFormation resource** กับ SAM resource ในไฟล์เดียวได้",
+            "ผสม **raw CloudFormation resource** (resource แบบ CloudFormation ปกติ ไม่ใช่แบบย่อของ SAM) กับ SAM resource ในไฟล์เดียวได้",
             "ผลลัพธ์สุดท้ายคือ **CloudFormation stack** เสมอ"
           ]
         },
@@ -64,6 +72,10 @@ const topic: Topic = {
         {
           "type": "paragraph",
           "text": "**SAM CLI** เป็นเครื่องมือ command-line สำหรับ init, build, package, deploy และ test ในเครื่อง ลำดับ workflow มาตรฐานที่ต้องจำคือ **build -> package -> deploy**"
+        },
+        {
+          "type": "paragraph",
+          "text": "ตารางนี้สรุปว่าแต่ละคำสั่งทำอะไรในลำดับนั้น และไฟล์ `samconfig.toml` (ไฟล์เก็บค่า deploy ที่ตอบไว้แล้ว) ช่วยให้ครั้งต่อไปไม่ต้องตอบซ้ำ"
         },
         {
           "type": "comparison",
@@ -113,6 +125,10 @@ const topic: Topic = {
           "text": "HelloWorldFunction:\n  Type: AWS::Serverless::Function\n  Properties:\n    PackageType: Image\n  Metadata:\n    Dockerfile: Dockerfile      # ชื่อไฟล์ Dockerfile\n    DockerContext: ./hello_world # โฟลเดอร์ที่มี Dockerfile\n    DockerTag: v1                # (ไม่บังคับ) tag ของ image"
         },
         {
+          "type": "paragraph",
+          "text": "เมื่อใช้ container image ขั้นตอนของแต่ละคำสั่งจะต่างจาก zip เล็กน้อย ดังนี้"
+        },
+        {
           "type": "bulletList",
           "items": [
             "`sam build` ใช้ Docker build image ในเครื่อง",
@@ -126,11 +142,19 @@ const topic: Topic = {
           "body": "sam deploy รุ่นใหม่รวมขั้น package ให้ในตัว (ใส่ --resolve-s3 ให้สร้าง/ใช้ managed bucket อัตโนมัติ) แต่ในเชิงแนวคิดข้อสอบ ลำดับยังเป็น build -> package -> deploy"
         },
         {
+          "type": "heading",
+          "text": "ความสัมพันธ์ของคำสั่ง SAM กับ CloudFormation CLI"
+        },
+        {
+          "type": "paragraph",
+          "text": "คำสั่ง SAM เกือบทั้งหมดเป็นตัวห่อ (wrapper) ของคำสั่ง CloudFormation ที่คุณอาจเคยเห็นแล้ว จึงมีกฎที่ต้องจำเรื่องสิทธิ์ด้วย"
+        },
+        {
           "type": "bulletList",
           "items": [
             "**`sam package` = `aws cloudformation package`** และ **`sam deploy` = `aws cloudformation deploy`** — template SAM คือ CloudFormation ที่มี **`Transform: AWS::Serverless-2016-10-31`**",
-            "deploy template ที่สร้าง IAM role ต้องใส่ **`--capabilities CAPABILITY_IAM`** (หรือ `CAPABILITY_NAMED_IAM`)",
-            "**`sam publish`** เผยแพร่แอปขึ้น **Serverless Application Repository (SAR)**"
+            "deploy template ที่สร้าง IAM role ต้องใส่ **`--capabilities CAPABILITY_IAM`** (หรือ `CAPABILITY_NAMED_IAM`) = ยืนยันกับ CloudFormation ว่ายอมให้สร้าง/แก้ IAM เพราะเป็นสิทธิ์ที่อันตราย",
+            "**`sam publish`** เผยแพร่แอปขึ้น **Serverless Application Repository (SAR)** (แหล่งรวมแอป serverless ที่แชร์/นำกลับมาใช้ได้)"
           ]
         },
         {
@@ -139,11 +163,23 @@ const topic: Topic = {
           "desc": "**`sam sync`** เป็นส่วนหนึ่งของ **SAM Accelerate** ใช้ส่งการแก้ไขในเครื่องขึ้น AWS ให้เร็ว โดยไม่ต้องรัน sam build + sam deploy ทุกครั้ง"
         },
         {
+          "type": "paragraph",
+          "text": "`sam sync` เลือกวิธีส่งขึ้น AWS ตามสิ่งที่คุณแก้ ถ้าแก้โค้ดจะลัดผ่าน CloudFormation ถ้าแก้ template จะผ่านปกติ"
+        },
+        {
           "type": "bulletList",
           "items": [
             "แก้ **เฉพาะโค้ด** (เช่น Lambda function/layer) = เรียก **API ของบริการนั้นโดยตรง ไม่ผ่าน CloudFormation** จึงเร็วมาก (แต่ stack อาจเกิด drift)",
             "แก้ **โครงสร้าง (infrastructure)** ใน template = deploy ผ่าน **CloudFormation** ตามปกติ"
           ]
+        },
+        {
+          "type": "heading",
+          "text": "ตัวเลือก (flag) ของ sam sync"
+        },
+        {
+          "type": "paragraph",
+          "text": "flag เหล่านี้ใช้กำหนดว่าจะ sync อะไรและตอนไหน ใช้คู่กับ `--stack-name` ที่จำเป็นเสมอ"
         },
         {
           "type": "bulletList",
@@ -180,10 +216,14 @@ const topic: Topic = {
           "desc": "สร้าง **Lambda function** + IAM execution role + trigger (ถ้ามี Events)"
         },
         {
+          "type": "paragraph",
+          "text": "**Events** คือส่วนที่บอกว่าอะไรจะไปเรียก function (trigger) และ property อื่นกำหนดการทำงานของ function"
+        },
+        {
           "type": "bulletList",
           "items": [
             "Events รองรับหลาย Type: Api, HttpApi, S3, SNS, SQS, Schedule, DynamoDB, Kinesis ฯลฯ",
-            "property สำคัญ: Runtime, Handler, MemorySize, Timeout, Policies, AutoPublishAlias, DeploymentPreference"
+            "property สำคัญ: Runtime (ภาษา/เวอร์ชันที่รันโค้ด), Handler (ฟังก์ชันที่ Lambda เรียกเป็นจุดเริ่ม), MemorySize, Timeout, Policies (สิทธิ์ IAM), AutoPublishAlias, DeploymentPreference (สองตัวหลังอธิบายในหัวข้อ CodeDeploy)"
           ]
         },
         {
@@ -217,10 +257,18 @@ const topic: Topic = {
           "body": "Event Type ใน Function เป็นตัวกำหนด trigger เช่น Type: Schedule = EventBridge cron, Type: S3 = object event, Type: Api = REST API Gateway, Type: HttpApi = HTTP API v2"
         },
         {
+          "type": "heading",
+          "text": "ใช้ SAM กับ DynamoDB"
+        },
+        {
+          "type": "paragraph",
+          "text": "ตัวอย่างนี้แสดงวิธีเลือก resource สำหรับตาราง และวิธีต่อ table เข้ากับ function ให้ครบทั้งสิทธิ์และชื่อ table"
+        },
+        {
           "type": "bulletList",
           "items": [
             "**SAM กับ DynamoDB**: ตารางง่าย ๆ (primary key เดียว ไม่มี index/stream) ใช้ `AWS::Serverless::SimpleTable`",
-            "ถ้าต้องการ GSI หรือ Streams ให้ใช้ `AWS::DynamoDB::Table` ปกติ",
+            "ถ้าต้องการ GSI (Global Secondary Index = index ทางเลือกสำหรับ query ด้วย key อื่น) หรือ Streams (บันทึกการเปลี่ยนแปลงของ item) ให้ใช้ `AWS::DynamoDB::Table` ปกติ",
             "ให้ function เข้าถึง table ด้วย **Policy Template** เช่น `DynamoDBCrudPolicy`",
             "ส่งชื่อ table เข้า function ผ่าน **Environment Variables** ด้วย `!Ref`",
             "ตัวอย่างอ้างอิง: `Environment: Variables: TABLE_NAME: !Ref MyTable`"
@@ -260,6 +308,10 @@ const topic: Topic = {
           "lang": "yaml"
         },
         {
+          "type": "paragraph",
+          "text": "ชื่อ template ตั้งตามบริการและระดับสิทธิ์ (Crud = สร้าง/อ่าน/แก้/ลบ, Read = อ่านอย่างเดียว) ตัวอย่างที่ควรรู้"
+        },
+        {
           "type": "bulletList",
           "items": [
             "ตัวอย่าง template สำหรับ DynamoDB: **DynamoDBCrudPolicy**, **DynamoDBReadPolicy**",
@@ -285,12 +337,12 @@ const topic: Topic = {
       "blocks": [
         {
           "type": "paragraph",
-          "text": "SAM ผสานกับ **CodeDeploy** เพื่อทำ **traffic shifting** ของ Lambda แบบค่อยเป็นค่อยไป ลดความเสี่ยงเมื่อ deploy version ใหม่ มี 2 ส่วนสำคัญที่ต้องตั้งร่วมกัน"
+          "text": "SAM ผสานกับ **CodeDeploy** (บริการ deploy อัตโนมัติ) เพื่อทำ **traffic shifting** ของ Lambda คือค่อย ๆ ย้ายผู้ใช้จาก version เก่าไป version ใหม่ ลดความเสี่ยงเมื่อ deploy version ใหม่ มี 2 ส่วนสำคัญที่ต้องตั้งร่วมกัน"
         },
         {
           "type": "bulletList",
           "items": [
-            "**AutoPublishAlias** — สั่งให้ SAM publish Lambda **version ใหม่** ทุกครั้งที่ deploy และชี้ **alias** ไปที่ version นั้น (จำเป็นต้องมีก่อน shift traffic ได้)",
+            "**AutoPublishAlias** — สั่งให้ SAM publish Lambda **version ใหม่** (สำเนาโค้ดที่แก้ไขไม่ได้) ทุกครั้งที่ deploy และชี้ **alias** (ชื่อเรียกที่ชี้ไป version ใดก็ได้ เช่น `live`) ไปที่ version นั้น (จำเป็นต้องมีก่อน shift traffic ได้)",
             "**DeploymentPreference** — กำหนด **รูปแบบ** การ shift traffic (Type) และ Hooks สำหรับ validation"
           ]
         },
@@ -298,6 +350,10 @@ const topic: Topic = {
           "type": "code",
           "text": "MyFunction:\n  Type: AWS::Serverless::Function\n  Properties:\n    Handler: app.handler\n    Runtime: nodejs20.x\n    AutoPublishAlias: live        # จำเป็น! สร้าง version + alias\n    DeploymentPreference:\n      Type: Canary10Percent5Minutes\n      Alarms:                      # ถ้า alarm trigger -> rollback\n        - !Ref ErrorAlarm\n      Hooks:\n        PreTraffic: !Ref PreTrafficHookFn   # validate ก่อน shift\n        PostTraffic: !Ref PostTrafficHookFn # validate หลัง shift",
           "lang": "yaml"
+        },
+        {
+          "type": "paragraph",
+          "text": "ค่า `Type` ของ DeploymentPreference มี 3 รูปแบบหลัก ต่างกันที่จังหวะการย้าย traffic"
         },
         {
           "type": "comparison",
@@ -333,7 +389,7 @@ const topic: Topic = {
         {
           "type": "callout",
           "variant": "note",
-          "body": "Hooks: **PreTraffic** รันก่อนเริ่ม shift, **PostTraffic** รันหลัง shift ครบ ถ้า validation function fail หรือ CloudWatch **Alarms** trigger -> CodeDeploy **rollback** อัตโนมัติ"
+          "body": "Hooks (Lambda function ที่เขียนเองไว้ตรวจสอบ): **PreTraffic** รันก่อนเริ่ม shift, **PostTraffic** รันหลัง shift ครบ ถ้า validation function fail หรือ CloudWatch **Alarms** (สัญญาณเตือนจาก metric) trigger -> CodeDeploy **rollback** (ย้อนกลับ version เดิม) อัตโนมัติ"
         }
       ]
     },
@@ -377,6 +433,10 @@ const topic: Topic = {
           "lang": "bash"
         },
         {
+          "type": "paragraph",
+          "text": "การ invoke ในเครื่องต้องมี event เป็น input ส่วนนี้อธิบายว่า event คืออะไรและสร้างอย่างไร"
+        },
+        {
           "type": "bulletList",
           "items": [
             "**Test event** = JSON ที่จำลองข้อมูลที่ service อื่นส่งมาหา function (เช่น ไฟล์ที่ถูกอัปโหลดขึ้น S3)",
@@ -418,11 +478,15 @@ const topic: Topic = {
       "blocks": [
         {
           "type": "paragraph",
-          "text": "ต้องการ deploy template เดียวไปหลาย environment (dev/test/prod) ทำได้หลายแบบร่วมกัน"
+          "text": "ต้องการ deploy template เดียวไปหลาย environment (dev/test/prod) โดยไม่ copy ไฟล์ ทำได้หลายแบบร่วมกัน คือไฟล์ config, Parameters ใน template และการแยก stack/account"
         },
         {
           "type": "heading",
           "text": "samconfig.toml / samconfig.yaml"
+        },
+        {
+          "type": "paragraph",
+          "text": "ไฟล์ samconfig เก็บค่าที่ปกติต้องพิมพ์เป็น flag ของ SAM CLI แยกเป็นชุดต่อ environment"
         },
         {
           "type": "bulletList",
@@ -440,14 +504,18 @@ const topic: Topic = {
           "text": "Parameters, Mappings & Conditions ใน template"
         },
         {
+          "type": "paragraph",
+          "text": "`Parameters` = ค่าที่รับตอน deploy, `Mappings` = ตารางค่าคงที่ให้ค้นหา, `Conditions` = เงื่อนไขว่าจะสร้าง/ตั้งค่าอะไร ทั้งสามใช้ทำให้ template เดียวใช้ได้หลาย environment"
+        },
+        {
           "type": "bulletList",
           "items": [
             "ใช้ **`Parameters`** (เช่น `Stage`) ส่งค่าตอน deploy ผ่าน `--parameter-overrides Stage=prod` หรือใส่ `parameter_overrides` ใน samconfig",
             "ใช้ **`Mappings`/`Conditions`** เลือกค่าตาม environment (เช่น memory/timeout ต่างกันใน prod)",
             "**ตั้งชื่อ stack ต่างกัน** ต่อ environment (`--stack-name my-app-prod`) เพื่อให้ resource แยกชุดกัน",
             "หรือใช้ **คนละ AWS account** ต่อ environment (แนะนำสำหรับ prod)",
-            "ค่า config ที่เปลี่ยนตาม environment (เช่น URL, feature flag) เก็บใน **Parameter Store**",
-            "secret เก็บใน **Secrets Manager** ได้",
+            "ค่า config ที่เปลี่ยนตาม environment (เช่น URL, feature flag) เก็บใน **Parameter Store** (ที่เก็บค่า config ของ Systems Manager)",
+            "secret เก็บใน **Secrets Manager** (ที่เก็บ secret พร้อม rotate) ได้",
             "ให้ template ดึงด้วย Parameter แบบ SSM หรือ dynamic reference `{{resolve:...}}` (ดูหัวข้อ CloudFormation)",
             "ใช้ `AutoPublishAlias: !Ref Stage` เพื่อให้ alias ตรงกับ stage"
           ]
@@ -499,6 +567,10 @@ const topic: Topic = {
           ]
         },
         {
+          "type": "paragraph",
+          "text": "สรุปความต่างและจุดร่วมของสองเครื่องมือ (CDK = Cloud Development Kit เขียน infra ด้วยภาษาโปรแกรม)"
+        },
+        {
           "type": "bulletList",
           "items": [
             "**SAM** = subset เฉพาะ serverless + ง่าย/สั้น/อ่านง่าย",
@@ -510,7 +582,7 @@ const topic: Topic = {
         {
           "type": "callout",
           "variant": "tip",
-          "body": "จุดที่ออกสอบบ่อย มีดังนี้",
+          "body": "จุดที่ออกสอบบ่อยของ SAM มี 6 ข้อ ตามรายการด้านล่าง ให้ท่องให้ได้ทั้งหมด",
           "title": "Tips สำหรับการสอบ"
         },
         {

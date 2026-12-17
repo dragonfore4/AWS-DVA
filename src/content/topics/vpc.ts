@@ -63,7 +63,7 @@ const topic: Topic = {
         {
           "type": "subCard",
           "title": "Public Subnet",
-          "desc": "Subnet ที่ route table มี route ไปยัง **Internet Gateway (IGW)** ทำให้ออก internet ได้ และ internet เข้าถึงได้โดยตรง มักวาง **Load Balancer**, **NAT Gateway** และ bastion host ไว้ที่นี่"
+          "desc": "Subnet ที่ route table มี route ไปยัง **Internet Gateway (IGW)** ทำให้ออก internet ได้ และ internet เข้าถึงได้โดยตรง มักวาง **Load Balancer**, **NAT Gateway** และ bastion host (เครื่องกลางสำหรับ SSH เข้าไปยังเครื่องใน private subnet) ไว้ที่นี่"
         },
         {
           "type": "subCard",
@@ -161,7 +161,7 @@ const topic: Topic = {
       "blocks": [
         {
           "type": "paragraph",
-          "text": "ทั้งสองเป็น firewall แต่ทำงานคนละระดับและคนละพฤติกรรม เป็นหัวข้อที่ออกสอบบ่อยมาก"
+          "text": "ทั้งสองเป็น firewall แต่ทำงานคนละระดับและคนละพฤติกรรม เป็นหัวข้อที่ออกสอบบ่อยมาก (ENI = Elastic Network Interface การ์ดเครือข่ายเสมือนที่ผูกกับ instance)"
         },
         {
           "type": "comparison",
@@ -265,7 +265,7 @@ const topic: Topic = {
         {
           "type": "callout",
           "variant": "warn",
-          "body": "กับดักที่ออกบ่อย: VPC Peering เป็น **non-transitive** — ห้ามเข้าใจผิดว่าเชื่อมต่อทอดกันได้ ถ้ามีหลาย VPC ต้องเชื่อมกันแบบ full mesh หรือพิจารณาใช้ **Transit Gateway** แทน"
+          "body": "กับดักที่ออกบ่อย: VPC Peering เป็น **non-transitive** — ห้ามเข้าใจผิดว่าเชื่อมต่อทอดกันได้ ถ้ามีหลาย VPC ต้องเชื่อมกันแบบ full mesh หรือพิจารณาใช้ **Transit Gateway** (ตัวกลางศูนย์กลางที่ VPC หลายตัวมาต่อเข้าด้วยกัน) แทน"
         }
       ]
     },
@@ -333,6 +333,10 @@ const topic: Topic = {
           "text": "Endpoint Policy - คุมว่าใครทำอะไรผ่าน endpoint ได้"
         },
         {
+          "type": "paragraph",
+          "text": "Endpoint ทำให้ traffic ไม่ออก internet แต่ยังต้องการกฎคุมว่าใครทำอะไรได้ผ่านทางนี้ นั่นคือ endpoint policy:"
+        },
+        {
           "type": "bulletList",
           "items": [
             "**Endpoint policy** คือ resource-based policy (JSON) ที่แนบกับ VPC endpoint เพื่อกำหนดว่า principal ไหนทำ action อะไรผ่าน endpoint นี้ได้",
@@ -348,6 +352,10 @@ const topic: Topic = {
           "text": "จำกัด S3 bucket ให้เข้าได้เฉพาะผ่าน endpoint"
         },
         {
+          "type": "paragraph",
+          "text": "ถ้าต้องการให้ข้อมูลใน S3 เข้าถึงได้เฉพาะจากภายใน VPC ให้เขียน condition ใน bucket policy ดังนี้:"
+        },
+        {
           "type": "bulletList",
           "items": [
             "ใน **bucket policy** ใช้ condition `aws:SourceVpce` เพื่อ deny ทุก request ที่ไม่ได้มาจาก endpoint ที่ระบุ (ใส่แค่ endpoint ID เช่น `vpce-1a2b3c4d`)",
@@ -359,6 +367,10 @@ const topic: Topic = {
         {
           "type": "heading",
           "text": "Private DNS และ Troubleshooting"
+        },
+        {
+          "type": "paragraph",
+          "text": "**Private DNS** = ให้ชื่อ DNS ปกติของบริการ (ที่โค้ดใช้อยู่แล้ว) ชี้มาที่ endpoint ใน VPC แทนที่จะชี้ออก internet ส่วนข้างล่างคือข้อควรรู้และจุดเช็คเมื่อใช้ไม่ได้:"
         },
         {
           "type": "bulletList",
@@ -381,8 +393,8 @@ const topic: Topic = {
         {
           "type": "bulletList",
           "items": [
-            "สร้าง interface endpoint ตามชนิดของ API:",
-            "`com.amazonaws.<region>.bedrock` (control plane)",
+            "สร้าง interface endpoint ตามชนิดของ API (Bedrock แยก endpoint ตามประเภทการเรียก ต้องสร้างให้ตรงกับ API ที่แอปใช้):",
+            "`com.amazonaws.<region>.bedrock` (control plane = API จัดการ/ตั้งค่า)",
             "`bedrock-runtime` (เรียก model เช่น `InvokeModel`/`Converse`)",
             "`bedrock-agent` (build-time ของ Agents)",
             "`bedrock-agent-runtime` (เรียก Agents/Knowledge Bases)",

@@ -20,6 +20,10 @@ const topic: Topic = {
           "text": "หัวข้อนี้รวม 3 บริการ serverless ที่ออกสอบใน DVA-C03. **Step Functions** (orchestrate workflow) ออกสอบบ่อยที่สุด. **AppSync** (managed GraphQL) และ **Amplify** (full-stack development) ออกสอบน้อยกว่า แต่ก็ควรรู้คอนเซ็ปต์หลัก"
         },
         {
+          "type": "paragraph",
+          "text": "สามบริการนี้แก้ปัญหาคนละเรื่อง ดูสรุปสั้น ๆ ก่อนลงรายละเอียด (GraphQL = ภาษา query ที่ให้ client ระบุเองว่าต้องการข้อมูลฟิลด์ไหน)"
+        },
+        {
           "type": "bulletList",
           "items": [
             "**AWS Step Functions** — ประสาน (orchestrate) Lambda และ AWS services เป็น workflow ด้วย visual **state machine** เขียนด้วย JSON (Amazon States Language)",
@@ -44,6 +48,10 @@ const topic: Topic = {
           "text": "**AWS Step Functions** ใช้ร้อยหลายขั้นตอนเข้าเป็น **workflow** เดียว (เช่น รับออเดอร์ -> ตัดเงิน -> ส่งของ)"
         },
         {
+          "type": "paragraph",
+          "text": "**state** = หนึ่งขั้นตอนใน workflow และ **state machine** คือชุดของ state ที่ต่อกันเป็นลำดับ ลักษณะของมันคือ"
+        },
+        {
           "type": "bulletList",
           "items": [
             "แต่ละ workflow เรียกว่า **state machine** ดูเป็น flow diagram ใน console ได้",
@@ -51,6 +59,14 @@ const topic: Topic = {
             "เรียก service อย่าง Lambda, ECS, DynamoDB, SNS, SQS ได้",
             "มี error handling, retry, parallel ให้ในตัว"
           ]
+        },
+        {
+          "type": "heading",
+          "text": "การรัน state machine (execution)"
+        },
+        {
+          "type": "paragraph",
+          "text": "ถ้า state machine คือแบบแปลน execution คือการรันแบบแปลนนั้นจริงหนึ่งรอบ"
         },
         {
           "type": "bulletList",
@@ -64,7 +80,7 @@ const topic: Topic = {
         {
           "type": "callout",
           "variant": "note",
-          "body": "State machine ต้องมี **StartAt** ระบุ state แรก และทุก state ต้องมี **Next** หรือ **End: true** (ยกเว้น terminal states เช่น Succeed/Fail/Choice)"
+          "body": "State machine ต้องมี **StartAt** ระบุ state แรก และทุก state ต้องมี **Next** (state ถัดไป) หรือ **End: true** (จบ workflow) (ยกเว้น terminal states เช่น Succeed/Fail/Choice)"
         }
       ]
     },
@@ -80,7 +96,7 @@ const topic: Topic = {
         {
           "type": "subCard",
           "title": "Task",
-          "desc": "ทำงานจริง 1 หน่วย — เรียก Lambda, AWS service integration หรือ Activity (worker). เป็น state ที่ใช้บ่อยที่สุด"
+          "desc": "ทำงานจริง 1 หน่วย — เรียก Lambda, AWS service integration (เรียก service อื่นของ AWS ตรง ๆ จาก workflow) หรือ Activity (worker ภายนอก ดูหัวข้อ 06). เป็น state ที่ใช้บ่อยที่สุด"
         },
         {
           "type": "subCard",
@@ -129,12 +145,24 @@ const topic: Topic = {
           "text": "Step Functions จัดการ error ที่ระดับ state ด้วย 2 กลไกหลัก ที่มักใช้คู่กัน"
         },
         {
+          "type": "heading",
+          "text": "Retry และ Catch คืออะไร"
+        },
+        {
           "type": "bulletList",
           "items": [
             "**Retry** — ลอง state เดิมซ้ำเมื่อเกิด error. ตั้งค่าได้: **ErrorEquals** (error ชนิดไหน), **IntervalSeconds** (รอก่อนลองครั้งแรกกี่วินาที), **MaxAttempts** (ลองสูงสุดกี่ครั้ง), **BackoffRate** (ตัวคูณเวลารอ เช่น 2 = รอนานขึ้นเท่าตัวทุกรอบ)",
             "**Catch** — ถ้า retry จนหมดแล้วยัง fail ให้ไปที่ state สำรอง (fallback). ตั้งค่า **ErrorEquals** (error ชนิดไหน) และ **Next** (state ที่จะไป)",
             "Error names พิเศษ: **States.ALL** (จับทุก error), **States.Timeout**, **States.TaskFailed**, **States.Permissions**"
           ]
+        },
+        {
+          "type": "heading",
+          "text": "รายละเอียดและ timeout ที่ต้องรู้"
+        },
+        {
+          "type": "paragraph",
+          "text": "รายการนี้ลงลึกค่าเริ่มต้นของ Retry/Catch การเก็บข้อมูล error และการตั้งเวลา timeout/heartbeat (heartbeat = สัญญาณบอกว่า worker ยังทำงานอยู่)"
         },
         {
           "type": "bulletList",
@@ -147,7 +175,7 @@ const topic: Topic = {
             "**Activity Task**: ใช้ **HeartbeatSeconds** + `SendTaskHeartbeat` ให้ worker แจ้งว่ายังทำงานอยู่ ถ้าไม่ส่ง heartbeat ตามเวลา state จะ fail",
             "**TimeoutSeconds** (Task state): เวลาสูงสุดที่ task รันได้ เกินแล้ว fail ด้วย `States.Timeout`.",
             "**HeartbeatSeconds ต้องน้อยกว่า TimeoutSeconds**",
-            "Activity และการรอ `.sync` / `.waitForTaskToken` **ไม่มี default timeout** (รอได้จน execution หมดอายุ) จึงควรตั้งเองเพื่อกัน workflow ค้าง",
+            "Activity และการรอ `.sync` / `.waitForTaskToken` (สองรูปแบบรอผลที่อธิบายในหัวข้อ 05) **ไม่มี default timeout** (รอได้จน execution หมดอายุ) จึงควรตั้งเองเพื่อกัน workflow ค้าง",
             "**States.Permissions** = Task fail เพราะสิทธิ์ไม่พอ (execution role ขาด permission). ต่างจาก `States.TaskFailed` (error ทั่วไปของ task ยกเว้น Timeout) และ `States.Timeout` (เกินเวลา)"
           ]
         },
@@ -165,7 +193,7 @@ const topic: Topic = {
       "blocks": [
         {
           "type": "paragraph",
-          "text": "Step Functions เชื่อมต่อ service อื่นได้ 3 รูปแบบ (integration patterns) ซึ่งสำคัญมากในข้อสอบ"
+          "text": "Step Functions เชื่อมต่อ service อื่นได้ 3 รูปแบบ (integration patterns) ต่างกันที่ว่า workflow จะรอผลงานหรือไม่ ซึ่งสำคัญมากในข้อสอบ"
         },
         {
           "type": "bulletList",
@@ -178,6 +206,10 @@ const topic: Topic = {
         {
           "type": "paragraph",
           "text": "**Wait for Task Token** ใช้เมื่อต้อง pause รอ external system/human เป็นเวลานาน: Step Functions สร้าง **task token** (เหมือนเลขคิว) ส่งไปพร้อมงาน"
+        },
+        {
+          "type": "paragraph",
+          "text": "ผู้ทำงานภายนอกใช้ token นี้ส่งผลกลับ ผ่าน API 3 ตัวต่อไปนี้"
         },
         {
           "type": "bulletList",
@@ -203,6 +235,10 @@ const topic: Topic = {
         {
           "type": "paragraph",
           "text": "**Activity** ใช้เมื่องานต้องทำโดย **worker ที่รันที่ไหนก็ได้** (EC2, ECS, มือถือ หรือ on-premises) ขอแค่ต่อ HTTP ได้ ไม่จำเป็นต้องเป็น Lambda. workflow จะหยุดรอที่ activity task จนกว่า worker จะมา poll (มาถามหา) งาน"
+        },
+        {
+          "type": "paragraph",
+          "text": "ลำดับการทำงานของ activity ตั้งแต่สร้าง รับงาน จนถึงส่งผลกลับ และเรื่อง timeout ที่ต้องระวัง"
         },
         {
           "type": "bulletList",
@@ -301,6 +337,10 @@ const topic: Topic = {
           "text": "**AWS AppSync** เป็น managed service สำหรับสร้าง **GraphQL** API (client ระบุเองว่าอยากได้ field ไหน)"
         },
         {
+          "type": "paragraph",
+          "text": "องค์ประกอบหลักของ AppSync API (query = อ่านข้อมูล, mutation = แก้ข้อมูล, subscription = รับข้อมูลใหม่แบบ real-time)"
+        },
+        {
           "type": "bulletList",
           "items": [
             "**schema:** นิยาม type/query/mutation/subscription",
@@ -310,6 +350,14 @@ const topic: Topic = {
           ]
         },
         {
+          "type": "heading",
+          "text": "Data sources และความสามารถ real-time"
+        },
+        {
+          "type": "paragraph",
+          "text": "data source คือที่ที่ resolver ไปดึง/เขียนข้อมูลจริง"
+        },
+        {
           "type": "bulletList",
           "items": [
             "**Data sources** ที่รองรับ: **DynamoDB**, **Aurora (RDS)**, **Lambda**, **OpenSearch**, **HTTP endpoints**",
@@ -317,6 +365,10 @@ const topic: Topic = {
             "**Offline sync** — เก็บข้อมูล local แล้ว sync เมื่อ online (มักใช้ผ่าน Amplify DataStore)",
             "ดึงข้อมูลได้พอดีตามที่ client ขอ (ลด over-fetching เทียบกับ REST)"
           ]
+        },
+        {
+          "type": "paragraph",
+          "text": "AppSync ต้องกำหนดว่าใครเรียก API ได้ (authorization mode) ตารางนี้บอกว่าแต่ละแบบเหมาะกับกรณีไหน"
         },
         {
           "type": "comparison",
@@ -353,11 +405,19 @@ const topic: Topic = {
           "body": "AppSync รองรับ **multiple authorization modes** ใน API เดียว และสามารถใช้ Cognito เป็น primary auth ได้ ส่วน API_KEY เหมาะกับ public/dev เท่านั้น ไม่ควรใช้ใน production ที่ต้องการความปลอดภัยสูง"
         },
         {
+          "type": "heading",
+          "text": "Real-time, Custom domain และค่าใน API/CLI"
+        },
+        {
           "type": "bulletList",
           "items": [
             "**Real-time**: ใช้ **WebSocket** (หรือ **MQTT over WebSocket**) สำหรับ subscription",
-            "**Custom domain**: AppSync สร้าง **CloudFront distribution** ให้เอง ต้องมี certificate **ACM ใน `us-east-1`** และสร้าง DNS record ชี้ไป distribution นั้น"
+            "**Custom domain**: AppSync สร้าง **CloudFront distribution** ให้เอง ต้องมี certificate **ACM (AWS Certificate Manager) ใน `us-east-1`** และสร้าง DNS record ชี้ไป distribution นั้น"
           ]
+        },
+        {
+          "type": "paragraph",
+          "text": "ชื่อ mode ตามตารางด้านบนเมื่อเขียนใน API/CLI และ directive ที่ใช้กำหนดสิทธิ์ราย field"
         },
         {
           "type": "bulletList",
@@ -377,13 +437,17 @@ const topic: Topic = {
           "text": "**AWS Amplify** เป็นชุดเครื่องมือสร้าง **web/mobile app** แบบ full-stack. เปรียบเหมือน **Elastic Beanstalk สำหรับ frontend + serverless backend**. ตั้ง auth, API, storage และ deploy ได้เร็ว"
         },
         {
+          "type": "paragraph",
+          "text": "Amplify รวมหลายความสามารถ ส่วนที่ออกสอบอยู่ที่ Hosting (deploy จาก Git) และเครื่องมือฝั่ง backend (CI/CD = ขั้นตอน build และ deploy อัตโนมัติ)"
+        },
+        {
           "type": "bulletList",
           "items": [
             "**Amplify Hosting** — host frontend พร้อม **CI/CD** อัตโนมัติจาก Git repository (build & deploy). มี custom domain, redirect/custom headers และ password protection ให้",
             "**Branch deployments** — connect Git branch ใดๆ เข้ากับ Amplify แล้วแต่ละ branch จะได้ deployment และ URL ของตัวเอง (เช่น `main` = production, `develop` = ให้ทีมทดสอบ)",
             "ตั้ง **branch autodetection** ให้ connect branch ใหม่ที่ตรงกับ pattern (เช่น `release*`) อัตโนมัติได้",
             "**Pull request previews** — เมื่อเปิด PR (GitHub/GitLab) Amplify deploy ไปที่ preview URL ให้ตรวจก่อน merge และเลิกใช้ URL เมื่อ PR ถูกปิด",
-            "**E2E testing** — ใส่ขั้น `test` ใน `amplify.yml` เพื่อรัน end-to-end test ด้วย **Cypress** ตอน build จับ regression ก่อนขึ้น production (ตอนนี้รองรับ Cypress เท่านั้น)",
+            "**E2E testing** — ใส่ขั้น `test` ใน `amplify.yml` เพื่อรัน end-to-end test ด้วย **Cypress** (เครื่องมือทดสอบเว็บแบบเปิดเบราว์เซอร์จริง) ตอน build จับ regression ก่อนขึ้น production (ตอนนี้รองรับ Cypress เท่านั้น)",
             "**Amplify CLI / Amplify Studio** — สร้างและจัดการ backend resources แบบ guided",
             "**DataStore** — on-device storage ที่ sync กับ cloud (AppSync) อัตโนมัติ รองรับ offline",
             "**Integrations** — เชื่อม **Cognito** (auth), **AppSync/API Gateway** (API), **S3** (storage) ได้ง่าย"

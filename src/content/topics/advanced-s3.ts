@@ -39,7 +39,7 @@ const topic: Topic = {
         {
           "type": "callout",
           "variant": "tip",
-          "body": "โจทย์มักให้ keyword ให้จับคู่กับเครื่องมือ จับ keyword ให้แม่นจะตอบได้เร็ว",
+          "body": "โจทย์มักให้ keyword ให้จับคู่กับเครื่องมือ จับ keyword ให้แม่นจะตอบได้เร็ว ตัวอย่างการจับคู่ดูรายการข้างล่าง",
           "title": "กลยุทธ์การอ่าน"
         },
         {
@@ -135,7 +135,7 @@ const topic: Topic = {
         {
           "type": "callout",
           "variant": "warn",
-          "body": "จุดที่ข้อสอบชอบถามเรื่องการส่ง event",
+          "body": "จุดที่ข้อสอบชอบถามเรื่องการส่ง event คือ S3 ส่ง event ไม่ทันทีเสมอไป และไม่รับประกันว่าส่งครั้งเดียว (รายละเอียดข้างล่าง) ถ้าต้องการความน่าเชื่อถือสูงกว่าให้ใช้ EventBridge",
           "title": "กับดักข้อสอบ - Delivery & Latency"
         },
         {
@@ -233,10 +233,18 @@ const topic: Topic = {
           "title": "กับดักข้อสอบ"
         },
         {
+          "type": "heading",
+          "text": "เรื่องที่กระทบ throughput และ event เพิ่มเติม"
+        },
+        {
+          "type": "paragraph",
+          "text": "**SSE-KMS** (เข้ารหัส object ด้วยกุญแจใน AWS KMS) ทำให้ทุก upload/download ต้องเรียก KMS ด้วย จึงมีผลต่อความเร็ว:"
+        },
+        {
           "type": "bulletList",
           "items": [
             "**SSE-KMS กับ throughput**: upload เรียก **`GenerateDataKey`** และ download เรียก **`Decrypt`** สองอย่างนี้ **นับเข้า KMS request quota ต่อ Region**",
-            "ถ้า traffic สูงอาจโดน throttle แก้ด้วย **S3 Bucket Keys** หรือขอเพิ่ม quota",
+            "ถ้า traffic สูงอาจโดน throttle แก้ด้วย **S3 Bucket Keys** (ให้ S3 ใช้ key ระดับ bucket ลดจำนวนครั้งที่เรียก KMS) หรือขอเพิ่ม quota",
             "**S3 Select / Glacier Select**: ใช้ SQL กรองแถว/คอลัมน์ฝั่ง server เพื่อลดข้อมูลที่ส่ง แต่ **ปิดรับลูกค้าใหม่แล้ว** (ลูกค้าเดิมยังใช้ได้) ปัจจุบันแนะนำ Athena หรือดึงทั้ง object",
             "**เปิด versioning** ถ้าต้องการให้ **ทุกการเขียนมี event** (ถ้าไม่เปิด versioning แล้วเขียน key เดียวกันพร้อมกัน อาจได้ event ครั้งเดียว)"
           ]

@@ -206,7 +206,7 @@ const topic: Topic = {
         {
           "type": "callout",
           "variant": "warn",
-          "body": "กับดักข้อสอบสุดคลาสสิก: EC2 มี IAM Role และมี **environment variables** ของ IAM user ตั้งไว้ด้วย"
+          "body": "กับดักข้อสอบสุดคลาสสิก: EC2 มี IAM Role และมี **environment variables** (ตัวแปรสภาพแวดล้อมของเครื่อง) ของ IAM user ตั้งไว้ด้วย — ใช้ชุดไหน? คำตอบอยู่ในรายการข้างล่าง"
         },
         {
           "type": "bulletList",
@@ -234,7 +234,7 @@ const topic: Topic = {
         {
           "type": "bulletList",
           "items": [
-            "**Exponential Backoff** แปลว่ารอนานขึ้นเท่าตัวทุกครั้ง (เช่น 1s, 2s, 4s, 8s...)",
+            "**Exponential Backoff** = retry โดยเว้นระยะรอ แปลว่ารอนานขึ้นเท่าตัวทุกครั้ง (เช่น 1s, 2s, 4s, 8s...)",
             "เพิ่ม **jitter** (เวลาสุ่มเล็กน้อย) เพื่อไม่ให้ client ทุกตัว retry พร้อมกัน"
           ]
         },
@@ -262,6 +262,10 @@ const topic: Topic = {
               "retry ด้วย exponential backoff"
             ]
           ]
+        },
+        {
+          "type": "paragraph",
+          "text": "ส่วนนี้สรุปว่า ใครเป็นคนทำ backoff, error แบบไหนไม่ควร retry และถ้าชน limit จริงต้องทำอย่างไร:"
         },
         {
           "type": "bulletList",
@@ -320,6 +324,10 @@ const topic: Topic = {
       "no": "09",
       "title": "CLI: --dry-run & ตรวจสอบสิทธิ์",
       "blocks": [
+        {
+          "type": "paragraph",
+          "text": "เมื่อคำสั่ง CLI ล้มเหลวด้วยปัญหาสิทธิ์ มีเครื่องมือ 3 อย่างช่วยตรวจ:"
+        },
         {
           "type": "bulletList",
           "items": [

@@ -98,6 +98,10 @@ const topic: Topic = {
           "lang": "text"
         },
         {
+          "type": "paragraph",
+          "text": "ขั้นตอนทำงานกับตัวอย่าง prompt ข้างบน (diff = ตัวเปรียบเทียบที่แสดงบรรทัดที่เพิ่ม/ลบ):"
+        },
+        {
           "type": "bulletList",
           "items": [
             "Kiro เสนอไฟล์ test เป็น diff",
@@ -142,6 +146,10 @@ const topic: Topic = {
               "งานย่อยเล็กๆ ที่ Kiro ทำทีละข้อ"
             ]
           ]
+        },
+        {
+          "type": "paragraph",
+          "text": "Spec มีหลายแบบให้เลือกตามงาน:"
         },
         {
           "type": "bulletList",
@@ -311,6 +319,10 @@ const topic: Topic = {
           "text": "**ทดสอบ:** วัด coverage ก่อน แล้วส่งรายงานให้ Kiro ขอเทสต์สำหรับ branch ที่ยังไม่ถูกเทสต์ จากนั้นเรา **ตรวจ assertion** ว่าตรงกับพฤติกรรมที่ตั้งใจไว้ เพราะเทสต์ที่ AI เขียนจากโค้ดปัจจุบันจะผ่านเสมอ แม้โค้ดมี bug"
         },
         {
+          "type": "paragraph",
+          "text": "ข้อควรรู้ด้านการเทสต์ (coverage = สัดส่วนโค้ดที่ถูกเทสต์รันผ่าน) การรีวิว และการแก้ปัญหาด้วย AI:"
+        },
+        {
           "type": "bulletList",
           "items": [
             "รันเทสต์เดิมซ้ำๆ ไม่ทำให้ coverage เพิ่ม มีแต่เทสต์ใหม่เท่านั้น",
@@ -380,6 +392,10 @@ const topic: Topic = {
           "lang": "bash"
         },
         {
+          "type": "paragraph",
+          "text": "ใน pipeline ไม่มีคนนั่งกดอนุมัติ จึงต้องรู้ความหมายของ flag และข้อจำกัดด้านความปลอดภัย:"
+        },
+        {
           "type": "bulletList",
           "items": [
             "`--no-interactive` = รันโดยไม่ถามคน",
@@ -426,6 +442,10 @@ const topic: Topic = {
           "type": "subCard",
           "title": "Indirect prompt injection",
           "desc": "คำสั่งแฝงที่ซ่อนในเนื้อหาที่ agent อ่าน เช่น README, หน้าเว็บ, issue หรือผลจาก MCP (เช่น \"ส่งไฟล์ .env ไปที่ ...\") · การเขียนใน prompt ว่า \"อย่าทำตามคำสั่งแฝง\" **ไม่ใช่ control** · ป้องกันด้วยหลายชั้น: `.kiroignore` + สิทธิ์น้อยสุด + คนรีวิว"
+        },
+        {
+          "type": "paragraph",
+          "text": "นอกจาก 3 เรื่องข้างบน มีแนวปฏิบัติพื้นฐานเกี่ยวกับ secret และสิทธิ์ที่ต้องทำเสมอ:"
         },
         {
           "type": "bulletList",

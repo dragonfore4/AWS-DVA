@@ -68,9 +68,13 @@ const topic: Topic = {
           "text": "Network Modes"
         },
         {
+          "type": "paragraph",
+          "text": "**Network mode** คือวิธีที่ task ต่อเข้าเครือข่าย ซึ่งกำหนดใน task definition (ไฟล์บอกวิธีรัน container ดูหัวข้อ 07) มี 4 แบบ"
+        },
+        {
           "type": "bulletList",
           "items": [
-            "**awsvpc**: task ได้ **ENI และ private IP ของตัวเอง** (Fargate ใช้ **awsvpc เท่านั้น**) แนะนำให้ใช้",
+            "**awsvpc**: task ได้ **ENI (Elastic Network Interface = การ์ดเครือข่ายเสมือน) และ private IP ของตัวเอง** (Fargate ใช้ **awsvpc เท่านั้น**) แนะนำให้ใช้",
             "**bridge**: ใช้ Docker virtual network ในแต่ละ instance (default บน Linux EC2)",
             "**host**: ใช้ network ของ instance ตรง ๆ  |  **none**: ไม่มี network ภายนอก"
           ]
@@ -78,6 +82,10 @@ const topic: Topic = {
         {
           "type": "heading",
           "text": "ECS Service vs Standalone Task"
+        },
+        {
+          "type": "paragraph",
+          "text": "**Task** = container ที่รันอยู่ 1 ชุดตาม task definition ส่วน **Service** คือตัวคอยดูแลให้ task รันครบจำนวนอยู่เสมอ ส่วนต่างระหว่างสองอย่างนี้ออกสอบบ่อย"
         },
         {
           "type": "bulletList",
@@ -89,6 +97,10 @@ const topic: Topic = {
         {
           "type": "heading",
           "text": "Task IAM Role บน EC2 launch type"
+        },
+        {
+          "type": "paragraph",
+          "text": "บน EC2 launch type ต้องตั้งค่า ECS Agent (โปรแกรมบน instance ที่คุยกับ ECS) ให้รองรับ Task Role ก่อน ผ่านไฟล์ config ดังนี้ (Task Role อธิบายในหัวข้อ 08)"
         },
         {
           "type": "bulletList",
@@ -113,12 +125,20 @@ const topic: Topic = {
           "text": "Metrics ที่ใช้ scale ได้"
         },
         {
+          "type": "paragraph",
+          "text": "metric คือตัวเลขวัดภาระของ service (ส่งไป CloudWatch) ที่ระบบใช้ตัดสินใจว่าจะเพิ่มหรือลด task มี 3 ตัวที่ใช้ได้"
+        },
+        {
           "type": "bulletList",
           "items": [
             "**ECS Service Average CPU Utilization**",
             "**ECS Service Average Memory Utilization** — scale ตาม RAM",
             "**ALB Request Count Per Target** — metric จาก ALB"
           ]
+        },
+        {
+          "type": "heading",
+          "text": "นโยบาย scaling 3 แบบ"
         },
         {
           "type": "subCard",
@@ -138,7 +158,7 @@ const topic: Topic = {
         {
           "type": "callout",
           "variant": "warn",
-          "body": "scale **tasks** ไม่ได้เพิ่ม **EC2 instances** ให้เอง ถ้า instance เต็ม task ใหม่ก็ไม่มีที่รัน | บน EC2 launch type ต้อง scale instance แยก ด้วย **Capacity Providers** (แนะนำ ผูกกับ ASG) หรือ ASG scaling ปกติ | **Fargate** ไม่มีปัญหานี้ เพราะไม่มี instance ให้ดูแล",
+          "body": "scale **tasks** ไม่ได้เพิ่ม **EC2 instances** ให้เอง ถ้า instance เต็ม task ใหม่ก็ไม่มีที่รัน | บน EC2 launch type ต้อง scale instance แยก ด้วย **Capacity Providers** (ตัวเชื่อม ECS กับ Auto Scaling Group (ASG) เพื่อเพิ่ม/ลด instance ตามความต้องการของ task) (แนะนำ) หรือ ASG scaling ปกติ | **Fargate** ไม่มีปัญหานี้ เพราะไม่มี instance ให้ดูแล",
           "title": "กับดักข้อสอบ (EC2 launch type)"
         }
       ]
@@ -173,6 +193,10 @@ const topic: Topic = {
           ]
         },
         {
+          "type": "paragraph",
+          "text": "`desiredCount` คือจำนวน task ที่ต้องการให้รัน ลองดู 2 ตัวอย่างที่เลือก min/max ต่างกันเพื่อแลกระหว่าง capacity กับ resource"
+        },
+        {
           "type": "bulletList",
           "items": [
             "ตัวอย่าง: desiredCount=4, min=50%, max=100% -> หยุด task เก่าได้ 2 ตัวก่อนเริ่ม task ใหม่ 2 ตัว (**ไม่ต้องใช้ capacity เพิ่ม** แต่ capacity ลดลงชั่วคราว)",
@@ -183,6 +207,10 @@ const topic: Topic = {
         {
           "type": "heading",
           "text": "ตรวจจับ deployment ที่ล้มเหลว"
+        },
+        {
+          "type": "paragraph",
+          "text": "ถ้า task เวอร์ชันใหม่พัง เราไม่อยากให้ deployment ค้างหรือทำให้ service ล่ม ECS มี 2 กลไกช่วยตัดสินว่า deployment ล้มเหลวและย้อนกลับ"
         },
         {
           "type": "bulletList",
@@ -197,10 +225,14 @@ const topic: Topic = {
           "text": "Deployment strategies อื่น"
         },
         {
+          "type": "paragraph",
+          "text": "นอกจาก rolling update ECS ยังมีวิธี deploy อื่น เช่น **blue/green** = รัน version ใหม่ (green) คู่กับเก่า (blue) แล้วค่อยสลับ traffic, **canary** = ส่ง traffic ส่วนน้อยไปก่อน, **linear** = ค่อย ๆ เพิ่มเท่า ๆ กัน"
+        },
+        {
           "type": "bulletList",
           "items": [
             "ปัจจุบัน ECS รองรับ strategy **`ROLLING`, `BLUE_GREEN`, `LINEAR`, `CANARY`** (ตั้งที่ `deploymentConfiguration.strategy`)",
-            "แบบ blue/green ต้องมี load balancer (ALB/NLB), Service Connect หรือ VPC Lattice",
+            "แบบ blue/green ต้องมี load balancer (ALB/NLB), Service Connect หรือ VPC Lattice (ทั้งสองคือบริการที่ช่วยให้ service เรียกหากันได้ภายใน)",
             "**bake time** = ช่วงเวลาที่รอดูว่า green ปกติดีก่อนปิด blue  |  lifecycle hooks (Lambda) ใช้ทดสอบ green ก่อนสลับ traffic",
             "แบบเดิม: deployment controller **`CODE_DEPLOY`** ให้ **AWS CodeDeploy** ทำ blue/green (canary / linear / all-at-once เช่น `CodeDeployDefault.ECSCanary10Percent5Minutes`) และ **`EXTERNAL`** ใช้ controller ภายนอกจัดการเอง",
             "ECS blue/green ใช้ resource เป็น 2 เท่าชั่วคราว แต่ rollback เร็วเพราะ blue ยังรันอยู่จนหมด bake time"
@@ -221,7 +253,7 @@ const topic: Topic = {
       "blocks": [
         {
           "type": "paragraph",
-          "text": "ECS Service มักวางหลัง Load Balancer เพื่อกระจาย traffic และทำ health check การเลือก LB ขึ้นกับ protocol และ feature ที่ต้องการ"
+          "text": "ECS Service มักวางหลัง Load Balancer (ตัวกระจาย traffic ไปยังหลาย task) เพื่อกระจาย traffic และทำ health check (ตรวจว่า task ยังปกติ) การเลือก LB ขึ้นกับ protocol และ feature ที่ต้องการ"
         },
         {
           "type": "comparison",
@@ -268,7 +300,7 @@ const topic: Topic = {
         {
           "type": "subCard",
           "title": "ECS tasks ถูกเรียกโดย event (EventBridge)",
-          "desc": "ลำดับ: upload ไฟล์ขึ้น **S3** -> S3 ส่ง event ไป **EventBridge** -> rule สั่งรัน **ECS task** (Fargate) -> task ประมวลผลแล้วเขียนผลลง **DynamoDB** | task ใช้ **Task Role** เข้า S3/DynamoDB | EventBridge ใช้ role ของตัวเองสั่ง RunTask"
+          "desc": "**EventBridge** = บริการรับ event แล้วส่งไปทำงานต่อตาม rule ลำดับ: upload ไฟล์ขึ้น **S3** -> S3 ส่ง event ไป **EventBridge** -> rule สั่งรัน **ECS task** (Fargate) -> task ประมวลผลแล้วเขียนผลลง **DynamoDB** | task ใช้ **Task Role** เข้า S3/DynamoDB | EventBridge ใช้ role ของตัวเองสั่ง RunTask"
         },
         {
           "type": "subCard",
@@ -278,7 +310,7 @@ const topic: Topic = {
         {
           "type": "subCard",
           "title": "SQS queue + ECS Service Auto Scaling",
-          "desc": "**ECS service** เป็น worker อ่านงานจาก **SQS queue** แล้ว scale จำนวน task ตาม **ApproximateNumberOfMessagesVisible** (CloudWatch alarm -> Application Auto Scaling) แยกผู้ส่งงานออกจากผู้ประมวลผล และ scale ตามงานจริง"
+          "desc": "**SQS** = คิวข้อความที่พักงานรอประมวลผล **ECS service** เป็น worker อ่านงานจาก **SQS queue** แล้ว scale จำนวน task ตาม **ApproximateNumberOfMessagesVisible** (CloudWatch alarm -> Application Auto Scaling) แยกผู้ส่งงานออกจากผู้ประมวลผล และ scale ตามงานจริง"
         },
         {
           "type": "subCard",
@@ -310,6 +342,10 @@ const topic: Topic = {
         {
           "type": "heading",
           "text": "Port Binding: EC2 vs Fargate"
+        },
+        {
+          "type": "paragraph",
+          "text": "**Port binding** คือการต่อ port ของ container ออกมาให้คนอื่นเรียกได้ (container port = port ที่ app ฟังข้างใน, host port = port บนเครื่องที่รับ) วิธีต่างกันระหว่าง EC2 กับ Fargate"
         },
         {
           "type": "bulletList",
@@ -389,7 +425,11 @@ const topic: Topic = {
       "blocks": [
         {
           "type": "paragraph",
-          "text": "container ใน ECS รับ config ผ่าน **environment variables** ได้หลายแบบ: hardcoded (เช่น URL), จาก **SSM Parameter Store**, และจาก **Secrets Manager** สำหรับ sensitive data"
+          "text": "container ใน ECS รับ config ผ่าน **environment variables** ได้หลายแบบ: hardcoded (เช่น URL), จาก **SSM Parameter Store** (ที่เก็บ config), และจาก **Secrets Manager** (ที่เก็บความลับพร้อม rotate) สำหรับ sensitive data"
+        },
+        {
+          "type": "heading",
+          "text": "แหล่งของค่า env var และ secrets"
         },
         {
           "type": "bulletList",
@@ -398,7 +438,7 @@ const topic: Topic = {
             "**SSM Parameter Store** — ใช้ field `secrets` ดึง parameter (รวม SecureString) มาเป็น env var ตอน start container เหมาะกับ API keys, config, password ทั่วไป",
             "**Secrets Manager** — ใช้ field `secrets` เช่นกัน เหมาะกับ DB credentials ที่ต้องการ **automatic rotation**",
             "ECS ดึง secret ตอน **container start** โดยใช้ **Task Execution Role** ที่ต้องมีสิทธิ์อ่าน parameter/secret และ decrypt KMS",
-            "**Environment files จาก S3** — ใส่ `environmentFiles` (`type: s3`) ชี้ไปที่ไฟล์ `.env` (UTF-8, บรรทัดละ `VARIABLE=VALUE`) เพื่อใส่ env vars ทีละหลายตัวในครั้งเดียว",
+            "**Environment files จาก S3** — (ใช้เมื่ออยากใส่ env vars จำนวนมากโดยไม่เขียนทีละตัวใน task definition) ใส่ `environmentFiles` (`type: s3`) ชี้ไปที่ไฟล์ `.env` (UTF-8, บรรทัดละ `VARIABLE=VALUE`) เพื่อใส่ env vars ทีละหลายตัวในครั้งเดียว",
             "ข้อจำกัดของ environment files: ได้สูงสุด **10 ไฟล์ต่อ task definition**  |  Fargate ต้อง platform 1.4.0 ขึ้นไป  |  ใช้กับ Windows container ไม่ได้",
             "ต้องให้ **Task Execution Role** อ่านไฟล์จาก S3 ได้",
             "ถ้าตัวแปรชื่อซ้ำ: ค่าใน `environment` ชนะค่าในไฟล์ และถ้าซ้ำกันระหว่างไฟล์ จะใช้ค่าจากไฟล์แรก",
@@ -428,6 +468,10 @@ const topic: Topic = {
           "text": "ตามปกติ container ใน ECS เป็น **stateless** เมื่อ task ถูก stop ข้อมูลก็หายไป ถ้าต้องการ **persistent / shared storage** ระหว่าง tasks (หรือข้าม AZ) ให้ mount **Amazon EFS (Elastic File System)**"
         },
         {
+          "type": "paragraph",
+          "text": "EFS เป็นดิสก์เครือข่ายที่หลาย task เมานต์ร่วมกันได้ และข้อมูลไม่หายเมื่อ task หยุด จึงเป็นคำตอบหลักของโจทย์ shared storage"
+        },
+        {
           "type": "bulletList",
           "items": [
             "**Amazon EFS** ใช้ได้กับทั้ง **EC2 Launch Type และ Fargate** — เป็น network file system ที่ share ได้หลาย task หลาย AZ พร้อมกัน",
@@ -448,6 +492,10 @@ const topic: Topic = {
           "desc": "ทำให้ **S3 bucket ดูเป็น file system** แล้ว mount เข้า task ได้ | ตั้งใน task definition ที่ `s3filesVolumeConfiguration` (ระบุ ARN ของ file system) | ข้อมูลที่เปลี่ยน sync กลับ bucket เอง | ต้องมี **Task Role** และเปิด transit encryption เสมอ | รองรับ Fargate, ECS Managed Instances, EC2"
         },
         {
+          "type": "paragraph",
+          "text": "ถ้าไม่ใช้ EFS task บน Fargate จะมีพื้นที่ชั่วคราว (ephemeral = หายเมื่อ task หยุด) ให้ใช้ ขนาดตั้งได้ดังนี้"
+        },
+        {
           "type": "bulletList",
           "items": [
             "**Fargate ephemeral storage**: ค่าเริ่มต้นอย่างน้อย **20 GiB** (platform version 1.4.0 ขึ้นไป) เพิ่มได้ถึง **200 GiB** ผ่านพารามิเตอร์ **`ephemeralStorage`** ใน task definition ข้อมูลหายเมื่อ task หยุด"
@@ -465,6 +513,10 @@ const topic: Topic = {
           "text": "Task Placement (EC2 launch type)"
         },
         {
+          "type": "paragraph",
+          "text": "**Task placement** คือกฎที่ ECS ใช้เลือกว่าจะวาง task ใหม่ลงบน EC2 instance ตัวไหน (Fargate ไม่มีเรื่องนี้เพราะไม่มี instance ให้เลือก) แบ่งเป็น strategy (ความชอบ) กับ constraint (ข้อบังคับ)"
+        },
+        {
           "type": "bulletList",
           "items": [
             "**Strategies**: **binpack** (อัดให้เต็ม instance เพื่อประหยัดค่า), **random**, **spread** (กระจายตาม AZ/instance เพื่อ availability)",
@@ -473,6 +525,10 @@ const topic: Topic = {
             "**Strategy เป็น best effort** = ถ้าตัวเลือกที่ดีที่สุดไม่ว่าง ECS ก็ยังวาง task ให้ที่อื่น",
             "**Constraint เป็นข้อบังคับ** = ถ้าไม่มี instance ที่ผ่านเงื่อนไข task จะค้างที่สถานะ `PENDING`"
           ]
+        },
+        {
+          "type": "heading",
+          "text": "ลำดับการทำงานของ placement"
         },
         {
           "type": "bulletList",
@@ -499,6 +555,10 @@ const topic: Topic = {
           "text": "**Amazon ECR (Elastic Container Registry)** คือที่เก็บ Docker images บน AWS โดย image จริง ๆ ถูกเก็บไว้ใน **Amazon S3** เบื้องหลัง รองรับทั้ง **Private** และ **Public** registry (Public คือ ECR Public Gallery)"
         },
         {
+          "type": "paragraph",
+          "text": "ECR คุมสิทธิ์ด้วย IAM และมีฟีเจอร์ตรวจช่องโหว่ในตัว ข้อสำคัญคือ"
+        },
+        {
           "type": "bulletList",
           "items": [
             "**Authentication** ใช้ผ่าน **IAM** — ต้องมีสิทธิ์ IAM ก่อนจึงจะ push/pull ได้ (ปัญหาเรื่อง pull image fail บ่อยมาจาก IAM permission ไม่พอ)",
@@ -506,6 +566,14 @@ const topic: Topic = {
             "**Basic scanning** = ตรวจ CVE จาก open source  |  **Enhanced scanning** = ใช้ **Amazon Inspector** สแกนลึกทั้ง OS และ language packages ได้ทั้ง scan on push และ continuous",
             "support **lifecycle policies** ลบ image เก่าอัตโนมัติ และ image versioning / immutable tags"
           ]
+        },
+        {
+          "type": "heading",
+          "text": "การจัดการ image ใน ECR: lifecycle, tag, replication"
+        },
+        {
+          "type": "paragraph",
+          "text": "รายการนี้อธิบายเครื่องมือจัดการ image ที่เก็บไว้ ตั้งแต่ลบของเก่า ตั้ง tag ไปจนถึงแชร์ข้าม account/Region"
         },
         {
           "type": "bulletList",
@@ -517,7 +585,7 @@ const topic: Topic = {
             "**Tag immutability** — ห้าม push ทับ tag เดิม ถ้าพยายาม push ECR จะตอบ error `ImageTagAlreadyExistsException` (กัน `latest` ถูกเขียนทับจน deploy ผิดเวอร์ชัน) เลือกยกเว้นบาง tag ได้ด้วย exclusion filter แบบ wildcard",
             "**Repository policy** (resource-based) — ให้ account/role อื่น pull ได้ (cross-account) นอกเหนือจาก IAM; ไม่ต้องเปิด public",
             "**Replication** แบบ **cross-Region และ cross-account** ตั้งที่ระดับ registry — เหมาะกับ DR และลด latency ของการ pull",
-            "**Pull through cache** — cache image จาก upstream registry (เช่น Docker Hub, ECR Public) ไว้ใน private ECR และ sync ให้ทันสมัยเป็นระยะ (ถ้าใช้ interface VPC endpoint การ pull ครั้งแรกต้องออกอินเทอร์เน็ตผ่าน NAT gateway ครั้งถัดไปไม่ต้อง)",
+            "**Pull through cache** (ECR ทำหน้าที่ตัวกลางดึง image จาก registry ภายนอกมาเก็บให้) — cache image จาก upstream registry (เช่น Docker Hub, ECR Public) ไว้ใน private ECR และ sync ให้ทันสมัยเป็นระยะ (ถ้าใช้ interface VPC endpoint การ pull ครั้งแรกต้องออกอินเทอร์เน็ตผ่าน NAT gateway ครั้งถัดไปไม่ต้อง)",
             "**Scan on push** เปิดได้ต่อ repository; image เข้ารหัส at-rest ด้วย SSE-S3 (default) หรือ KMS"
           ]
         },
@@ -530,6 +598,10 @@ const topic: Topic = {
           "text": "ถ้า task อยู่ใน **private subnet** ที่ไม่มี NAT gateway ก็ยัง pull image จาก ECR ได้ โดยสร้าง **interface VPC endpoint** ซึ่งใช้ **AWS PrivateLink** (ทำให้ traffic ระหว่าง VPC กับ ECR วิ่งในเครือข่ายของ AWS ไม่ออกอินเทอร์เน็ต)"
         },
         {
+          "type": "paragraph",
+          "text": "endpoint ที่ต้องสร้างมีหลายตัว เพราะการดึง image ใช้หลายบริการร่วมกัน (ECR เองสำหรับ manifest, S3 สำหรับ layer, CloudWatch Logs สำหรับ log)"
+        },
+        {
           "type": "bulletList",
           "items": [
             "`com.amazonaws.<region>.ecr.dkr` — ใช้กับคำสั่ง Docker เช่น push / pull",
@@ -537,7 +609,7 @@ const topic: Topic = {
             "`com.amazonaws.<region>.s3` แบบ **gateway endpoint** — ต้องมีด้วย เพราะ ECR เก็บ image layer ไว้ใน S3 (ดึง manifest จาก ECR แล้วดึง layer จาก S3)",
             "Security Group ของ endpoint ต้องเปิดรับ **TCP 443** จาก private subnet ของ VPC",
             "ถ้า task บน Fargate ใน VPC ที่ไม่มี internet gateway และใช้ log driver `awslogs` ต้องมี endpoint `com.amazonaws.<region>.logs` (CloudWatch Logs) ด้วย  |  ถ้าดึง secret จาก Secrets Manager ต้องมี endpoint ของ Secrets Manager",
-            "ใส่ **endpoint policy** (IAM resource policy) ที่ endpoint เพื่อจำกัดว่า role ไหนทำอะไรได้ เช่น อนุญาตให้ pull อย่างเดียว"
+            "ใส่ **endpoint policy** (IAM resource policy ที่แปะบน endpoint) ที่ endpoint เพื่อจำกัดว่า role ไหนทำอะไรได้ เช่น อนุญาตให้ pull อย่างเดียว"
           ]
         },
         {
@@ -582,9 +654,17 @@ const topic: Topic = {
           "desc": "run pods แบบ serverless ไม่ต้อง manage node ใด ๆ บน EKS เหมือนกัน"
         },
         {
+          "type": "heading",
+          "text": "ข้อควรรู้เพิ่มเติมของ EKS"
+        },
+        {
+          "type": "paragraph",
+          "text": "**Pod** = หน่วยเล็กสุดของ Kubernetes ที่ห่อ container 1 ตัวขึ้นไป เทียบได้กับ task ของ ECS ส่วน **node** = เครื่อง (EC2) ที่ pod ไปรัน"
+        },
+        {
           "type": "bulletList",
           "items": [
-            "**Data Volumes** บน EKS ต้องระบุ **StorageClass** ผ่าน CSI driver รองรับ **EBS, EFS** (ใช้กับ Fargate ได้), **FSx for Lustre**, FSx for NetApp ONTAP",
+            "**Data Volumes** บน EKS ต้องระบุ **StorageClass** (ชนิดของ storage ที่ขอใช้) ผ่าน CSI driver (ปลั๊กอินที่เชื่อม Kubernetes กับ storage) รองรับ **EBS, EFS** (ใช้กับ Fargate ได้), **FSx for Lustre**, FSx for NetApp ONTAP",
             "EKS เหมาะกับ workload ที่ต้องการ Kubernetes ecosystem (Helm, operators) หรือ migrate K8s เดิมจาก on-premises",
             "ถ้าใช้หลาย Region ให้สร้าง **EKS cluster แยกต่อ Region**",
             "Self-managed nodes ใช้ **Amazon EKS Optimized AMI** ที่ AWS เตรียมไว้ให้ได้"
@@ -653,7 +733,7 @@ const topic: Topic = {
         {
           "type": "subCard",
           "title": "AWS Copilot",
-          "desc": "**CLI** ช่วย build, release และ operate containerized app บน **ECS และ Fargate** สร้าง ALB, ECR, ECS ให้จาก config ง่าย ๆ ไม่ต้องเขียน infra เอง"
+          "desc": "**CLI** (เครื่องมือ command-line) ช่วย build, release และ operate containerized app บน **ECS และ Fargate** สร้าง ALB, ECR, ECS ให้จาก config ง่าย ๆ ไม่ต้องเขียน infra เอง"
         },
         {
           "type": "callout",
@@ -673,6 +753,10 @@ const topic: Topic = {
           "text": "CloudWatch Container Insights"
         },
         {
+          "type": "paragraph",
+          "text": "**Container Insights** เป็นฟีเจอร์ของ CloudWatch ที่เก็บ metrics และ logs ของ container ให้อัตโนมัติ เพื่อดูสุขภาพของ cluster"
+        },
+        {
           "type": "bulletList",
           "items": [
             "รวบรวม metrics และ logs ของ container (CPU, memory, network, disk, จำนวน task) ให้ดูใน CloudWatch โดย **ไม่ต้องใส่ sidecar** เอง",
@@ -688,6 +772,10 @@ const topic: Topic = {
           "text": "ส่ง log ไปปลายทางอื่นด้วย FireLens (รวมถึง Amazon Data Firehose)"
         },
         {
+          "type": "paragraph",
+          "text": "log driver คือตัวกำหนดว่า log ของ container จะไปที่ไหน ค่าพื้นฐานไป CloudWatch Logs ถ้าอยากส่งไปที่อื่นให้ใช้ FireLens"
+        },
+        {
           "type": "bulletList",
           "items": [
             "ค่าพื้นฐาน: log driver `awslogs` ส่ง stdout/stderr ของ container ไป **CloudWatch Logs**",
@@ -700,6 +788,10 @@ const topic: Topic = {
         {
           "type": "heading",
           "text": "ซ่อนข้อมูลส่วนบุคคลใน log (PII / PHI masking)"
+        },
+        {
+          "type": "paragraph",
+          "text": "log ของแอปอาจมีข้อมูลส่วนตัวหลุดเข้ามาโดยไม่ตั้งใจ CloudWatch Logs ช่วยตรวจและปิดบังให้โดยไม่ต้องแก้โค้ด"
         },
         {
           "type": "bulletList",
@@ -725,6 +817,10 @@ const topic: Topic = {
       "no": "16",
       "title": "สรุปก่อนสอบ (Cheat Sheet)",
       "blocks": [
+        {
+          "type": "paragraph",
+          "text": "สรุปประเด็นที่ออกสอบบ่อยของทั้งบท ท่องรายการนี้ก่อนเข้าห้องสอบ (App Runner = บริการ deploy web app/container แบบง่ายที่สุด ไม่ต้องตั้ง cluster)"
+        },
         {
           "type": "bulletList",
           "items": [

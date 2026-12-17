@@ -281,7 +281,7 @@ const topic: Topic = {
         },
         {
           "type": "paragraph",
-          "text": "**กรณีข้าม account (cross-account) มี 2 วิธี**"
+          "text": "**กรณีข้าม account (cross-account) มี 2 วิธี** — คือเมื่อ identity ใน account A ต้องเข้าถึง resource ใน account B (ดูรายละเอียดและ Tips ใต้รายการสองวิธีนี้)"
         },
         {
           "type": "callout",
@@ -327,13 +327,17 @@ const topic: Topic = {
         },
         {
           "type": "paragraph",
-          "text": "บางครั้งมี policy หลายชั้นซ้อนกัน ได้แก่ SCP จาก Organizations, permission boundary, identity-based, resource-based และ session policy จะ allow ได้ต้องครบสองข้อ"
+          "text": "บางครั้งมี policy หลายชั้นซ้อนกัน ได้แก่ SCP (กฎระดับ account จาก AWS Organizations), permission boundary (เพดานสิทธิ์สูงสุดของ user/role), identity-based, resource-based และ session policy (policy ที่แนบตอน assume role เพื่อจำกัดสิทธิ์ชั่วคราว) จะ allow ได้ต้องครบสองข้อ (ดูสรุปใต้กับดักข้อสอบ)"
         },
         {
           "type": "callout",
           "variant": "warn",
           "body": "ถ้าโจทย์มี Allow s3:* และมี Deny เฉพาะ s3:DeleteObject อยู่ในนโยบายเดียวกันหรือคนละนโยบาย — คำตอบคือ **ทำได้ทุกอย่างยกเว้น DeleteObject** เพราะ **explicit deny ชนะ explicit allow เสมอ** อย่าหลงเลือก 'ทำ DeleteObject ได้'",
           "title": "กับดักข้อสอบยอดฮิต"
+        },
+        {
+          "type": "paragraph",
+          "text": "สรุปเงื่อนไขของ \"ครบสองข้อ\" ที่พูดถึงข้างบน คำขอจะถูก allow ได้ก็ต่อเมื่อเป็นจริงทั้งสองข้อพร้อมกัน:"
         },
         {
           "type": "bulletList",
@@ -436,10 +440,14 @@ const topic: Topic = {
         {
           "type": "bulletList",
           "items": [
-            "ปัจจุบันใช้ **AWS CLI v2** (ใช้ชื่อคำสั่ง `aws` เหมือน v1 — เป็น open-source บน GitHub)",
+            "ปัจจุบันใช้ **AWS CLI v2** (เวอร์ชันล่าสุดของเครื่องมือ command line;ใช้ชื่อคำสั่ง `aws` เหมือน v1 — เป็น open-source บน GitHub)",
             "ติดตั้งได้บน **Linux** (zip installer / snap), **macOS** (pkg) และ **Windows** (MSI)",
             "ตรวจสอบด้วย `aws --version`"
           ]
+        },
+        {
+          "type": "paragraph",
+          "text": "หลังรัน `aws configure` ค่าที่กรอกไปจะถูกบันทึกลงไฟล์ในเครื่อง และมีเรื่อง region/profile ที่ต้องรู้:"
         },
         {
           "type": "bulletList",
@@ -540,7 +548,7 @@ const topic: Topic = {
         {
           "type": "bulletList",
           "items": [
-            "Role ที่ใช้กับ EC2 ถูกส่งผ่าน **Instance Profile** (console สร้างให้อัตโนมัติ; ผ่าน CLI ต้องสร้างเอง)",
+            "Role ที่ใช้กับ EC2 ถูกส่งผ่าน **Instance Profile** (ตัวห่อที่ใช้ส่ง role เข้าไปให้ EC2 instance) (console สร้างให้อัตโนมัติ; ผ่าน CLI ต้องสร้างเอง)",
             "Service ที่ใช้ role บ่อย: **EC2 instance roles**, **Lambda function roles**, **CloudFormation roles**",
             "**Role session duration** (อายุของ credentials ชั่วคราว): default **1 ชั่วโมง** ขอสั้นสุด 15 นาที และยาวสุดเท่า max session duration ของ role (ตั้งได้ **1–12 ชั่วโมง**) ระบุด้วย `--duration-seconds`"
           ]
@@ -650,6 +658,10 @@ const topic: Topic = {
           "type": "code",
           "text": "# ดูข้อมูล identity ที่กำลังใช้เรียก API (เช็คว่าใช้ role/user ไหน)\naws sts get-caller-identity\n\n# สวมบท role ข้าม account เพื่อรับ temporary credentials\naws sts assume-role \\\n  --role-arn arn:aws:iam::123456789012:role/MyCrossAccountRole \\\n  --role-session-name my-session\n\n# สร้าง credentials report และดาวน์โหลด\naws iam generate-credential-report\naws iam get-credential-report",
           "lang": "bash"
+        },
+        {
+          "type": "paragraph",
+          "text": "แบ่งหน้าที่ 2 ฝั่งได้ดังนี้ (ฝั่งลูกค้าคือสิ่งที่ข้อสอบชอบถาม):"
         },
         {
           "type": "bulletList",

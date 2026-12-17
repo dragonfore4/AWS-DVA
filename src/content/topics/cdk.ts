@@ -120,6 +120,10 @@ const topic: Topic = {
           "body": "SAM CLI อ่านได้แค่ template (JSON/YAML) ไม่เข้าใจโค้ด CDK จึงต้องให้ `cdk synth` แปลงโค้ดเป็น template ก่อน"
         },
         {
+          "type": "paragraph",
+          "text": "**asset** = ไฟล์ที่ต้องแนบไปกับ stack เช่น โค้ด Lambda (หัวข้อ CDK Assets อธิบายเพิ่ม) มีผลต่อการทดสอบด้วย SAM CLI ดังนี้:"
+        },
+        {
           "type": "bulletList",
           "items": [
             "ถ้าโค้ด Lambda เป็น asset CDK จะ copy ไปไว้ใน `cdk.out` ให้",
@@ -129,7 +133,7 @@ const topic: Topic = {
         {
           "type": "callout",
           "variant": "tip",
-          "body": "ตัวช่วยจำสำหรับข้อสอบ ดูคีย์เวิร์ดในโจทย์:"
+          "body": "ตัวช่วยจำสำหรับข้อสอบ ดูคีย์เวิร์ดในโจทย์ แล้วจับคู่กับเครื่องมือตามรายการข้างล่าง (SAM / CDK / CloudFormation)"
         },
         {
           "type": "bulletList",
@@ -185,6 +189,10 @@ const topic: Topic = {
         {
           "type": "paragraph",
           "text": "Constructs จาก AWS Construct Library แบ่งเป็น 3 ระดับ ตาม **abstraction** (ระดับที่ซ่อนรายละเอียดไว้ให้เรา)"
+        },
+        {
+          "type": "paragraph",
+          "text": "หลักคิดคือ ยิ่งระดับสูงยิ่งสะดวก ยิ่งระดับต่ำยิ่งคุมได้ละเอียด:"
         },
         {
           "type": "bulletList",
@@ -253,7 +261,7 @@ const topic: Topic = {
         {
           "type": "bulletList",
           "items": [
-            "**AWS Construct Library** = library มาตรฐานที่มาพร้อม CDK (ใน v2 รวมอยู่ใน package เดียวคือ `aws-cdk-lib`) บรรจุ L1/L2/L3 constructs ที่ stable พร้อมใช้งาน production",
+            "**AWS Construct Library** = library มาตรฐานที่มาพร้อม CDK (ใน v2 รวมอยู่ใน package เดียวคือ `aws-cdk-lib`) บรรจุ L1/L2/L3 constructs ที่ stable พร้อมใช้งาน production (construct = ชิ้นส่วน infrastructure ที่เขียนเป็นโค้ด; ระดับ L1/L2/L3 อธิบายในหัวข้อก่อนหน้า)",
             "**constructs** เป็น base class ที่ทุก construct สืบทอดมา",
             "แนวคิดนี้เรียกว่า **Construct Programming Model (CPM)** และใช้กับ CDK for Terraform (CDKtf) และ CDK for Kubernetes (CDK8s) ด้วย",
             "**Construct Hub** (constructs.dev) = ที่รวม construct จากชุมชน/third-party ให้ค้นหาและนำมา reuse ได้",
@@ -339,6 +347,10 @@ const topic: Topic = {
           ]
         },
         {
+          "type": "paragraph",
+          "text": "นอกจากตารางคำสั่ง ยังมีไฟล์และพฤติกรรมของ CLI ที่ควรรู้:"
+        },
+        {
           "type": "bulletList",
           "items": [
             "**cdk synth** สร้าง template ไว้ในโฟลเดอร์ **cdk.out**",
@@ -389,6 +401,10 @@ const topic: Topic = {
           "type": "callout",
           "variant": "warn",
           "body": "กับดักข้อสอบ: ถ้า deploy แล้วเจอ error ทำนอง 'environment ... has not been bootstrapped' สาเหตุคือ **ยังไม่ได้รัน `cdk bootstrap`** ใน account/region นั้น"
+        },
+        {
+          "type": "paragraph",
+          "text": "เมื่อเจอ error นี้ ให้แยกจากปัญหาอื่นให้ออก:"
         },
         {
           "type": "bulletList",
@@ -448,6 +464,10 @@ const topic: Topic = {
           "type": "subCard",
           "title": "Snapshot tests",
           "desc": "เก็บ **snapshot** ของ CloudFormation template ไว้เป็นต้นแบบ แล้วเทียบกับ template ที่ synth ใหม่ ถ้าต่างจะ fail ช่วยจับการเปลี่ยนแปลงที่ไม่ตั้งใจ"
+        },
+        {
+          "type": "paragraph",
+          "text": "ใน test ต้องสร้างวัตถุ `Template` ก่อน จึงจะตรวจ template ได้ มี 2 วิธีสร้าง:"
         },
         {
           "type": "bulletList",

@@ -66,7 +66,7 @@ const topic: Topic = {
             "key ประกอบด้วย **prefix** (folder1/) + **object name** (file.txt)",
             "S3 ไม่มี directory จริง เป็น flat structure เพียงแต่ UI ทำให้ดูเหมือนมี folder",
             "object value คือ content ของไฟล์ ขนาดสูงสุด **50TB** (อัปเดต ธ.ค. 2025 เดิม 5TB)",
-            "ถ้าไฟล์ **> 5GB ต้องใช้ multipart upload** (single PUT รองรับได้สูงสุด 5GB)",
+            "ถ้าไฟล์ **> 5GB ต้องใช้ multipart upload** (แบ่งไฟล์เป็นหลายส่วนแล้วอัปโหลดขนานกัน; single PUT รองรับได้สูงสุด 5GB)",
             "มี metadata, tags และ version id (ถ้าเปิด versioning)"
           ]
         },
@@ -119,7 +119,7 @@ const topic: Topic = {
           "items": [
             "**User-based (IAM Policies):** กำหนดว่า IAM user/role ทำ API call อะไรได้บ้าง",
             "**Resource-based (Bucket Policy):** กฎระดับ bucket เขียนเป็น JSON ใช้ทำ cross-account และ public access",
-            "**Object ACL / Bucket ACL:** การควบคุมระดับ object/bucket (ปัจจุบันมักปิดใช้งาน)"
+            "**Object ACL / Bucket ACL** (Access Control List = รายการสิทธิ์แบบเก่า): การควบคุมระดับ object/bucket (ปัจจุบันมักปิดใช้งาน)"
           ]
         },
         {
@@ -149,7 +149,7 @@ const topic: Topic = {
         {
           "type": "callout",
           "variant": "warn",
-          "body": "**Block Public Access** คือสวิตช์ป้องกันข้อมูลรั่ว และ **override** ทุก policy ออกข้อสอบบ่อยมาก",
+          "body": "**Block Public Access** คือสวิตช์ป้องกันข้อมูลรั่ว และ **override** ทุก policy ออกข้อสอบบ่อยมาก. เปิดอยู่เป็น default ต่อให้ Bucket Policy เขียนให้ public ก็ยังเข้าไม่ได้จนกว่าจะปิดสวิตช์ (รายละเอียดข้างล่าง)",
           "title": "กับดักข้อสอบ: Block Public Access"
         },
         {
@@ -262,7 +262,7 @@ const topic: Topic = {
       "blocks": [
         {
           "type": "paragraph",
-          "text": "S3 Replication คัดลอก object ระหว่าง bucket โดยอัตโนมัติแบบ **asynchronous** มีสองแบบตาม region"
+          "text": "S3 Replication คัดลอก object ระหว่าง bucket โดยอัตโนมัติแบบ **asynchronous** (คัดลอกตามหลัง ไม่ใช่พร้อมกับตอนเขียน) มีสองแบบตาม region"
         },
         {
           "type": "subCard",
@@ -350,6 +350,10 @@ const topic: Topic = {
           "desc": "ย้าย object ระหว่าง tier **อัตโนมัติ** ตาม usage pattern มีค่า **monitoring fee เล็กน้อยต่อ object** แต่ **ไม่มี retrieval fee** เหมาะเมื่อ **access pattern ไม่แน่นอน** ไม่ต้องบริหาร lifecycle เอง"
         },
         {
+          "type": "paragraph",
+          "text": "Intelligent-Tiering ย้าย object ไปมาระหว่างชั้น (tier) ตามวันที่ไม่มีใครเข้าถึง นักพัฒนาจึงไม่ต้องเขียน lifecycle rule เอง:"
+        },
+        {
           "type": "bulletList",
           "items": [
             "**Intelligent-Tiering มี access tier อัตโนมัติ 3 ชั้น** (ย้ายให้เอง) เรียงตามนี้:",
@@ -427,7 +431,7 @@ const topic: Topic = {
         {
           "type": "callout",
           "variant": "tip",
-          "body": "ข้อสอบมักให้ scenario แล้วถามว่าควรใช้ class ไหน จับคีย์เวิร์ดตามรายการนี้",
+          "body": "ข้อสอบมักให้ scenario แล้วถามว่าควรใช้ class ไหน ให้จับคีย์เวิร์ดในโจทย์ (ราคา / ความเร็วในการเข้าถึง / pattern การใช้งาน) แล้วจับคู่กับ class ตามรายการข้างล่าง",
           "title": "Tip สอบ: เลือก Storage Class"
         },
         {

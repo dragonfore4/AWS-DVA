@@ -20,25 +20,31 @@ const topic: Topic = {
           "text": "หัวข้อ **Other Services** ในข้อสอบ DVA-C03 มักเป็นคำถามแนว **\"เลือกบริการให้ถูกกับ use case\"** มากกว่าถามรายละเอียดลึก กลยุทธ์คือจำให้ได้ว่าแต่ละบริการ **ทำหน้าที่อะไร** และ **เมื่อไรควรเลือกใช้** เพื่อตัด distractor ออกได้เร็ว"
         },
         {
+          "type": "paragraph",
+          "text": "รายการนี้คือสรุปสั้นๆ ว่าแต่ละบริการทำอะไร (รายละเอียดอยู่ในหัวข้อถัดไป) อ่านแล้วจะรู้ว่าโจทย์แบบไหนต้องนึกถึงบริการใด"
+        },
+        {
           "type": "bulletList",
           "items": [
-            "**Amazon SES** = ส่งอีเมล (transactional/marketing) ด้วย SMTP หรือ API",
+            "**Amazon SES** = ส่งอีเมล (transactional = อีเมลที่ระบบส่งตามเหตุการณ์ เช่น ยืนยันออเดอร์ / marketing = อีเมลโปรโมตจำนวนมาก) ด้วย SMTP หรือ API",
             "**Amazon OpenSearch** = search & analytics, log analytics, full-text search",
-            "**Amazon Athena** = serverless SQL query บน S3 จ่ายตามข้อมูลที่ scan",
-            "**Amazon MSK** = managed Apache Kafka, ทางเลือกแทน Kinesis",
-            "**ACM** = provision/renew TLS certs ฟรี ใช้กับ ALB/CloudFront/API GW",
-            "**Amazon Macie** = ML หา/ปกป้อง PII ใน S3",
-            "**AWS AppConfig** = feature flags & config แยกจากโค้ด + gradual rollout",
-            "**AWS WAF** = Layer-7 firewall กัน SQLi/XSS/rate-based บน CloudFront/ALB/API GW",
+            "**Amazon Athena** = serverless SQL query บน S3 จ่ายตามข้อมูลที่ scan (serverless = ไม่ต้องดูแล server เอง)",
+            "**Amazon MSK** = managed Apache Kafka (Kafka = ระบบส่งข้อความ/stream ข้อมูลแบบโอเพนซอร์ส) ทางเลือกแทน Kinesis",
+            "**ACM** (AWS Certificate Manager) = ขอและต่ออายุ TLS certificate (ใบรับรองสำหรับ HTTPS) ฟรี ใช้กับ ALB/CloudFront/API GW",
+            "**Amazon Macie** = ML หา/ปกป้อง PII (ข้อมูลส่วนบุคคล เช่น เลขบัตร) ใน S3",
+            "**AWS AppConfig** = feature flags (สวิตช์เปิด/ปิดฟีเจอร์) & config แยกจากโค้ด + gradual rollout (ค่อยๆ ปล่อยทีละส่วน)",
+            "**AWS WAF** = Layer-7 firewall (ตรวจเนื้อหา HTTP request) กัน SQLi (SQL injection)/XSS/rate-based บน CloudFront/ALB/API GW",
             "**Amazon Q Developer** (เดิม CodeWhisperer) = AI coding assistant ใน IDE/CLI/console",
             "**AWS CloudShell** = shell บน browser พร้อม AWS CLI ที่ authenticate แล้ว"
           ]
         },
         {
-          "type": "callout",
-          "variant": "tip",
-          "body": "เมื่อเจอคำถาม ให้จับ keyword ใน scenario แล้วจับคู่กับบริการตามรายการนี้",
-          "title": "กลยุทธ์ทำข้อสอบ"
+          "type": "heading",
+          "text": "กลยุทธ์ทำข้อสอบ: จับ keyword"
+        },
+        {
+          "type": "paragraph",
+          "text": "เมื่อเจอคำถาม ให้หา keyword ใน scenario แล้วจับคู่กับบริการ จะตัดตัวเลือกที่ไม่เกี่ยวออกได้เร็ว ตารางจับคู่ด้านล่างนี้ใช้ได้ทันที"
         },
         {
           "type": "bulletList",
@@ -64,21 +70,29 @@ const topic: Topic = {
       "blocks": [
         {
           "type": "paragraph",
-          "text": "**Amazon SES** คือบริการส่งและรับอีเมลแบบ fully managed"
+          "text": "**Amazon SES** คือบริการส่งและรับอีเมลแบบ fully managed (AWS ดูแลเซิร์ฟเวอร์อีเมลให้ทั้งหมด) นักพัฒนาใช้เมื่อแอปต้องส่งอีเมลหาผู้ใช้"
+        },
+        {
+          "type": "heading",
+          "text": "SES ส่งอะไรได้ และส่งอย่างไร"
         },
         {
           "type": "bulletList",
           "items": [
             "ส่งได้ทั้ง **transactional emails** (เช่น order confirmation, password reset) และ **marketing/bulk emails**",
             "ส่งผ่าน **SMTP** หรือ **AWS SDK/API** ก็ได้",
-            "มีเครื่องมือช่วยให้อีเมลไม่ตกกล่องสแปม (deliverability) เช่น **DKIM, SPF, reputation dashboard, configuration sets**"
+            "มีเครื่องมือช่วยให้อีเมลไม่ตกกล่องสแปม (deliverability) เช่น **DKIM, SPF** (วิธียืนยันว่าอีเมลมาจากผู้ส่งจริง), reputation dashboard, **configuration sets** (ชุดการตั้งค่าที่ใช้ติดตามผลการส่ง)"
           ]
+        },
+        {
+          "type": "heading",
+          "text": "ติดตามผลและข้อกำหนดก่อนส่ง"
         },
         {
           "type": "bulletList",
           "items": [
-            "รับ feedback **bounces, complaints, deliveries** ผ่าน SNS/EventBridge ได้",
-            "รองรับ **dedicated IP** สำหรับ sender ที่ส่งปริมาณสูง",
+            "รับ feedback **bounces** (ส่งไม่ถึง), **complaints** (ผู้รับกดรายงานสแปม), **deliveries** (ส่งถึงแล้ว) ผ่าน SNS/EventBridge ได้",
+            "รองรับ **dedicated IP** (IP เฉพาะของเราคนเดียว) สำหรับ sender ที่ส่งปริมาณสูง",
             "ต้อง **verify identity** (email หรือ domain) ก่อนส่ง"
           ]
         },
@@ -114,9 +128,13 @@ const topic: Topic = {
           ]
         },
         {
+          "type": "heading",
+          "text": "SES รับอีเมล"
+        },
+        {
           "type": "bulletList",
           "items": [
-            "**SES รับอีเมลได้ด้วย**: ตั้ง **receipt rule** ให้ส่งเข้า **S3**, **SNS**, **Lambda** (แนะนำให้เขียนลง S3 ก่อน แล้วค่อยเรียก Lambda), เพิ่ม header หรือ bounce กลับ"
+            "**SES รับอีเมลได้ด้วย**: ตั้ง **receipt rule** (กฎว่าอีเมลที่เข้ามาให้ทำอะไรต่อ) ให้ส่งเข้า **S3**, **SNS**, **Lambda** (แนะนำให้เขียนลง S3 ก่อน แล้วค่อยเรียก Lambda), เพิ่ม header หรือ bounce กลับ"
           ]
         }
       ]
@@ -128,7 +146,11 @@ const topic: Topic = {
       "blocks": [
         {
           "type": "paragraph",
-          "text": "**Amazon OpenSearch Service** คือ managed **search & analytics engine**"
+          "text": "**Amazon OpenSearch Service** คือ managed **search & analytics engine** (เครื่องมือค้นหาและวิเคราะห์ข้อมูล) ใช้เมื่อ database ปกติค้นหาแบบยืดหยุ่นไม่ได้"
+        },
+        {
+          "type": "heading",
+          "text": "OpenSearch คืออะไร"
         },
         {
           "type": "bulletList",
@@ -138,6 +160,10 @@ const topic: Topic = {
             "ไม่รองรับ SQL ในตัว (เปิดได้ผ่าน plugin)",
             "ชื่อเดิมของบริการคือ Amazon Elasticsearch Service"
           ]
+        },
+        {
+          "type": "heading",
+          "text": "จุดเด่นเมื่อเทียบกับ DynamoDB"
         },
         {
           "type": "bulletList",
@@ -153,6 +179,10 @@ const topic: Topic = {
           "text": "Pattern การส่งข้อมูลเข้า OpenSearch"
         },
         {
+          "type": "paragraph",
+          "text": "OpenSearch ไม่ได้ดึงข้อมูลเอง ต้องมีตัวส่งข้อมูลเข้า (index = จัดเก็บให้ค้นหาได้) 4 แบบนี้ออกสอบบ่อย: real time = ทันที, near real time = มีหน่วงเล็กน้อย"
+        },
+        {
           "type": "bulletList",
           "items": [
             "**DynamoDB -> OpenSearch**: เปิด DynamoDB Streams -> Lambda อ่าน stream แล้ว index เข้า OpenSearch. แอปอ่าน/เขียนปกติกับ DynamoDB และ search ที่ OpenSearch",
@@ -164,7 +194,7 @@ const topic: Topic = {
         {
           "type": "callout",
           "variant": "tip",
-          "body": "ถ้า scenario บอกว่ามีข้อมูลใน **DynamoDB** แต่ต้อง **search แบบ full-text/partial** คำตอบมักเป็น DynamoDB Streams trigger Lambda เพื่อ index เข้า **OpenSearch** แล้ว search ที่ OpenSearch",
+          "body": "ถ้า scenario บอกว่ามีข้อมูลใน **DynamoDB** (DynamoDB Streams = สตรีมการเปลี่ยนแปลงของตาราง) แต่ต้อง **search แบบ full-text/partial** คำตอบมักเป็น DynamoDB Streams trigger Lambda เพื่อ index เข้า **OpenSearch** แล้ว search ที่ OpenSearch",
           "title": "Exam pattern"
         }
       ]
@@ -179,12 +209,16 @@ const topic: Topic = {
           "text": "**Amazon Athena** เป็น query service แบบ **serverless**. เขียน **SQL มาตรฐาน** (engine Presto/Trino) ไปถามข้อมูลที่อยู่ใน **Amazon S3** ได้เลย ไม่ต้อง load เข้า database ก่อน และไม่ต้องดูแล server"
         },
         {
+          "type": "heading",
+          "text": "ราคาและรูปแบบข้อมูล"
+        },
+        {
           "type": "bulletList",
           "items": [
             "**Pricing**: จ่ายตามปริมาณข้อมูลที่ **scan** (ประมาณ **$5 ต่อ TB** scanned)",
-            "รองรับไฟล์ CSV, JSON, ORC, **Parquet**, Avro",
-            "ใช้ **AWS Glue Data Catalog** เก็บ schema/metadata",
-            "นิยมต่อกับ **Amazon QuickSight** เพื่อทำ dashboards/visualizations",
+            "รองรับไฟล์ CSV, JSON, ORC, **Parquet**, Avro (Parquet/ORC = ไฟล์แบบเก็บเป็นคอลัมน์ อ่านเฉพาะคอลัมน์ที่ query จึง scan น้อย)",
+            "ใช้ **AWS Glue Data Catalog** เก็บ schema/metadata (คำอธิบายว่าตารางมี column อะไร ไฟล์อยู่ที่ไหน)",
+            "นิยมต่อกับ **Amazon QuickSight** (บริการทำ dashboard) เพื่อทำ dashboards/visualizations",
             "ใช้วิเคราะห์ **VPC Flow Logs, CloudTrail logs, ALB logs** ใน S3",
             "อย่ามีไฟล์เล็กจำนวนมาก: ไฟล์เล็กเพิ่ม overhead ตอนวางแผน query และเปิดไฟล์ รวมเป็นไฟล์ที่ใหญ่ขึ้น (ราว **128 MB** ตามที่ docs แนะนำ) โดยเฉพาะกับ Parquet/ORC"
           ]
@@ -192,6 +226,10 @@ const topic: Topic = {
         {
           "type": "heading",
           "text": "Federated Query"
+        },
+        {
+          "type": "paragraph",
+          "text": "ปกติ Athena อ่านได้แต่ S3 แต่ถ้าข้อมูลอยู่ที่อื่น ใช้ Federated Query:"
         },
         {
           "type": "bulletList",
@@ -203,14 +241,16 @@ const topic: Topic = {
         {
           "type": "callout",
           "variant": "tip",
-          "body": "ใช้ **columnar format** เช่น **Apache Parquet หรือ ORC**, ทำ **data compression**, และ **partition** ข้อมูล (เช่นแบ่งตามวันที่) เพื่อให้ scan ข้อมูลน้อยลง = จ่ายน้อยลง",
+          "body": "เพราะ Athena คิดเงินตามข้อมูลที่ scan จึงต้องทำให้ scan น้อยลง: ใช้ **columnar format** เช่น **Apache Parquet หรือ ORC**, ทำ **data compression**, และ **partition** ข้อมูล (เช่นแบ่งตามวันที่) เพื่อให้ scan ข้อมูลน้อยลง = จ่ายน้อยลง",
           "title": "ลดราคา Athena (ออกสอบบ่อยมาก)"
         },
         {
-          "type": "callout",
-          "variant": "note",
-          "body": "**Partition** = แบ่งโฟลเดอร์ใน S3 ตามค่า column",
-          "title": "Partition ใน S3 ทำงานยังไง"
+          "type": "heading",
+          "text": "Partition ใน S3 ทำงานยังไง"
+        },
+        {
+          "type": "paragraph",
+          "text": "**Partition** = แบ่งโฟลเดอร์ใน S3 ตามค่า column เพื่อให้ Athena เลือกอ่านเฉพาะโฟลเดอร์ที่ต้องการ"
         },
         {
           "type": "bulletList",
@@ -234,7 +274,11 @@ const topic: Topic = {
       "blocks": [
         {
           "type": "paragraph",
-          "text": "**Amazon MSK** คือ **fully managed Apache Kafka**"
+          "text": "**Amazon MSK** คือ **fully managed Apache Kafka** (Kafka = ระบบโอเพนซอร์สสำหรับส่ง stream ข้อมูล/ข้อความ ทำงานคล้าย Kinesis)"
+        },
+        {
+          "type": "heading",
+          "text": "MSK ใช้เมื่อไร"
         },
         {
           "type": "bulletList",
@@ -277,7 +321,7 @@ const topic: Topic = {
         {
           "type": "callout",
           "variant": "warn",
-          "body": "ข้อสอบชอบถามว่า message ขนาดใหญ่ควรใช้อะไร ดูเลขต่อไปนี้",
+          "body": "ข้อสอบชอบถามว่า message ขนาดใหญ่ควรใช้อะไร: Kinesis มีเพดานตายตัว ส่วน MSK ปรับ config ให้ใหญ่กว่านั้นได้ (เลขอยู่ในรายการด้านล่าง)",
           "title": "กับดัก: ขนาด message"
         },
         {
@@ -289,10 +333,14 @@ const topic: Topic = {
           ]
         },
         {
+          "type": "heading",
+          "text": "การเข้ารหัสและการ consume ด้วย Lambda"
+        },
+        {
           "type": "bulletList",
           "items": [
-            "**Encryption in transit**: การสื่อสารระหว่าง client กับ broker ตั้งได้ 3 แบบ คือ **TLS only (default)**, **TLS + PLAINTEXT** หรือ **PLAINTEXT only** ส่วนระหว่าง broker ด้วยกันเข้ารหัสเป็น default (ปิดได้ตอนสร้าง cluster)",
-            "ตอน consume จาก MSK ด้วย **Lambda** ใช้ event source mapping และถ้าใช้ SASL/SCRAM หรือ mutual TLS ต้องเก็บ credential/certificate ไว้ใน **Secrets Manager** แล้วอ้างอิงใน mapping"
+            "**Encryption in transit** (เข้ารหัสข้อมูลระหว่างทาง): การสื่อสารระหว่าง client กับ broker ตั้งได้ 3 แบบ คือ **TLS only (default)**, **TLS + PLAINTEXT** หรือ **PLAINTEXT only** ส่วนระหว่าง broker ด้วยกันเข้ารหัสเป็น default (ปิดได้ตอนสร้าง cluster)",
+            "ตอน consume จาก MSK ด้วย **Lambda** ใช้ event source mapping (ตัวที่ Lambda ใช้ poll แหล่งข้อมูลแล้วเรียกฟังก์ชันให้) และถ้าใช้ SASL/SCRAM หรือ mutual TLS ต้องเก็บ credential/certificate ไว้ใน **Secrets Manager** แล้วอ้างอิงใน mapping"
           ]
         }
       ]
@@ -307,11 +355,15 @@ const topic: Topic = {
           "text": "**AWS Certificate Manager (ACM)** ใช้ **provision, manage และ auto-renew** TLS/SSL certificates public certificates **ฟรี** integrate ตรงกับ **Application Load Balancer (ALB), CloudFront, API Gateway** เพื่อทำ HTTPS โดยไม่ต้อง renew เอง"
         },
         {
+          "type": "heading",
+          "text": "ชนิดของ certificate และการยืนยันโดเมน"
+        },
+        {
           "type": "bulletList",
           "items": [
             "**Public certs ฟรี** + **auto-renewal** อัตโนมัติ",
-            "ตรวจสอบความเป็นเจ้าของด้วย **DNS validation** (แนะนำ) หรือ email validation",
-            "**AWS Private CA** (Private Certificate Authority): ออก **private certificates** สำหรับ internal services/IoT ที่ไม่ต้องการ public trust (มีค่าใช้จ่าย)"
+            "ตรวจสอบความเป็นเจ้าของโดเมนด้วย **DNS validation** (เพิ่ม CNAME record ที่ ACM กำหนดใน DNS ของโดเมน — แนะนำ) หรือ email validation",
+            "**AWS Private CA** (Private Certificate Authority = ผู้ออกใบรับรองที่องค์กรเป็นเจ้าของเอง): ออก **private certificates** สำหรับ internal services/IoT ที่ไม่ต้องการ public trust (มีค่าใช้จ่าย)"
           ]
         },
         {
@@ -346,10 +398,18 @@ const topic: Topic = {
           ]
         },
         {
+          "type": "heading",
+          "text": "การใช้งานจริงกับ ALB"
+        },
+        {
           "type": "bulletList",
           "items": [
-            "**TLS termination ที่ ALB**: ใส่ certificate ที่ ALB แล้ว EC2 หลัง ALB รับเป็น **HTTP ธรรมดา** ได้ (ลดภาระ EC2)"
+            "**TLS termination ที่ ALB** (ถอดรหัส HTTPS ที่ ALB): ใส่ certificate ที่ ALB แล้ว EC2 หลัง ALB รับเป็น **HTTP ธรรมดา** ได้ (ลดภาระ EC2)"
           ]
+        },
+        {
+          "type": "heading",
+          "text": "การต่ออายุและข้อจำกัดของ ACM"
         },
         {
           "type": "bulletList",
@@ -376,7 +436,11 @@ const topic: Topic = {
       "blocks": [
         {
           "type": "paragraph",
-          "text": "**Amazon Macie** เป็น fully managed **data security & data privacy** service"
+          "text": "**Amazon Macie** เป็น fully managed **data security & data privacy** service ช่วยตรวจว่าใน S3 bucket มีข้อมูลที่ไม่ควรหลุดอยู่หรือไม่"
+        },
+        {
+          "type": "heading",
+          "text": "Macie ทำอะไร"
         },
         {
           "type": "bulletList",
@@ -386,11 +450,19 @@ const topic: Topic = {
           ]
         },
         {
+          "type": "paragraph",
+          "text": "เมื่อ Macie เจอข้อมูลอ่อนไหว ผลลัพธ์ส่งต่อให้ระบบอื่นจัดการได้:"
+        },
+        {
           "type": "bulletList",
           "items": [
-            "แจ้งเตือนเมื่อพบ **sensitive data** ผ่าน **EventBridge** เพื่อ automate การตอบสนอง",
+            "แจ้งเตือนเมื่อพบ **sensitive data** ผ่าน **EventBridge** (บริการ event bus ที่รับ event แล้วส่งต่อให้ target เช่น Lambda) เพื่อ automate การตอบสนอง",
             "เน้น **data ใน S3** เป็นหลัก"
           ]
+        },
+        {
+          "type": "paragraph",
+          "text": "บริการด้าน security 4 ตัวนี้ชื่อคล้ายกันและเป็นตัวหลอกในข้อสอบ ดูว่าแต่ละตัวตรวจ \"อะไร\":"
         },
         {
           "type": "comparison",
@@ -429,18 +501,26 @@ const topic: Topic = {
           "text": "**AWS AppConfig** (ส่วนหนึ่งของ AWS Systems Manager) ใช้จัดการ **feature flags** และ **application configuration** แยกจากโค้ด"
         },
         {
-          "type": "bulletList",
-          "items": [
-            "เปลี่ยน config หรือเปิด-ปิด feature ได้โดยไม่ต้อง deploy โค้ดใหม่ และไม่ต้อง restart แอป",
-            "จุดเด่น 2 อย่าง: **validate ก่อน deploy** และ **ค่อยๆ rollout (gradual / canary)**"
-          ]
+          "type": "heading",
+          "text": "AppConfig ช่วยอะไร"
         },
         {
           "type": "bulletList",
           "items": [
-            "**Validation**: ตรวจ config ด้วย **JSON Schema** หรือ **Lambda function** ก่อน rollout",
+            "เปลี่ยน config หรือเปิด-ปิด feature ได้โดยไม่ต้อง deploy โค้ดใหม่ และไม่ต้อง restart แอป",
+            "จุดเด่น 2 อย่าง: **validate ก่อน deploy** และ **ค่อยๆ rollout (gradual / canary = ปล่อยให้คนกลุ่มเล็กก่อน)**"
+          ]
+        },
+        {
+          "type": "paragraph",
+          "text": "ความสามารถด้านความปลอดภัยของการเปลี่ยน config ที่ AppConfig มีให้:"
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            "**Validation**: ตรวจ config ด้วย **JSON Schema** (กฎบอกรูปแบบข้อมูลที่ถูกต้อง) หรือ **Lambda function** ก่อน rollout",
             "**Deployment strategy**: ค่อยๆ rollout (linear/canary) ลดความเสี่ยง",
-            "**Automatic rollback**: เมื่อ **CloudWatch Alarm** trigger จะ rollback config อัตโนมัติ",
+            "**Automatic rollback**: เมื่อ **CloudWatch Alarm** (สัญญาณเตือนจาก metric) trigger จะ rollback config อัตโนมัติ (ย้อนกลับค่าเดิม)",
             "ใช้กับ Lambda ได้ผ่าน **AppConfig Lambda extension** เพื่อ cache config ลด latency/cost"
           ]
         },
@@ -462,6 +542,10 @@ const topic: Topic = {
           "text": "ดึง config มาใช้ (AppConfig Agent)"
         },
         {
+          "type": "paragraph",
+          "text": "แอปต้องไปดึง config จาก AppConfig เอง วิธีที่ง่ายที่สุดคือใช้ AppConfig Agent (โปรแกรมเล็กที่ poll และ cache config ให้) ดังนี้:"
+        },
+        {
           "type": "bulletList",
           "items": [
             "**Lambda**: เพิ่ม **AppConfig Agent Lambda extension** เป็น layer (ชุดโค้ดเสริมที่แนบกับฟังก์ชัน)",
@@ -471,6 +555,10 @@ const topic: Topic = {
             "**EC2 / ECS / EKS / on-premises**: ใช้ AppConfig Agent ตัวเดียวกัน (ECS/EKS รันเป็น sidecar container)",
             "หรือเรียก API ผ่าน SDK เอง: `StartConfigurationSession` แล้ว `GetLatestConfiguration` (service ชื่อ AppConfigData)"
           ]
+        },
+        {
+          "type": "paragraph",
+          "text": "บริการเก็บ config/secret มีหลายตัวและสับสนง่าย ตารางนี้ช่วยเลือกให้ถูกตามความต้องการ:"
         },
         {
           "type": "comparison",
@@ -522,12 +610,16 @@ const topic: Topic = {
       "blocks": [
         {
           "type": "paragraph",
-          "text": "**AWS WAF** เป็น **web application firewall ระดับ Layer 7 (HTTP/HTTPS)**"
+          "text": "**AWS WAF** เป็น **web application firewall ระดับ Layer 7 (HTTP/HTTPS)** คือ firewall ที่อ่านเนื้อหาของ HTTP request ไม่ใช่แค่ดู IP/port"
+        },
+        {
+          "type": "heading",
+          "text": "WAF ทำอะไร"
         },
         {
           "type": "bulletList",
           "items": [
-            "ป้องกันเว็บแอป/API จากการโจมตีทั่วไป เช่น **SQL injection**, **cross-site scripting (XSS)**, bot และการยิง request ถี่ผิดปกติ",
+            "ป้องกันเว็บแอป/API จากการโจมตีทั่วไป เช่น **SQL injection** (แอบแทรกคำสั่ง SQL ผ่าน input), **cross-site scripting (XSS)** (แอบแทรกสคริปต์ให้รันในเบราว์เซอร์ผู้ใช้), bot และการยิง request ถี่ผิดปกติ",
             "ตรวจ **เนื้อหาของ HTTP request** (IP, header, query string, body, URI)",
             "แล้วตัดสิน **Allow / Block / Count / CAPTCHA**"
           ]
@@ -535,6 +627,10 @@ const topic: Topic = {
         {
           "type": "heading",
           "text": "WAF ติดตั้งกับอะไรได้บ้าง"
+        },
+        {
+          "type": "paragraph",
+          "text": "WAF ไม่ได้ทำงานลอยๆ ต้องผูก (associate) กับ resource ที่รับ HTTP traffic เหล่านี้:"
         },
         {
           "type": "bulletList",
@@ -554,9 +650,13 @@ const topic: Topic = {
           "body": "**AWS WAF ติดตั้งกับ Network Load Balancer (NLB) ไม่ได้** เพราะ NLB ทำงานที่ Layer 4 (TCP/UDP) ไม่เห็น HTTP request"
         },
         {
+          "type": "paragraph",
+          "text": "เมื่อโจทย์บังคับให้ใช้ NLB หรือ EC2 ตรงๆ แต่ยังต้องการ WAF ให้แก้ด้วยการวางตัวอื่นคั่นหน้า:"
+        },
+        {
           "type": "bulletList",
           "items": [
-            "ถ้าโจทย์ต้องการ WAF + fixed IP ให้ใช้ **Global Accelerator หน้า ALB** (ติด WAF ที่ ALB) หรือวาง CloudFront ไว้ข้างหน้า",
+            "ถ้าโจทย์ต้องการ WAF + fixed IP ให้ใช้ **Global Accelerator** (บริการที่ให้ static IP และส่ง traffic เข้าสู่ AWS) **หน้า ALB** (ติด WAF ที่ ALB) หรือวาง CloudFront ไว้ข้างหน้า",
             "ถ้าโจทย์บอก EC2 ตรงๆ ต้องมี ALB/CloudFront คั่นก่อน"
           ]
         },
@@ -569,6 +669,10 @@ const topic: Topic = {
           "text": "กำหนดกฎผ่าน **Web ACL** (ในคอนโซลใหม่เรียก protection pack) ที่มีหลาย **rule** เรียงลำดับความสำคัญ 1 resource ผูกได้ 1 Web ACL แต่ 1 Web ACL ผูกได้หลาย resource ใน Region เดียวกัน"
         },
         {
+          "type": "paragraph",
+          "text": "ชนิดของ rule ที่ใช้บ่อย (แต่ละ rule บอกว่าจะตรวจอะไรแล้วทำอะไร):"
+        },
+        {
           "type": "bulletList",
           "items": [
             "**IP set match** — allow/block ตามช่วง IP (เช่น block IP ที่น่าสงสัย)",
@@ -579,6 +683,10 @@ const topic: Topic = {
             "**String / regex match** — ตรวจ header, URI, User-Agent ตาม pattern",
             "**AWS Managed Rules** — rule group สำเร็จรูปที่ AWS ดูแล/อัปเดตให้ (เช่น Core rule set, Known bad inputs, SQL database, IP reputation, Bot Control) และมี managed rules จาก AWS Marketplace"
           ]
+        },
+        {
+          "type": "paragraph",
+          "text": "WAF, Security Group/NACL และ Shield ป้องกันคนละระดับ ข้อสอบชอบสลับกัน ดูตารางนี้ (DDoS = โจมตีด้วย traffic ท่วมจนระบบล่ม):"
         },
         {
           "type": "comparison",
@@ -616,10 +724,12 @@ const topic: Topic = {
           ]
         },
         {
-          "type": "callout",
-          "variant": "tip",
-          "title": "Exam pattern",
-          "body": "จับ keyword แล้วเลือกบริการตามรายการนี้"
+          "type": "heading",
+          "text": "Exam pattern: จับ keyword เลือกบริการ"
+        },
+        {
+          "type": "paragraph",
+          "text": "เห็น keyword ในโจทย์ด้านซ้าย ให้เลือกบริการด้านขวา:"
         },
         {
           "type": "bulletList",
@@ -640,7 +750,11 @@ const topic: Topic = {
       "blocks": [
         {
           "type": "paragraph",
-          "text": "**Amazon Q Developer** คือ **generative AI coding assistant** ของ AWS (สร้างบน Amazon Bedrock)"
+          "text": "**Amazon Q Developer** คือ **generative AI coding assistant** ของ AWS (สร้างบน Amazon Bedrock = บริการ foundation model ของ AWS) ใช้ช่วยนักพัฒนาเขียนและแก้โค้ด"
+        },
+        {
+          "type": "heading",
+          "text": "ชื่อและประวัติ"
         },
         {
           "type": "bulletList",
@@ -653,6 +767,10 @@ const topic: Topic = {
         {
           "type": "heading",
           "text": "ใช้ได้ที่ไหน"
+        },
+        {
+          "type": "paragraph",
+          "text": "Q Developer เป็น plugin/ฟีเจอร์ที่เปิดใช้ได้ในหลายที่ที่นักพัฒนาทำงานอยู่ (IDE = โปรแกรมเขียนโค้ด):"
         },
         {
           "type": "bulletList",
@@ -668,6 +786,10 @@ const topic: Topic = {
           "text": "ความสามารถหลัก"
         },
         {
+          "type": "paragraph",
+          "text": "ความสามารถที่ออกสอบมักถูกถามเป็นชื่อฟีเจอร์ จำคู่ \"ชื่อ = ทำอะไร\" ให้ได้:"
+        },
+        {
           "type": "bulletList",
           "items": [
             "**Inline code suggestions** — เสนอโค้ดแบบ real-time จาก comment หรือโค้ดที่กำลังพิมพ์ (ความสามารถเดิมของ CodeWhisperer)",
@@ -678,6 +800,10 @@ const topic: Topic = {
             "**Generate unit tests และ documentation** (เช่น README, comment อธิบายโค้ด)",
             "**Reference tracking** — ถ้าคำแนะนำคล้ายกับ open-source code ที่ใช้ฝึกโมเดล จะแสดง **repository URL และ license** ให้ตรวจสอบ หรือตั้งค่าให้ **ไม่เสนอโค้ดที่มี reference** ได้"
           ]
+        },
+        {
+          "type": "paragraph",
+          "text": "Q Developer มี 2 แบบให้เลือก ต่างกันที่วิธี sign-in ค่าใช้จ่าย และการจัดการระดับองค์กร:"
         },
         {
           "type": "comparison",
@@ -715,10 +841,12 @@ const topic: Topic = {
           ]
         },
         {
-          "type": "callout",
-          "variant": "tip",
-          "title": "Exam pattern",
-          "body": "จับ keyword แล้วเลือกคำตอบตามรายการนี้"
+          "type": "heading",
+          "text": "Exam pattern: จับ keyword เลือกคำตอบ"
+        },
+        {
+          "type": "paragraph",
+          "text": "เห็น keyword ด้านซ้ายให้เลือกด้านขวา และระวังบริการชื่อคล้ายสองตัวท้ายรายการ:"
         },
         {
           "type": "bulletList",
@@ -744,7 +872,11 @@ const topic: Topic = {
       "blocks": [
         {
           "type": "paragraph",
-          "text": "**AWS CloudShell** คือ **browser-based shell** ที่เปิดได้จาก AWS Management Console โดยตรง (ไอคอน terminal บนแถบด้านบน)"
+          "text": "**AWS CloudShell** คือ **browser-based shell** ที่เปิดได้จาก AWS Management Console โดยตรง (ไอคอน terminal บนแถบด้านบน) สะดวกเมื่ออยากรัน CLI โดยไม่ต้องติดตั้งอะไรในเครื่อง"
+        },
+        {
+          "type": "heading",
+          "text": "สิทธิ์ที่ CloudShell ใช้"
         },
         {
           "type": "bulletList",
@@ -755,9 +887,13 @@ const topic: Topic = {
           ]
         },
         {
+          "type": "heading",
+          "text": "เครื่องมือ พื้นที่เก็บไฟล์ และข้อจำกัด"
+        },
+        {
           "type": "bulletList",
           "items": [
-            "**Preinstalled tools**: AWS CLI v2, AWS SAM CLI, Python, Node.js, git, npm/pip, PowerShell, bash/zsh และ SDK ยอดนิยม",
+            "**Preinstalled tools** (ติดตั้งมาให้แล้ว): AWS CLI v2, AWS SAM CLI, Python, Node.js, git, npm/pip, PowerShell, bash/zsh และ SDK ยอดนิยม",
             "**Persistent storage 1 GB ต่อ Region** ใน home directory (`$HOME`) เก็บข้ามเซสชันได้ (ข้อมูลถูกลบถ้าไม่ได้ใช้ CloudShell ใน Region นั้นนาน **120 วัน**) ส่วนไฟล์นอก `$HOME` หายเมื่อจบเซสชัน",
             "**ไม่มีค่าใช้จ่าย** สำหรับ CloudShell เอง (จ่ายเฉพาะ AWS resources ที่สั่งสร้าง/ใช้)",
             "**Upload / Download files** ผ่านเมนู Actions ได้ (หรือ copy ผ่าน S3 สำหรับไฟล์ใหญ่)",
@@ -766,10 +902,12 @@ const topic: Topic = {
           ]
         },
         {
-          "type": "callout",
-          "variant": "tip",
-          "title": "Exam pattern",
-          "body": "จับ keyword แล้วเลือกคำตอบตามรายการนี้"
+          "type": "heading",
+          "text": "Exam pattern: จับ keyword เลือกคำตอบ"
+        },
+        {
+          "type": "paragraph",
+          "text": "โจทย์เกี่ยวกับ CloudShell มักถามเรื่องสิทธิ์และการเลือกให้ถูกบริการ:"
         },
         {
           "type": "bulletList",

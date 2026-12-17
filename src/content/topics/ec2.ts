@@ -62,7 +62,7 @@ const topic: Topic = {
         {
           "type": "callout",
           "variant": "note",
-          "body": "EC2 เป็นบริการระดับ **region** และ instance จริงๆ จะรันใน **Availability Zone (AZ)** ใดอันหนึ่งเสมอ resource หลายอย่างของ EC2 (เช่น ENI, EBS volume) ผูกกับ AZ",
+          "body": "EC2 เป็นบริการระดับ **region** และ instance จริงๆ จะรันใน **Availability Zone (AZ)** ใดอันหนึ่งเสมอ resource หลายอย่างของ EC2 (เช่น ENI = Elastic Network Interface การ์ดเครือข่ายเสมือนของ instance, EBS volume = ดิสก์เสมือน) ผูกกับ AZ",
           "title": "หมายเหตุ"
         }
       ]
@@ -123,6 +123,10 @@ const topic: Topic = {
           "variant": "note",
           "body": "User Data จำกัดขนาดไม่เกิน **16 KB** หากต้องการ script ใหญ่กว่านี้ ให้ใช้ User Data ดาวน์โหลด script จริงจาก **S3** มารันแทน",
           "title": "หมายเหตุ"
+        },
+        {
+          "type": "paragraph",
+          "text": "รายละเอียดอื่นของ User Data ที่ควรรู้ (ข้อสอบชอบถามเรื่องสิทธิ์ การรันซ้ำ และการติดไปกับ AMI):"
         },
         {
           "type": "bulletList",
@@ -413,6 +417,10 @@ const topic: Topic = {
           "desc": "สัญญาจอง **1 หรือ 3 ปี** ได้ส่วนลดสูงสุด ~72% เหมาะกับ workload ที่รันนิ่งยาว ๆ เช่น database"
         },
         {
+          "type": "paragraph",
+          "text": "Reserved Instances (RI) มีหลายชนิดย่อย ต่างกันที่ความยืดหยุ่น วิธีจ่าย และขอบเขต (Region หรือ AZ):"
+        },
+        {
           "type": "bulletList",
           "items": [
             "**Standard RI** ส่วนลดมาก แต่ยืดหยุ่นน้อย",
@@ -498,6 +506,10 @@ const topic: Topic = {
       "id": "billing-burstable",
       "title": "การคิดเงิน & Burstable (T) Instances",
       "blocks": [
+        {
+          "type": "paragraph",
+          "text": "EC2 คิดเงินตามเวลาที่ instance รัน และ instance ตระกูล T มีระบบ \"เครดิต CPU\" ที่ต้องเข้าใจก่อนเลือกใช้:"
+        },
         {
           "type": "bulletList",
           "items": [

@@ -37,7 +37,7 @@ const topic: Topic = {
             "ค่า default คือ **1 ชั่วโมง**",
             "ขอสั้นสุด **15 นาที**",
             "ขอยาวสุดเท่า **Maximum session duration** ของ role ซึ่งตั้งได้สูงสุด **12 ชั่วโมง**",
-            "**ข้อยกเว้น (จำไว้สอบ):** **role chaining** (เอา credentials ของ role หนึ่งไป assume อีก role ต่อ) จำกัดที่ 1 ชั่วโมง"
+            "**ข้อยกเว้น (จำไว้สอบ):** **role chaining** (เอา credentials ของ role หนึ่งไป assume อีก role ต่อ เป็นทอดๆ) จำกัดที่ 1 ชั่วโมง"
           ]
         },
         {
@@ -103,9 +103,22 @@ const topic: Topic = {
             "**ขั้นที่ 2:** กำหนด **trust policy** ของ role ให้ principal จาก Account A (เช่น `arn:aws:iam::111111111111:root` หรือ role/user เจาะจง) assume ได้",
             "**ขั้นที่ 3:** ใน Account A ให้สิทธิ์ `sts:AssumeRole` บน ARN ของ role นั้นแก่ user/role ที่จะใช้",
             "**ขั้นที่ 4:** เรียก `sts:AssumeRole` ได้ temporary credentials กลับมา แล้วใช้เรียก API ใน Account B",
-            "ระหว่างที่สวมบท role จะ **ใช้สิทธิ์ของ role แทนสิทธิ์เดิม** (ไม่ได้รวมกัน)",
+            "ระหว่างที่สวมบท role จะ **ใช้สิทธิ์ของ role แทนสิทธิ์เดิม** (ไม่ได้รวมกัน)"
+          ]
+        },
+        {
+          "type": "heading",
+          "text": "ใช้ role กับ workload ใน AWS และ least privilege"
+        },
+        {
+          "type": "paragraph",
+          "text": "นอกจากการสวมบทข้าม account แล้ว หลักเดียวกัน (ใช้ role ไม่ใช้ access key) ใช้กับโค้ดที่รันใน AWS ด้วย:"
+        },
+        {
+          "type": "bulletList",
+          "items": [
             "**Workload ใน AWS** (EC2, Lambda, ECS task) ให้ใช้ **IAM role** แล้ว SDK จะได้ temporary credentials เอง ไม่ต้องเก็บ access key ของ IAM user บนเครื่อง/ในโค้ด",
-            "**ECS**: ใช้ **task role** แยกต่อ task definition/service (least privilege) ไม่ต้องพึ่งสิทธิ์ของ EC2 instance profile",
+            "**ECS**: ใช้ **task role** (role ที่ผูกกับ task ของ container) แยกต่อ task definition/service (least privilege) ไม่ต้องพึ่งสิทธิ์ของ EC2 instance profile",
             "**ECS บน EC2 ที่ไม่ใช่ ECS-optimized AMI**: ต้องตั้ง agent config เอง — `ECS_ENABLE_TASK_IAM_ROLE=true` สำหรับ bridge/default network mode และ `ECS_ENABLE_TASK_IAM_ROLE_NETWORK_HOST=true` สำหรับ host mode",
             "การเรียกผ่าน role ถูกบันทึกใน **CloudTrail** (มี session name) ใช้ตรวจย้อนหลังได้ว่าใครทำอะไร",
             "**Least privilege**: ให้เฉพาะ action บน resource ที่จำเป็น เลี่ยง `\"Action\": \"*\"` / `\"Resource\": \"*\"` กว้าง ๆ. เริ่มจาก AWS managed policy แล้วค่อยบีบให้แคบลง และใช้ **IAM Access Analyzer** สร้าง policy จาก activity ใน CloudTrail"
@@ -124,7 +137,7 @@ const topic: Topic = {
         {
           "type": "callout",
           "variant": "note",
-          "body": "ถ้าให้บุคคลภายนอก (third party) assume role ใน account เรา ควรใส่ condition `sts:ExternalId` ใน trust policy เพื่อป้องกันปัญหา **confused deputy**"
+          "body": "ถ้าให้บุคคลภายนอก (third party) assume role ใน account เรา ควรใส่ condition `sts:ExternalId` ใน trust policy เพื่อป้องกันปัญหา **confused deputy** (ผู้ที่ไว้ใจได้ถูกหลอกให้ใช้สิทธิ์ของตัวเองแทนผู้ไม่หวังดี) — `ExternalId` คือรหัสลับเฉพาะลูกค้าแต่ละราย"
         }
       ]
     },
@@ -278,6 +291,10 @@ const topic: Topic = {
           "text": "**โจทย์:** ให้ user แต่ละคนเข้าถึงได้เฉพาะ \"โฟลเดอร์ของตัวเอง\" ใน S3 (เช่น `my-bucket/home/alice/`)"
         },
         {
+          "type": "paragraph",
+          "text": "วิธีแก้คือเขียน policy ครั้งเดียวด้วย **policy variable** (ตัวแปรใน policy ที่ AWS แทนค่าตอนประเมิน):"
+        },
+        {
           "type": "bulletList",
           "items": [
             "ไม่ควรสร้าง policy แยกทีละคน (ไม่ scale)",
@@ -289,6 +306,10 @@ const topic: Topic = {
           "type": "code",
           "lang": "json",
           "text": "{\n  \"Version\": \"2012-10-17\",\n  \"Statement\": [\n    {\n      \"Sid\": \"ListOwnPrefix\",\n      \"Effect\": \"Allow\",\n      \"Action\": \"s3:ListBucket\",\n      \"Resource\": \"arn:aws:s3:::company-bucket\",\n      \"Condition\": {\n        \"StringLike\": { \"s3:prefix\": [\"home/${aws:username}/*\"] }\n      }\n    },\n    {\n      \"Sid\": \"ReadWriteOwnPrefix\",\n      \"Effect\": \"Allow\",\n      \"Action\": [\"s3:GetObject\", \"s3:PutObject\", \"s3:DeleteObject\"],\n      \"Resource\": \"arn:aws:s3:::company-bucket/home/${aws:username}/*\"\n    }\n  ]\n}"
+        },
+        {
+          "type": "paragraph",
+          "text": "วิธีนำ policy ตัวอย่างข้างบนไปใช้ และตัวแปรอื่นที่พบบ่อย:"
         },
         {
           "type": "bulletList",
@@ -408,12 +429,20 @@ const topic: Topic = {
           "text": "**คืออะไร:** การ \"ส่งต่อ\" role ให้ service ใช้ เรียกว่า **pass role** · คนที่ทำต้องมีสิทธิ์ **`iam:PassRole`** บน role นั้น"
         },
         {
+          "type": "paragraph",
+          "text": "ทำไมต้องมี PassRole: service ต้องการ role เพื่อทำงานแทนเรา และคนเลือก role ให้ service ก็คือเรา:"
+        },
+        {
           "type": "bulletList",
           "items": [
             "หลาย service ต้องใช้ IAM role ทำงานแทนเรา เช่น EC2 instance profile, Lambda execution role, ECS task role, CodePipeline service role",
             "ตอนสร้างหรือแก้ resource เราเป็นคนเลือก role ส่งให้ service",
             "ตัวอย่าง: ตอนสร้าง Lambda function เราเลือก execution role ให้มัน"
           ]
+        },
+        {
+          "type": "paragraph",
+          "text": "สิทธิ์ `iam:PassRole` มีไว้ปิดช่องโหว่ต่อไปนี้ และควรตั้งให้แคบ:"
         },
         {
           "type": "bulletList",
@@ -537,6 +566,10 @@ const topic: Topic = {
             "**หลักคิด:** ถ้า tag ของคนที่เรียก (principal) ตรงกับ tag ของ resource ก็อนุญาต",
             "**ตัวอย่าง:** user ที่มี tag `project=Star` เปิดได้เฉพาะ EC2 ที่มี tag `project=Star`"
           ]
+        },
+        {
+          "type": "paragraph",
+          "text": "เทียบกับวิธีเดิม และสิ่งที่ ABAC ได้เปรียบ:"
         },
         {
           "type": "bulletList",

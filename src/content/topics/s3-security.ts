@@ -17,7 +17,7 @@ const topic: Topic = {
       "blocks": [
         {
           "type": "paragraph",
-          "text": "Amazon S3 เข้ารหัส object ได้ 2 แนวทาง"
+          "text": "Amazon S3 เข้ารหัส object (ไฟล์ที่เก็บใน S3) ได้ 2 แนวทาง คือให้ S3 ทำให้ หรือเราทำเองก่อนส่ง (**encryption** = แปลงข้อมูลให้อ่านไม่ออกถ้าไม่มี key)"
         },
         {
           "type": "bulletList",
@@ -26,6 +26,10 @@ const topic: Topic = {
             "**Client-Side Encryption:** client เข้ารหัสเองก่อนส่งขึ้น S3",
             "**จำไว้สอบ:** S3 เข้ารหัส object ใหม่ทุกชิ้นด้วย **SSE-S3 เป็นค่า default** อัตโนมัติ (ตั้งแต่ ม.ค. 2023)"
           ]
+        },
+        {
+          "type": "paragraph",
+          "text": "ภายใต้ SSE มี 4 รูปแบบ ต่างกันที่ว่าใครถือ key (**KMS** = บริการจัดการ key ของ AWS, **CloudTrail** = บันทึกว่าใครเรียก API อะไร), ส่วน Client-Side อยู่นอก SSE:"
         },
         {
           "type": "bulletList",
@@ -61,6 +65,10 @@ const topic: Topic = {
           "desc": "เข้ารหัสด้วย **AWS KMS key** ควบคุมสิทธิ์ผ่าน key policy และ **audit ผ่าน CloudTrail** ได้ ระบุ header `aws:kms`"
         },
         {
+          "type": "paragraph",
+          "text": "SSE-KMS ให้ควบคุมและ audit ได้ แต่แลกกับการที่ S3 ต้องคุยกับ KMS บ่อย ซึ่งทำให้เกิดข้อจำกัดด้านความเร็ว:"
+        },
+        {
           "type": "bulletList",
           "items": [
             "**ข้อควรระวัง:** ทุกครั้งที่ upload/download จะเรียก **KMS API**",
@@ -75,12 +83,12 @@ const topic: Topic = {
         {
           "type": "subCard",
           "title": "KMS request quota ต่อ Region",
-          "desc": "การเรียก KMS ของ SSE-KMS นับเข้า **quota ต่อ Region** ที่ใช้ร่วมกัน"
+          "desc": "การเรียก KMS ของ SSE-KMS นับเข้า **quota ต่อ Region** ที่ใช้ร่วมกัน (quota = เพดานจำนวน request ต่อวินาที ที่ AWS ตั้งไว้) รายละเอียดด้านล่าง"
         },
         {
           "type": "bulletList",
           "items": [
-            "upload ที่ใช้ SSE-KMS เรียก `GenerateDataKey` และ download เรียก `Decrypt`",
+            "upload ที่ใช้ SSE-KMS เรียก `GenerateDataKey` (ขอ data key มาเข้ารหัส) และ download เรียก `Decrypt` (ถอดรหัส data key)",
             "quota ตามเอกสาร KMS คือ **5,500, 10,000 หรือ 50,000 req/s แล้วแต่ Region**",
             "ถ้าเกินจะโดน throttle ขอเพิ่ม quota ได้ผ่าน **Service Quotas**",
             "สไลด์คอร์สเก่ายังเขียน 30,000"
@@ -90,6 +98,10 @@ const topic: Topic = {
           "type": "subCard",
           "title": "DSSE-KMS (Dual-layer)",
           "desc": "เข้ารหัสข้อมูล **สองชั้น** เพื่อตอบ compliance ที่เข้มงวด (เช่นงานภาครัฐ) ใช้ header `aws:kms:dsse`"
+        },
+        {
+          "type": "paragraph",
+          "text": "DSSE-KMS เข้ารหัสสองรอบ ได้ความปลอดภัยเพิ่มแต่ช้าและแพงขึ้น:"
         },
         {
           "type": "bulletList",
@@ -120,7 +132,11 @@ const topic: Topic = {
         {
           "type": "subCard",
           "title": "Client-Side Encryption",
-          "desc": "เข้ารหัสข้อมูล**ที่ฝั่ง client ก่อน**อัปโหลดขึ้น S3 (S3 เห็นเป็น ciphertext ล้วน) ลูกค้าจัดการ key และการเข้ารหัส/ถอดรหัสเองทั้งหมด"
+          "desc": "เข้ารหัสข้อมูล**ที่ฝั่ง client ก่อน**อัปโหลดขึ้น S3 (S3 เห็นเป็น ciphertext = ข้อมูลที่เข้ารหัสแล้วล้วน) ลูกค้าจัดการ key และการเข้ารหัส/ถอดรหัสเองทั้งหมด"
+        },
+        {
+          "type": "paragraph",
+          "text": "ตารางสรุปทั้ง 5 วิธีเทียบกันว่าใครจัดการ key และใช้ header อะไร (**header** = ข้อมูลกำกับที่แนบมากับ HTTP request):"
         },
         {
           "type": "comparison",
@@ -181,6 +197,10 @@ const topic: Topic = {
           "text": "**Default Encryption** ระดับ bucket จะเข้ารหัส object ใหม่ให้อัตโนมัติ แต่ถ้าอยาก **บังคับ (enforce)** เช่น ต้องใช้ KMS เท่านั้น หรือห้าม upload object ที่ไม่เข้ารหัส ต้องใช้ **Bucket Policy**"
         },
         {
+          "type": "paragraph",
+          "text": "**Bucket Policy** = กฎ JSON ที่ผูกกับ bucket ใช้ปฏิเสธ (**Deny**) request ที่ไม่ตรงเงื่อนไข ก่อนที่ S3 จะรับ object เข้าไป วิธีทำและเรื่อง HTTPS มีดังนี้:"
+        },
+        {
           "type": "bulletList",
           "items": [
             "**ลำดับการประเมิน:** Bucket Policy ถูกประเมิน **ก่อน** Default Encryption setting",
@@ -206,7 +226,7 @@ const topic: Topic = {
       "blocks": [
         {
           "type": "paragraph",
-          "text": "**CORS** เป็นกลไกของ web browser ที่ควบคุมว่าหน้าเว็บหนึ่งเรียกไปยังเว็บอื่นได้หรือไม่"
+          "text": "**CORS** เป็นกลไกของ web browser ที่ควบคุมว่าหน้าเว็บหนึ่งเรียกไปยังเว็บอื่นได้หรือไม่ (ป้องกันเว็บแปลกปลอมแอบดึงข้อมูลของเรา) เริ่มจากรู้ก่อนว่า origin คืออะไร:"
         },
         {
           "type": "bulletList",
@@ -215,6 +235,10 @@ const topic: Topic = {
             "ถ้า request ไปคนละ origin (cross-origin) browser จะบล็อก",
             "ยกเว้น origin ปลายทางอนุญาตผ่าน CORS headers"
           ]
+        },
+        {
+          "type": "paragraph",
+          "text": "เมื่อหน้าเว็บของเราดึงไฟล์จาก S3 ข้าม origin ต้องตั้งค่าที่ฝั่ง S3 ให้ยอมรับ ขั้นตอนมีดังนี้:"
         },
         {
           "type": "bulletList",
@@ -232,6 +256,10 @@ const topic: Topic = {
           "title": "กับดักข้อสอบ"
         },
         {
+          "type": "paragraph",
+          "text": "ข้อควรระวังตอนเขียน CORS rule (`AllowedOrigins` คือรายชื่อ origin ที่อนุญาต):"
+        },
+        {
           "type": "bulletList",
           "items": [
             "AllowedOrigins ต้องตรงกับ origin ของ bucket A (รวม scheme/protocol เช่น https:// ต้องตรง)"
@@ -247,7 +275,11 @@ const topic: Topic = {
         {
           "type": "subCard",
           "title": "S3 MFA Delete",
-          "desc": "บังคับใส่รหัส **MFA** ก่อนจะ **ลบ object version ถาวร** หรือปิด versioning เพื่อกันการลบโดยไม่ตั้งใจหรือประสงค์ร้าย"
+          "desc": "บังคับใส่รหัส **MFA** (Multi-Factor Authentication = รหัสยืนยันตัวตนเพิ่มเติมจากอุปกรณ์) ก่อนจะ **ลบ object version ถาวร** หรือปิด versioning เพื่อกันการลบโดยไม่ตั้งใจหรือประสงค์ร้าย"
+        },
+        {
+          "type": "paragraph",
+          "text": "**Versioning** = S3 เก็บ object ทุกเวอร์ชันไว้ ไม่เขียนทับ MFA Delete ป้องกันการลบเวอร์ชันเหล่านั้น เงื่อนไขและพฤติกรรมมีดังนี้:"
         },
         {
           "type": "bulletList",
@@ -263,6 +295,10 @@ const topic: Topic = {
           "type": "subCard",
           "title": "S3 Access Logs",
           "desc": "บันทึก log ทุก request ที่เข้าถึง bucket ไปเก็บใน **bucket ปลายทางอีกใบ** (ห้ามชี้กลับ bucket เดิมเพราะจะเกิด loop) ใช้สำหรับ audit และวิเคราะห์การเข้าถึง"
+        },
+        {
+          "type": "paragraph",
+          "text": "Access Logs เหมาะกับการวิเคราะห์การใช้งานคร่าวๆ แต่ไม่ใช่หลักฐาน audit ที่เชื่อถือได้เต็มที่ รายละเอียดด้านล่าง:"
         },
         {
           "type": "bulletList",
@@ -299,6 +335,14 @@ const topic: Topic = {
           ]
         },
         {
+          "type": "heading",
+          "text": "สิทธิ์ อายุลิงก์ และ use case"
+        },
+        {
+          "type": "paragraph",
+          "text": "**IAM principal** = user หรือ role ที่เป็นเจ้าของสิทธิ์ ลิงก์ที่สร้างจึงเป็นเหมือนการยืมสิทธิ์ของคนสร้างไปชั่วคราว:"
+        },
+        {
           "type": "bulletList",
           "items": [
             "ผู้ที่ได้ pre-signed URL จะมี **สิทธิ์เท่ากับ IAM principal ที่สร้าง URL** สำหรับ GET หรือ PUT นั้น",
@@ -312,6 +356,10 @@ const topic: Topic = {
           "variant": "tip",
           "body": "เมื่อโจทย์ต้องการให้ผู้ใช้ที่ไม่มี AWS account ดาวน์โหลด/อัปโหลด object แบบ private ชั่วคราว และให้ใช้สิทธิ์ของ application/user ที่สร้าง URL คำตอบคือ **Pre-Signed URL** จำตัวเลขสำคัญ: CLI/SDK สร้างได้ยาวสุด **7 วัน (168 ชม.)**",
           "title": "Tip ข้อสอบ"
+        },
+        {
+          "type": "paragraph",
+          "text": "วิธีสร้างด้วย CLI และข้อควรระวังเรื่องสิทธิ์ของผู้สร้าง:"
         },
         {
           "type": "bulletList",
@@ -329,15 +377,11 @@ const topic: Topic = {
       "blocks": [
         {
           "type": "paragraph",
-          "text": "**S3 Access Points** ช่วยจัดการสิทธิ์ของ bucket ใหญ่ที่ทีมต่างๆ ใช้ร่วมกัน"
+          "text": "**S3 Access Points** ช่วยจัดการสิทธิ์ของ bucket ใหญ่ที่ทีมต่างๆ ใช้ร่วมกัน แทนที่จะรวมทุกกฎไว้ใน bucket policy เดียวที่ซับซ้อน ให้สร้าง access point แยกตามงาน (เหมือนประตูเข้า bucket หลายบาน) แต่ละอันมี **DNS name และ policy ของตัวเอง**"
         },
         {
-          "type": "bulletList",
-          "items": [
-            "แทนที่จะรวมทุกกฎไว้ใน bucket policy เดียวที่ซับซ้อน",
-            "ให้สร้าง access point แยกตามงาน",
-            "แต่ละอันมี **DNS name และ policy ของตัวเอง**"
-          ]
+          "type": "paragraph",
+          "text": "รายละเอียดการใช้งาน (**VPC** = เครือข่ายส่วนตัวของเราใน AWS):"
         },
         {
           "type": "bulletList",
@@ -355,7 +399,7 @@ const topic: Topic = {
         },
         {
           "type": "paragraph",
-          "text": "**VPC endpoint** (ทางเชื่อมส่วนตัวจาก VPC ไปยัง service) ทำให้ traffic ไป S3 วิ่งในเครือข่าย AWS เท่านั้น S3 มี endpoint 2 แบบ"
+          "text": "**VPC endpoint** (ทางเชื่อมส่วนตัวจาก VPC ไปยัง service) ทำให้ traffic ไป S3 วิ่งในเครือข่าย AWS เท่านั้น S3 มี endpoint 2 แบบ (เทียบกันในตารางด้านล่าง)"
         },
         {
           "type": "bulletList",
@@ -363,6 +407,10 @@ const topic: Topic = {
             "ถ้าไม่มี endpoint: app ใน private subnet ต้องออก internet เพื่อคุยกับ S3",
             "ตรวจสอบจาก docs.aws.amazon.com/AmazonS3/latest/userguide/privatelink-interface-endpoints.html"
           ]
+        },
+        {
+          "type": "paragraph",
+          "text": "สองแบบต่างกันที่วิธีเชื่อม (route table = ตารางเส้นทางของ VPC, ENI = การ์ดเครือข่ายเสมือนที่มี IP ส่วนตัว, VPN/Direct Connect = สายเชื่อมจาก on-premises เข้า AWS):"
         },
         {
           "type": "comparison",
@@ -423,6 +471,10 @@ const topic: Topic = {
           "text": "**S3 Object Lambda** ใช้ **AWS Lambda function** เพื่อ **แปลงข้อมูลของ object ตอนที่ถูกเรียก (GET/HEAD/LIST)** ก่อนส่งกลับไปยัง application"
         },
         {
+          "type": "paragraph",
+          "text": "จุดเด่นคือไม่ต้องทำสำเนาข้อมูลหลายชุดให้แต่ละแอป:"
+        },
+        {
           "type": "bulletList",
           "items": [
             "ใช้ข้อมูลจริงเพียงชุดเดียวใน S3",
@@ -431,10 +483,14 @@ const topic: Topic = {
           ]
         },
         {
+          "type": "heading",
+          "text": "วิธีตั้งและ use case"
+        },
+        {
           "type": "bulletList",
           "items": [
             "ต้องสร้าง **S3 Access Point** ก่อน แล้วสร้าง **Object Lambda Access Point** ที่ชี้ไปยัง access point นั้น",
-            "Use case: **redact** ข้อมูลส่วนบุคคล (PII) สำหรับ analytics, **convert** รูปแบบไฟล์ (XML→JSON), **resize/watermark** รูปภาพแบบ on-the-fly, เติมข้อมูลจากฐานข้อมูลอื่น",
+            "Use case: **redact** (ปิดบัง/ตัดออก) ข้อมูลส่วนบุคคล (PII) สำหรับ analytics, **convert** รูปแบบไฟล์ (XML→JSON), **resize/watermark** รูปภาพแบบ on-the-fly, เติมข้อมูลจากฐานข้อมูลอื่น",
             "ข้อดี: ไม่ต้องเก็บข้อมูลหลายชุด (single source of truth) ลดการทำ derivative copies"
           ]
         },
@@ -443,6 +499,10 @@ const topic: Topic = {
           "variant": "note",
           "title": "สถานะ service (พ.ย. 2025)",
           "body": "**จำไว้สอบ:** Lambda แปลงข้อมูลตอน GET/LIST/HEAD ผ่าน **Object Lambda Access Point** ที่ผูกกับ supporting access point (ยังเป็นหัวข้อในคอร์ส/ข้อสอบ)"
+        },
+        {
+          "type": "paragraph",
+          "text": "ข้อควรรู้ด้านสถานะ: ตอนนี้ service นี้ไม่รับลูกค้าใหม่แล้ว แต่ยังออกสอบได้"
         },
         {
           "type": "bulletList",
@@ -485,10 +545,12 @@ const topic: Topic = {
           ]
         },
         {
-          "type": "callout",
-          "variant": "warn",
-          "body": "อย่าสับสน 5 เรื่องนี้",
-          "title": "กับดักที่เจอบ่อย"
+          "type": "heading",
+          "text": "กับดักที่เจอบ่อย: อย่าสับสน 5 เรื่องนี้"
+        },
+        {
+          "type": "paragraph",
+          "text": "5 ข้อนี้คือจุดที่ผู้สอบมักตอบผิด เพราะคำตอบที่ดูสมเหตุสมผลกลับสลับข้างหรือสลับวิธี:"
         },
         {
           "type": "bulletList",

@@ -20,6 +20,10 @@ const topic: Topic = {
           "text": "**DNS (Domain Name System)** คือระบบที่แปลงชื่อที่คนอ่านง่ายเป็น IP address ที่เครื่องใช้"
         },
         {
+          "type": "paragraph",
+          "text": "IP address คือเลขที่อยู่ของเครื่องบนเครือข่าย คนจำยาก จึงมี DNS ช่วยแปลงชื่อเป็นเลข"
+        },
+        {
           "type": "bulletList",
           "items": [
             "ตัวอย่าง: www.google.com เป็น 172.217.18.36",
@@ -30,6 +34,10 @@ const topic: Topic = {
         {
           "type": "heading",
           "text": "ส่วนประกอบของ DNS"
+        },
+        {
+          "type": "paragraph",
+          "text": "ศัพท์ 6 ตัวนี้จะถูกใช้ตลอดทั้งบท จึงควรรู้ความหมายก่อน"
         },
         {
           "type": "bulletList",
@@ -49,7 +57,7 @@ const topic: Topic = {
         },
         {
           "type": "paragraph",
-          "text": "กระบวนการ resolve ทีละขั้น:"
+          "text": "กระบวนการ resolve (แปลงชื่อเป็น IP) ทีละขั้น:"
         },
         {
           "type": "bulletList",
@@ -71,6 +79,10 @@ const topic: Topic = {
         {
           "type": "paragraph",
           "text": "**Amazon Route 53** เป็นบริการ DNS ที่ highly available, scalable และ fully managed เป็น **Authoritative DNS** (เราแก้ DNS records เองได้) และเป็น **Domain Registrar** (ซื้อ domain ได้) ด้วย ชื่อ 53 มาจาก port มาตรฐานของ DNS"
+        },
+        {
+          "type": "paragraph",
+          "text": "จุดเด่นของ Route 53 ที่ควรจำสำหรับข้อสอบ"
         },
         {
           "type": "bulletList",
@@ -108,12 +120,16 @@ const topic: Topic = {
           "desc": "ใช้กับ records ที่ระบุวิธี route traffic **ภายใน VPC** (private domain names) เช่น application1.company.internal ชื่อนี้ resolve ได้เฉพาะจาก VPC ที่ associate ไว้ จึงเหมาะกับ private resources เท่านั้น"
         },
         {
+          "type": "paragraph",
+          "text": "VPC = เครือข่ายส่วนตัวของคุณใน AWS ข้อควรรู้เมื่อใช้ private hosted zone มีดังนี้"
+        },
+        {
           "type": "bulletList",
           "items": [
             "Private hosted zone จะทำงานได้ต่อเมื่อ VPC เปิด **`enableDnsSupport`** และ **`enableDnsHostnames`** เป็น true ทั้งคู่",
             "**Split-view DNS**: สร้าง public และ private hosted zone ที่ **ชื่อเดียวกัน** (เช่น example.com) แล้วคนใน VPC จะเห็นข้อมูลชุดหนึ่ง คนบน internet เห็นอีกชุดหนึ่ง",
             "ถ้ามี zone ซ้อนกัน (เช่น example.com กับ accounting.example.com) Route 53 เลือก zone ที่ **ชื่อตรงที่สุด**",
-            "Health check ที่ผูกกับ record ใน private hosted zone ใช้ได้กับ failover, weighted, latency และอีกหลาย policy แต่ checker อยู่นอก VPC ต้องใช้ CloudWatch Alarm based health check สำหรับ private endpoint"
+            "Health check ที่ผูกกับ record ใน private hosted zone ใช้ได้กับ failover, weighted, latency และอีกหลาย policy แต่ checker (ตัวส่ง request ไปตรวจ) อยู่นอก VPC ต้องใช้ CloudWatch Alarm based health check สำหรับ private endpoint (อธิบายเพิ่มในหัวข้อ 09)"
           ]
         },
         {
@@ -134,11 +150,15 @@ const topic: Topic = {
           "text": "แต่ละ record มีองค์ประกอบ: **Domain/subdomain name**, **Record Type**, **Value**, **Routing Policy**, และ **TTL** Route 53 รองรับ record types หลายแบบ แต่ที่ออกสอบหลักคือ A, AAAA, CNAME, NS"
         },
         {
+          "type": "heading",
+          "text": "Record 4 ชนิดหลักที่ออกสอบ"
+        },
+        {
           "type": "bulletList",
           "items": [
             "**A record** - map hostname ไปยัง **IPv4** address",
             "**AAAA record** - map hostname ไปยัง **IPv6** address",
-            "**CNAME record** - map hostname ไปยัง hostname อื่น (target ต้องเป็น A หรือ AAAA) ใช้กับ **root domain ไม่ได้**",
+            "**CNAME record** - map hostname ไปยัง hostname อื่น (target ต้องเป็น A หรือ AAAA) ใช้กับ **root domain ไม่ได้** (root domain/zone apex = ชื่อเปล่า ๆ ไม่มี www เช่น example.com)",
             "**NS record** - ระบุ Name Servers ของ Hosted Zone ควบคุมว่า traffic ถูก route ไปอย่างไร"
           ]
         },
@@ -264,6 +284,10 @@ const topic: Topic = {
           "text": "Alias Targets ที่ใช้ได้"
         },
         {
+          "type": "paragraph",
+          "text": "Alias ชี้ได้เฉพาะ AWS resource ในรายการนี้ ซึ่งเป็นเหตุให้ชี้ไป EC2 โดยตรงไม่ได้ (ดูกับดักด้านล่าง)"
+        },
+        {
           "type": "bulletList",
           "items": [
             "Elastic Load Balancers (ALB/NLB/CLB)",
@@ -353,6 +377,10 @@ const topic: Topic = {
       "title": "Weighted & Geoproximity: รายละเอียด",
       "blocks": [
         {
+          "type": "paragraph",
+          "text": "หัวข้อนี้ขยายความ policy ที่มีกฎปลีกย่อยเยอะที่สุด คือ Weighted กับ Geoproximity (Traffic Flow = เครื่องมือ visual ของ Route 53 สำหรับวาด routing)"
+        },
+        {
           "type": "bulletList",
           "items": [
             "**Weighted**: record ต้อง **ชื่อและ type เดียวกัน** น้ำหนัก **0 = ไม่ได้ traffic** และถ้า **ทุก record = 0** traffic จะกระจายเท่า ๆ กัน",
@@ -363,6 +391,10 @@ const topic: Topic = {
         {
           "type": "heading",
           "text": "Health Check & Traffic Flow"
+        },
+        {
+          "type": "paragraph",
+          "text": "ตัวเลือกของ health check (ตรวจว่า resource ยังตอบปกติไหม) ที่ตั้งได้ และ Traffic Flow ที่ใช้ประกอบ routing หลายชั้น"
         },
         {
           "type": "bulletList",
@@ -406,6 +438,14 @@ const topic: Topic = {
           "title": "กับดักข้อสอบ: Private resources"
         },
         {
+          "type": "heading",
+          "text": "รายละเอียดเพิ่มเติมของ Health Check"
+        },
+        {
+          "type": "paragraph",
+          "text": "ตัวเลือกและข้อจำกัดที่พบบ่อยตอนตั้ง health check จริง"
+        },
+        {
           "type": "bulletList",
           "items": [
             "**เลือก location ได้** - health checker กระจายอยู่หลายตำแหน่งทั่วโลก และเลือกได้ว่าจะให้ใช้ location ไหน กับกำหนดความถี่ได้ที่ทุก 10 หรือ 30 วินาที",
@@ -431,6 +471,10 @@ const topic: Topic = {
           "text": "**Domain Registrar != DNS Service** เราสามารถซื้อ domain จาก registrar ภายนอก (เช่น GoDaddy, Google Domains) แล้วยังใช้ Route 53 เป็น DNS service ได้"
         },
         {
+          "type": "paragraph",
+          "text": "วิธีย้ายการจัดการ DNS มา Route 53 โดยไม่ต้องย้ายการจดโดเมน ทำตามลำดับนี้"
+        },
+        {
           "type": "bulletList",
           "items": [
             "สร้าง **Public Hosted Zone** ใน Route 53",
@@ -438,6 +482,10 @@ const topic: Topic = {
             "นำ NS records เหล่านั้นไป update ที่ registrar ภายนอก (3rd party website)",
             "จากนั้น Route 53 จะทำหน้าที่จัดการ DNS records ทั้งหมด"
           ]
+        },
+        {
+          "type": "paragraph",
+          "text": "ตัวอย่าง CLI สร้าง/แก้ Alias record ให้ชี้ไป ALB (`UPSERT` = สร้างถ้ายังไม่มี แก้ถ้ามีแล้ว)"
         },
         {
           "type": "code",

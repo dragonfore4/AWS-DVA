@@ -24,6 +24,10 @@ const topic: Topic = {
           "text": "หลักการทำงาน 3 ขั้น: (1) ผู้ใช้ขอเนื้อหา request ไปที่ **edge location** ใกล้สุด (2) ถ้ามีใน cache (**cache hit**) ส่งกลับทันที (3) ถ้าไม่มี (**cache miss**) edge ไปดึงจาก **origin** (ต้นทาง) เก็บไว้ใน cache แล้วค่อยส่งกลับ"
         },
         {
+          "type": "paragraph",
+          "text": "ข้อดีอื่นๆ ของ CloudFront (**DDoS** = การโจมตีด้วย traffic ปริมาณมหาศาลให้ระบบล่ม):"
+        },
+        {
           "type": "bulletList",
           "items": [
             "**DDoS protection** ในตัว (ผสานกับ AWS Shield และ AWS WAF)",
@@ -35,7 +39,7 @@ const topic: Topic = {
         {
           "type": "callout",
           "variant": "note",
-          "body": "CloudFront มีสองชั้น · **Edge Locations**: 200+ จุด ใกล้ผู้ใช้ที่สุด รัน CloudFront Functions · **Regional Edge Caches**: cache ใหญ่กว่าและเก็บนานกว่า รัน Lambda@Edge ชั้นนี้ช่วยเพิ่ม cache hit ก่อน request จะไปถึง origin",
+          "body": "CloudFront มีสองชั้น · **Edge Locations**: 200+ จุด ใกล้ผู้ใช้ที่สุด รัน CloudFront Functions · **Regional Edge Caches**: cache ใหญ่กว่าและเก็บนานกว่า รัน Lambda@Edge ชั้นนี้ช่วยเพิ่ม cache hit ก่อน request จะไปถึง origin (CloudFront Functions กับ Lambda@Edge คือโค้ดที่รันที่ edge ดูหัวข้อ 12)",
           "title": "Edge Location vs Regional Edge Cache"
         }
       ]
@@ -61,11 +65,11 @@ const topic: Topic = {
         },
         {
           "type": "heading",
-          "text": "OAC vs OAI (สำคัญมาก)"
+          "text": "ALB / EC2 เป็น Origin: ต้อง public หรือใช้ VPC Origin"
         },
         {
-          "type": "heading",
-          "text": "ALB / EC2 เป็น Origin: ต้อง public หรือใช้ VPC Origin"
+          "type": "paragraph",
+          "text": "ถ้า origin เป็น server ของเรา (ไม่ใช่ S3) ต้องคิดว่า CloudFront จะเข้าถึงมันได้อย่างไร (**SG** = Security Group คือ firewall ของ instance/ALB, **ALB** = Application Load Balancer, **NLB** = Network Load Balancer):"
         },
         {
           "type": "bulletList",
@@ -83,8 +87,12 @@ const topic: Topic = {
           "body": "โจทย์: \"ต้องการให้ ALB/EC2 **ไม่เปิด public** แต่ผู้ใช้เข้าผ่าน CloudFront ได้\" -> **CloudFront VPC Origin** ส่วนแบบเก่าคือ ALB public + จำกัด SG ให้รับเฉพาะ IP range ของ CloudFront"
         },
         {
+          "type": "heading",
+          "text": "OAC vs OAI (สำคัญมาก)"
+        },
+        {
           "type": "paragraph",
-          "text": "**Origin Access Control (OAC)** คือวิธี **ใหม่ที่ AWS แนะนำ** ใช้แทน **Origin Access Identity (OAI)** ที่เป็นของเก่า"
+          "text": "**Origin Access Control (OAC)** คือวิธี **ใหม่ที่ AWS แนะนำ** ใช้แทน **Origin Access Identity (OAI)** ที่เป็นของเก่า ทั้งคู่ใช้ล็อก S3 origin ไม่ให้ใครเข้าตรงๆ"
         },
         {
           "type": "bulletList",
@@ -135,6 +143,10 @@ const topic: Topic = {
           "title": "Tips สำหรับการสอบ"
         },
         {
+          "type": "paragraph",
+          "text": "ข้อควรระวังเรื่อง S3 สองแบบ endpoint (REST endpoint ปกติ กับ static website endpoint):"
+        },
+        {
           "type": "bulletList",
           "items": [
             "**S3 static website endpoint** ไม่รองรับ HTTPS ฝั่ง origin จึงเป็น **custom origin ที่ CloudFront ติดต่อด้วย HTTP เท่านั้น** (ถ้าต้องการ HTTPS ระหว่าง CloudFront กับ S3 ให้ใช้ **S3 REST endpoint + OAC**)"
@@ -150,6 +162,10 @@ const topic: Topic = {
         {
           "type": "paragraph",
           "text": "แต่ละ **Edge Location** มี cache ของตัวเอง และ CloudFront ใช้ **Cache Key** ระบุ object ใน cache ทุกชิ้น"
+        },
+        {
+          "type": "paragraph",
+          "text": "เป้าหมายของการตั้งค่า cache คือให้ตอบจาก cache ให้ได้มากที่สุด:"
         },
         {
           "type": "bulletList",
@@ -176,7 +192,7 @@ const topic: Topic = {
         },
         {
           "type": "paragraph",
-          "text": "**Cache Policy** ผูกกับ **cache behavior** และกำหนด 3 เรื่อง: (1) อะไรอยู่ใน **cache key** (2) **TTL** (3) การ cache แบบ **compression** (gzip / Brotli)"
+          "text": "**Cache Policy** ผูกกับ **cache behavior** (กติกาที่กำหนดตาม path ดูหัวข้อ 05) และกำหนด 3 เรื่อง: (1) อะไรอยู่ใน **cache key** (2) **TTL** (Time To Live = เวลาที่เก็บใน cache ดูหัวข้อ 04) (3) การ cache แบบ **compression** (gzip / Brotli)"
         },
         {
           "type": "comparison",
@@ -221,6 +237,10 @@ const topic: Topic = {
           "text": "**ใช้เมื่อ:** origin อยากรู้ข้อมูลเพิ่ม เช่น `User-Agent` สำหรับ analytics แต่ไม่อยากให้ cache แตกเป็นหลายเวอร์ชัน"
         },
         {
+          "type": "paragraph",
+          "text": "รายละเอียดเพิ่ม และสรุปความต่างระหว่าง Cache Policy กับ Origin Request Policy (สองตัวนี้ถูกสลับกันบ่อย):"
+        },
+        {
           "type": "bulletList",
           "items": [
             "ยัง **เพิ่ม CloudFront headers** (เช่น `CloudFront-Viewer-Country`) ส่งไป origin ได้ด้วย",
@@ -235,6 +255,10 @@ const topic: Topic = {
           "variant": "warn",
           "title": "กับดักข้อสอบ: Cache Hit Ratio",
           "body": "ใส่ headers/cookies/query strings เข้า **Cache Key** มาก -> cache แตกเป็นหลายเวอร์ชัน -> **hit ratio ลดลง**"
+        },
+        {
+          "type": "paragraph",
+          "text": "วิธีหลีกเลี่ยงปัญหา hit ratio ต่ำ:"
         },
         {
           "type": "bulletList",
@@ -265,6 +289,10 @@ const topic: Topic = {
           "text": "Origin headers vs Min/Max TTL"
         },
         {
+          "type": "paragraph",
+          "text": "origin (เช่น S3 หรือ server ของเรา) ส่ง header บอก CloudFront ได้ว่าเก็บนานแค่ไหน แต่ CloudFront ยังต้องเคารพ Min/Max TTL ด้านบน:"
+        },
+        {
           "type": "bulletList",
           "items": [
             "origin ส่ง `Cache-Control: max-age=N` (หรือ `Expires`) -> CloudFront ใช้ **N** แต่ถูก **บีบให้อยู่ระหว่าง Min TTL และ Max TTL** (ถ้า N < Min -> ใช้ Min, ถ้า N > Max -> ใช้ Max)",
@@ -285,6 +313,10 @@ const topic: Topic = {
           "type": "code",
           "text": "# Invalidate ทั้ง distribution\naws cloudfront create-invalidation \\\n  --distribution-id EDFDVBD6EXAMPLE \\\n  --paths \"/*\"\n\n# Invalidate เฉพาะบาง path\naws cloudfront create-invalidation \\\n  --distribution-id EDFDVBD6EXAMPLE \\\n  --paths \"/images/*\" \"/index.html\"",
           "lang": "bash"
+        },
+        {
+          "type": "paragraph",
+          "text": "ข้อควรรู้เรื่อง invalidation ทั้งการใช้งานและค่าใช้จ่าย:"
         },
         {
           "type": "bulletList",
@@ -312,6 +344,10 @@ const topic: Topic = {
           "text": "**Cache Behavior** ใช้ตั้งค่า (origin, cache policy, signed URL, Lambda@Edge ฯลฯ) ต่างกันตาม **URL path pattern** เช่น `/images/*` ไป S3, `/api/*` ไป ALB, และ `/*` เป็น **Default Cache Behavior**"
         },
         {
+          "type": "paragraph",
+          "text": "กติกาการเลือก behavior และแนวทางแยกเนื้อหา static/dynamic:"
+        },
+        {
           "type": "bulletList",
           "items": [
             "CloudFront เลือก behavior ที่ **path pattern ตรงและเฉพาะเจาะจงที่สุด** ตามลำดับที่ตั้ง",
@@ -322,7 +358,7 @@ const topic: Topic = {
         {
           "type": "subCard",
           "title": "Use case: หน้า Sign-in + Signed Cookies",
-          "desc": "behavior `/login` -> ส่งไป app ที่ **สร้าง Signed Cookie** ให้ผู้ใช้  |  behavior default `/*` -> ตั้งให้ **รับเฉพาะ request ที่มี Signed Cookie** (เนื้อหา premium)"
+          "desc": "behavior `/login` -> ส่งไป app ที่ **สร้าง Signed Cookie** ให้ผู้ใช้  |  behavior default `/*` -> ตั้งให้ **รับเฉพาะ request ที่มี Signed Cookie** (เนื้อหา premium) — Signed Cookie อธิบายในหัวข้อ 07"
         },
         {
           "type": "callout",
@@ -346,6 +382,10 @@ const topic: Topic = {
           "text": "**Geo Restriction** จำกัดการเข้าถึงตาม **ประเทศ** ได้ที่ระดับ distribution"
         },
         {
+          "type": "paragraph",
+          "text": "มี 2 โหมดให้เลือก โดยผู้ใช้ที่ถูกห้ามจะได้ response 403:"
+        },
+        {
           "type": "bulletList",
           "items": [
             "**Allowlist:** อนุญาตเฉพาะประเทศที่ระบุ",
@@ -357,6 +397,10 @@ const topic: Topic = {
         {
           "type": "heading",
           "text": "HTTPS / SSL"
+        },
+        {
+          "type": "paragraph",
+          "text": "HTTPS มี 2 ช่วง: viewer (ผู้ใช้) กับ CloudFront และ CloudFront กับ origin แต่ละช่วงตั้งแยกกัน (**ACM** = AWS Certificate Manager บริการออก SSL certificate):"
         },
         {
           "type": "bulletList",
@@ -371,6 +415,10 @@ const topic: Topic = {
           "variant": "warn",
           "body": "**ACM certificate** สำหรับ custom domain **ต้อง provision ที่ region us-east-1 (N. Virginia) เท่านั้น** ออกสอบบ่อยมาก",
           "title": "กับดักข้อสอบ: ACM ต้องอยู่ us-east-1"
+        },
+        {
+          "type": "paragraph",
+          "text": "ทำไมต้อง us-east-1:"
         },
         {
           "type": "bulletList",
@@ -422,12 +470,20 @@ const topic: Topic = {
           ]
         },
         {
+          "type": "paragraph",
+          "text": "สรุปความต่าง และวิธีจัดการ key ที่ใช้ sign (**trusted key group** = กลุ่ม public key ที่ CloudFront เชื่อถือใช้ตรวจลายเซ็น):"
+        },
+        {
           "type": "bulletList",
           "items": [
             "**Signed URL** = ให้สิทธิ์ **individual file** (one file = one URL)",
             "**Signed Cookies** = ให้สิทธิ์ **multiple files** โดยไม่ต้องเปลี่ยน URL แต่ละไฟล์",
             "**Trusted Key Group** (แนะนำ) สร้างและหมุน key ได้โดยไม่ต้องใช้ root account ต่างจาก legacy **CloudFront Key Pair** ที่ต้องใช้ root"
           ]
+        },
+        {
+          "type": "paragraph",
+          "text": "เลือกใช้อันไหนดี (**HLS** = รูปแบบสตรีมวิดีโอที่แบ่งเป็นไฟล์ชิ้นเล็กๆ จำนวนมาก):"
         },
         {
           "type": "bulletList",
@@ -440,7 +496,7 @@ const topic: Topic = {
         {
           "type": "callout",
           "variant": "warn",
-          "body": "ถ้าโจทย์มี CloudFront อยู่ในภาพ ให้เลือก CloudFront Signed URL",
+          "body": "ถ้าโจทย์มี CloudFront อยู่ในภาพ ให้เลือก CloudFront Signed URL (อย่าสับสนกับ S3 Pre-signed URL ที่ใช้เข้า S3 โดยตรง ความต่างอยู่ในรายการด้านล่าง)",
           "title": "กับดัก: Signed URL ของ CloudFront vs S3 Pre-signed URL"
         },
         {
@@ -504,6 +560,10 @@ const topic: Topic = {
           "text": "**Origin Group** ใช้เพิ่ม **high availability** ด้วยการทำ **origin failover** ประกอบด้วย **primary origin** และ **secondary origin** เมื่อ primary ตอบ status code ที่กำหนดไว้ CloudFront จะ failover ไป secondary อัตโนมัติ"
         },
         {
+          "type": "paragraph",
+          "text": "ตั้งว่า status code แบบไหนจาก primary ที่ให้ถือว่าล้มเหลว:"
+        },
+        {
           "type": "bulletList",
           "items": [
             "**Failover status codes** ที่กำหนดได้ เช่น **500, 502, 503, 504** (server errors) และ **403, 404, 416** (บางกรณี)",
@@ -529,11 +589,23 @@ const topic: Topic = {
           "text": "**Field-Level Encryption** ช่วยปกป้องข้อมูลอ่อนไหว (เช่น เลขบัตรเครดิต, เลขบัตรประชาชน) ที่ผู้ใช้ส่งมาใน **HTTP POST form**"
         },
         {
+          "type": "paragraph",
+          "text": "HTTPS ป้องกันข้อมูลระหว่างทางเท่านั้น ส่วน Field-Level Encryption ป้องกันต่อเนื่องไปถึงใน backend:"
+        },
+        {
           "type": "bulletList",
           "items": [
             "CloudFront **เข้ารหัสเฉพาะ field ที่กำหนดตั้งแต่ที่ edge location** ใกล้ผู้ใช้ ก่อนส่งต่อไปยัง origin",
             "ผลคือข้อมูลถูกเข้ารหัสตลอดทาง stack ของ application ไม่ใช่แค่ระหว่างทาง (HTTPS) อย่างเดียว"
           ]
+        },
+        {
+          "type": "heading",
+          "text": "วิธีทำงานและขั้นตอนตั้งค่า"
+        },
+        {
+          "type": "paragraph",
+          "text": "ใช้ key คู่ public/private และต้องตั้งค่า 4 ขั้นตามลำดับ:"
         },
         {
           "type": "bulletList",
@@ -556,6 +628,10 @@ const topic: Topic = {
           "body": "Keyword: \"ข้อมูลบัตรเครดิตต้อง **ไม่ถูกเห็นเป็น plaintext** โดย web server/ALB/log ระหว่างทาง มีเพียง payment microservice ที่อ่านได้\" -> **CloudFront Field-Level Encryption** (public key ที่ edge, private key ที่ origin)"
         },
         {
+          "type": "paragraph",
+          "text": "ตัวเลือกที่มักถูกใช้เป็นตัวหลอกในข้อสอบ:"
+        },
+        {
           "type": "bulletList",
           "items": [
             "ไม่ใช่ HTTPS: ป้องกันแค่ in-transit แล้วถูกถอดรหัสที่ ALB/web server",
@@ -566,7 +642,7 @@ const topic: Topic = {
           "type": "callout",
           "variant": "note",
           "title": "CloudFront + AWS WAF",
-          "body": "CloudFront ผูกกับ **AWS WAF web ACL** ได้ เพื่อกรอง request ระดับ layer 7 **ตั้งแต่ที่ edge** ก่อนถึง origin"
+          "body": "CloudFront ผูกกับ **AWS WAF web ACL** (WAF = web application firewall, web ACL = ชุดกฎกรองที่ผูกกับ distribution) ได้ เพื่อกรอง request ระดับ layer 7 (ระดับ HTTP) **ตั้งแต่ที่ edge** ก่อนถึง origin"
         },
         {
           "type": "bulletList",
@@ -588,6 +664,10 @@ const topic: Topic = {
           "text": "**Real-Time Logs** ส่ง log ของ request ไปยัง **Amazon Kinesis Data Streams** แบบเกือบ real-time เพื่อ **monitor, analyze และ take action** ตามประสิทธิภาพของ CDN (ต่างจาก standard logs ที่ส่งไป S3 แบบหน่วงเวลา)"
         },
         {
+          "type": "paragraph",
+          "text": "วิธีตั้งค่า Real-Time Logs (**Kinesis Data Streams** = บริการรับ data stream แบบต่อเนื่อง):"
+        },
+        {
           "type": "bulletList",
           "items": [
             "**Sampling Rate**: เลือก **เปอร์เซ็นต์ (1–100)** ของ request ที่จะส่ง log เพื่อคุมต้นทุน",
@@ -597,6 +677,10 @@ const topic: Topic = {
             "ชื่อเดิมของ Firehose: Kinesis Data Firehose",
             "ตรวจสอบจาก docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/real-time-logs.html"
           ]
+        },
+        {
+          "type": "heading",
+          "text": "Standard logging (ทางเลือกที่ไม่ real-time)"
         },
         {
           "type": "bulletList",
@@ -678,6 +762,10 @@ const topic: Topic = {
           "title": "Tips สำหรับการสอบ"
         },
         {
+          "type": "paragraph",
+          "text": "คำสำคัญในโจทย์ที่ชี้ว่าควรเลือกตัวไหน (**JWT** = token ยืนยันตัวตนรูปแบบ JSON):"
+        },
+        {
           "type": "bulletList",
           "items": [
             "**CloudFront Functions** · คำสำคัญ: **header manipulation, URL rewrite/redirect, JWT validation, cache key normalization, high scale ถูก latency ต่ำสุด**",
@@ -694,6 +782,10 @@ const topic: Topic = {
         {
           "type": "paragraph",
           "text": "**AWS Global Accelerator** ช่วยเพิ่ม performance และ availability ของ application โดย route traffic ผ่าน **AWS global network** ไปยัง endpoint ที่ใกล้ที่สุด จุดเด่นคือให้ **2 static anycast IP addresses** เป็น entry point คงที่"
+        },
+        {
+          "type": "paragraph",
+          "text": "ลักษณะสำคัญของ Global Accelerator (**anycast IP** = IP เดียวกันที่ประกาศจากหลายจุดทั่วโลก ผู้ใช้ถูกพาไปจุดที่ใกล้ที่สุด):"
         },
         {
           "type": "bulletList",
@@ -767,6 +859,10 @@ const topic: Topic = {
           "variant": "tip",
           "body": "ถ้าโจทย์ \"serve cacheable web content fast\" เลือก CloudFront เสมอ",
           "title": "Tips สำหรับการสอบ"
+        },
+        {
+          "type": "paragraph",
+          "text": "จำคำสำคัญของแต่ละตัว และสิ่งที่เหมือนกัน:"
         },
         {
           "type": "bulletList",

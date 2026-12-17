@@ -20,11 +20,8 @@ const topic: Topic = {
           "text": "**CI/CD** คือแนวคิดที่ทำให้การ build, test, และ deploy โค้ดเป็นแบบอัตโนมัติ เพื่อปล่อยซอฟต์แวร์ได้บ่อยและปลอดภัยขึ้น"
         },
         {
-          "type": "bulletList",
-          "items": [
-            "**จำไว้สอบ:** ก่อนเข้าบริการแต่ละตัวของ AWS ต้องแยกให้ออกว่า **CI**, **Continuous Delivery**, และ **Continuous Deployment** ต่างกันตรงไหน",
-            "ข้อสอบชอบถามเชิงนิยาม"
-          ]
+          "type": "paragraph",
+          "text": "ก่อนเข้าบริการแต่ละตัวของ AWS ต้องแยกให้ออกว่า **CI**, **Continuous Delivery** และ **Continuous Deployment** ต่างกันตรงไหน (**pipeline** = สายพานขั้นตอนตั้งแต่โค้ดจนถึงผู้ใช้) ข้อสอบชอบถามเชิงนิยาม ดู 3 แบบด้านล่าง"
         },
         {
           "type": "subCard",
@@ -40,6 +37,10 @@ const topic: Topic = {
           "type": "subCard",
           "title": "Continuous Deployment",
           "desc": "ทุกอย่างอัตโนมัติเต็มรูปแบบ ไปจนถึง production โดย **ไม่มี manual approval** ถ้าผ่าน test ทั้งหมด โค้ดจะ deploy ขึ้น production เอง"
+        },
+        {
+          "type": "paragraph",
+          "text": "AWS มีชุดบริการ Developer Tools ที่แต่ละตัวรับหน้าที่หนึ่งขั้นของ CI/CD ตารางนี้เทียบกับเครื่องมือที่หลายคนรู้จักอยู่แล้ว:"
         },
         {
           "type": "comparison",
@@ -99,6 +100,10 @@ const topic: Topic = {
           "text": "**CodeCommit** เป็น Git repository ที่ AWS ดูแลให้ (managed)"
         },
         {
+          "type": "paragraph",
+          "text": "ข้อควรรู้เบื้องต้นของ CodeCommit (**KMS** = บริการจัดการ key สำหรับเข้ารหัสข้อมูล):"
+        },
+        {
           "type": "bulletList",
           "items": [
             "เป็น private repo, ใช้สิทธิ์ผ่าน IAM และเข้ารหัสด้วย KMS ให้อัตโนมัติ",
@@ -109,6 +114,10 @@ const topic: Topic = {
         {
           "type": "heading",
           "text": "วิธี Authentication เข้า CodeCommit"
+        },
+        {
+          "type": "paragraph",
+          "text": "การ **authenticate** = พิสูจน์ตัวตนว่าเราเป็นใครก่อน git clone/push ได้ มี 2 ทางที่ใช้ได้ และมี 2 ทางที่ห้ามใช้:"
         },
         {
           "type": "bulletList",
@@ -124,6 +133,10 @@ const topic: Topic = {
           "text": "Authorization & Encryption"
         },
         {
+          "type": "paragraph",
+          "text": "**Authorization** = กำหนดว่าคนที่ผ่านการพิสูจน์ตัวตนแล้วทำอะไรได้บ้าง ส่วน encryption คือการป้องกันข้อมูลไม่ให้อ่านออกถ้าถูกดักหรือถูกขโมย:"
+        },
+        {
           "type": "bulletList",
           "items": [
             "ควบคุมสิทธิ์ด้วย **IAM Policies** (เช่น จำกัด branch ที่ push ได้ด้วย IAM condition)",
@@ -137,7 +150,7 @@ const topic: Topic = {
         },
         {
           "type": "paragraph",
-          "text": "CodeCommit ส่ง event ได้ผ่าน **SNS / AWS Lambda / EventBridge** เมื่อมีคน push, เปิด pull request หรือ comment. ตัวอย่างการใช้: แจ้งเตือนเมื่อมีคนลบ branch, สั่ง build ระบบภายนอก, ช่วยป้องกัน branch หลัก"
+          "text": "CodeCommit ส่ง event ได้ผ่าน **SNS / AWS Lambda / EventBridge** เมื่อมีคน push, เปิด pull request (คำขอรวมโค้ด) หรือ comment (**SNS** = ส่งแจ้งเตือน, **EventBridge** = ตัวกลางรับ event แล้วส่งต่อไปทำงานอื่น). ตัวอย่างการใช้: แจ้งเตือนเมื่อมีคนลบ branch, สั่ง build ระบบภายนอก, ช่วยป้องกัน branch หลัก"
         },
         {
           "type": "callout",
@@ -150,6 +163,14 @@ const topic: Topic = {
           "variant": "note",
           "title": "สถานะ CodeCommit และ CodeConnections",
           "body": "**สถานะปัจจุบัน:** CodeCommit กลับมาเป็น **General Availability** และเปิดรับลูกค้าใหม่แล้ว (ประกาศเมื่อ **24 พฤศจิกายน 2025**). เนื้อหา CodeCommit (authentication, IAM, notifications) ยังอยู่ในขอบเขต DVA-C03"
+        },
+        {
+          "type": "heading",
+          "text": "CodeConnections และประวัติของ CodeCommit"
+        },
+        {
+          "type": "paragraph",
+          "text": "ในงานจริง ทีมส่วนมากเก็บโค้ดบน GitHub/GitLab/Bitbucket จึงต้องมีตัวเชื่อมให้ pipeline ของ AWS อ่านโค้ดจากที่นั่นได้ ตัวเชื่อมนี้คือ CodeConnections:"
         },
         {
           "type": "bulletList",
@@ -172,6 +193,10 @@ const topic: Topic = {
           "text": "**CodePipeline** คือเครื่องมือที่ร้อยขั้นตอน CI/CD ให้ทำงานต่อกันเป็นสายพาน (orchestrate) และดูเป็นภาพได้"
         },
         {
+          "type": "paragraph",
+          "text": "pipeline หนึ่งเส้นแบ่งเป็นหลาย **stage** (ด่าน) เรียงต่อกัน ถ้าด่านไหนไม่ผ่าน ด่านถัดไปจะไม่ทำงาน:"
+        },
+        {
           "type": "bulletList",
           "items": [
             "ลำดับหลัก: **Source → Build → Test → Deploy** (เพิ่ม stage อื่นเองได้)",
@@ -181,6 +206,10 @@ const topic: Topic = {
         {
           "type": "heading",
           "text": "องค์ประกอบหลัก"
+        },
+        {
+          "type": "paragraph",
+          "text": "pipeline ประกอบด้วย 4 ส่วนนี้ (**action** = งานหนึ่งอย่างใน stage เช่น สั่ง build, **S3** = บริการเก็บไฟล์ของ AWS):"
         },
         {
           "type": "bulletList",
@@ -194,15 +223,8 @@ const topic: Topic = {
         {
           "type": "callout",
           "variant": "warn",
-          "body": "**แก้ปัญหา pipeline:** ถ้า pipeline ทำงาน fail ให้ตรวจ CloudWatch Events/EventBridge และ IAM Role/Service Role ของ CodePipeline ก่อน",
+          "body": "**แก้ปัญหา pipeline:** ถ้า pipeline ทำงาน fail ให้ตรวจ CloudWatch Events/EventBridge และ IAM Role/Service Role ของ CodePipeline ก่อน (service role = IAM role ที่ให้ CodePipeline ไปเรียก service อื่นแทนเรา) อาการที่ข้อสอบชอบถามมี 2 แบบ: (1) stage ไม่ trigger เมื่อ push code คำตอบมักเป็น EventBridge rule ไม่ใช่ periodic polling (2) pipeline ทำบาง action ไม่ได้ มักเป็น permission ใน service role",
           "title": "กับดักข้อสอบ: pipeline หยุดที่ stage หนึ่ง"
-        },
-        {
-          "type": "bulletList",
-          "items": [
-            "stage ไม่ trigger เมื่อ push code: คำตอบมักเป็น EventBridge rule (ไม่ใช่ periodic polling)",
-            "pipeline ทำบาง action ไม่ได้: มักเป็น permission ใน service role"
-          ]
         },
         {
           "type": "callout",
@@ -221,6 +243,10 @@ const topic: Topic = {
           "text": "วิธี trigger pipeline"
         },
         {
+          "type": "paragraph",
+          "text": "**Trigger** = สิ่งที่ทำให้ pipeline เริ่มรัน มี 3 วิธี ซึ่งข้อสอบถามว่าวิธีไหนแนะนำ:"
+        },
+        {
           "type": "bulletList",
           "items": [
             "**Events (EventBridge / connection)**: **แนะนำ** ตรวจจับการเปลี่ยนแปลงทันที  |  **Webhooks**: สำหรับ GitHub/Bitbucket/GitLab ผ่าน connection  |  **Polling**: ไม่แนะนำ (ใช้กับ S3/CodeCommit แบบเดิม)"
@@ -231,13 +257,29 @@ const topic: Topic = {
           "text": "Trigger filters และ Execution modes (pipeline แบบ V2)"
         },
         {
+          "type": "paragraph",
+          "text": "pipeline แบบ V2 (รุ่นใหม่) ให้เลือกได้ละเอียดว่า push แบบไหนจึงจะรัน ช่วยไม่ให้รันเปลืองเมื่อแก้แค่ไฟล์เอกสาร (**Git tag** = ป้ายชื่อเวอร์ชันที่ติดบน commit):"
+        },
+        {
           "type": "bulletList",
           "items": [
             "pipeline แบบ **V2** ตั้ง trigger ได้ว่าจะเริ่มเมื่อไร: **push** (เลือก branch, file path หรือ Git tag) หรือ **pull request** (เลือก branch, file path)",
             "ชื่อ branch ใช้ wildcard ได้ เช่น `release/*` หรือ `v*` — filter เดียวครอบคลุม v1, v2, v3.1 ได้หมด",
             "**file path filter** เป็นเงื่อนไขเพิ่มจาก branch filter: ต้องตรง **ทั้งคู่** pipeline ถึงเริ่ม. ตัวอย่าง: filter `main` + `src/**` — push `src/app.js` เข้า main = รัน, แต่ push `docs/guide.md` เข้า main = ไม่รัน",
-            "ถ้า exclude กับ include ตรงพร้อมกัน **exclude ชนะ**",
-            "**Execution mode** คือสิ่งที่เกิดเมื่อมี run ใหม่เข้ามาขณะ stage ยังไม่ว่าง มี 3 แบบ:",
+            "ถ้า exclude กับ include ตรงพร้อมกัน **exclude ชนะ**"
+          ]
+        },
+        {
+          "type": "heading",
+          "text": "Execution mode"
+        },
+        {
+          "type": "paragraph",
+          "text": "**Execution mode** คือสิ่งที่เกิดเมื่อมี run (การรัน pipeline หนึ่งรอบ) ใหม่เข้ามาขณะ stage ยังไม่ว่าง มี 3 แบบ:"
+        },
+        {
+          "type": "bulletList",
+          "items": [
             "**SUPERSEDED** (default) = run ใหม่สุดที่รอแทนที่ run ที่รออยู่",
             "**QUEUED** = เข้าคิวรันตามลำดับ",
             "**PARALLEL** = รันพร้อมกันทุก run",
@@ -247,6 +289,10 @@ const topic: Topic = {
         {
           "type": "heading",
           "text": "Action types"
+        },
+        {
+          "type": "paragraph",
+          "text": "แต่ละ stage ใส่ action ได้หลายชนิด รายการนี้บอกว่าแต่ละ stage เลือกใช้บริการอะไรได้บ้าง:"
         },
         {
           "type": "bulletList",
@@ -260,6 +306,10 @@ const topic: Topic = {
         {
           "type": "heading",
           "text": "Troubleshooting"
+        },
+        {
+          "type": "paragraph",
+          "text": "เมื่อ pipeline มีปัญหา มี 2 ที่ให้ไปดู (**CloudTrail** = บริการที่บันทึกว่าใครเรียก API อะไรเมื่อไร):"
         },
         {
           "type": "bulletList",
@@ -280,6 +330,10 @@ const topic: Topic = {
           "text": "**CodeBuild** เป็น build service ที่ AWS ดูแลให้ — compile โค้ด, รัน test, สร้าง artifacts"
         },
         {
+          "type": "paragraph",
+          "text": "ข้อดีของ CodeBuild คือไม่ต้องตั้ง build server เอง และสั่งงานด้วยไฟล์ที่เราเขียน:"
+        },
+        {
           "type": "bulletList",
           "items": [
             "ไม่ต้องดูแล build server เอง และจ่ายตามนาทีที่ใช้",
@@ -290,6 +344,10 @@ const topic: Topic = {
         {
           "type": "heading",
           "text": "Phases ใน buildspec.yml (ต้องจำลำดับ)"
+        },
+        {
+          "type": "paragraph",
+          "text": "**buildspec.yml** = ไฟล์ YAML ที่บอก CodeBuild ว่าต้องรันคำสั่งอะไรเป็นลำดับ แบ่งเป็น phase (ช่วง) ลำดับรันคือ install → pre_build → build → post_build ส่วน env, artifacts, cache เป็นหัวข้อตั้งค่าที่ไม่ใช่ phase:"
         },
         {
           "type": "bulletList",
@@ -313,6 +371,10 @@ const topic: Topic = {
           "text": "Environment Variables & Secrets"
         },
         {
+          "type": "paragraph",
+          "text": "ใน section `env` ของ buildspec ดึงค่าได้ 3 แหล่ง แยกตามความลับของข้อมูล:"
+        },
+        {
           "type": "bulletList",
           "items": [
             "**variables** — ค่า plaintext (ห้ามเก็บ secret ที่นี่)",
@@ -323,6 +385,10 @@ const topic: Topic = {
         {
           "type": "heading",
           "text": "Local Build, VPC & Caching"
+        },
+        {
+          "type": "paragraph",
+          "text": "**Cache** = เก็บของที่โหลดมาแล้วไว้ใช้ซ้ำเพื่อให้ build เร็วขึ้น **VPC** = เครือข่ายส่วนตัวของเราใน AWS ข้อควรรู้ของทั้งสองและการ debug แบบ local:"
         },
         {
           "type": "bulletList",
@@ -339,6 +405,10 @@ const topic: Topic = {
         {
           "type": "heading",
           "text": "Test Reports & Code Coverage Reports"
+        },
+        {
+          "type": "paragraph",
+          "text": "CodeBuild สรุปผล test ให้ดูได้เองถ้าเราชี้ไฟล์ผลลัพธ์ให้ ไม่ต้องเปิด log หาเอง:"
         },
         {
           "type": "bulletList",
@@ -367,6 +437,14 @@ const topic: Topic = {
           "title": "Tips สำหรับการสอบ"
         },
         {
+          "type": "heading",
+          "text": "CodeBuild ใน VPC, Logs และการแจ้งเตือน"
+        },
+        {
+          "type": "paragraph",
+          "text": "ถ้า build ต้องเข้าถึงฐานข้อมูลส่วนตัว ต้องตั้งให้รันใน VPC (**NAT gateway** = ตัวให้เครื่องใน subnet ส่วนตัวออก internet ได้ทางเดียว, **PrivateLink** = ทางเชื่อมส่วนตัวไปยัง service ของ AWS):"
+        },
+        {
           "type": "bulletList",
           "items": [
             "**CodeBuild ใน VPC**: default build รัน **นอก VPC** จึงเข้า RDS/ElastiCache ใน private subnet ไม่ได้",
@@ -388,6 +466,10 @@ const topic: Topic = {
         {
           "type": "paragraph",
           "text": "**CodeDeploy** deploy application ให้อัตโนมัติไปยัง **EC2, on-premises, AWS Lambda และ ECS**"
+        },
+        {
+          "type": "paragraph",
+          "text": "**On-premises** = เซิร์ฟเวอร์ของเราเองนอก AWS **CodeDeploy Agent** = โปรแกรมเล็กที่รันบนเครื่องเพื่อรับคำสั่ง deploy จาก CodeDeploy:"
         },
         {
           "type": "bulletList",
@@ -435,6 +517,10 @@ const topic: Topic = {
           "text": "Deployment Configurations (ความเร็วในการกระจาย traffic)"
         },
         {
+          "type": "paragraph",
+          "text": "**Deployment configuration** = กติกาว่าจะ deploy ทีละกี่เครื่อง หรือสลับ traffic เร็วแค่ไหน ยิ่งค่อยๆ ทำยิ่งปลอดภัยแต่ช้า:"
+        },
+        {
           "type": "bulletList",
           "items": [
             "**AllAtOnce** — deploy ทุก instance พร้อมกัน เร็วสุด แต่ downtime สูง เสี่ยงสุด",
@@ -448,8 +534,12 @@ const topic: Topic = {
         {
           "type": "callout",
           "variant": "note",
-          "body": "appspec.yml ของ Lambda/ECS ระบุ resource (function หรือ task definition) และ hooks คนละชุดกับ EC2",
+          "body": "appspec.yml ของ Lambda/ECS ระบุ resource (function หรือ task definition) และ hooks คนละชุดกับ EC2 (**hook** = จุดที่เราแทรก script/function ให้รันในแต่ละขั้นของการ deploy) รายการ hook ของแต่ละแบบอยู่ด้านล่าง",
           "title": "appspec สำหรับ Lambda / ECS"
+        },
+        {
+          "type": "heading",
+          "text": "Hooks ของ Lambda และ ECS"
         },
         {
           "type": "bulletList",
@@ -459,6 +549,14 @@ const topic: Topic = {
             "hooks ของ EC2 (เช่น ApplicationStart) ใช้กับ Lambda/ECS ไม่ได้",
             "hook ของ Lambda/ECS คือ **Lambda function** ที่ถูกเรียกครั้งเดียวต่อ deployment (ใช้ตรวจ health แล้ว fail เพื่อ rollback ได้)"
           ]
+        },
+        {
+          "type": "heading",
+          "text": "รูปแบบไฟล์ appspec และ Deployment group"
+        },
+        {
+          "type": "paragraph",
+          "text": "appspec ต้องวางและเขียนให้ถูกรูปแบบตามชนิด compute ไม่เช่นนั้น deployment fail ส่วน deployment group บอกว่าจะ deploy ไปที่ไหน:"
         },
         {
           "type": "bulletList",
@@ -476,11 +574,23 @@ const topic: Topic = {
           "text": "Rollback"
         },
         {
+          "type": "paragraph",
+          "text": "**Rollback** = ย้อนกลับไปเวอร์ชันก่อนหน้าเมื่อ deploy พัง:"
+        },
+        {
           "type": "bulletList",
           "items": [
             "Rollback เกิดได้ทั้ง **อัตโนมัติ** (เมื่อ deployment fail หรือ CloudWatch Alarm trigger) หรือ **manual**",
             "CodeDeploy rollback = เอา revision ที่ดีล่าสุด (last known good) ไป deploy ใหม่เป็น deployment ใหม่ ไม่ใช่การ restore snapshot"
           ]
+        },
+        {
+          "type": "heading",
+          "text": "CodeDeploy กับ ECS/Lambda และข้อควรรู้อื่น"
+        },
+        {
+          "type": "paragraph",
+          "text": "**Blue/green** = รันเวอร์ชันใหม่ (green) คู่กับเวอร์ชันเดิม (blue) แล้วค่อยย้าย traffic ไป ส่วน alias ของ Lambda = ชื่อชี้ไปยัง version ที่เลือก ข้อควรรู้เพิ่มเติมที่ออกสอบ:"
         },
         {
           "type": "bulletList",
@@ -497,6 +607,10 @@ const topic: Topic = {
           "variant": "tip",
           "body": "**จำไว้สอบ:** Canary/Linear ใช้กับ Lambda และ ECS (traffic shifting). HalfAtATime/OneAtATime/AllAtOnce ใช้กับ EC2/On-prem",
           "title": "Tips สำหรับการสอบ"
+        },
+        {
+          "type": "paragraph",
+          "text": "โจทย์ hook ที่ออกสอบบ่อย (รายละเอียดแต่ละ hook อยู่ในหัวข้อถัดไป):"
         },
         {
           "type": "bulletList",
@@ -518,7 +632,7 @@ const topic: Topic = {
         },
         {
           "type": "paragraph",
-          "text": "ลำดับ hooks สำคัญมาก: **ApplicationStop → DownloadBundle → BeforeInstall → Install → AfterInstall → ApplicationStart → ValidateService**"
+          "text": "**Lifecycle hook** = ขั้นตอนที่ CodeDeploy รันตามลำดับบนแต่ละ instance ซึ่งเรากำหนด script ให้รันในแต่ละขั้นได้ ลำดับ hooks สำคัญมาก: **ApplicationStop → DownloadBundle → BeforeInstall → Install → AfterInstall → ApplicationStart → ValidateService**"
         },
         {
           "type": "bulletList",
@@ -530,6 +644,10 @@ const topic: Topic = {
           ]
         },
         {
+          "type": "paragraph",
+          "text": "hook ที่เราใส่ script เองบ่อยที่สุด 4 ตัว และใช้ทำอะไร:"
+        },
+        {
           "type": "bulletList",
           "items": [
             "**BeforeInstall** — งานก่อนติดตั้ง เช่น backup ไฟล์เดิม, decrypt files",
@@ -537,6 +655,10 @@ const topic: Topic = {
             "**ApplicationStart** — สั่งเริ่ม service/แอป",
             "**ValidateService** — ตรวจว่า deploy สำเร็จ/health check (hook สุดท้าย)"
           ]
+        },
+        {
+          "type": "paragraph",
+          "text": "ตัวอย่าง appspec.yml ของ EC2 ที่ผูก script เข้ากับ hook ต่างๆ (`files` บอกว่าคัดลอกไฟล์ไปไหน):"
         },
         {
           "type": "code",
@@ -548,6 +670,10 @@ const topic: Topic = {
           "text": "CodeDeploy บน EC2 / ASG"
         },
         {
+          "type": "paragraph",
+          "text": "**ASG** (Auto Scaling Group = กลุ่ม EC2 ที่เพิ่ม/ลดเครื่องอัตโนมัติ) ทำให้เครื่องใหม่เกิดได้ตลอด CodeDeploy จึงต้องรู้จักและ deploy ให้เครื่องใหม่ด้วย องค์ประกอบและพฤติกรรมมีดังนี้ (**instance profile** = IAM role ที่ผูกกับ EC2):"
+        },
+        {
           "type": "bulletList",
           "items": [
             "**องค์ประกอบ**: application, **deployment group** (เลือก instance ด้วย tag หรือ ASG), **deployment configuration**, **revision** (appspec + code), **IAM service role** (ให้ CodeDeploy เรียก API) และ **instance profile** (ให้ agent อ่าน S3)",
@@ -557,6 +683,14 @@ const topic: Topic = {
             "**ผูกกับ ASG**: instance ใหม่ที่ ASG เปิดจะถูก deploy อัตโนมัติ  |  **blue/green** จะสร้าง **ASG ใหม่** และ **ต้องมี Load Balancer**",
             "ใน hook script ใช้ตัวแปร **`DEPLOYMENT_GROUP_NAME`** ได้"
           ]
+        },
+        {
+          "type": "heading",
+          "text": "ASG lifecycle hooks และ Blue/green บน EC2"
+        },
+        {
+          "type": "paragraph",
+          "text": "**Auto Scaling lifecycle hook** = จุดที่ ASG หยุดรอก่อนเครื่องเข้า/ออกจากการให้บริการ (ไม่ใช่ hook ใน appspec) CodeDeploy ใช้จุดนี้ deploy ให้เครื่องใหม่ก่อนรับ traffic:"
         },
         {
           "type": "bulletList",
@@ -581,11 +715,23 @@ const topic: Topic = {
           "text": "**CodeArtifact** เป็น artifact/package repository แบบ managed สำหรับเก็บและแชร์ **software dependencies**"
         },
         {
+          "type": "paragraph",
+          "text": "**Dependency** = ไลบรารีภายนอกที่โค้ดเราต้องใช้ ปกติโหลดจาก internet ซึ่ง CodeArtifact ช่วยเก็บไว้ใน repository ของเราเอง (**package manager** = เครื่องมือติดตั้ง package เช่น npm, pip):"
+        },
+        {
           "type": "bulletList",
           "items": [
             "ทำงานร่วมกับ package manager มาตรฐาน: **npm, Maven/Gradle, pip, NuGet, yarn, twine** ฯลฯ",
             "ช่วยให้ทีมไม่ต้องตั้ง Nexus/Artifactory เอง"
           ]
+        },
+        {
+          "type": "heading",
+          "text": "Proxy, สิทธิ์ และโครงสร้าง domain/repository"
+        },
+        {
+          "type": "paragraph",
+          "text": "รายการด้านล่างอธิบายวิธีตั้งค่า การควบคุมสิทธิ์ และกติกาของ **domain** (ที่รวม repository ขององค์กร) ที่ข้อสอบชอบถาม:"
         },
         {
           "type": "bulletList",

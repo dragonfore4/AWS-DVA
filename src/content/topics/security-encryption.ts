@@ -22,7 +22,7 @@ const topic: Topic = {
         {
           "type": "subCard",
           "title": "Encryption in flight (TLS/SSL)",
-          "desc": "เข้ารหัสข้อมูลขณะเดินทางบนเครือข่าย ใช้ **TLS certificate** (มักออกโดย **ACM**) ป้องกัน MITM attack ตัวอย่างคือ HTTPS endpoint ข้อมูลถูกเข้ารหัสก่อนส่ง และถอดรหัสหลังรับ"
+          "desc": "เข้ารหัสข้อมูลขณะเดินทางบนเครือข่าย ใช้ **TLS certificate** (มักออกโดย **ACM** = AWS Certificate Manager บริการออก/ต่ออายุ certificate) ป้องกัน MITM attack (man-in-the-middle = คนแอบดัก/แก้ข้อมูลระหว่างทาง) ตัวอย่างคือ HTTPS endpoint ข้อมูลถูกเข้ารหัสก่อนส่ง และถอดรหัสหลังรับ"
         },
         {
           "type": "subCard",
@@ -58,11 +58,15 @@ const topic: Topic = {
           "text": "**AWS KMS (Key Management Service)** คือบริการจัดการ encryption key แบบ centralized โดย AWS ดูแลความปลอดภัยและ availability ให้"
         },
         {
+          "type": "paragraph",
+          "text": "KMS key คือกุญแจหลักที่ใช้เข้ารหัส/ถอดรหัส และ KMS คุมมันไว้ในระบบของ AWS เสมอ หลักการทำงานมี 3 ข้อ"
+        },
+        {
           "type": "bulletList",
           "items": [
             "**KMS keys (เดิมเรียก CMK) ไม่เคยถูกนำออกจาก KMS**",
             "ทุกการเข้ารหัสต้องเรียก API ของ KMS",
-            "ทุก request ถูกบันทึกใน **CloudTrail** จึงตรวจสอบย้อนหลัง (audit) ได้"
+            "ทุก request ถูกบันทึกใน **CloudTrail** (บริการบันทึกว่าใครเรียก API อะไร) จึงตรวจสอบย้อนหลัง (audit) ได้"
           ]
         },
         {
@@ -78,6 +82,10 @@ const topic: Topic = {
           "type": "subCard",
           "title": "Asymmetric KMS keys (RSA / ECC)",
           "desc": "เป็นคู่ **public key (encrypt/verify) + private key (decrypt/sign)** ใช้ encrypt/decrypt หรือ sign/verify"
+        },
+        {
+          "type": "paragraph",
+          "text": "จุดต่างจาก symmetric คือใครก็เอา public key ไปเข้ารหัสได้ แต่ถอดรหัสได้เฉพาะคนที่มี private key"
         },
         {
           "type": "bulletList",
@@ -130,6 +138,10 @@ const topic: Topic = {
           ]
         },
         {
+          "type": "paragraph",
+          "text": "ข้อควรระวังเรื่องชนิด asymmetric key ว่าอัลกอริทึมไหนทำอะไรได้"
+        },
+        {
           "type": "bulletList",
           "items": [
             "**ECC key** ใช้ได้เฉพาะ **sign / verify** (ไม่ใช้ encrypt/decrypt) ส่วน **RSA** ใช้ encrypt/decrypt หรือ sign/verify อย่างใดอย่างหนึ่งต่อ key"
@@ -153,6 +165,10 @@ const topic: Topic = {
           "text": "Automatic Key Rotation"
         },
         {
+          "type": "paragraph",
+          "text": "**Key rotation** = เปลี่ยนตัวกุญแจ (key material) เป็นชุดใหม่เป็นระยะ เพื่อลดความเสี่ยงหาก key รั่ว แต่ละชนิดของ key หมุนได้ต่างกัน"
+        },
+        {
           "type": "bulletList",
           "items": [
             "**AWS Managed Keys**: หมุนอัตโนมัติทุก **1 ปี** (เปิดอยู่แล้ว แก้ไม่ได้)",
@@ -161,7 +177,7 @@ const topic: Topic = {
             "Imported key แบบ symmetric หมุนได้ด้วย **on-demand rotation** (นำเข้า key material ชุดใหม่แล้วเรียก `RotateKeyOnDemand`, key ID เดิม)",
             "Imported key หมุนแบบ manual ได้ด้วย (สร้าง key ใหม่ + เปลี่ยน alias)",
             "**Asymmetric keys**: หมุนได้แบบ manual เท่านั้น",
-            "ตอนหมุน key, **key ID และ ARN เดิมไม่เปลี่ยน** KMS เก็บ backing key เก่าไว้ถอด ciphertext เดิมได้"
+            "ตอนหมุน key, **key ID และ ARN เดิมไม่เปลี่ยน** KMS เก็บ backing key (key material ชุดเก่า) เก่าไว้ถอด ciphertext (ข้อมูลที่เข้ารหัสแล้ว) เดิมได้"
           ]
         },
         {
@@ -192,6 +208,10 @@ const topic: Topic = {
           "text": "Disable & Delete Key"
         },
         {
+          "type": "paragraph",
+          "text": "การลบ key อันตรายมากเพราะข้อมูลที่เข้ารหัสไว้จะเปิดไม่ได้อีก KMS จึงมีทั้งการปิดชั่วคราว (disable) และการลบแบบรอเวลา"
+        },
+        {
           "type": "bulletList",
           "items": [
             "**Disable** key ได้ทันที (กลับมา enable ภายหลังได้)",
@@ -215,7 +235,7 @@ const topic: Topic = {
       "blocks": [
         {
           "type": "paragraph",
-          "text": "KMS Encrypt API รับข้อมูลได้แค่ **4 KB**. ถ้าจะเข้ารหัสไฟล์ใหญ่ (เช่น 1 GB) ต้องใช้ **Envelope Encryption** ขั้นตอนสั้นๆ ดังนี้"
+          "text": "KMS Encrypt API รับข้อมูลได้แค่ **4 KB**. ถ้าจะเข้ารหัสไฟล์ใหญ่ (เช่น 1 GB) ต้องใช้ **Envelope Encryption** ขั้นตอนสั้นๆ ดังนี้ (**Data Key** = กุญแจชั่วคราวที่ใช้เข้ารหัสไฟล์จริง ส่วน KMS key ใช้เข้ารหัส Data Key อีกที)"
         },
         {
           "type": "bulletList",
@@ -228,6 +248,10 @@ const topic: Topic = {
         {
           "type": "heading",
           "text": "GenerateDataKey flow (Encrypt ข้อมูลใหญ่)"
+        },
+        {
+          "type": "paragraph",
+          "text": "ลำดับด้านล่างคือรายละเอียดของสามขั้นด้านบน ตั้งแต่ขอ key, เข้ารหัส ไปจนถึงถอดรหัสทีหลัง"
         },
         {
           "type": "bulletList",
@@ -252,6 +276,10 @@ const topic: Topic = {
         {
           "type": "paragraph",
           "text": "**AWS Encryption SDK** เป็น library ที่ทำ envelope encryption ให้อัตโนมัติ (มีทั้ง Java, Python, C, JavaScript และ CLI)"
+        },
+        {
+          "type": "paragraph",
+          "text": "SDK นี้ช่วยให้ไม่ต้องเขียน flow ด้านบนเอง และมีฟีเจอร์ลดการเรียก KMS"
         },
         {
           "type": "bulletList",
@@ -293,11 +321,15 @@ const topic: Topic = {
           ]
         },
         {
+          "type": "paragraph",
+          "text": "วิธีติดตั้งและใช้งาน CLI ตัวนี้ มีรายละเอียดดังนี้"
+        },
+        {
           "type": "bulletList",
           "items": [
             "ติดตั้งด้วย `pip install aws-encryption-sdk-cli` (คำสั่งคือ `aws-encryption-cli`)",
             "ระบุ KMS key ผ่าน `--wrapping-keys key=<key ARN>` และเลือก `--encrypt` / `--decrypt`",
-            "รองรับ **encryption context** (additional authenticated data) ด้วย `--encryption-context` เพื่อผูก metadata เข้ากับ ciphertext",
+            "รองรับ **encryption context** (additional authenticated data = ข้อมูลคู่ key-value ที่ผูกกับ ciphertext ต้องส่งให้ตรงตอนถอดรหัส) ด้วย `--encryption-context` เพื่อผูก metadata เข้ากับ ciphertext",
             "ผลลัพธ์เป็น **encrypted message** เดียวที่รวม ciphertext + encrypted data key (ถอดได้โดยไม่ต้องเก็บ data key แยก)",
             "CLI เวอร์ชันก่อน 4.0.0 อยู่ในช่วง end-of-support ควรใช้เวอร์ชันล่าสุด"
           ]
@@ -325,6 +357,10 @@ const topic: Topic = {
           "text": "KMS มี **shared request quota** (โควตาที่ใช้ร่วมกัน) ต่อ region ต่อ account สำหรับ cryptographic operations (Encrypt, Decrypt, GenerateDataKey, ReEncrypt ฯลฯ ของ symmetric key รวมกัน) ตัวเลขที่ต้องจำ:"
         },
         {
+          "type": "heading",
+          "text": "ตัวเลข quota"
+        },
+        {
           "type": "bulletList",
           "items": [
             "symmetric default ปัจจุบัน: **10,000 req/s**",
@@ -335,9 +371,13 @@ const topic: Topic = {
           ]
         },
         {
+          "type": "heading",
+          "text": "ถ้าโดน throttle (ถูกจำกัดอัตราเรียก) ต้องทำอย่างไร"
+        },
+        {
           "type": "bulletList",
           "items": [
-            "เมื่อโดน throttle จะได้ **ThrottlingException** — วิธีแก้คือใช้ **exponential backoff** retry",
+            "เมื่อโดน throttle จะได้ **ThrottlingException** — วิธีแก้คือใช้ **exponential backoff** retry (ลองใหม่โดยรอนานขึ้นเรื่อย ๆ ในแต่ละครั้ง)",
             "ถ้าโดน throttle เป็นประจำ สามารถ **ขอเพิ่ม quota ผ่าน Service Quotas / Support ticket**",
             "ทางแก้เชิงสถาปัตยกรรมที่ดีที่สุดสำหรับ workload ที่ encrypt/decrypt ถี่มากๆ คือ **Data Key Caching** (ลดจำนวน call ไปที่ KMS โดยตรง)"
           ]
@@ -352,6 +392,10 @@ const topic: Topic = {
           "type": "subCard",
           "title": "GenerateRandom",
           "desc": "API `GenerateRandom` ของ KMS คืน **random byte string ที่ปลอดภัยเชิง cryptography**"
+        },
+        {
+          "type": "paragraph",
+          "text": "ใช้เมื่อต้องการตัวเลขสุ่มคุณภาพสูง (เช่น สร้าง salt/key เอง) รายละเอียดการเรียก"
         },
         {
           "type": "bulletList",
@@ -382,6 +426,10 @@ const topic: Topic = {
           "desc": "เปิด **Enable helpers for encryption in transit** ในคอนโซล เพื่อให้ค่า env var ถูกเข้ารหัสฝั่ง client ด้วย CMK ก่อน แล้ว **โค้ดของคุณต้อง decrypt เอง** ด้วย KMS Decrypt ดังนั้น **execution role ต้องมี `kms:Decrypt`**"
         },
         {
+          "type": "paragraph",
+          "text": "ข้อจำกัดและสิทธิ์ที่ต้องมีเมื่อใช้ KMS กับ Lambda (execution role = IAM role ที่ function ใช้ตอนรัน)"
+        },
+        {
           "type": "bulletList",
           "items": [
             "ขนาด env var รวมทุกตัวไม่เกิน **4 KB**",
@@ -410,7 +458,7 @@ const topic: Topic = {
       "blocks": [
         {
           "type": "paragraph",
-          "text": "ปกติ **SSE-KMS** ทำให้ S3 ต้องเรียก KMS (`GenerateDataKey`/`Decrypt`) **ทุก object ทุก request**. ถ้ามีหลายล้าน object จะแพงและเสี่ยงโดน throttle. **S3 Bucket Key** แก้ปัญหานี้ดังนี้"
+          "text": "ปกติ **SSE-KMS** ทำให้ S3 ต้องเรียก KMS (`GenerateDataKey`/`Decrypt`) **ทุก object ทุก request**. ถ้ามีหลายล้าน object จะแพงและเสี่ยงโดน throttle. **S3 Bucket Key** แก้ปัญหานี้ดังนี้ (SSE-KMS = ให้ S3 เข้ารหัส object ด้วย key ใน KMS)"
         },
         {
           "type": "bulletList",
@@ -421,14 +469,26 @@ const topic: Topic = {
           ]
         },
         {
+          "type": "heading",
+          "text": "วิธีเปิดและข้อควรระวัง"
+        },
+        {
           "type": "bulletList",
           "items": [
             "เปิดได้ระดับ bucket (`BucketKeyEnabled: true` ใน default encryption / CloudFormation) หรือระดับ object ด้วย header `x-amz-server-side-encryption-bucket-key-enabled`",
             "ใช้กับ **object ใหม่เท่านั้น** — object เดิมต้อง `CopyObject` ใหม่จึงจะใช้ Bucket Key",
-            "**ไม่รองรับ DSSE-KMS**",
+            "**ไม่รองรับ DSSE-KMS** (การเข้ารหัสสองชั้นด้วย KMS)",
             "Encryption context เปลี่ยนจาก **object ARN เป็น bucket ARN** — policy ที่ผูกกับ object ARN ต้องแก้ และ CloudTrail จะบันทึก bucket ARN พร้อม event น้อยลง",
-            "ใช้ร่วมกับ SRR/CRR ได้"
+            "ใช้ร่วมกับ SRR/CRR ได้ (Same-Region / Cross-Region Replication = การ replicate object ไป bucket อื่น)"
           ]
+        },
+        {
+          "type": "heading",
+          "text": "เรื่องที่เกี่ยวข้องกับ SSE-KMS (ไม่ใช่ Bucket Key โดยตรง)"
+        },
+        {
+          "type": "paragraph",
+          "text": "สองข้อนี้เป็นกฎสิทธิ์และความปลอดภัยที่มักถามคู่กับ SSE-KMS"
         },
         {
           "type": "bulletList",
@@ -470,6 +530,10 @@ const topic: Topic = {
           "desc": "**KMS Grants** ให้สิทธิ์แบบ temporary/programmatic โดยไม่ต้องแก้ key policy"
         },
         {
+          "type": "paragraph",
+          "text": "Grant คล้ายบัตรผ่านชั่วคราวที่ออกให้ใครสักคนใช้ key โดยไม่ต้องแก้ key policy"
+        },
+        {
           "type": "bulletList",
           "items": [
             "ใช้ delegate การใช้ key ให้ principal อื่นได้",
@@ -500,10 +564,14 @@ const topic: Topic = {
           "text": "**CloudHSM** ต่างจาก KMS ตรงที่ AWS จัดหา **hardware (dedicated HSM device)** ให้ แต่ **คุณจัดการ encryption key เองทั้งหมด**"
         },
         {
+          "type": "paragraph",
+          "text": "HSM (Hardware Security Module) = อุปกรณ์ฮาร์ดแวร์เฉพาะสำหรับเก็บ key ลักษณะสำคัญของ CloudHSM"
+        },
+        {
           "type": "bulletList",
           "items": [
             "AWS ไม่มีสิทธิ์เข้าถึง key เลย",
-            "เป็น **single-tenant, FIPS 140-2 Level 3**",
+            "เป็น **single-tenant** (ใช้ได้คนเดียวไม่ปนกับลูกค้าอื่น), **FIPS 140-2 Level 3** (มาตรฐานความปลอดภัยฮาร์ดแวร์)",
             "**ใช้เมื่อ:** องค์กรต้องการ control key เต็มที่หรือมีข้อกำหนด compliance เข้มงวด"
           ]
         },
@@ -557,7 +625,7 @@ const topic: Topic = {
       "blocks": [
         {
           "type": "paragraph",
-          "text": "**SSM Parameter Store** เป็นที่เก็บ configuration และ secrets แบบ serverless. จุดเด่น: มี **versioning**, จัดกลุ่มด้วย **path** (เหมือนโฟลเดอร์), เข้ารหัสด้วย **KMS** ได้ (SecureString) และถูกกว่า Secrets Manager มาก"
+          "text": "**SSM Parameter Store** (Systems Manager Parameter Store) เป็นที่เก็บ configuration และ secrets แบบ serverless (ไม่ต้องดูแล server). จุดเด่น: มี **versioning**, จัดกลุ่มด้วย **path** (เหมือนโฟลเดอร์), เข้ารหัสด้วย **KMS** ได้ (SecureString) และถูกกว่า Secrets Manager มาก"
         },
         {
           "type": "heading",
@@ -612,6 +680,10 @@ const topic: Topic = {
           "text": "Hierarchy, Path & Public Parameters"
         },
         {
+          "type": "paragraph",
+          "text": "ตั้งชื่อ parameter เป็น path แบบโฟลเดอร์ จะช่วยดึงเป็นกลุ่มและคุมสิทธิ์ตาม path ได้"
+        },
+        {
           "type": "bulletList",
           "items": [
             "จัดเป็น path เช่น `/my-app/dev/db-url`, `/my-app/prod/db-password` แล้วใช้ **GetParametersByPath** ดึงทั้ง branch ได้ทีเดียว",
@@ -622,6 +694,10 @@ const topic: Topic = {
         {
           "type": "heading",
           "text": "Version, Label & Tag"
+        },
+        {
+          "type": "paragraph",
+          "text": "สามอย่างนี้สับสนง่าย: version = เลขลำดับที่ระบบให้, label = ชื่อเล่นของ version, tag = ป้ายติดทั้ง parameter"
         },
         {
           "type": "bulletList",
@@ -656,6 +732,14 @@ const topic: Topic = {
           "text": "**AWS Secrets Manager** ทำมาเพื่อเก็บ secrets โดยเฉพาะ. จุดขายหลัก: **automatic rotation** (เปลี่ยน secret เองทุก X วันผ่าน **Lambda**) และ **เชื่อมกับ RDS / Redshift / DocumentDB โดยตรง**. secret ถูกเข้ารหัสด้วย **KMS เสมอ (บังคับ)**"
         },
         {
+          "type": "heading",
+          "text": "Rotation, การเข้ารหัส และ replication"
+        },
+        {
+          "type": "paragraph",
+          "text": "รายการนี้รวมความสามารถหลักของ Secrets Manager ตามลำดับ: rotation, การผูกกับ RDS, replication ข้าม region และ master password ที่ RDS ดูแลให้ (RDS = ฐานข้อมูล relational ที่ AWS จัดการ)"
+        },
+        {
           "type": "bulletList",
           "items": [
             "**Automatic rotation**: ตั้งให้เปลี่ยน secret ทุก N วัน. Secrets Manager เรียก **Lambda** ให้สร้าง credential ใหม่ แล้วอัปเดตทั้งใน secret และใน database",
@@ -688,10 +772,14 @@ const topic: Topic = {
           "title": "เรียก Secrets Manager / KMS แบบ private (PrivateLink)"
         },
         {
+          "type": "paragraph",
+          "text": "interface VPC endpoint ช่วยให้เรียก service ของ AWS ได้จากภายใน VPC (เครือข่ายส่วนตัวของคุณ) โดยไม่ต้องออก internet ข้อดีคือ"
+        },
+        {
           "type": "bulletList",
           "items": [
             "traffic วิ่งในเครือข่าย AWS ไม่ออก internet",
-            "ไม่ต้องมี NAT/internet gateway และ instance ไม่ต้องมี public IP",
+            "ไม่ต้องมี NAT/internet gateway (ทางออก internet ของ VPC) และ instance ไม่ต้องมี public IP",
             "ชื่อ service เช่น `com.amazonaws.<region>.secretsmanager`",
             "ใส่ **endpoint policy** เพื่อจำกัดว่าใครทำอะไรผ่าน endpoint นี้ได้"
           ]
@@ -800,10 +888,18 @@ const topic: Topic = {
           ]
         },
         {
+          "type": "heading",
+          "text": "กฎและข้อจำกัดของ dynamic references"
+        },
+        {
+          "type": "paragraph",
+          "text": "ใช้ได้ไม่ทุกที่ และมีเรื่อง version/rotation ที่ต้องระวัง ดูรายการต่อไปนี้"
+        },
+        {
           "type": "bulletList",
           "items": [
             "**version** ของ ssm / ssm-secure ไม่ระบุ = ใช้เวอร์ชันล่าสุดทุกครั้งที่ create/update stack",
-            "`secretsmanager` ถ้าไม่ระบุ version-stage/version-id จะใช้ **AWSCURRENT** (แนะนำให้ไม่ระบุเพื่อให้ rotation ทำงาน); ดึง secret ข้าม account ต้องใช้ **full ARN**",
+            "`secretsmanager` ถ้าไม่ระบุ version-stage/version-id จะใช้ **AWSCURRENT** (staging label ที่ชี้ไปค่า secret ปัจจุบัน) (แนะนำให้ไม่ระบุเพื่อให้ rotation ทำงาน); ดึง secret ข้าม account ต้องใช้ **full ARN**",
             "ใช้ได้สูงสุด **60 dynamic references ต่อ template**",
             "`ssm-secure` ใช้ได้เฉพาะ property ที่รองรับ เช่น `AWS::RDS::DBInstance` `MasterUserPassword`, `AWS::IAM::User` `LoginProfile.Password`",
             "ไม่รองรับใน **EC2 UserData / AWS::CloudFormation::Init** และไม่ใช้กับ **custom resource** สำหรับค่า secure",
@@ -833,13 +929,21 @@ const topic: Topic = {
           "text": "CloudWatch Logs เข้ารหัส log data at rest เสมอด้วย AES-256-GCM (default) และถ้าต้องการใช้ **KMS key ของคุณเอง** ให้ผูก key กับ **log group** (ทำที่ระดับ log group ไม่ใช่ทั้ง account)"
         },
         {
+          "type": "heading",
+          "text": "ผูก KMS key กับ log group"
+        },
+        {
+          "type": "paragraph",
+          "text": "วิธีผูก key และเงื่อนไขที่ต้องทำตาม (log group = กลุ่มของ log stream ใน CloudWatch Logs)"
+        },
+        {
           "type": "bulletList",
           "items": [
             "ผูกตอนสร้าง: `aws logs create-log-group --log-group-name my-lg --kms-key-id <key-arn>`",
             "ผูกกับ log group ที่มีอยู่: `aws logs associate-kms-key --log-group-name my-lg --kms-key-id <key-arn>` (**ทำผ่านคอนโซลกับ log group เดิมไม่ได้** ต้องใช้ CLI/API) และถอดด้วย `disassociate-kms-key`",
             "ต้องแก้ **key policy** ให้ service principal `logs.<region>.amazonaws.com` ใช้ `kms:Encrypt`, `Decrypt`, `ReEncrypt*`, `GenerateDataKey*`, `Describe*` ได้ (จำกัดด้วย encryption context `kms:EncryptionContext:aws:logs:arn`)",
             "รองรับเฉพาะ **symmetric KMS key**",
-            "การ associate/disassociate มีผลภายในประมาณ 5 นาที ข้อมูลที่ ingest ใหม่เท่านั้นที่ใช้ key ใหม่ ส่วนข้อมูลเก่ายังเข้ารหัสด้วย key เดิม",
+            "การ associate/disassociate มีผลภายในประมาณ 5 นาที ข้อมูลที่ ingest (ส่งเข้ามาเก็บ) ใหม่เท่านั้นที่ใช้ key ใหม่ ส่วนข้อมูลเก่ายังเข้ารหัสด้วย key เดิม",
             "ถ้า **disable/ลบ key หรือเพิกถอนสิทธิ์** จะอ่าน log ที่เข้ารหัสด้วย key นั้นไม่ได้"
           ]
         },
@@ -879,6 +983,10 @@ const topic: Topic = {
           "text": "CodeBuild มีประเด็น security ที่ออกสอบ 3 เรื่อง คือ **การเข้ารหัส**, **การเก็บ secret ใน build** และ **สิทธิ์ของ service role**"
         },
         {
+          "type": "paragraph",
+          "text": "CodeBuild คือบริการ build/test โค้ดของ AWS และ buildspec คือไฟล์ที่เขียนขั้นตอน build รายการนี้เรียงจากการเข้ารหัส ไปการเก็บ secret และสิทธิ์"
+        },
+        {
           "type": "bulletList",
           "items": [
             "**Encryption at rest**: build artifact, cache, log และ output เข้ารหัสด้วย KMS เป็นค่า default (**AWS managed key สำหรับ S3**)",
@@ -913,11 +1021,15 @@ const topic: Topic = {
           "text": "**AWS Nitro Enclaves** คือฟีเจอร์ของ **EC2** ที่แยก VM เล็กๆ ปิดตาย (**enclave**) ออกจาก instance หลัก (parent) ไว้ประมวลผลข้อมูลอ่อนไหวมาก เช่น PII, private key. แม้แต่ root/admin ของ parent ก็เข้าไปดูข้อมูลใน enclave ไม่ได้"
         },
         {
+          "type": "paragraph",
+          "text": "enclave ถูกออกแบบให้ปิดตายที่สุด และพิสูจน์ตัวตนต่อ KMS ได้ ลักษณะสำคัญ"
+        },
+        {
           "type": "bulletList",
           "items": [
             "Enclave **ไม่มี persistent storage, ไม่มี interactive access (SSH ไม่ได้), ไม่มี external networking** — สื่อสารกับ parent instance ผ่าน **local vsock** เท่านั้น",
             "ใช้ Nitro Hypervisor แยก vCPU และ memory ออกจาก parent instance",
-            "มี **cryptographic attestation** พิสูจน์ว่าใน enclave รันโค้ดที่ได้รับอนุญาต (ตรวจ measurement เช่น PCR)",
+            "มี **cryptographic attestation** (เอกสารยืนยันตัวตนของ enclave ที่ลงนามโดยระบบ) พิสูจน์ว่าใน enclave รันโค้ดที่ได้รับอนุญาต (ตรวจ measurement เช่น PCR)",
             "**ผสานกับ KMS**: ตั้ง key policy ด้วย condition key เช่น `kms:RecipientAttestation:ImageSha384` / `kms:RecipientAttestation:PCR0` เพื่อให้ **เฉพาะ enclave ที่ตรง measurement** เท่านั้น decrypt ได้",
             "ไม่มีค่าใช้จ่ายเพิ่ม (จ่ายแค่ EC2 ปกติ) สร้างได้สูงสุด 4 enclave ต่อ parent instance"
           ]

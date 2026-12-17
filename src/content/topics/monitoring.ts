@@ -24,12 +24,16 @@ const topic: Topic = {
           "text": "metric หนึ่งตัวมี **dimensions** ได้สูงสุด **30 ตัว** dimension คือคู่ name/value ที่ใช้ระบุว่าเป็น metric ของอะไร เช่น `InstanceId = i-123` หรือ `Environment = prod`"
         },
         {
+          "type": "paragraph",
+          "text": "สรุปคำที่ต้องจำ และความถี่ที่ EC2 ส่ง metric ให้ (ยิ่งถี่ ยิ่ง react ไวแต่เสียเงินเพิ่ม):"
+        },
+        {
           "type": "bulletList",
           "items": [
-            "**Namespace** = ตู้เก็บ metrics ของแต่ละ service (custom namespace ต้องไม่ขึ้นต้นด้วย AWS/)",
+            "**Namespace** = ตู้เก็บ metrics ของแต่ละ service (custom namespace ที่เราตั้งเองต้องไม่ขึ้นต้นด้วย AWS/)",
             "**Dimension** = attribute ของ metric (เช่น InstanceId, InstanceType) สูงสุด 30 ต่อ metric",
-            "**EC2 Detailed Monitoring** ส่ง metrics ทุก **1 นาที** (เสียเงินเพิ่ม) ส่วน default คือทุก **5 นาที**",
-            "ใช้ Detailed Monitoring เมื่อต้องการ scale ASG ได้เร็วขึ้นด้วยข้อมูลถี่ขึ้น"
+            "**EC2 Detailed Monitoring** ส่ง metrics ทุก **1 นาที** (เสียเงินเพิ่ม) ส่วน default (basic) คือทุก **5 นาที**",
+            "ใช้ Detailed Monitoring เมื่อต้องการ scale **ASG** (Auto Scaling Group = กลุ่ม EC2 ที่เพิ่ม/ลดจำนวนเครื่องอัตโนมัติ) ได้เร็วขึ้นด้วยข้อมูลถี่ขึ้น"
           ]
         },
         {
@@ -38,7 +42,7 @@ const topic: Topic = {
         },
         {
           "type": "paragraph",
-          "text": "สามารถส่ง **Custom Metrics** เข้า CloudWatch ผ่าน API **PutMetricData** ได้ เช่น RAM usage, จำนวนผู้ใช้ login (EC2 ไม่ส่ง memory metric ให้เอง ต้องส่งเอง) ค่า **StorageResolution** กำหนด resolution ได้ 2 แบบ"
+          "text": "metric ที่ AWS ไม่มีให้ (เช่น RAM) เราส่งเองได้ โดยสามารถส่ง **Custom Metrics** เข้า CloudWatch ผ่าน API **PutMetricData** (API สำหรับส่งค่า metric เข้า CloudWatch) ได้ เช่น RAM usage, จำนวนผู้ใช้ login (EC2 ไม่ส่ง memory metric ให้เอง ต้องส่งเอง) ค่า **StorageResolution** กำหนด resolution ได้ 2 แบบ"
         },
         {
           "type": "subCard",
@@ -64,7 +68,7 @@ const topic: Topic = {
         {
           "type": "callout",
           "variant": "tip",
-          "body": "จำตัวเลข: PutMetricData ยอมรับข้อมูลย้อนหลังได้ **2 สัปดาห์** และล่วงหน้า **2 ชั่วโมง**; high-resolution metric ใช้ได้กับ alarm ที่ period สั้น 10 หรือ 30 วินาที",
+          "body": "จำตัวเลข: PutMetricData ยอมรับข้อมูลที่มี timestamp ย้อนหลังได้ **2 สัปดาห์** และล่วงหน้า **2 ชั่วโมง**; high-resolution metric ใช้ได้กับ alarm ที่ period (ช่วงเวลาที่รวมค่าก่อนเทียบ threshold) สั้น 10 หรือ 30 วินาที",
           "title": "Tips สำหรับการสอบ"
         }
       ]
@@ -79,17 +83,29 @@ const topic: Topic = {
           "text": "**CloudWatch Logs** เก็บ log เป็น 2 ชั้น: **Log Group** (มักเป็นชื่อแอป) แล้วข้างในมี **Log Stream** (log ของ instance, container หรือไฟล์เดียวกัน)"
         },
         {
+          "type": "heading",
+          "text": "Retention และ Log class"
+        },
+        {
+          "type": "paragraph",
+          "text": "**Retention** = ระยะเวลาที่ CloudWatch เก็บ log ก่อนลบทิ้ง ส่วน **Log class** = ระดับราคา/ฟีเจอร์ของ log group สองเรื่องนี้ตั้งที่ระดับ log group"
+        },
+        {
           "type": "bulletList",
           "items": [
             "ตั้ง **retention** ต่อ log group ได้ตั้งแต่ 1 วันถึงตลอดไป (never expire) ผ่าน `PutRetentionPolicy`",
             "ค่าที่เลือกได้เป็นชุดค่าคงที่ (เช่น 7, 14, 30, 90, 365 ... สูงสุด **3653 วัน หรือราว 10 ปี**)",
             "**Log class** มี 2 แบบ: **Standard** (ครบทุกฟีเจอร์) และ **Essentials** (ชื่อเดิม Infrequent Access — ค่า ingest ถูกกว่า แต่ฟีเจอร์น้อยกว่า) เปลี่ยน class หลังสร้าง log group แล้วไม่ได้",
-            "log group แบบ **Essentials** ใช้ **metric filter, subscription filter, Live Tail และ EMF ไม่ได้** แต่ใช้ Logs Insights, KMS encryption และ data protection (masking) ได้"
+            "log group แบบ **Essentials** ใช้ **metric filter, subscription filter, Live Tail และ EMF ไม่ได้** (ทั้งสี่อย่างอธิบายในหัวข้อถัดไป) แต่ใช้ Logs Insights, KMS encryption และ data protection (masking) ได้"
           ]
         },
         {
           "type": "heading",
           "text": "แหล่งที่มาของ Logs และ Agents"
+        },
+        {
+          "type": "paragraph",
+          "text": "log เข้า CloudWatch Logs ได้จากหลายทาง ส่วนเครื่อง EC2 ต้องติดตั้ง **agent** (โปรแกรมเล็กๆ บนเครื่องที่อ่านไฟล์ log/metric แล้วส่งขึ้น CloudWatch) เอง:"
         },
         {
           "type": "bulletList",
@@ -103,6 +119,10 @@ const topic: Topic = {
         {
           "type": "heading",
           "text": "Metric Filters & Logs Insights & Export"
+        },
+        {
+          "type": "paragraph",
+          "text": "มี 4 วิธีใช้ข้อมูลที่อยู่ใน log แต่ละวิธีตอบโจทย์ต่างกัน (นับ pattern, สืบสวน, ส่งออกแบบ batch, stream แบบ real-time) — โจทย์สอบมักให้เลือกให้ถูก:"
         },
         {
           "type": "bulletList",
@@ -136,12 +156,16 @@ const topic: Topic = {
           "text": "Encryption, Agent & Retention"
         },
         {
+          "type": "paragraph",
+          "text": "หัวข้อนี้สรุปเรื่องการเข้ารหัส log group ด้วย **KMS** (AWS Key Management Service = บริการจัดการ key เข้ารหัส) และสิ่งที่ Unified Agent เก็บ:"
+        },
+        {
           "type": "bulletList",
           "items": [
             "**เข้ารหัส log group ด้วย KMS** ทำได้ 2 ทาง: ตอนสร้าง (`create-log-group --kms-key-id`) หรือกับ group ที่มีอยู่แล้วด้วย **`associate-kms-key`** (**ผ่าน Console กับ group เดิมไม่ได้**)",
             "CloudWatch Logs ต้องมีสิทธิ์ใช้ KMS key นั้นด้วย",
             "log group เข้ารหัส at rest อยู่แล้วโดย default — KMS key ของเราเป็นทางเลือก และ KMS แค่เข้ารหัสตอนเก็บ ผู้อ่านที่มีสิทธิ์ยังเห็นค่าจริง (ถ้าอยากปิดบังค่า ให้ใช้ **Data Protection** ในหัวข้อถัดไป)",
-            "**Unified CloudWatch Agent** เก็บ metric ระดับ OS เช่น **CPU, disk, disk IO, RAM, netstat, process, swap** และเก็บ config ไว้ส่วนกลางใน **SSM Parameter Store** ได้",
+            "**Unified CloudWatch Agent** เก็บ metric ระดับ OS เช่น **CPU, disk, disk IO, RAM, netstat, process, swap** และเก็บ config ไว้ส่วนกลางใน **SSM Parameter Store** (ที่เก็บค่า config/ความลับของ AWS Systems Manager) ได้ เพื่อใช้ config เดียวกันกับหลายเครื่อง",
             "**EC2 basic monitoring** ส่ง metric ทุก 5 นาที  |  **detailed monitoring** ทุก 1 นาที"
           ]
         }
@@ -161,6 +185,10 @@ const topic: Topic = {
           "text": "เขียน log เป็น **JSON ที่มีชื่อ field ชัดเจน** แล้ว **Logs Insights จะค้นพบ field ให้เอง**"
         },
         {
+          "type": "paragraph",
+          "text": "เทียบ log แบบข้อความธรรมดากับแบบ JSON:"
+        },
+        {
           "type": "bulletList",
           "items": [
             "**ข้อความธรรมดา:** ต้องเขียน pattern มา parse (แยกข้อความ) ทุกครั้ง",
@@ -172,6 +200,10 @@ const topic: Topic = {
           "type": "code",
           "lang": "sql",
           "text": "filter level = \"ERROR\"\n| stats count(*) by customerId"
+        },
+        {
+          "type": "paragraph",
+          "text": "ถ้าใช้ Lambda ไม่ต้องเขียนโค้ดแปลง log เองก็ได้:"
         },
         {
           "type": "bulletList",
@@ -187,6 +219,10 @@ const topic: Topic = {
         {
           "type": "paragraph",
           "text": "log มักมีข้อมูลอ่อนไหวหลุดเข้ามา เช่น อีเมลลูกค้า เลขบัตรเครดิต หรือ prompt ที่ผู้ใช้พิมพ์ **Data Protection policy** ช่วยตรวจจับและ **mask** (แทนด้วยเครื่องหมาย `*`) ข้อมูลเหล่านี้ตอนที่ log ถูก ingest เข้า log group"
+        },
+        {
+          "type": "paragraph",
+          "text": "รายละเอียดการตั้งค่า (**PII** = ข้อมูลส่วนบุคคล, **PHI** = ข้อมูลสุขภาพ):"
         },
         {
           "type": "bulletList",
@@ -223,11 +259,19 @@ const topic: Topic = {
           "text": "**Live Tail** ให้ดู log ที่เพิ่งเข้ามาแบบ **near real-time** (คล้าย `tail -f`)"
         },
         {
+          "type": "paragraph",
+          "text": "Logs Insights ต้องพิมพ์ query แล้วรอผล ส่วน Live Tail ให้เห็น log สดๆ ทันทีที่เข้ามา:"
+        },
+        {
           "type": "bulletList",
           "items": [
             "**ใช้เมื่อ:** debug ตอนเกิด incident เพราะไม่ต้องรอ query ด้วย Logs Insights",
             "**เปิดได้จาก:** console (Logs > Live tail), หน้า Log Groups, หน้า Logs Insights หรือ CLI"
           ]
+        },
+        {
+          "type": "paragraph",
+          "text": "ข้อจำกัดและวิธีใช้ Live Tail ที่ควรรู้ (เรื่อง filter, CLI, ระยะเวลา session และราคา):"
         },
         {
           "type": "bulletList",
@@ -274,6 +318,10 @@ const topic: Topic = {
           ]
         },
         {
+          "type": "paragraph",
+          "text": "เรื่องสิทธิ์และค่าใช้จ่ายของ agent (**instance profile** = ตัวที่ผูก IAM role เข้ากับ EC2):"
+        },
+        {
           "type": "bulletList",
           "items": [
             "ทั้งสองแบบต้องให้ **IAM role/instance profile** ที่ส่งข้อมูลเข้า CloudWatch ได้",
@@ -290,6 +338,10 @@ const topic: Topic = {
         {
           "type": "paragraph",
           "text": "**Metric Filter** แปลง pattern ใน log ให้เป็น CloudWatch metric (เช่น นับ `ERROR` เป็น metric `ErrorCount`) แล้วผูก **CloudWatch Alarm** ได้ — ตัวอย่างนิยม: alarm เมื่อพบ error เกิน threshold แล้วแจ้งผ่าน SNS"
+        },
+        {
+          "type": "paragraph",
+          "text": "ส่วนประกอบและข้อควรระวังของ Metric Filter:"
         },
         {
           "type": "bulletList",
@@ -328,6 +380,10 @@ const topic: Topic = {
         {
           "type": "paragraph",
           "text": "ข้อดีคือไม่ต้องเรียก API **PutMetricData** เอง จึงไม่มี network call เพิ่ม ไม่ทำให้ช้าลง และไม่ติด API throttling"
+        },
+        {
+          "type": "paragraph",
+          "text": "วิธีใช้ EMF ในทางปฏิบัติ และโครงสร้าง JSON ที่ต้องมี (ดูตัวอย่าง code ด้านล่าง):"
         },
         {
           "type": "bulletList",
@@ -375,6 +431,10 @@ const topic: Topic = {
           "text": "Alarm Actions & EC2 Recovery"
         },
         {
+          "type": "paragraph",
+          "text": "เมื่อ alarm เข้า ALARM state มัน trigger **action** ได้ 3 แบบ และมีกรณีพิเศษคือกู้คืน EC2 (status check = การตรวจสุขภาพ instance ที่ AWS ทำให้อัตโนมัติ):"
+        },
+        {
           "type": "bulletList",
           "items": [
             "**EC2 Action**: stop, terminate, reboot, หรือ **recover** instance",
@@ -402,6 +462,10 @@ const topic: Topic = {
         {
           "type": "paragraph",
           "text": "alarm ปกติใช้ threshold ตายตัว (static) เช่น CPU > 80% แต่ metric บางตัวมีรูปแบบขึ้นลงตามช่วงเวลา **CloudWatch Anomaly Detection** ใช้ ML เรียนรู้ค่าปกติของ metric แล้วสร้างเป็น **band** (กรอบค่าที่คาดว่าจะเป็น)"
+        },
+        {
+          "type": "paragraph",
+          "text": "วิธีที่ Anomaly Detection ทำงานและตั้งค่า:"
         },
         {
           "type": "bulletList",
@@ -442,12 +506,20 @@ const topic: Topic = {
           "text": "**CloudWatch Synthetics** ให้สร้าง **canary** คือ script ที่จำลองสิ่งที่ผู้ใช้ทำ"
         },
         {
+          "type": "paragraph",
+          "text": "canary ทำหน้าที่เป็น \"ผู้ใช้ปลอม\" ที่ตรวจระบบเราตลอดเวลา:"
+        },
+        {
           "type": "bulletList",
           "items": [
             "รัน**ตาม schedule** (หรือรันครั้งเดียว)",
             "จำลองการเปิดเว็บ เรียก API เพื่อตรวจ **API, URL, website** อย่างต่อเนื่อง",
             "รู้ปัญหา availability/latency **ก่อนลูกค้าเจอ** แม้ตอนนั้นไม่มี traffic จริง"
           ]
+        },
+        {
+          "type": "paragraph",
+          "text": "วิธีเขียนและผลลัพธ์ที่ canary เก็บให้ (**headless Chrome** = เบราว์เซอร์ที่รันเบื้องหลังโดยไม่มีหน้าจอ, **HAR** = ไฟล์บันทึก network request ของหน้าเว็บ):"
         },
         {
           "type": "bulletList",
@@ -510,7 +582,11 @@ const topic: Topic = {
       "blocks": [
         {
           "type": "paragraph",
-          "text": "**Amazon EventBridge** คือ serverless event bus (ตัวกลางรับส่ง event ไม่ต้องดูแลเซิร์ฟเวอร์)"
+          "text": "**Amazon EventBridge** คือ serverless event bus (ตัวกลางรับส่ง event ไม่ต้องดูแลเซิร์ฟเวอร์) **event** = ข้อความ JSON ที่บอกว่ามีเหตุการณ์เกิดขึ้น"
+        },
+        {
+          "type": "paragraph",
+          "text": "หลักการทำงานคือ \"ถ้าเกิดเหตุการณ์ X ให้ทำ Y\":"
         },
         {
           "type": "bulletList",
@@ -538,13 +614,17 @@ const topic: Topic = {
           "text": "Event Buses"
         },
         {
+          "type": "paragraph",
+          "text": "**Event bus** = ช่องทางที่รับ event เข้ามา แยกตามแหล่งที่มา 3 แบบ:"
+        },
+        {
           "type": "bulletList",
           "items": [
             "**Default event bus** = event จาก AWS services",
             "**Partner event bus** = event จาก SaaS partners (เช่น Zendesk, Datadog)",
             "**Custom event bus** = event จากแอปของคุณเอง (PutEvents)",
-            "Event bus แชร์ข้าม account ได้ผ่าน resource-based policy",
-            "**Archive & Replay** เก็บ event ไว้ replay ภายหลังได้"
+            "Event bus แชร์ข้าม account ได้ผ่าน resource-based policy (policy ที่แนบกับตัว resource เอง เพื่อบอกว่าใครเข้าถึงได้)",
+            "**Archive & Replay** เก็บ event ไว้ replay (ส่ง event เดิมซ้ำ) ภายหลังได้ เช่น ใช้ทดสอบหรือกู้ระบบ"
           ]
         },
         {
@@ -619,6 +699,10 @@ const topic: Topic = {
           "text": "องค์กรที่มีหลาย AWS account มักต้องการ **รวม event ไว้ที่ account กลาง** (เช่น security/monitoring account) โดยใช้ **cross-account event bus** ของ EventBridge"
         },
         {
+          "type": "paragraph",
+          "text": "ต้องตั้งค่าทั้งสองฝั่ง: ฝั่งผู้รับอนุญาต ฝั่งผู้ส่งสร้าง rule ส่งไป (**AWS Organization** = บริการรวมหลาย account ไว้ใต้องค์กรเดียว):"
+        },
+        {
           "type": "bulletList",
           "items": [
             "**Receiver (account กลาง)**: แก้ **resource-based policy ของ event bus** ให้อนุญาต account ที่ระบุ, ทั้ง **AWS Organization** (ใช้ org ID) หรือทุก account",
@@ -647,12 +731,20 @@ const topic: Topic = {
           "text": "**AWS X-Ray** เป็นบริการ **distributed tracing** คือติดตาม request หนึ่งเส้นที่วิ่งผ่านหลาย service (เหมือนติดตามพัสดุทีละจุด)"
         },
         {
+          "type": "paragraph",
+          "text": "ประโยชน์หลักของ X-Ray:"
+        },
+        {
           "type": "bulletList",
           "items": [
             "เห็นภาพรวมเป็น **Service Map**",
-            "หาจุดที่ช้า (bottleneck) หรือ error ได้",
+            "หาจุดที่ช้า (bottleneck = คอขวด) หรือ error ได้",
             "ไม่ต้องไล่เปิด log ของแต่ละ service"
           ]
+        },
+        {
+          "type": "paragraph",
+          "text": "ศัพท์ของ X-Ray เรียงจากใหญ่ไปเล็ก: Trace > Segment > Subsegment"
         },
         {
           "type": "heading",
@@ -670,6 +762,10 @@ const topic: Topic = {
         {
           "type": "heading",
           "text": "Annotations vs Metadata"
+        },
+        {
+          "type": "paragraph",
+          "text": "ทั้งสองอย่างคือข้อมูลที่เราแปะเพิ่มลงใน segment เอง ต่างกันที่ค้นหาได้หรือไม่:"
         },
         {
           "type": "comparison",
@@ -726,7 +822,7 @@ const topic: Topic = {
         {
           "type": "bulletList",
           "items": [
-            "**auto instrumentation** — ไม่แก้โค้ด เช่น Java agent, ADOT Lambda layer",
+            "**auto instrumentation** — ไม่แก้โค้ด เช่น Java agent, ADOT Lambda layer (**ADOT** = AWS Distro for OpenTelemetry ดูอธิบายในหัวข้อ 12)",
             "**library instrumentation** — เพิ่มโค้ดเล็กน้อย",
             "**manual instrumentation** — สร้าง segment/subsegment เอง",
             "เครื่องมือที่ใช้: **X-Ray SDK** (Java, Node.js, Python, .NET, Go, Ruby) หรือ **ADOT/OpenTelemetry**"
@@ -734,7 +830,7 @@ const topic: Topic = {
         },
         {
           "type": "paragraph",
-          "text": "รายละเอียดเพิ่มเติมของ SDK:"
+          "text": "รายละเอียดเพิ่มเติมของ SDK และ **X-Ray daemon** (โปรแกรมเบื้องหลังที่รับ segment จากแอปแล้วส่งต่อให้ X-Ray):"
         },
         {
           "type": "bulletList",
@@ -753,6 +849,10 @@ const topic: Topic = {
           "text": "Sampling Rules"
         },
         {
+          "type": "paragraph",
+          "text": "**Sampling** = เลือกเก็บ trace แค่บางส่วนของ request ทั้งหมด เพื่อลดค่าใช้จ่ายและภาระ กติกาการเลือกเรียกว่า sampling rule:"
+        },
+        {
           "type": "bulletList",
           "items": [
             "default rule: **reservoir 1 request/วินาที + rate 5%** ของ request ที่เกินมา",
@@ -768,6 +868,10 @@ const topic: Topic = {
         {
           "type": "heading",
           "text": "X-Ray APIs"
+        },
+        {
+          "type": "paragraph",
+          "text": "API ของ X-Ray แบ่งเป็นกลุ่มส่งข้อมูล, sampling และอ่านข้อมูล แต่ละกลุ่มใช้ IAM policy คนละตัว:"
         },
         {
           "type": "comparison",
@@ -798,6 +902,10 @@ const topic: Topic = {
               "ใช้ทดสอบ/ดึงข้อมูล"
             ]
           ]
+        },
+        {
+          "type": "paragraph",
+          "text": "วิธีดึง trace ออกมาอ่าน และข้อมูลที่เราแปะเอง (**filter expression** = เงื่อนไขค้นหา trace):"
         },
         {
           "type": "bulletList",
@@ -878,6 +986,10 @@ const topic: Topic = {
           "text": "**AWS Distro for OpenTelemetry (ADOT)** คือชุด **OpenTelemetry** (มาตรฐานเปิด) ที่ AWS ดูแลและรองรับ"
         },
         {
+          "type": "paragraph",
+          "text": "ADOT คือทางเลือกแทน X-Ray SDK ที่ไม่ผูกกับ AWS อย่างเดียว:"
+        },
+        {
           "type": "bulletList",
           "items": [
             "**ใช้เมื่อ:** เก็บ **traces และ metrics** แทน X-Ray SDK ได้",
@@ -894,6 +1006,10 @@ const topic: Topic = {
         {
           "type": "heading",
           "text": "X-Ray APIs, Environment Variables & Integrations"
+        },
+        {
+          "type": "paragraph",
+          "text": "สรุป API สิทธิ์ ตัวแปร environment และการเปิดใช้บนแต่ละ service (ส่วนใหญ่ซ้ำกับที่เรียนมา เก็บไว้เป็นรายการทบทวน):"
         },
         {
           "type": "bulletList",
@@ -915,7 +1031,11 @@ const topic: Topic = {
         {
           "type": "subCard",
           "title": "Elastic Beanstalk",
-          "desc": "platform ของ Beanstalk **มี X-Ray daemon ติดมาให้** แค่เปิด"
+          "desc": "platform ของ Beanstalk **มี X-Ray daemon ติดมาให้** แค่เปิด (Elastic Beanstalk = บริการ deploy แอปแบบจัดการโครงสร้างให้อัตโนมัติ)"
+        },
+        {
+          "type": "paragraph",
+          "text": "วิธีเปิด X-Ray บน Beanstalk มีขั้นตอนและข้อควรระวังดังนี้:"
         },
         {
           "type": "bulletList",
@@ -931,6 +1051,10 @@ const topic: Topic = {
           "type": "subCard",
           "title": "Amazon ECS / Fargate",
           "desc": "ไม่มี daemon ให้ ต้องรัน **X-Ray daemon (หรือ ADOT Collector) เป็น container** ใน task"
+        },
+        {
+          "type": "paragraph",
+          "text": "บน ECS ต้องรัน daemon เป็น container เอง โดยมีตัวเลือกและสิ่งที่ต้องตั้งดังนี้ (**task role** = IAM role ที่ container ใน task ใช้เรียก AWS):"
         },
         {
           "type": "bulletList",
@@ -984,6 +1108,10 @@ const topic: Topic = {
           ]
         },
         {
+          "type": "paragraph",
+          "text": "service บางตัวไม่ได้ sample เอง แต่ช่วยส่งต่อ trace ให้ (passive):"
+        },
+        {
           "type": "bulletList",
           "items": [
             "**Passive instrumentation** = service ไม่ sample เอง แต่ถ้า request ถูก sample มาแล้วจากต้นทาง ก็ส่ง trace header ต่อให้ — ตัวอย่างคือ **SQS, SNS และ EventBridge**",
@@ -998,6 +1126,10 @@ const topic: Topic = {
         {
           "type": "paragraph",
           "text": "ตัวอย่าง: API Gateway รับ request → Lambda A ส่ง message เข้า SQS → Lambda B อ่านจาก queue ไปเขียน DynamoDB เราอยากเห็นเป็น **trace เดียวต่อเนื่อง** ไม่ใช่ขาดตอนที่ queue"
+        },
+        {
+          "type": "paragraph",
+          "text": "SQS เก็บ trace header ไปกับ message เพื่อให้ฝั่งอ่านต่อ trace ได้:"
         },
         {
           "type": "bulletList",
@@ -1025,12 +1157,20 @@ const topic: Topic = {
           "text": "X-Ray กับ **CloudWatch Application Signals** ตอบคำถามคนละระดับ"
         },
         {
+          "type": "paragraph",
+          "text": "ความต่างของสองตัวนี้:"
+        },
+        {
           "type": "bulletList",
           "items": [
             "**X-Ray:** **request หนึ่งเส้นช้าตรงไหน**",
             "**Application Signals:** ระดับ service ว่า **service หรือ API ตัวไหนช้า/error และถึงเป้าหมายไหม**",
             "Application Signals เก็บ metrics และ traces ให้เองโดยไม่ต้องเขียนโค้ดเพิ่ม (ใช้ OpenTelemetry auto-instrumentation คือใส่ instrumentation ให้อัตโนมัติ)"
           ]
+        },
+        {
+          "type": "paragraph",
+          "text": "สิ่งที่ Application Signals ให้ (**EKS** = Amazon Elastic Kubernetes Service, **ECS** = Amazon Elastic Container Service):"
         },
         {
           "type": "bulletList",
@@ -1063,6 +1203,10 @@ const topic: Topic = {
           ]
         },
         {
+          "type": "paragraph",
+          "text": "วิธีเริ่มใช้งานและเรื่องสิทธิ์/การตรวจสอบย้อนหลัง:"
+        },
+        {
           "type": "bulletList",
           "items": [
             "เริ่มจาก alarm, metric หรือ Logs Insights query ที่เกี่ยวข้องได้",
@@ -1082,6 +1226,10 @@ const topic: Topic = {
           "text": "**AWS CloudTrail** บันทึก **API calls และ activity** ใน account: ใครทำอะไร เมื่อไหร่ ผ่าน Console, SDK, CLI หรือ AWS service"
         },
         {
+          "type": "paragraph",
+          "text": "CloudTrail เปรียบเหมือนกล้องวงจรปิดของ account และเก็บประวัติไว้ให้ดูได้ช่วงหนึ่งโดยไม่ต้องตั้งค่า:"
+        },
+        {
           "type": "bulletList",
           "items": [
             "**ใช้เมื่อ:** ทำ governance, compliance และ audit (ตรวจสอบย้อนหลัง)",
@@ -1092,6 +1240,10 @@ const topic: Topic = {
         {
           "type": "heading",
           "text": "Management Events vs Data Events"
+        },
+        {
+          "type": "paragraph",
+          "text": "CloudTrail แบ่ง event เป็น 2 ประเภท: management events (จัดการ resource) กับ data events (เข้าถึงข้อมูลในนั้น) ต่างกันที่ default และปริมาณ:"
         },
         {
           "type": "comparison",
@@ -1128,6 +1280,10 @@ const topic: Topic = {
           "text": "Insights, Integrity & Multi-region"
         },
         {
+          "type": "paragraph",
+          "text": "ฟีเจอร์เสริมของ CloudTrail ที่ใช้ตรวจจับความผิดปกติ ป้องกันการแก้ไข log และครอบคลุมหลาย region/account:"
+        },
+        {
           "type": "bulletList",
           "items": [
             "**CloudTrail Insights** ตรวจจับ activity ผิดปกติ (unusual API call patterns) เช่น burst ของ IAM action หรือ resource provisioning ที่ผิดปกติ — เป็นฟีเจอร์เสริมที่ต้องเปิด",
@@ -1147,6 +1303,14 @@ const topic: Topic = {
           "variant": "tip",
           "body": "แยกให้ออก: **CloudTrail = ใครทำอะไร (API audit)**, **CloudWatch = performance/metrics/logs (สุขภาพระบบ)**, **X-Ray = tracing request ข้าม service**, **Config = resource compliance/config history**",
           "title": "Tips สำหรับการสอบ"
+        },
+        {
+          "type": "heading",
+          "text": "การเก็บระยะยาวและ data events"
+        },
+        {
+          "type": "paragraph",
+          "text": "รายละเอียดเพิ่มเติมเรื่องการเก็บ log ระยะยาว (**Athena** = บริการ query ไฟล์ใน S3 ด้วย SQL) และการตั้ง data events:"
         },
         {
           "type": "bulletList",
@@ -1170,6 +1334,10 @@ const topic: Topic = {
           "text": "CloudTrail ส่ง event ไปยัง **default event bus ของ EventBridge** ได้ ทำให้ **react ต่อ API call แบบ near real-time**"
         },
         {
+          "type": "paragraph",
+          "text": "ใช้ rule บน EventBridge จับ API call ที่น่าสนใจ แล้วส่งต่อไปแจ้งเตือนหรือแก้ไข:"
+        },
+        {
           "type": "bulletList",
           "items": [
             "ตัวอย่าง: แจ้งเตือนเมื่อมีคนเรียก `DeleteBucket`, `StopInstances`, หรือแก้ security group",
@@ -1181,6 +1349,10 @@ const topic: Topic = {
           "type": "code",
           "lang": "json",
           "text": "{\n  \"source\": [\"aws.s3\"],\n  \"detail-type\": [\"AWS API Call via CloudTrail\"],\n  \"detail\": {\n    \"eventSource\": [\"s3.amazonaws.com\"],\n    \"eventName\": [\"DeleteBucket\"]\n  }\n}"
+        },
+        {
+          "type": "paragraph",
+          "text": "เงื่อนไขและข้อจำกัดที่ต้องรู้ก่อนใช้ (rule ตัวอย่างข้างบนจับการลบ S3 bucket):"
         },
         {
           "type": "bulletList",
@@ -1287,6 +1459,10 @@ const topic: Topic = {
               "search/analyze logs"
             ]
           ]
+        },
+        {
+          "type": "paragraph",
+          "text": "ทางลัดจับ keyword ในโจทย์ว่าควรตอบบริการไหน:"
         },
         {
           "type": "bulletList",

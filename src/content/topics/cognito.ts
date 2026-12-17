@@ -17,7 +17,7 @@ const topic: Topic = {
       "blocks": [
         {
           "type": "paragraph",
-          "text": "**Amazon Cognito** คือบริการจัดการ identity สำหรับ web/mobile app"
+          "text": "**Amazon Cognito** คือบริการจัดการ identity สำหรับ web/mobile app (identity = ตัวตนของผู้ใช้ ใครสมัคร ใครล็อกอิน และมีสิทธิ์ทำอะไร)"
         },
         {
           "type": "paragraph",
@@ -26,10 +26,14 @@ const topic: Topic = {
         {
           "type": "bulletList",
           "items": [
-            "**Cognito User Pools (CUP)** = serverless user directory ทำหน้าที่ **authentication** (sign-up/sign-in) และออก **JWT tokens**",
-            "**Cognito Identity Pools (CIP / Federated Identities)** = แลก identity/token เป็น **temporary AWS credentials** ผ่าน **STS** เพื่อเข้าถึง AWS resources โดยตรง",
+            "**Cognito User Pools (CUP)** = serverless user directory ทำหน้าที่ **authentication** (ยืนยันว่าคุณคือใคร: sign-up/sign-in) และออก **JWT tokens** (JSON Web Token = บัตรดิจิทัลที่ลงลายเซ็นแล้ว ใช้พิสูจน์ตัวตน)",
+            "**Cognito Identity Pools (CIP / Federated Identities)** = แลก identity/token เป็น **temporary AWS credentials** ผ่าน **STS** (Security Token Service = บริการออก credentials ชั่วคราว) เพื่อเข้าถึง AWS resources โดยตรง",
             "**Cognito Sync** = sync ข้อมูล user preferences ข้ามอุปกรณ์ — ปัจจุบัน **deprecated** (ใช้ AWS AppSync แทน)"
           ]
+        },
+        {
+          "type": "paragraph",
+          "text": "ทำไมต้องใช้ Cognito แทน IAM:"
         },
         {
           "type": "bulletList",
@@ -60,6 +64,10 @@ const topic: Topic = {
           "text": "ฟีเจอร์หลักของ User Pools"
         },
         {
+          "type": "paragraph",
+          "text": "**IdP** (Identity Provider) = ผู้ให้บริการยืนยันตัวตนภายนอก เช่น Google หรือระบบ SSO ขององค์กร"
+        },
+        {
           "type": "bulletList",
           "items": [
             "รองรับ sign-up/sign-in ทั้งแบบ username/password และผ่าน external IdP",
@@ -67,22 +75,34 @@ const topic: Topic = {
           ]
         },
         {
+          "type": "paragraph",
+          "text": "รายการฟีเจอร์ที่ User Pools มีให้ (ไม่ต้องเขียนเอง):"
+        },
+        {
           "type": "bulletList",
           "items": [
             "รองรับ **simple login** (username/email + password)",
             "**Password policy** กำหนดความยาวขั้นต่ำและประเภทตัวอักษร (uppercase/lowercase/number/special)",
-            "**MFA** (Multi-Factor Authentication) รองรับ SMS และ TOTP (software token)",
+            "**MFA** (Multi-Factor Authentication = ยืนยันตัวตนมากกว่า 1 ขั้น) รองรับ SMS และ TOTP (รหัสเปลี่ยนทุกไม่กี่วินาทีจากแอปบนมือถือ)",
             "**Email & phone number verification**",
-            "รองรับ **federation** กับ Social (Google/Facebook/Amazon/Apple), **OIDC** และ **SAML**",
+            "รองรับ **federation** (ให้ login ด้วยบัญชีจากที่อื่น) กับ Social (Google/Facebook/Amazon/Apple), **OIDC** และ **SAML** (สองมาตรฐานสำหรับ login ผ่าน IdP ดูหัวข้อ 05)",
             "**Managed login / Hosted UI** หน้า login/sign-up สำเร็จรูป (ดูหัวข้อ Hosted UI)",
-            "**Lambda triggers** รันโค้ด custom ในจังหวะต่างๆ ของ auth flow",
+            "**Lambda triggers** รันโค้ด custom ในจังหวะต่างๆ ของ auth flow (ดูหัวข้อ 04)",
             "**Account takeover protection** / Adaptive authentication (Advanced Security)"
           ]
         },
         {
           "type": "callout",
           "variant": "note",
-          "body": "CUP integrate ได้กับ **API Gateway** และ **Application Load Balancer (ALB)** โดยตรง เพื่อ offload การ authenticate user ออกจาก backend"
+          "body": "CUP integrate ได้กับ **API Gateway** และ **Application Load Balancer (ALB)** โดยตรง เพื่อ offload การ authenticate user ออกจาก backend (ให้ด่านหน้าตรวจ login แทน ไม่ต้องเขียนในแอป ดูหัวข้อ 06)"
+        },
+        {
+          "type": "heading",
+          "text": "Threat protection (Advanced Security)"
+        },
+        {
+          "type": "paragraph",
+          "text": "ฟีเจอร์ป้องกันการเข้าสู่ระบบที่น่าสงสัย โดยประเมินความเสี่ยงของแต่ละ login แล้วเลือกว่าจะอนุญาต ขอ MFA หรือบล็อก:"
         },
         {
           "type": "bulletList",
@@ -153,6 +173,10 @@ const topic: Topic = {
           "title": "กับดักข้อสอบ"
         },
         {
+          "type": "paragraph",
+          "text": "ฝั่ง backend ที่รับ token ต้องตรวจว่า token ไม่ปลอม (**claims** = ข้อมูลที่อยู่ใน token เช่น email, **JWKS** = ชุด public key ที่ใช้ตรวจลายเซ็น):"
+        },
+        {
           "type": "bulletList",
           "items": [
             "ID token และ access token เป็น JWT ที่เข้ารหัสแบบ **base64url** (header.payload.signature) ถอดเป็น JSON อ่านได้ ส่วน **refresh token ถูกเข้ารหัส** อ่านไม่ได้ มีแต่ User Pool เปิดอ่านได้",
@@ -174,6 +198,14 @@ const topic: Topic = {
           "text": "**Hosted UI** เป็นหน้าเว็บ sign-in/sign-up สำเร็จรูปที่ AWS host ให้ ช่วยลดงานสร้าง frontend authentication"
         },
         {
+          "type": "heading",
+          "text": "Domain และรุ่นของหน้า login"
+        },
+        {
+          "type": "paragraph",
+          "text": "Hosted UI ต้องมี **User Pool domain** (ชื่อเว็บที่หน้า login อยู่) และมีสองรุ่นให้เลือก (**feature plan** Lite/Essentials/Plus = แพ็กเกจฟีเจอร์ของ User Pool):"
+        },
+        {
           "type": "bulletList",
           "items": [
             "User Pool domain มี 2 แบบ: **Cognito prefix domain** (ชื่อห้ามมีคำว่า `aws`, `amazon`, `cognito`) หรือ **custom domain** ของเราเอง ซึ่งต้องจัดการ SSL certificate และ DNS เอง",
@@ -185,6 +217,10 @@ const topic: Topic = {
           ]
         },
         {
+          "type": "paragraph",
+          "text": "สิ่งที่ Hosted UI ทำได้ (**ACM** = AWS Certificate Manager บริการออก SSL certificate):"
+        },
+        {
           "type": "bulletList",
           "items": [
             "ปรับแต่ง logo และ CSS ได้",
@@ -193,12 +229,31 @@ const topic: Topic = {
           ]
         },
         {
+          "type": "heading",
+          "text": "App Client"
+        },
+        {
           "type": "paragraph",
-          "text": "**App Client** คือ entity ที่ represent แต่ละแอปที่เชื่อมกับ User Pool"
+          "text": "**App Client** คือ entity ที่ represent แต่ละแอปที่เชื่อมกับ User Pool (เช่น เว็บ 1 ตัว มือถือ 1 ตัว แยก app client กัน)"
+        },
+        {
+          "type": "paragraph",
+          "text": "สิ่งที่ตั้งค่าที่ App Client (**OAuth flow** = ขั้นตอนขอ token ตามมาตรฐาน OAuth, **scope** = ขอบเขตสิทธิ์ที่ขอ):"
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            "กำหนด config เช่น **token validity**, **allowed OAuth flows & scopes**, callback/logout URLs",
+            "**client secret** ใช้กับ server-side app — ไม่ควรใช้ใน public/SPA/mobile (เพราะ secret จะรั่วจากโค้ดฝั่ง client)"
+          ]
         },
         {
           "type": "heading",
           "text": "Lambda Triggers ที่พบบ่อย"
+        },
+        {
+          "type": "paragraph",
+          "text": "**Lambda trigger** = ฟังก์ชัน Lambda ที่ Cognito เรียกให้อัตโนมัติ ณ จังหวะหนึ่งของการสมัคร/ล็อกอิน เพื่อให้เราแทรก logic เอง ตัวที่พบบ่อย:"
         },
         {
           "type": "bulletList",
@@ -211,17 +266,14 @@ const topic: Topic = {
           ]
         },
         {
-          "type": "bulletList",
-          "items": [
-            "กำหนด config เช่น **token validity**, **allowed OAuth flows & scopes**, callback/logout URLs",
-            "**client secret** ใช้กับ server-side app — ไม่ควรใช้ใน public/SPA/mobile"
-          ]
-        },
-        {
           "type": "callout",
           "variant": "tip",
           "body": "ถ้าโจทย์ถามว่าจะ **เพิ่ม custom claims เข้าไปใน token** หรือ **validate ข้อมูลก่อน sign-up** คำตอบคือ **Lambda trigger** (Pre Token Generation / Pre Sign-up)",
           "title": "Tips สำหรับการสอบ"
+        },
+        {
+          "type": "paragraph",
+          "text": "ข้อจำกัดด้านเวลาของ Lambda trigger ที่ต้องรู้:"
         },
         {
           "type": "bulletList",
@@ -238,6 +290,10 @@ const topic: Topic = {
           "text": "**ปัญหา:** backend อยากรู้ข้อมูลของ user (เช่น plan หรือ tenant) ทุก request ถ้าให้ backend ไปค้น database ทุกครั้งจะช้าและซ้ำซ้อน"
         },
         {
+          "type": "paragraph",
+          "text": "**ทางออก** คือใช้ trigger นี้ และมี event หลายเวอร์ชัน (**V1_0/V2_0/V3_0**) ที่ปรับ token ได้ไม่เท่ากัน:"
+        },
+        {
           "type": "bulletList",
           "items": [
             "**V1_0** — ปรับได้เฉพาะ **ID token** (เพิ่ม/แก้/ซ่อน claim และ override group กับ role) ส่วน group override มีผลกับ `cognito:groups` ใน access token ด้วย",
@@ -247,6 +303,10 @@ const topic: Topic = {
             "ใน response ใช้ `claimsToAddOrOverride` เพื่อเพิ่ม/แก้ claim และ `claimsToSuppress` เพื่อซ่อน claim",
             "claim บางตัวแก้ไม่ได้ เช่น `sub`, `iss`, `exp` และ claim ที่ขึ้นต้นด้วย `cognito:` (ยกเว้น `cognito:groups`, `cognito:roles`, `cognito:preferred_role`)"
           ]
+        },
+        {
+          "type": "paragraph",
+          "text": "ลำดับการทำงานของวิธีแก้ปัญหาข้างต้น:"
         },
         {
           "type": "bulletList",
@@ -272,6 +332,10 @@ const topic: Topic = {
         {
           "type": "paragraph",
           "text": "CUP ทำหน้าที่เป็น **identity broker** ให้ผู้ใช้ login ด้วย external IdP โดยที่ CUP ยังคงเป็นตัวออก JWT token กลางให้แอปใช้งาน — แอปจึงไม่ต้องเขียนโค้ดต่อ IdP แต่ละราย"
+        },
+        {
+          "type": "paragraph",
+          "text": "ชนิดของ IdP ที่เชื่อมได้ (**OpenID Connect (OIDC)** และ **SAML 2.0** คือมาตรฐานเปิดสำหรับ login ผ่าน IdP, **SSO** = login ครั้งเดียวใช้ได้หลายระบบ):"
         },
         {
           "type": "bulletList",
@@ -311,7 +375,7 @@ const topic: Topic = {
         },
         {
           "type": "paragraph",
-          "text": "ALB ทำ authentication แทน backend ได้ ด้วย listener rule action 2 แบบ"
+          "text": "ALB ทำ authentication แทน backend ได้ ด้วย listener rule action 2 แบบ (**listener rule** = กฎของ ALB ว่า request แบบไหนให้ทำอะไร) ก่อนใช้ต้องเตรียมสิ่งเหล่านี้:"
         },
         {
           "type": "bulletList",
@@ -324,6 +388,10 @@ const topic: Topic = {
           ]
         },
         {
+          "type": "paragraph",
+          "text": "2 action ที่เลือกใช้ได้ (ตัวที่สองใช้กับ IdP อื่นที่ไม่ใช่ Cognito):"
+        },
+        {
           "type": "bulletList",
           "items": [
             "**`authenticate-cognito`** — ใช้กับ Cognito User Pool",
@@ -331,6 +399,10 @@ const topic: Topic = {
             "ตามด้วย action `forward` ไปยัง target group — backend ไม่ต้องเขียน login เอง",
             "การ login ผ่าน **Social IdP** (Amazon/Facebook/Google) หรือ **corporate identity** (SAML/OIDC) ทำผ่าน federation ของ User Pool ที่ผูกกับ ALB"
           ]
+        },
+        {
+          "type": "paragraph",
+          "text": "ถ้า user ยังไม่ login ALB จะทำอะไร ขึ้นกับค่า `OnUnauthenticatedRequest`:"
         },
         {
           "type": "comparison",
@@ -362,6 +434,10 @@ const topic: Topic = {
           "text": "Headers ที่ ALB ส่งไปให้ target"
         },
         {
+          "type": "paragraph",
+          "text": "หลัง login สำเร็จ ALB ใส่ข้อมูลผู้ใช้ไว้ใน HTTP header 3 ตัวนี้ให้ backend อ่าน (target = server ที่อยู่หลัง ALB):"
+        },
+        {
           "type": "bulletList",
           "items": [
             "**`x-amzn-oidc-data`** — user claims ในรูป **JWT ที่ ALB เซ็นด้วย ES256** (ต้อง verify signature และตรวจว่า `signer` ใน header ตรงกับ ARN ของ ALB; public key ดึงจาก `https://public-keys.auth.elb.<region>.amazonaws.com/<key-id>`)",
@@ -374,6 +450,10 @@ const topic: Topic = {
           "type": "code",
           "text": "[{\n  \"Type\": \"authenticate-cognito\",\n  \"Order\": 1,\n  \"AuthenticateCognitoConfig\": {\n    \"UserPoolArn\": \"arn:aws:cognito-idp:ap-southeast-1:111122223333:userpool/ap-southeast-1_abc\",\n    \"UserPoolClientId\": \"abcdefghijklmnopqrstuvwxyz\",\n    \"UserPoolDomain\": \"my-domain\",\n    \"SessionCookieName\": \"AWSELBAuthSessionCookie\",\n    \"SessionTimeout\": 604800,\n    \"Scope\": \"openid\",\n    \"OnUnauthenticatedRequest\": \"authenticate\"\n  }\n},\n{ \"Type\": \"forward\", \"Order\": 2, \"TargetGroupArn\": \"arn:aws:elasticloadbalancing:...:targetgroup/my-tg/123\" }]",
           "lang": "json"
+        },
+        {
+          "type": "paragraph",
+          "text": "สรุปวิธี integrate กับแต่ละบริการหน้าบ้าน:"
         },
         {
           "type": "comparison",
@@ -422,11 +502,19 @@ const topic: Topic = {
           "text": "Authenticated vs Guest"
         },
         {
+          "type": "paragraph",
+          "text": "Identity Pool รับ identity จากหลายแหล่ง แล้วแลกเป็น credentials ผ่าน STS:"
+        },
+        {
           "type": "bulletList",
           "items": [
             "identity ที่รับได้: token จาก CUP, social IdP, SAML, OIDC หรือแม้แต่ developer-authenticated",
             "แลกผ่าน **STS** (AssumeRoleWithWebIdentity)"
           ]
+        },
+        {
+          "type": "paragraph",
+          "text": "แบ่งผู้ใช้เป็น 2 กลุ่ม แต่ละกลุ่มได้ IAM role ต่างกัน (**IAM role** = ชุดสิทธิ์ที่สวมใช้ชั่วคราว):"
         },
         {
           "type": "bulletList",
@@ -448,6 +536,10 @@ const topic: Topic = {
           "type": "subCard",
           "title": "Token-based role mapping",
           "desc": "ใช้ claim cognito:roles และ cognito:preferred_role จาก token เพื่อกำหนด role"
+        },
+        {
+          "type": "paragraph",
+          "text": "รายละเอียดการตั้งค่า role (**trust policy** = ข้อกำหนดว่าใครมีสิทธิ์ assume role นี้) และกติกาของ rules-based mapping:"
         },
         {
           "type": "bulletList",
@@ -474,7 +566,7 @@ const topic: Topic = {
         },
         {
           "type": "paragraph",
-          "text": "ตัวอย่าง: จำกัดให้ user เข้าถึงเฉพาะ S3 prefix ที่ตรงกับ identity ของตน ด้วยตัวแปร **${cognito-identity.amazonaws.com:sub}**"
+          "text": "ตัวอย่าง: จำกัดให้ user เข้าถึงเฉพาะ S3 prefix (โฟลเดอร์ใน bucket) ที่ตรงกับ identity ของตน ด้วยตัวแปร **${cognito-identity.amazonaws.com:sub}** ซึ่ง AWS จะแทนที่ด้วย ID ของ user คนที่เรียกจริงตอน evaluate policy"
         },
         {
           "type": "code",
@@ -483,7 +575,7 @@ const topic: Topic = {
         },
         {
           "type": "paragraph",
-          "text": "สำหรับ DynamoDB ใช้ condition **dynamodb:LeadingKeys** เพื่อจำกัด row-level access ตาม identity id"
+          "text": "สำหรับ DynamoDB ใช้ condition **dynamodb:LeadingKeys** (ค่า partition key ของ item) เพื่อจำกัด row-level access ตาม identity id"
         },
         {
           "type": "code",
@@ -545,6 +637,10 @@ const topic: Topic = {
         {
           "type": "heading",
           "text": "flow เมื่อใช้ร่วมกัน"
+        },
+        {
+          "type": "paragraph",
+          "text": "ลำดับ 4 ขั้นจาก login จนได้ใช้ AWS:"
         },
         {
           "type": "bulletList",
